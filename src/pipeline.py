@@ -6,6 +6,7 @@ import argparse
 import csv
 import json
 import os
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +30,33 @@ from src.qr_extract import extract_swiss_qr_from_pdf
 from src.rules import ElsinoreDB, resolve_printed_vat_amounts
 from utils.constants import Disposition, SubmissionColumn
 from utils.metric import Scorer, SubmissionReader
+
+_PIPE_OCR_ENGINE: PPOCRv6InvoiceEngine | None = None
+_PIPE_CACHE_DIR: Path | None = None
+
+
+def _ocr_worker_init(models_dir_str: str, cache_dir_str: str) -> None:
+    global _PIPE_OCR_ENGINE, _PIPE_CACHE_DIR
+    _PIPE_CACHE_DIR = Path(cache_dir_str)
+    _PIPE_OCR_ENGINE = PPOCRv6InvoiceEngine(
+        models_root=Path(models_dir_str),
+        det_limit_side=1280,
+        use_orientation=True,
+        verify_digests=True,
+        intra_op_threads=2,
+    )
+
+
+def _ocr_worker_run(rec: dict[str, Any]) -> tuple[str, list[list[list[Any]]]]:
+    assert _PIPE_OCR_ENGINE is not None and _PIPE_CACHE_DIR is not None
+    pages_boxes: list[list[list[Any]]] = []
+    for rel in rec["image_relpaths"]:
+        img = cv2.imread(str(_PIPE_CACHE_DIR / rel))
+        if img is None:
+            raise FileNotFoundError(f"Missing prepared page image: {_PIPE_CACHE_DIR / rel}")
+        lines = _PIPE_OCR_ENGINE.recognize_image(img)
+        pages_boxes.append([[list(ln.bbox_norm), ln.text, ln.conf, ln.rotated_180] for ln in lines])
+    return rec["id"], pages_boxes
 
 
 def prepare_ocr_documents(
@@ -60,23 +88,37 @@ def prepare_ocr_documents(
             qr_map[rec["id"]] = parsed
 
     img_docs = [rec for rec in manifest if rec["kind"] == "image"]
+    boxes_path = cache_dir / f"ocr_boxes_{split}.jsonl"
     boxes_map: dict[str, list[Any]] = {}
-    if img_docs:
+    if boxes_path.is_file():
+        for line in boxes_path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                row = json.loads(line)
+                boxes_map[row["id"]] = row["pages_boxes"]
+
+    missing_img_docs = [rec for rec in img_docs if rec["id"] not in boxes_map]
+    if missing_img_docs:
         ensure_models(models_dir)
-        engine = PPOCRv6InvoiceEngine(
-            models_root=models_dir,
-            det_limit_side=1280,
-            use_orientation=True,
-            verify_digests=True,
+        workers = min(8, max(1, os.cpu_count() or 1), len(missing_img_docs))
+        if workers <= 1:
+            _ocr_worker_init(str(models_dir), str(cache_dir))
+            for rec in missing_img_docs:
+                did, pboxes = _ocr_worker_run(rec)
+                boxes_map[did] = pboxes
+        else:
+            with ProcessPoolExecutor(
+                max_workers=workers,
+                initializer=_ocr_worker_init,
+                initargs=(str(models_dir), str(cache_dir)),
+            ) as pool:
+                for did, pboxes in pool.map(_ocr_worker_run, missing_img_docs):
+                    boxes_map[did] = pboxes
+        boxes_path.parent.mkdir(parents=True, exist_ok=True)
+        boxes_path.write_text(
+            "\n".join(json.dumps({"id": did, "pages_boxes": boxes_map[did]}) for did in boxes_map)
+            + "\n",
+            encoding="utf-8",
         )
-        for rec in img_docs:
-            pages_boxes: list[list[Any]] = []
-            for rel in rec["image_relpaths"]:
-                img = cv2.imread(str(cache_dir / rel))
-                if img is None:
-                    raise FileNotFoundError(f"Missing prepared page image: {cache_dir / rel}")
-                pages_boxes.append(engine.recognize_image(img))
-            boxes_map[rec["id"]] = pages_boxes
 
     vlm_map: dict[str, dict[str, Any]] = {}
     if use_vlm and img_docs:
