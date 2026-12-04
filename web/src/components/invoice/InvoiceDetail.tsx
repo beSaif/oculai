@@ -7,6 +7,7 @@ import { DatasetDetail } from "@/components/dataset/DatasetDetail";
 import { getInvoice } from "@/data/invoices";
 import { isDocId } from "@/lib/dataset";
 import { dayMonth } from "@/lib/format";
+import { useReviewOrder } from "@/lib/inbox-order";
 import { routes } from "@/lib/routes";
 import { useAssistantScreen } from "@/components/assistant/screen";
 import { DecisionPanel } from "./DecisionPanel";
@@ -19,6 +20,8 @@ import { OverrideDialog } from "./OverrideDialog";
 import { ChecksPanel } from "./SidePanel";
 import { actions, useDetailState, type View } from "./store";
 import { Keyframes, VL } from "./ui";
+
+const NO_ORDER: string[] = [];
 
 function parseView(v: string | null): View {
   return v === "loading" || v === "error" ? v : "normal";
@@ -43,10 +46,17 @@ export function InvoiceDetail({ id, view: baseView }: { id: string; view: View }
     [router],
   );
 
+  const inbox = useReviewOrder(id, NO_ORDER);
   const inv = getInvoice(id);
   if (!inv) return null;
   const view = S.viewOv && S.viewOv.base === baseView ? S.viewOv.v : baseView;
-  const c = derive(inv, S, view);
+  const d = derive(inv, S, view);
+  // Previous / Next and "next open" follow the inbox as it was last shown; opened from elsewhere, the queue order.
+  const order = inbox.length ? inbox : d.order;
+  const at = order.indexOf(id);
+  const open = (x: string) => !S.dec[x];
+  const nextOpenId = order.slice(at + 1).find(open) ?? order.slice(0, at).find(open);
+  const c: Ctx = { ...d, order, nextOpen: (nextOpenId && getInvoice(nextOpenId)) || null };
 
   const pos = c.order.indexOf(inv.id);
   const prevId = pos > 0 ? c.order[pos - 1] : null;

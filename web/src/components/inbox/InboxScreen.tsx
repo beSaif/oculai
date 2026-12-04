@@ -15,7 +15,8 @@ import { liveStatus } from "@/components/assistant/status";
 import { actions, getDetailState, useDetailState } from "@/components/invoice/store";
 import { useOpenUpload } from "@/components/upload/UploadContext";
 import { RISE, ReleaseDialog, Toast, type ToastState } from "./InboxOverlays";
-import { InvoiceTable, type InboxRow, type Sort, type SortKey } from "./InvoiceTable";
+import { setInboxOrder } from "@/lib/inbox-order";
+import { groupByVendor, InvoiceTable, type InboxRow, type Sort, type SortKey } from "./InvoiceTable";
 
 type View = "normal" | "empty" | "loading" | "error";
 const VIEWS: View[] = ["normal", "empty", "loading", "error"];
@@ -205,6 +206,12 @@ export function InboxScreen() {
 
   const showTable = view === "normal" || loading;
   const rows = loading ? [] : list;
+
+  // Previous / Next on the invoice page follow the rows as shown here, vendor groups included.
+  const shownIds = (grouped ? groupByVendor(rows).flatMap((g) => g.rows) : rows).map((x) => x.id).join(",");
+  useEffect(() => {
+    if (view === "normal" && shownIds) setInboxOrder(shownIds.split(","));
+  }, [view, shownIds]);
   const anySelected = selCount > 0 && showTable && !loading;
 
   return (
