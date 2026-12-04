@@ -3,6 +3,7 @@
 | File | Rows | Description | Score (`utils.score` / Kaggle) |
 | --- | ---: | --- | --- |
 | [`submission.csv`](submission.csv) | 200 | Kaggle test predictions (`86 pay`, `114 not_pay`) using `Apertus-v1.5-8B` LoRA `ep3` + base `Apertus-v1.5-8B` Stage 2 VAT + Elsinore DB & checksum guards | **`0.94864`** Kaggle Public Leaderboard (#1, `ref: 59351159`) |
+| [`train-finetunedgenerated.csv`](train-finetunedgenerated.csv) | 400 | Fine-tuned Path B `epoch_3` LoRA + base Apertus Stage 2 VAT predictions across all `400` train PDFs (`167 pay`, `233 not_pay`: `82` held-out OOS + `318` in-sample) | **`0.9953`** overall (`ext: 0.9982`, `cls: 0.9970`; OOS `82`: `0.9965`, in-sample `318`: `0.9949`) |
 | [`train.csv`](train.csv) | 400 | Official Kaggle ground-truth training labels (`168 pay`, `232 not_pay`) | Ground truth |
 | [`val_pathb_82.csv`](val_pathb_82.csv) | 82 | Path B held-out validation predictions (`42` unseen vendors + `40` seen vendors) | **`0.9965`** overall (`unseen: 0.9932`, `seen: 1.0000`) |
 | [`train_e1_baseline.csv`](train_e1_baseline.csv) | 400 | Path A `e1-fin-r16-lr2e-4-s0` baseline predictions across all `400` train PDFs | `0.4080` (`ext: 0.7457`, `cls: 0.5471`) |
