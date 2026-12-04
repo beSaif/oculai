@@ -16,7 +16,7 @@ import motion from "./motion.module.css";
 import { ApprovalsSection, RulesSection } from "./RuleSections";
 import { IntegrationsSection, ModelsSection } from "./SystemSections";
 import { RetentionSection, VendorSection, type TestState } from "./DataSections";
-import { DataSourceCard } from "./DataSourceCard";
+import { DataSetSection } from "./DataSetSection";
 import { UsersSection } from "./UsersSection";
 import { PILL_P, PILL_S, TR } from "./ui";
 
@@ -26,7 +26,7 @@ export function SettingsScreen() {
   const raw = useSearchParams().get("view");
   const view: View = raw === "saved" || raw === "error" ? raw : "normal";
 
-  const [section, setSection] = useState<SectionId>("models");
+  const [section, setSection] = useState<SectionId>("dataset");
   const [values, setValues] = useState<SettingsValues>(DEFAULT_SETTINGS);
   const [baseline, setBaseline] = useState<SettingsValues>(DEFAULT_SETTINGS);
   const [toast, setToast] = useState(false);
@@ -159,8 +159,6 @@ export function SettingsScreen() {
         <h1 className="m-0 text-2xl leading-8 font-medium text-ink">Settings</h1>
       </div>
 
-      <DataSourceCard />
-
       <div className="flex flex-wrap items-start gap-6">
         <nav aria-label="Settings sections" className="max-w-[260px] min-w-0 flex-[1_1_220px] max-[720px]:max-w-none max-[720px]:basis-full">
           <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
@@ -248,6 +246,7 @@ export function SettingsScreen() {
               <p className="mt-0.5 mb-0 text-muted">{cur[2]}</p>
             </div>
 
+            {cur[0] === "dataset" && <DataSetSection />}
             {cur[0] === "models" && (
               <ModelsSection
                 health={health}
@@ -304,33 +303,35 @@ export function SettingsScreen() {
               />
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-[rgba(23,23,23,0.10)] bg-page px-6 py-4 max-[720px]:p-4">
-              <span role="status" className={`text-sm ${dirtyColor}`}>
-                {dirtyText}
-              </span>
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={discard}
-                  disabled={clean}
-                  className={`${TR} min-h-11 rounded-lg border bg-white px-[22px] text-[15px] font-medium enabled:hover:border-muted enabled:hover:bg-hover disabled:cursor-not-allowed ${
-                    clean ? "border-[rgba(23,23,23,0.10)] text-subtle" : "border-line-strong text-body"
-                  }`}
-                >
-                  Discard
-                </button>
-                <button
-                  type="button"
-                  onClick={save}
-                  disabled={clean}
-                  className={`${TR} min-h-11 rounded-lg border-0 px-[22px] text-[15px] font-medium enabled:hover:bg-[#2a2a2a] enabled:active:bg-black disabled:cursor-not-allowed ${
-                    clean ? "bg-hover text-muted" : "bg-ink text-white"
-                  }`}
-                >
-                  Save changes
-                </button>
+            {cur[0] !== "dataset" && (
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-[rgba(23,23,23,0.10)] bg-page px-6 py-4 max-[720px]:p-4">
+                <span role="status" className={`text-sm ${dirtyColor}`}>
+                  {dirtyText}
+                </span>
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={discard}
+                    disabled={clean}
+                    className={`${TR} min-h-11 rounded-lg border bg-white px-[22px] text-[15px] font-medium enabled:hover:border-muted enabled:hover:bg-hover disabled:cursor-not-allowed ${
+                      clean ? "border-[rgba(23,23,23,0.10)] text-subtle" : "border-line-strong text-body"
+                    }`}
+                  >
+                    Discard
+                  </button>
+                  <button
+                    type="button"
+                    onClick={save}
+                    disabled={clean}
+                    className={`${TR} min-h-11 rounded-lg border-0 px-[22px] text-[15px] font-medium enabled:hover:bg-[#2a2a2a] enabled:active:bg-black disabled:cursor-not-allowed ${
+                      clean ? "bg-hover text-muted" : "bg-ink text-white"
+                    }`}
+                  >
+                    Save changes
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
           </section>
         </div>
       </div>

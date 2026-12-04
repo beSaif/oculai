@@ -6,17 +6,13 @@ import { TR } from "./ui";
 
 /**
  * Which invoices the app shows. Applies at once and is remembered in this browser;
- * it is a demo switch, not part of the saved settings below.
+ * it is a demo switch, not part of the saved settings.
  */
-export function DataSourceCard() {
+export function DataSetSection() {
   const { source } = useDataset();
   return (
-    <section aria-labelledby="src-h" className="mb-6 rounded-lg border border-[rgba(23,23,23,0.10)] bg-white px-6 py-5 max-[720px]:p-4">
-      <h2 id="src-h" className="m-0 text-lg leading-[26px] font-medium text-ink">
-        Data set
-      </h2>
-      <p className="mt-0.5 mb-4 text-muted">Which invoices the inbox and the invoice pages show. Applies at once, on this browser only.</p>
-      <div role="radiogroup" aria-labelledby="src-h" className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]">
+    <div className="px-6 py-5 max-[720px]:p-4">
+      <div role="radiogroup" aria-labelledby="sec-title" className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]">
         {SOURCES.map((s) => {
           const on = s.key === source;
           return (
@@ -40,6 +36,6 @@ export function DataSourceCard() {
           );
         })}
       </div>
-    </section>
+    </div>
   );
 }

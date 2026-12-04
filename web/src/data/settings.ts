@@ -1,7 +1,7 @@
 /** Mock settings for the Settings screen (Settings.dc.html). */
 
 export type Role = "clerk" | "lead" | "auditor" | "admin";
-export type SectionId = "models" | "rules" | "approvals" | "vendor" | "retention" | "users" | "integrations";
+export type SectionId = "dataset" | "models" | "rules" | "approvals" | "vendor" | "retention" | "users" | "integrations";
 export type ExportFormat = "csv" | "pain" | "abacus";
 
 export interface SettingsUser {
@@ -78,6 +78,7 @@ export const DEFAULT_SETTINGS: SettingsValues = {
 
 /** [id, label, intro, setting keys that belong to the section] */
 export const SECTIONS: ReadonlyArray<readonly [SectionId, string, string, readonly SettingKey[]]> = [
+  ["dataset", "Data set", "Which invoices the inbox and the invoice pages show. Applies at once, on this browser only.", []],
   ["models", "Models & privacy", "Which models read and decide, and where they run.", []],
   [
     "rules",
