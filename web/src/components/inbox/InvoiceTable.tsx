@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { ISSUE_NONE, ISSUE_REVIEW, ISSUE_TEXT } from "@/data/inbox";
 import { DECISION_STYLE } from "@/lib/constants";
 import { dmy, dueText, fmt } from "@/lib/format";
@@ -23,10 +23,12 @@ type Props = {
   sort: Sort;
   onSort: (k: SortKey) => void;
   selected: Record<string, boolean>;
+  /** Cluster the rows under one header per vendor. */
+  grouped?: boolean;
 };
 
 /** The invoice table of the inbox (Queue.dc.html), with sortable Due and Amount. */
-export function InvoiceTable({ rows, loading, sort, onSort, selected }: Props) {
+export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = false }: Props) {
   const body = useRef<HTMLTableSectionElement>(null);
 
   // J / K move between rows, Enter opens the focused one (the row link).
@@ -115,11 +117,51 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected }: Props) {
                 </td>
               </tr>
             ))}
-          {!loading && rows.map((x) => <Row key={x.id} x={x} selected={!!selected[x.id]} />)}
+          {!loading && !grouped && rows.map((x) => <Row key={x.id} x={x} selected={!!selected[x.id]} />)}
+          {!loading &&
+            grouped &&
+            groupByVendor(rows).map((g) => (
+              <Fragment key={g.vendor}>
+                <tr className="h-9 border-b border-[rgba(23,23,23,0.10)] bg-page">
+                  <th scope="colgroup" colSpan={5} className="pr-3 pl-4 text-left text-[13px] font-medium text-ink">
+                    {g.vendor}
+                    <span className="num ml-2 font-normal text-muted">
+                      {g.rows.length} {g.rows.length === 1 ? "invoice" : "invoices"} · CHF {fmt(g.total)}
+                      {g.open < g.rows.length ? ` · ${g.open} open` : ""}
+                    </span>
+                  </th>
+                </tr>
+                {g.rows.map((x) => (
+                  <Row key={x.id} x={x} selected={!!selected[x.id]} />
+                ))}
+              </Fragment>
+            ))}
         </tbody>
       </table>
     </div>
   );
+}
+
+interface VendorGroup {
+  vendor: string;
+  rows: InboxRow[];
+  /** Sum in CHF. */
+  total: number;
+  open: number;
+}
+
+/** One group per vendor, in the order the vendors first appear, so the current sort still decides what comes first. */
+export function groupByVendor(rows: InboxRow[]): VendorGroup[] {
+  const by = new Map<string, VendorGroup>();
+  rows.forEach((x) => {
+    const key = x.vid ?? x.vendor;
+    let g = by.get(key);
+    if (!g) by.set(key, (g = { vendor: x.vendor, rows: [], total: 0, open: 0 }));
+    g.rows.push(x);
+    g.total += x.chf;
+    if (x.status === "open") g.open++;
+  });
+  return [...by.values()];
 }
 
 function Row({ x, selected }: { x: InboxRow; selected: boolean }) {

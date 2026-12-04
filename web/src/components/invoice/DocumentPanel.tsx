@@ -4,9 +4,11 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { routes } from "@/lib/routes";
 import type { Ctx } from "./derive";
-import { daysBetween, failNote, fe, pd, type FieldKey } from "./logic";
+import { FieldPopBody } from "./FieldEdit";
+import { daysBetween, failNote, fe, pd, type Field, type FieldKey } from "./logic";
+import { ParsedView } from "./ParsedView";
 import { fmt } from "@/lib/format";
-import { actions } from "./store";
+import { actions, type DocMode } from "./store";
 import { BP, BS, ChevLeft, ChevRight, PULSE, STAMP, Svg } from "./ui";
 
 const ZOOMS = [100, 125, 150] as const;
@@ -18,14 +20,50 @@ interface MarkData {
   fail: boolean;
   c: string;
   note: string;
+  f: Field;
+  /** Side of the value the pop-up lines up with. */
+  right: boolean;
 }
 
-/** A value on the paper, highlighted as read by OCR (amber when low, ringed when a check failed). */
-function Mark({ p }: { p: MarkData | undefined }) {
+const RIGHT_FIELDS: FieldKey[] = ["invoice_number", "invoice_date", "due_date", "po_number", "net_amount", "vat_amount", "total_amount"];
+const MODES: ReadonlyArray<readonly [DocMode, string]> = [
+  ["original", "Original"],
+  ["parsed", "Parsed"],
+];
+
+/**
+ * A value on the paper, highlighted as read by OCR (amber when low, ringed when a check failed).
+ * Hover or focus shows what was extracted; a click opens the editor in place.
+ */
+function Mark({ p, c }: { p: MarkData | undefined; c: Ctx }) {
   if (!p) return null;
+  const fe = c.S.fieldEdit;
+  const editing = !!fe && fe.k === p.f.k && fe.at === "doc";
   return (
     <>
-      <span className={p.cls}>{p.v}</span>
+      <span
+        className="group/mark relative"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && editing) actions.cancelFieldEdit();
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => actions.openFieldEdit(p.f, "doc")}
+          aria-label={`${p.f.label}: extracted ${p.f.v}. Correct it`}
+          className="m-0 inline cursor-pointer border-0 bg-transparent p-0 text-left [font:inherit] text-inherit"
+        >
+          <span className={p.cls}>{p.v}</span>
+        </button>
+        <span
+          lang="en"
+          className={`absolute top-full z-20 w-[264px] pt-1.5 font-sans text-[13px] leading-5 font-normal tracking-normal whitespace-normal not-italic ${p.right ? "right-0" : "left-0"} ${editing ? "block" : "hidden group-focus-within/mark:block group-hover/mark:block"}`}
+        >
+          <span className="block rounded-lg border border-[rgba(23,23,23,0.16)] bg-white p-3 text-left text-body shadow-[0_4px_16px_rgba(23,23,23,0.14)]">
+            <FieldPopBody c={c} f={p.f} />
+          </span>
+        </span>
+      </span>
       {p.low && <sup className="ml-[3px] font-mono text-[10px] leading-[10px] text-[#9a3412]">{p.c}</sup>}
       {p.fail && (
         <span
@@ -54,6 +92,7 @@ export function DocumentPanel({
 }) {
   const { inv, d, l, am, S } = c;
   const zoom = S.zoom;
+  const parsed = S.docMode === "parsed";
 
   // ----- paper marks -----
   const pn = (n: number) => (inv.lang === "EN" && inv.cur === "EUR" ? fe(n) : fmt(n));
@@ -80,7 +119,7 @@ export function DocumentPanel({
     else if (low) cls += "rounded-[2px] bg-[#fed7aa] shadow-[inset_0_-2px_0_#c2410c] ";
     else cls += "rounded-[2px] bg-[#fde68a] ";
     if (S.hl === f.k) cls += "outline-2 outline-offset-2 outline-ink outline-solid";
-    P[f.k] = { v, cls, low, fail, c: f.c.toFixed(2), note: fail ? failNote(inv, d, am) : "" };
+    P[f.k] = { v, cls, low, fail, c: f.c.toFixed(2), note: fail ? failNote(inv, d, am) : "", f, right: RIGHT_FIELDS.includes(f.k) };
   });
 
   const paperBg = inv.source === "Photo" ? "#f7f3ea" : inv.source === "Scan" ? "#f8f7f3" : "#fdfbf7";
@@ -155,6 +194,18 @@ export function DocumentPanel({
           </button>
         </div>
         <div className="flex items-center gap-2">
+          <div role="group" aria-label="Show" className="flex gap-0.5 rounded-lg border border-line-strong p-0.5">
+            {MODES.map(([m, label]) => (
+              <button
+                key={m}
+                onClick={() => actions.setDocMode(m)}
+                aria-pressed={S.docMode === m}
+                className={`min-h-8 rounded-md border-0 px-3 text-[13px] font-medium ${S.docMode === m ? "bg-ink text-white" : "bg-transparent text-body"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div className="flex items-center">
             <button
               disabled
@@ -178,7 +229,8 @@ export function DocumentPanel({
                 key={z}
                 onClick={() => actions.setZoom(z)}
                 aria-pressed={zoom === z}
-                className={`num min-h-8 min-w-11 rounded-md border-0 px-2 text-[13px] font-medium ${zoom === z ? "bg-ink text-white" : "bg-transparent text-body"}`}
+                disabled={parsed}
+                className={`num min-h-8 min-w-11 rounded-md border-0 px-2 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-40 ${zoom === z ? "bg-ink text-white" : "bg-transparent text-body"}`}
               >
                 {z}%
               </button>
@@ -187,6 +239,9 @@ export function DocumentPanel({
         </div>
       </div>
 
+      {parsed ? (
+        <p className="m-0 px-1 text-[12px] leading-4 text-muted">The extraction, without the paper. Switch to Original to compare a value with what is printed.</p>
+      ) : (
       <div aria-label="Legend" className="flex flex-wrap px-1 gap-x-5 gap-y-2 text-[12px] leading-4 text-muted">
         <span className="flex items-center gap-2">
           <span aria-hidden="true" className="h-2.5 w-[18px] rounded-[2px] bg-[#fde68a]" />
@@ -203,10 +258,13 @@ export function DocumentPanel({
           />
           A check failed here
         </span>
+        <span>Hover a value to see what was read, click to correct it</span>
       </div>
+      )}
 
       <div className="box-border flex-1 overflow-auto rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover px-5 py-6">
-        {c.isNormal && (
+        {c.isNormal && parsed && <ParsedView c={c} />}
+        {c.isNormal && !parsed && (
           <article
             lang={l.code}
             aria-label="Original invoice, page 1"
@@ -216,20 +274,20 @@ export function DocumentPanel({
             <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
               <div className="min-w-0">
                 <div className="text-[19px] leading-[26px] font-bold text-[#141414]">
-                  <Mark p={P.vendor_name} />
+                  <Mark c={c} p={P.vendor_name} />
                 </div>
                 <div className="mt-1 text-[#4b4a46]">{d.addr}</div>
                 <div className="text-[#4b4a46]">
                   {l.tel} {d.invPhone || d.phone}
                 </div>
                 <div className="text-[#4b4a46]">
-                  {l.vat} <Mark p={P.vat_id} />
+                  {l.vat} <Mark c={c} p={P.vat_id} />
                 </div>
               </div>
               <div className="text-right">
                 <div className="text-[26px] leading-8 tracking-[0.01em] text-[#141414]">{l.title}</div>
                 <div className="mt-1.5">
-                  {l.no} <Mark p={P.invoice_number} />
+                  {l.no} <Mark c={c} p={P.invoice_number} />
                 </div>
               </div>
             </div>
@@ -242,15 +300,15 @@ export function DocumentPanel({
               <div className="grid grid-cols-[auto_auto] content-start gap-x-4 gap-y-1">
                 <span className={labelCol}>{l.date}</span>
                 <span>
-                  <Mark p={P.invoice_date} />
+                  <Mark c={c} p={P.invoice_date} />
                 </span>
                 <span className={labelCol}>{l.due}</span>
                 <span>
-                  <Mark p={P.due_date} />
+                  <Mark c={c} p={P.due_date} />
                 </span>
                 <span className={labelCol}>{l.po}</span>
                 <span>
-                  <Mark p={P.po_number} />
+                  <Mark c={c} p={P.po_number} />
                 </span>
               </div>
             </div>
@@ -272,17 +330,17 @@ export function DocumentPanel({
             <div className="num mt-3 grid grid-cols-[auto_auto] justify-end gap-x-8 gap-y-1.5 text-right">
               <span className="text-[#4b4a46]">{l.sub}</span>
               <span>
-                <Mark p={P.net_amount} />
+                <Mark c={c} p={P.net_amount} />
               </span>
               <span className="text-[#4b4a46]">{vatLabel}</span>
               <span>
-                <Mark p={P.vat_amount} />
+                <Mark c={c} p={P.vat_amount} />
               </span>
               <span className="border-t-[1.5px] border-[#2a2926] pt-2 text-[16px] leading-6 font-bold text-[#141414]">
                 {l.total} {inv.cur}
               </span>
               <span className="border-t-[1.5px] border-[#2a2926] pt-2 text-[16px] leading-6 font-bold text-[#141414]">
-                <Mark p={P.total_amount} />
+                <Mark c={c} p={P.total_amount} />
               </span>
             </div>
 
@@ -291,7 +349,7 @@ export function DocumentPanel({
                 {l.pay}: {inv.vendor}
               </span>
               <span>
-                IBAN <Mark p={P.iban} />
+                IBAN <Mark c={c} p={P.iban} />
               </span>
               <span>{d.bank}</span>
             </div>

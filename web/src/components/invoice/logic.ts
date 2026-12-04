@@ -180,7 +180,12 @@ export interface Field {
   v: string;
   c: number;
   human: boolean;
+  /** The value as first read, when a person corrected it. */
+  orig?: string;
 }
+
+/** Corrections a person typed in, per field, in display format. */
+export type Edits = Partial<Record<FieldKey, string>>;
 
 const OFF: Record<FieldKey, number> = {
   vendor_name: 0.05,
@@ -196,7 +201,7 @@ const OFF: Record<FieldKey, number> = {
   total_amount: 0.03,
 };
 
-export function fieldList(inv: Invoice, d: InvoiceDetail, am: Amounts, cf: Confirmed | null): Field[] {
+export function fieldList(inv: Invoice, d: InvoiceDetail, am: Amounts, cf: Confirmed | null, edits: Edits = {}): Field[] {
   const base = Math.max(inv.minConf, 0.86);
   const low = d.low || {};
   const lowest = Object.keys(low).length ? null : "iban";
@@ -218,7 +223,47 @@ export function fieldList(inv: Invoice, d: InvoiceDetail, am: Amounts, cf: Confi
     ["vat_amount", "VAT", fmt(am.vat)],
     ["total_amount", "Total", cf ? fmt(cf.total) : fmt(inv.total)],
   ];
-  return rows.map(([k, label, v]) => ({ k, label, v, c: c[k], human: !!(cf && (k === "due_date" || k === "total_amount")) }));
+  return rows.map(([k, label, v]) => {
+    const e = edits[k];
+    if (e != null) return { k, label, v: e, c: c[k], human: true, orig: v };
+    return { k, label, v, c: c[k], human: !!(cf && (k === "due_date" || k === "total_amount")) };
+  });
+}
+
+/* ---------- editing a field ---------- */
+
+export const parseAmount = (s: string) => parseFloat(String(s).replace(/['’\s]/g, "").replace(",", "."));
+export const ibanKey = (s: string) => s.replace(/\s/g, "").toUpperCase();
+/** dd.mm.yyyy → yyyy-mm-dd, or null when it is not a date. */
+export function isoOf(s: string): string | null {
+  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(s.trim());
+  if (!m || +m[2] < 1 || +m[2] > 12 || +m[1] < 1 || +m[1] > 31) return null;
+  return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+}
+
+/** Checks what a person typed for a field and returns it in display format. */
+export function validateField(k: FieldKey, raw: string): { v: string } | { err: string } {
+  const t = raw.trim();
+  if (!t) return { err: "Enter a value, or cancel." };
+  if (k === "invoice_date" || k === "due_date") {
+    const iso = isoOf(t);
+    return iso ? { v: dmy(iso) } : { err: "Enter the date as dd.mm.yyyy, for example 29.12.2026." };
+  }
+  if (k === "net_amount" || k === "vat_amount" || k === "total_amount") {
+    const n = parseAmount(t);
+    if (!/^-?[\d'’\s]*[.,]?\d*$/.test(t) || !isFinite(n)) return { err: "Enter the amount as a number, for example 742.50." };
+    return { v: fmt(n) };
+  }
+  if (k === "iban") {
+    const s = ibanKey(t);
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s)) return { err: "An IBAN starts with two letters and two digits, then 11 to 30 letters or digits." };
+    return { v: s.replace(/(.{4})(?=.)/g, "$1 ") };
+  }
+  if (k === "currency") {
+    const s = t.toUpperCase();
+    return s === "CHF" || s === "EUR" ? { v: s } : { err: "Currency is CHF or EUR." };
+  }
+  return { v: t };
 }
 
 export function failField(inv: Invoice): FieldKey | null {
@@ -410,11 +455,11 @@ export function forensics(inv: Invoice): FxRow[] {
 
 /* ---------- challenge JSON ---------- */
 
-export function challengeJson(inv: Invoice, fields: Field[], checks: Check[], conf: Confirmed | null): string {
+export function challengeJson(inv: Invoice, fields: Field[], checks: Check[], conf: Confirmed | null, edits: Edits = {}, decision?: Decision): string {
   const d = detailOf(inv);
   const am = amounts(inv, d);
-  const ed = effDecision(inv, !!conf);
-  const json = {
+  const ed = decision ?? effDecision(inv, !!conf);
+  const json: Record<string, unknown> = {
     invoice_id: inv.id,
     vendor_id: inv.vid,
     vendor_name: inv.vendor,
@@ -443,5 +488,14 @@ export function challengeJson(inv: Invoice, fields: Field[], checks: Check[], co
     reason: conf ? "Total and due date confirmed by a person. " + inv.reason.replace("Confirm the two fields.", "").trim() : inv.reason,
     model: "apertus-70b-instruct-2509",
   };
+  (Object.keys(edits) as FieldKey[]).forEach((k) => {
+    const v = edits[k];
+    if (v == null) return;
+    if (k === "invoice_date" || k === "due_date") json[k] = isoOf(v) ?? v;
+    else if (k === "net_amount" || k === "vat_amount" || k === "total_amount") json[k] = parseAmount(v);
+    else if (k === "iban") json[k] = ibanKey(v);
+    else if (k === "po_number") json[k] = v === "—" ? null : v;
+    else json[k] = v;
+  });
   return JSON.stringify(json, null, 2);
 }
