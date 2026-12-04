@@ -1,0 +1,321 @@
+{
+  "ep2_raw": {
+    "overall": {
+      "n": 82,
+      "extraction": 0.9426,
+      "classification": 0.9203,
+      "leaderboard": 0.8675,
+      "top_reasons": {
+        "unknown_vendor_uid": 26,
+        "missing_iban": 9,
+        "missing_total": 9,
+        "duplicate_paid_invoice": 7,
+        "missing_uid": 5,
+        "blacklist_iban": 4,
+        "missing_number": 3,
+        "missing_issued_on": 3
+      }
+    },
+    "unseen": {
+      "n": 42,
+      "extraction": 0.9245,
+      "classification": 0.8674,
+      "leaderboard": 0.8019,
+      "top_reasons": {
+        "unknown_vendor_uid": 20,
+        "missing_iban": 5,
+        "missing_uid": 4,
+        "blacklist_iban": 3,
+        "missing_total": 3,
+        "duplicate_paid_invoice": 3,
+        "implausible_vat_ratio": 3,
+        "missing_number": 2
+      }
+    },
+    "seen": {
+      "n": 40,
+      "extraction": 0.9615,
+      "classification": 0.9499,
+      "leaderboard": 0.9133,
+      "top_reasons": {
+        "missing_total": 6,
+        "unknown_vendor_uid": 6,
+        "missing_iban": 4,
+        "duplicate_paid_invoice": 4,
+        "invalid_iban": 2,
+        "blacklist_name": 2,
+        "missing_number": 1,
+        "missing_issued_on": 1
+      }
+    }
+  },
+  "ep2_guarded": {
+    "overall": {
+      "n": 82,
+      "extraction": 0.951,
+      "classification": 0.9602,
+      "leaderboard": 0.9132,
+      "top_reasons": {
+        "unknown_vendor_uid": 25,
+        "missing_total": 10,
+        "missing_iban": 9,
+        "missing_uid": 7,
+        "duplicate_paid_invoice": 7,
+        "blacklist_iban": 4,
+        "missing_number": 3,
+        "missing_issued_on": 3
+      }
+    },
+    "unseen": {
+      "n": 42,
+      "extraction": 0.941,
+      "classification": 0.9443,
+      "leaderboard": 0.8886,
+      "top_reasons": {
+        "unknown_vendor_uid": 19,
+        "missing_uid": 6,
+        "missing_iban": 5,
+        "blacklist_iban": 3,
+        "missing_total": 3,
+        "duplicate_paid_invoice": 3,
+        "implausible_vat_ratio": 3,
+        "missing_number": 2
+      }
+    },
+    "seen": {
+      "n": 40,
+      "extraction": 0.9615,
+      "classification": 0.9762,
+      "leaderboard": 0.9386,
+      "top_reasons": {
+        "missing_total": 7,
+        "unknown_vendor_uid": 6,
+        "missing_iban": 4,
+        "duplicate_paid_invoice": 4,
+        "invalid_iban": 2,
+        "blacklist_name": 2,
+        "missing_number": 1,
+        "missing_issued_on": 1
+      }
+    }
+  },
+  "ep2_guarded_stage2": {
+    "overall": {
+      "n": 82,
+      "extraction": 0.9524,
+      "classification": 0.9853,
+      "leaderboard": 0.9384,
+      "top_reasons": {
+        "unknown_vendor_uid": 25,
+        "missing_total": 10,
+        "missing_iban": 9,
+        "missing_uid": 7,
+        "duplicate_paid_invoice": 7,
+        "blacklist_iban": 4,
+        "missing_number": 3,
+        "missing_issued_on": 3
+      }
+    },
+    "unseen": {
+      "n": 42,
+      "extraction": 0.9429,
+      "classification": 1.0,
+      "leaderboard": 0.9429,
+      "top_reasons": {
+        "unknown_vendor_uid": 19,
+        "missing_uid": 6,
+        "missing_iban": 5,
+        "blacklist_iban": 3,
+        "missing_total": 3,
+        "duplicate_paid_invoice": 3,
+        "subtotal_plus_vat_mismatch": 3,
+        "missing_number": 2
+      }
+    },
+    "seen": {
+      "n": 40,
+      "extraction": 0.9625,
+      "classification": 0.9762,
+      "leaderboard": 0.9396,
+      "top_reasons": {
+        "missing_total": 7,
+        "unknown_vendor_uid": 6,
+        "missing_iban": 4,
+        "duplicate_paid_invoice": 4,
+        "invalid_iban": 2,
+        "blacklist_name": 2,
+        "missing_number": 1,
+        "missing_issued_on": 1
+      }
+    }
+  },
+  "ep3_raw": {
+    "overall": {
+      "n": 82,
+      "extraction": 0.9862,
+      "classification": 0.935,
+      "leaderboard": 0.9222,
+      "top_reasons": {
+        "unknown_vendor_uid": 26,
+        "duplicate_paid_invoice": 7,
+        "blacklist_iban": 5,
+        "missing_iban": 4,
+        "missing_total": 4,
+        "missing_uid": 3,
+        "implausible_vat_ratio": 3,
+        "invalid_iban": 3
+      }
+    },
+    "unseen": {
+      "n": 42,
+      "extraction": 0.9767,
+      "classification": 0.8674,
+      "leaderboard": 0.8472,
+      "top_reasons": {
+        "unknown_vendor_uid": 20,
+        "blacklist_iban": 4,
+        "duplicate_paid_invoice": 3,
+        "missing_uid": 3,
+        "implausible_vat_ratio": 3,
+        "missing_iban": 2,
+        "invalid_payment_reference": 2,
+        "blacklist_uid": 2
+      }
+    },
+    "seen": {
+      "n": 40,
+      "extraction": 0.9962,
+      "classification": 0.9737,
+      "leaderboard": 0.9699,
+      "top_reasons": {
+        "unknown_vendor_uid": 6,
+        "duplicate_paid_invoice": 4,
+        "missing_total": 3,
+        "missing_iban": 2,
+        "invalid_iban": 2,
+        "blacklist_name": 2,
+        "total_lt_subtotal": 1,
+        "blacklist_iban": 1
+      }
+    }
+  },
+  "ep3_guarded": {
+    "overall": {
+      "n": 82,
+      "extraction": 0.9951,
+      "classification": 0.9645,
+      "leaderboard": 0.9598,
+      "top_reasons": {
+        "unknown_vendor_uid": 25,
+        "duplicate_paid_invoice": 7,
+        "blacklist_iban": 5,
+        "missing_total": 5,
+        "missing_iban": 4,
+        "missing_uid": 4,
+        "implausible_vat_ratio": 3,
+        "invalid_iban": 3
+      }
+    },
+    "unseen": {
+      "n": 42,
+      "extraction": 0.9914,
+      "classification": 0.9443,
+      "leaderboard": 0.9362,
+      "top_reasons": {
+        "unknown_vendor_uid": 19,
+        "missing_uid": 4,
+        "blacklist_iban": 4,
+        "duplicate_paid_invoice": 3,
+        "implausible_vat_ratio": 3,
+        "missing_iban": 2,
+        "blacklist_uid": 2,
+        "missing_number": 1
+      }
+    },
+    "seen": {
+      "n": 40,
+      "extraction": 0.999,
+      "classification": 0.9737,
+      "leaderboard": 0.9727,
+      "top_reasons": {
+        "unknown_vendor_uid": 6,
+        "missing_total": 4,
+        "duplicate_paid_invoice": 4,
+        "missing_iban": 2,
+        "invalid_iban": 2,
+        "blacklist_name": 2,
+        "blacklist_iban": 1
+      }
+    }
+  },
+  "ep3_guarded_stage2": {
+    "overall": {
+      "n": 82,
+      "extraction": 0.9965,
+      "classification": 1.0,
+      "leaderboard": 0.9965,
+      "top_reasons": {
+        "unknown_vendor_uid": 25,
+        "duplicate_paid_invoice": 7,
+        "blacklist_iban": 5,
+        "missing_total": 5,
+        "missing_iban": 4,
+        "missing_uid": 4,
+        "subtotal_plus_vat_mismatch": 4,
+        "invalid_iban": 3
+      }
+    },
+    "unseen": {
+      "n": 42,
+      "extraction": 0.9932,
+      "classification": 1.0,
+      "leaderboard": 0.9932,
+      "top_reasons": {
+        "unknown_vendor_uid": 19,
+        "missing_uid": 4,
+        "blacklist_iban": 4,
+        "duplicate_paid_invoice": 3,
+        "subtotal_plus_vat_mismatch": 3,
+        "missing_iban": 2,
+        "implausible_vat_ratio": 2,
+        "blacklist_uid": 2
+      }
+    },
+    "seen": {
+      "n": 40,
+      "extraction": 1.0,
+      "classification": 1.0,
+      "leaderboard": 1.0,
+      "top_reasons": {
+        "unknown_vendor_uid": 6,
+        "missing_total": 4,
+        "duplicate_paid_invoice": 4,
+        "missing_iban": 2,
+        "invalid_iban": 2,
+        "blacklist_name": 2,
+        "subtotal_plus_vat_mismatch": 1,
+        "blacklist_iban": 1
+      }
+    }
+  },
+  "val_noisy_raw": {
+    "noisy_pres_n": 82,
+    "noisy_pres_field_acc": 0.9313,
+    "nulltrap_n": 32,
+    "nulltrap_null_recall": 0.9688
+  },
+  "val_noisy_guarded": {
+    "noisy_pres_n": 82,
+    "noisy_pres_field_acc": 0.9424,
+    "nulltrap_n": 32,
+    "nulltrap_null_recall": 0.9688
+  },
+  "test_submission": {
+    "file": "submission.csv",
+    "rows": 200,
+    "dispositions": {
+      "not_pay": 114,
+      "pay": 86
+    }
+  }
+}

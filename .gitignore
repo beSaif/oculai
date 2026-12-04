@@ -36,6 +36,7 @@ build/
 !/cache/ocr_all.jsonl
 /models/
 submission*.csv
+!/results/submission.csv
 
 # The log files of your runs
 /logs/
