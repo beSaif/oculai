@@ -123,12 +123,18 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = 
             groupByVendor(rows).map((g) => (
               <Fragment key={g.vendor}>
                 <tr className="h-9 border-b border-[rgba(23,23,23,0.10)] bg-page">
-                  <th scope="colgroup" colSpan={5} className="pr-3 pl-4 text-left text-[13px] font-medium text-ink">
-                    {g.vendor}
-                    <span className="num ml-2 font-normal text-muted">
-                      {g.rows.length} {g.rows.length === 1 ? "invoice" : "invoices"} · CHF {fmt(g.total)}
-                      {g.open < g.rows.length ? ` · ${g.open} open` : ""}
-                    </span>
+                  <th scope="colgroup" colSpan={5} className="pr-4 pl-4 text-left text-[13px] font-medium text-ink">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="truncate">
+                        {g.vendor}
+                        <span className="num ml-2 font-normal text-muted">
+                          {g.rows.length} {g.rows.length === 1 ? "invoice" : "invoices"}
+                        </span>
+                      </span>
+                      <span className="num whitespace-nowrap">
+                        <span className="font-normal text-muted">CHF</span> {fmt(g.total)}
+                      </span>
+                    </div>
                   </th>
                 </tr>
                 {g.rows.map((x) => (
@@ -198,7 +204,6 @@ function Row({ x, selected, grouped }: { x: InboxRow; selected: boolean; grouped
       </td>
       <td className="px-3 py-1.5 whitespace-nowrap">
         <div className="num font-medium text-ink">{ds.due ? dmy(ds.due) : "—"}</div>
-        <div className="text-xs leading-4 text-muted">{ds.issued ? `issued ${dmy(ds.issued)}` : "no invoice date"}</div>
       </td>
       <td className="num px-3 pr-8 text-right font-medium whitespace-nowrap text-ink">
         {ds.noTotal ? (
