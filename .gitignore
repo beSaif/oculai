@@ -31,7 +31,8 @@ build/
 /data/
 
 # Local OCR caches, downloaded ONNX models, and submissions
-/cache/
+/cache/*
+!/cache/ocr_all.jsonl
 /models/
 submission*.csv
 
