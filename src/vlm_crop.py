@@ -70,8 +70,9 @@ def run_vlm_crop_for_manifest(
     cache_dir: Path,
     *,
     model_id: str = DEFAULT_VLM_MODEL,
+    batch_size: int = 16,
 ) -> dict[str, dict[str, Any]]:
-    """Run upscaled header/footer/totals crops on image-based invoices using Qwen2.5-VL-7B-Instruct."""
+    """Run upscaled header/footer/totals crops on image-based invoices using batched Qwen2.5-VL-7B-Instruct."""
     try:
         import torch
         from PIL import Image
@@ -94,22 +95,32 @@ def run_vlm_crop_for_manifest(
     ).eval()
 
     img_docs = [rec for rec in manifest if rec.get("kind") == "image" and rec.get("image_relpaths")]
+    tasks: list[tuple[int, str, str, Any]] = []
     out: dict[str, dict[str, Any]] = {}
     for rec in img_docs:
         did = rec["id"]
         rels = rec["image_relpaths"]
+        out[did] = {"id": did}
         p0 = Image.open(cache_dir / rels[0]).convert("RGB")
         p_last = p0 if len(rels) == 1 else Image.open(cache_dir / rels[-1]).convert("RGB")
-        crops = [_crop_and_upscale(p0, 0.0, 0.42)]
-        keys = ["vlm_head"]
+
+        head_crop = _crop_and_upscale(p0, 0.0, 0.42)
+        tasks.append((head_crop.width * head_crop.height, did, "vlm_head", head_crop))
         if len(rels) > 1:
-            crops.append(_crop_and_upscale(p0, 0.72, 1.0))
-            keys.append("vlm_p0_foot")
-        crops.append(_crop_and_upscale(p_last, 0.45, 1.0))
-        keys.append("vlm_tail")
-        texts = _run_crop_batch(model, processor, crops)
-        row: dict[str, Any] = {"id": did}
-        for k, v in zip(keys, texts):
-            row[k] = v
-        out[did] = row
+            p0_foot = _crop_and_upscale(p0, 0.72, 1.0)
+            tasks.append((p0_foot.width * p0_foot.height, did, "vlm_p0_foot", p0_foot))
+        tail_crop = _crop_and_upscale(p_last, 0.45, 1.0)
+        tasks.append((tail_crop.width * tail_crop.height, did, "vlm_tail", tail_crop))
+
+    # Sort by crop area so batches share uniform padding length on GPU
+    tasks.sort(key=lambda t: t[0])
+    total = len(tasks)
+    for start in range(0, total, batch_size):
+        chunk = tasks[start : start + batch_size]
+        texts = _run_crop_batch(model, processor, [c[3] for c in chunk])
+        for (_area, did, key, _img), txt in zip(chunk, texts):
+            out[did][key] = txt
+        done = min(total, start + batch_size)
+        if done == total or (start // batch_size) % 5 == 0:
+            print(f"[vlm_crop] processed {done}/{total} crops", flush=True)
     return out
