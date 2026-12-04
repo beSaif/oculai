@@ -1,4 +1,4 @@
-.PHONY: help uv install download-data lint format test score web-data
+.PHONY: help uv install download-data lint format test score web-data web-layout
 export PATH := $(HOME)/.local/bin:$(PATH)
 COMPETITION ?= hackapertus-artificialy
 GROUND_TRUTHS ?= data/train.csv
@@ -33,3 +33,7 @@ score: # score your train PREDICTIONS, against train's GROUND_TRUTHS; ONLY_SUBMI
 
 web-data: # build the JSON the web app reads from the CSVs and the company database
 	uv run python scripts/build_web_data.py
+
+web-layout: # page images and where each value is printed on them, for the invoice screen (runs OCR: about 30 min the first time)
+	uv run python scripts/build_doc_layout.py
+	uv run python scripts/build_field_boxes.py

@@ -11,7 +11,7 @@ from typing import Any
 
 import cv2
 
-from src.ppocr_onnx import PPOCRv6InvoiceEngine, layout_lines_to_text
+from src.ppocr_onnx import PPOCRv6InvoiceEngine, layout_lines_to_text, lines_to_boxes
 from src.prep import prepare_dataset
 
 PINNED_HF_MODELS: dict[str, tuple[str, str]] = {
@@ -67,6 +67,7 @@ def _process_one_doc(rec: dict[str, Any]) -> dict[str, Any]:
     assert _WORKER_ENGINE is not None and _CACHE_DIR is not None
     pages_out: list[str] = []
     page_meta: list[dict[str, Any]] = []
+    page_boxes: list[list[dict[str, Any]]] = []
     for rel in rec["image_relpaths"]:
         pt0 = time.perf_counter()
         img = cv2.imread(str(_CACHE_DIR / rel))
@@ -74,6 +75,7 @@ def _process_one_doc(rec: dict[str, Any]) -> dict[str, Any]:
             raise FileNotFoundError(f"Missing prepared page image: {_CACHE_DIR / rel}")
         lines = _WORKER_ENGINE.recognize_image(img)
         pages_out.append(layout_lines_to_text(lines, min_conf=0.45))
+        page_boxes.append(lines_to_boxes(lines, min_conf=0.45))
         page_meta.append({
             "lines": len(lines),
             "rot180_lines": sum(1 for ln in lines if ln.rotated_180),
@@ -86,6 +88,7 @@ def _process_one_doc(rec: dict[str, Any]) -> dict[str, Any]:
         "num_pages": rec["num_pages"],
         "pages_text": pages_out,
         "page_meta": page_meta,
+        "page_boxes": page_boxes,
     }
 
 

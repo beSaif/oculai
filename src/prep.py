@@ -43,8 +43,14 @@ def _needs_border_crop(img_bgr: np.ndarray) -> bool:
 
 def _try_desk_quad_warp(img_bgr: np.ndarray) -> tuple[np.ndarray, bool]:
     """Rectify tilted paper sheet on a dark desk background when a clean 4-corner sheet quad is found."""
+    warped, matrix = desk_quad_warp(img_bgr)
+    return warped, matrix is not None
+
+
+def desk_quad_warp(img_bgr: np.ndarray) -> tuple[np.ndarray, np.ndarray | None]:
+    """Like _try_desk_quad_warp, but returns the perspective matrix (photo px -> straightened px), or None when not warped."""
     if not _needs_border_crop(img_bgr):
-        return img_bgr, False
+        return img_bgr, None
 
     h, w = img_bgr.shape[:2]
     frame_area = float(h * w)
@@ -57,12 +63,12 @@ def _try_desk_quad_warp(img_bgr: np.ndarray) -> tuple[np.ndarray, bool]:
 
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not contours:
-        return img_bgr, False
+        return img_bgr, None
 
     largest = max(contours, key=cv2.contourArea)
     area = float(cv2.contourArea(largest))
     if area < 0.45 * frame_area:
-        return img_bgr, False
+        return img_bgr, None
 
     peri = cv2.arcLength(largest, True)
     approx = cv2.approxPolyDP(largest, 0.02 * peri, True)
@@ -88,12 +94,12 @@ def _try_desk_quad_warp(img_bgr: np.ndarray) -> tuple[np.ndarray, bool]:
 
     # Reject distorted warps whose aspect deviates badly from portrait document bounds
     if dst_w < 300 or dst_h < 300 or dst_w > dst_h * 1.25:
-        return img_bgr, False
+        return img_bgr, None
 
     dst = np.array([[0, 0], [dst_w - 1, 0], [dst_w - 1, dst_h - 1], [0, dst_h - 1]], dtype=np.float32)
     M = cv2.getPerspectiveTransform(quad, dst)
     warped = cv2.warpPerspective(img_bgr, M, (dst_w, dst_h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    return warped, True
+    return warped, M
 
 
 def _resize_long_edge(img_bgr: np.ndarray, max_edge: int = MAX_LONG_EDGE) -> np.ndarray:

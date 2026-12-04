@@ -1,20 +1,46 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Pencil } from "@/components/invoice/FieldEdit";
 import { BP, BS } from "@/components/invoice/ui";
 import { DOC_FIELDS, hintOf, isMono, parseField, showField, type DocField, type DocView } from "@/lib/dataset";
 import { datasetActions } from "@/lib/dataset-store";
+import type { DocBoxes } from "@/lib/doc-boxes";
+import { FieldCrop, scrollToEl } from "./DocPages";
 
 const GROUPS = ["Supplier", "Invoice", "Amounts", "Payment"] as const;
 
 /**
  * The extracted fields of a real invoice. Click a value to correct it; the checks re-run on save.
  * On the train set a field the model read differently from the right answer shows both.
+ * With `boxes`, each value shows a cut-out of where it is printed; `sel` is the field selected
+ * here or on the page, kept in view.
  */
-export function DocFields({ v, sectioned = false }: { v: DocView; sectioned?: boolean }) {
+export function DocFields({
+  v,
+  sectioned = false,
+  boxes,
+  sel = null,
+  onSelect,
+}: {
+  v: DocView;
+  sectioned?: boolean;
+  boxes?: DocBoxes;
+  sel?: DocField | null;
+  onSelect?: (k: DocField) => void;
+}) {
   const [edit, setEdit] = useState<{ k: DocField; text: string; err: string } | null>(null);
   const id = v.rec.id;
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (sel) scrollToEl(root.current?.querySelector(`[data-field="${sel}"]`));
+  }, [sel]);
+  const crop = (k: DocField) =>
+    boxes?.f[k] && v.base[k] != null ? (
+      <span className="mt-1 block">
+        <FieldCrop id={id} boxes={boxes} k={k} maxW={sectioned ? 320 : 260} />
+      </span>
+    ) : null;
 
   const save = (e: FormEvent) => {
     e.preventDefault();
@@ -32,11 +58,12 @@ export function DocFields({ v, sectioned = false }: { v: DocView; sectioned?: bo
     if (edit?.k === k) {
       const fid = `df-${sectioned ? "p" : "s"}-${k}`;
       return (
-        <form key={k} onSubmit={save} aria-label={`Correct ${label}`} className="flex flex-col gap-2 border-t border-[rgba(23,23,23,0.06)] bg-page p-2">
+        <form key={k} data-field={k} onSubmit={save} aria-label={`Correct ${label}`} className="flex flex-col gap-2 border-t border-[rgba(23,23,23,0.06)] bg-page p-2">
           <label htmlFor={fid} className="text-[12px] leading-4 text-muted">
             {label}
             {hintOf(k) ? ` · ${hintOf(k)}` : ""} · leave empty when it is not on the invoice
           </label>
+          {crop(k)}
           <input
             id={fid}
             autoFocus
@@ -67,16 +94,21 @@ export function DocFields({ v, sectioned = false }: { v: DocView; sectioned?: bo
     return (
       <button
         key={k}
+        data-field={k}
         type="button"
-        onClick={() => setEdit({ k, text: val == null ? "" : showField(k, val), err: "" })}
+        onClick={() => {
+          onSelect?.(k);
+          setEdit({ k, text: val == null ? "" : showField(k, val), err: "" });
+        }}
         aria-label={`Correct ${label}, now ${val == null ? "not on the invoice" : showField(k, val)}`}
-        className={`group/v m-0 grid min-h-9 w-full items-baseline gap-2 border-0 border-t border-solid border-t-[rgba(23,23,23,0.06)] bg-transparent p-2 text-left hover:bg-hover ${sectioned ? "grid-cols-[120px_minmax(0,1fr)_auto]" : "grid-cols-[96px_minmax(0,1fr)_auto]"}`}
+        className={`group/v m-0 grid min-h-9 w-full items-baseline gap-2 border-0 border-t border-solid border-t-[rgba(23,23,23,0.06)] p-2 text-left hover:bg-hover ${sel === k ? "bg-[rgba(23,23,23,0.06)] shadow-[inset_2px_0_0_#171717]" : "bg-transparent"} ${sectioned ? "grid-cols-[120px_minmax(0,1fr)_auto]" : "grid-cols-[96px_minmax(0,1fr)_auto]"}`}
       >
         <span className="text-[12px] text-muted">{label}</span>
         <span className="min-w-0">
           <span className={`block leading-[18px] [overflow-wrap:anywhere] ${isMono(k) ? "font-mono text-[12px]" : "num text-[13px]"} ${val == null ? "text-muted" : "text-ink"}`}>
             {showField(k, val)}
           </span>
+          {crop(k)}
           {wasEdited && (
             <span className="block text-[11px] leading-4 text-muted">
               was <span className="line-through">{showField(k, v.base[k])}</span>
@@ -96,15 +128,15 @@ export function DocFields({ v, sectioned = false }: { v: DocView; sectioned?: bo
     );
   };
 
-  if (!sectioned) return <div>{DOC_FIELDS.map((f) => row(f.k, f.label))}</div>;
+  if (!sectioned) return <div ref={root}>{DOC_FIELDS.map((f) => row(f.k, f.label))}</div>;
   return (
-    <>
+    <div ref={root}>
       {GROUPS.map((g) => (
         <section key={g} aria-label={g} className="mt-5">
           <h3 className="m-0 pb-1.5 text-[12px] leading-4 font-medium text-muted">{g}</h3>
           {DOC_FIELDS.filter((f) => f.group === g).map((f) => row(f.k, f.label))}
         </section>
       ))}
-    </>
+    </div>
   );
 }
