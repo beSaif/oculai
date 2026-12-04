@@ -82,14 +82,10 @@ Every PR that changes something visible carries a highlighted before/after pair.
    out.convert("RGB").save("before-highlighted.png")
    ```
    Open the result and check that the boxes sit on the right elements and labels cover nothing important. Put the pair in the Summary as a `| Before | After |` table.
-3. **Host** them on an orphan `pr-assets` branch so they stay out of the code history:
-   ```bash
-   git switch --orphan pr-assets   # first time only; later: git switch pr-assets
-   cp /path/*.png . && git add *.png && git commit -m "Screenshots for <branch>" && git push -u origin pr-assets
-   git switch -
-   ```
-   Then link `https://raw.githubusercontent.com/<owner>/<repo>/pr-assets/<file>.png`. Pin to the commit SHA instead of `pr-assets` when the files may be overwritten later.
-   Private repo: raw links do not render for reviewers. Tell the user to drag the images into the PR on github.com instead.
+3. **Hand them over** for upload. GitHub has no API for attaching images to a PR body, and this repo is private, so links to files in the repo (raw.githubusercontent.com) do not render for reviewers. Never commit screenshots to any branch.
+   - Save the highlighted images to `~/Desktop/pr-screenshots/<branch>/` with names that say what they show (`inbox-before.png`, `inbox-after.png`).
+   - Open the PR with `IMAGE: <filename>` placeholders where each image goes, e.g. `| ![Inbox, before](IMAGE: inbox-before.png) | ![Inbox, after](IMAGE: inbox-after.png) |`.
+   - Tell the user the folder path and ask them to edit the PR on github.com and drag each image onto its placeholder. GitHub uploads it and inserts a `user-attachments` link that works in a private repo.
 4. **Size** with HTML when a full-width image is too big: `<img src="URL" width="420" alt="Settings with the new Updates card" />`. Write alt text that says what the image proves.
 
 ## Merge Danger
