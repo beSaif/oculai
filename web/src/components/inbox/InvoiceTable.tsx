@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { ISSUE_NONE, ISSUE_REVIEW, ISSUE_TEXT } from "@/data/inbox";
 import { DECISION_STYLE } from "@/lib/constants";
@@ -132,10 +133,18 @@ function Row({ x, selected }: { x: InboxRow; selected: boolean }) {
         ? "font-medium text-review"
         : "text-muted";
   const [label, color, bg, border] = DECISION_STYLE[x.decision];
+  const router = useRouter();
 
   return (
+    // The whole row opens the invoice. No stretched-link overlay: `position: relative`
+    // on a <tr> is not honoured everywhere, and the overlay then covers the page (tabs included).
     <tr
-      className={`group relative h-[52px] cursor-pointer border-b border-[rgba(23,23,23,0.06)] transition-colors duration-150 ease-out-soft motion-reduce:transition-none ${
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest("a, button")) return;
+        if (e.metaKey || e.ctrlKey) window.open(routes.invoice(x.id), "_blank");
+        else router.push(routes.invoice(x.id));
+      }}
+      className={`group h-[52px] cursor-pointer border-b border-[rgba(23,23,23,0.06)] transition-colors duration-150 ease-out-soft motion-reduce:transition-none ${
         selected ? "bg-hover" : "hover:bg-page"
       }`}
     >
@@ -144,7 +153,7 @@ function Row({ x, selected }: { x: InboxRow; selected: boolean }) {
           href={routes.invoice(x.id)}
           data-row=""
           aria-label={`Open invoice ${x.number} from ${x.vendor}`}
-          className="font-medium text-ink no-underline underline-offset-[3px] group-hover:underline after:absolute after:inset-0 after:content-['']"
+          className="font-medium text-ink no-underline underline-offset-[3px] group-hover:underline"
         >
           {x.vendor}
         </Link>

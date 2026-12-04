@@ -21,8 +21,7 @@ interactions. Do not restyle, simplify or invent. Read the whole file, including
 | Invoice.dc.html | `/invoices/[id]` | `src/app/(app)/invoices/[id]/page.tsx` |
 | Evidence.dc.html | `/invoices/[id]/evidence` | `src/app/(app)/invoices/[id]/evidence/page.tsx` |
 | Compare.dc.html | `/invoices/[id]/compare` | `src/app/(app)/invoices/[id]/compare/page.tsx` |
-| Upload.dc.html | `/upload` | `src/app/(app)/upload/page.tsx` |
-| PaymentRun.dc.html | `/payment-run` | `src/app/(app)/payment-run/page.tsx` |
+| Upload.dc.html | dialog (no route) | `src/components/upload/UploadDialog.tsx`, opened via `useOpenUpload()` |
 | Vendors.dc.html | `/vendors` | `src/app/(app)/vendors/page.tsx` |
 | Audit.dc.html | `/audit` | `src/app/(app)/audit/page.tsx` |
 | Evaluation.dc.html | `/accuracy` | `src/app/(app)/accuracy/page.tsx` |

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { UploadButton } from "@/components/upload/UploadContext";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -16,7 +16,6 @@ import {
   type AuditType,
   type ChainedEvent,
 } from "@/data/audit";
-import { routes } from "@/lib/routes";
 import { AuditEventRow } from "./AuditEventRow";
 import { Check, Close, DbOff, Download, EmptyDoc, Lock, Retry, SignedDoc } from "./icons";
 import motion from "./motion.module.css";
@@ -341,12 +340,9 @@ export function AuditScreen() {
               The trail starts with the first invoice. Every ingest, model decision, release, block, override and settings
               change is written here, hashed and chained.
             </p>
-            <Link
-              href={routes.upload}
-              className="btn-p mt-4 box-border inline-flex min-h-11 items-center rounded-lg bg-ink px-5 text-sm font-medium text-white no-underline"
-            >
+            <UploadButton className="btn-p mt-4 box-border inline-flex min-h-11 items-center rounded-lg border-0 bg-ink px-5 text-sm font-medium text-white">
               Upload invoices
-            </Link>
+            </UploadButton>
           </div>
         )}
 

@@ -7,7 +7,7 @@ import { RISK_REASON } from "@/data/overview";
 import { chf, days, dayMonth, dmy, dueText, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import type { Decision } from "@/lib/types";
-import { AlertCircle, ArrowRight, CheckCircle, Chevron, UploadIcon, XCircle } from "./icons";
+import { AlertCircle, ArrowRight, CheckCircle, Chevron, XCircle } from "./icons";
 import { OverviewLoading } from "./OverviewLoading";
 import { WeekChart } from "./WeekChart";
 
@@ -71,21 +71,21 @@ function Ready({ isEmpty }: { isEmpty: boolean }) {
       label: "Needs review",
       value: isEmpty ? 0 : lowConf.length,
       sub: isEmpty ? "All fields clear" : "Low-confidence field",
-      href: routes.inbox,
+      href: `${routes.inbox}?tab=review`,
       tone: "amber",
     },
     {
       label: "Don't pay",
       value: isEmpty ? 0 : openNot.length,
       sub: isEmpty ? "4 blocked today" : `+${blocked.length} blocked`,
-      href: routes.inbox,
+      href: `${routes.inbox}?tab=dontpay`,
       tone: "red",
     },
     {
       label: "Released today",
       value: isEmpty ? 5 : released.length,
       sub: isEmpty ? "CHF 10'734.05 · 14:00 run" : "EUR 2'150.00 · 14:00 run",
-      href: routes.paymentRun,
+      href: routes.audit,
       tone: "green",
     },
   ];
@@ -109,13 +109,6 @@ function Ready({ isEmpty }: { isEmpty: boolean }) {
               <ArrowRight />
             </Link>
           )}
-          <Link
-            href={routes.upload}
-            className="btn-s box-border inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#d4d4d4] bg-surface px-5 text-[15px] font-medium whitespace-nowrap text-body no-underline"
-          >
-            <UploadIcon />
-            Upload invoices
-          </Link>
         </div>
       </div>
 

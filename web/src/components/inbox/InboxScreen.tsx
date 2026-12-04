@@ -9,6 +9,7 @@ import { chf, days, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import type { InvoiceStatus } from "@/lib/types";
 import { Check, DbOff, Download, InboxTray, Retry, Search, Send, Upload } from "./icons";
+import { useOpenUpload } from "@/components/upload/UploadContext";
 import { RISE, ReleaseDialog, Toast, type ToastState } from "./InboxOverlays";
 import { InvoiceTable, type InboxRow, type Sort, type SortKey } from "./InvoiceTable";
 
@@ -31,10 +32,12 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** The invoice inbox (Queue.dc.html). */
 export function InboxScreen() {
   const params = useSearchParams();
+  const openUpload = useOpenUpload();
   const raw = params.get("view") as View | null;
   const propView: View = raw && VIEWS.includes(raw) ? raw : "normal";
 
-  const [tab, setTab] = useState<InboxTab>("all");
+  const rawTab = params.get("tab") as InboxTab | null;
+  const [tab, setTab] = useState<InboxTab>(rawTab && rawTab in IN_TAB ? rawTab : "all");
   const [q, setQ] = useState("");
   const [sort, setSortState] = useState<Sort>(null);
   const [sel, setSel] = useState<Record<string, boolean>>({});
@@ -156,13 +159,14 @@ export function InboxScreen() {
             <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Inbox</h1>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href={routes.upload}
-              className="btn-p box-border inline-flex min-h-11 items-center gap-2 rounded-lg bg-ink px-5 text-sm font-medium text-white no-underline"
+            <button
+              type="button"
+              onClick={openUpload}
+              className="btn-p box-border inline-flex min-h-11 items-center gap-2 rounded-lg border-0 bg-ink px-5 text-sm font-medium text-white"
             >
               <Upload />
               Upload invoices
-            </Link>
+            </button>
           </div>
         </div>
 
@@ -303,12 +307,13 @@ export function InboxScreen() {
                 Every invoice has a decision. New ones land here as soon as they are uploaded or arrive at the AP mailbox.
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-3">
-                <Link
-                  href={routes.upload}
-                  className="btn-p box-border inline-flex min-h-11 items-center rounded-lg bg-ink px-5 text-sm font-medium text-white no-underline"
+                <button
+                  type="button"
+                  onClick={openUpload}
+                  className="btn-p box-border inline-flex min-h-11 items-center rounded-lg border-0 bg-ink px-5 text-sm font-medium text-white"
                 >
                   Upload invoices
-                </Link>
+                </button>
                 <Link
                   href={routes.audit}
                   className="btn-s box-border inline-flex min-h-11 items-center rounded-lg border border-[#d4d4d4] bg-surface px-5 text-sm font-medium text-body no-underline"

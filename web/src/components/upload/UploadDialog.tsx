@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { DragEvent } from "react";
-import { INVOICES, getInvoice } from "@/data/invoices";
+import { getInvoice } from "@/data/invoices";
 import {
   ACTIVE_STEP_TEXT,
   AP_INBOX_EMAIL,
-  FROZEN_TICK,
   SAMPLE_FILES,
   STEPS,
   TICK_MS,
@@ -19,17 +17,7 @@ import { chf, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import type { Decision, Invoice } from "@/lib/types";
 import { DecisionChip } from "./DecisionChip";
-import { UploadAside } from "./UploadAside";
 import m from "./motion.module.css";
-
-/** The design's `view` tweak: normal | processing | error. `empty`/`loading` map onto it. */
-export type UploadView = "normal" | "processing" | "error";
-
-export function parseUploadView(v: string | null): UploadView {
-  if (v === "processing" || v === "loading") return "processing";
-  if (v === "error") return "error";
-  return "normal";
-}
 
 type Phase = "idle" | "running" | "done";
 
@@ -43,8 +31,6 @@ interface State {
   folderPath: string;
   folderErr: boolean;
   folderWatching: boolean;
-  svcRetrying: boolean;
-  svcRecovered: boolean;
 }
 
 const INITIAL: State = {
@@ -57,8 +43,6 @@ const INITIAL: State = {
   folderPath: "",
   folderErr: false,
   folderWatching: false,
-  svcRetrying: false,
-  svcRecovered: false,
 };
 
 const sample = (): SampleFile[] => SAMPLE_FILES.map((f) => ({ ...f }));
@@ -85,10 +69,10 @@ const BTN_S =
   "btn-s border border-solid border-line-strong bg-white font-medium text-body";
 const BTN_P = "btn-p border-0 bg-ink font-medium text-white";
 
-export function UploadScreen({ view }: { view: UploadView }) {
+/** Upload flow shown in the "Upload invoices" dialog: drop zone, the batch being processed, and its summary. */
+export function UploadDialog({ onClose }: { onClose: () => void }) {
   const [st, setSt] = useState<State>(INITIAL);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const svcTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const set = (patch: Partial<State>) => setSt((p) => ({ ...p, ...patch }));
 
   // The processing clock: one tick every 450 ms while the batch runs.
@@ -107,30 +91,17 @@ export function UploadScreen({ view }: { view: UploadView }) {
   useEffect(
     () => () => {
       if (copyTimer.current) clearTimeout(copyTimer.current);
-      if (svcTimer.current) clearTimeout(svcTimer.current);
     },
     [],
   );
 
   const start = () => set({ phase: "running", t: 0, files: sample(), drag: false });
 
-  // In the frozen "processing" view the batch lives only in render; actions on it start from that snapshot.
-  const base = () => (st.phase !== "idle" ? { files: st.files, t: st.t } : { files: sample(), t: FROZEN_TICK });
+  const base = () => ({ files: st.files, t: st.t });
 
   const live = st.phase !== "idle";
-  const svcDown = view === "error" && !st.svcRecovered && !live;
-  const frozen = view === "processing" && !live;
-  let files = st.files;
-  let t = st.t;
-  if (frozen) {
-    files = sample();
-    t = FROZEN_TICK;
-  }
-  if (svcDown) {
-    files = sample().map((f) => ({ ...f, at: 999 }));
-    t = 0;
-  }
-  const visible = files.filter((f) => !f.removed);
+  const t = st.t;
+  const visible = st.files.filter((f) => !f.removed);
 
   const rows = visible.map((f) => {
     const g = stageOf(f, t);
@@ -153,10 +124,7 @@ export function UploadScreen({ view }: { view: UploadView }) {
     });
     let statusText: string;
     let statusColor = "#262626";
-    if (svcDown) {
-      statusText = "Queued: waiting for the extraction service";
-      statusColor = "#525252";
-    } else if (g.waiting) {
+    if (g.waiting) {
       statusText = "Queued";
       statusColor = "#525252";
     } else if (g.err) {
@@ -179,7 +147,7 @@ export function UploadScreen({ view }: { view: UploadView }) {
       done,
       err: g.err,
       busy: !done && !g.err,
-      busyLabel: g.waiting || svcDown ? "Waiting" : "Step " + (g.s + 1) + " of 5",
+      busyLabel: g.waiting ? "Waiting" : "Step " + (g.s + 1) + " of 5",
       statusText,
       statusColor,
       meta:
@@ -225,18 +193,9 @@ export function UploadScreen({ view }: { view: UploadView }) {
   const chfTotal = rows.filter((r) => r.done).reduce((a, r) => a + chf(r.x), 0);
   const anyEur = rows.some((r) => r.done && r.x.cur === "EUR");
 
-  const openCount = INVOICES.filter((x) => x.status === "open").length;
   const drag = st.drag;
   const compact = rows.length > 0;
   const fErr = st.folderErr;
-
-  const retrySvc = () => {
-    set({ svcRetrying: true });
-    svcTimer.current = setTimeout(() => {
-      svcTimer.current = null;
-      set({ svcRetrying: false, svcRecovered: true, phase: "running", t: 0, files: sample(), drag: false });
-    }, 1200);
-  };
 
   const copyEmail = () => {
     try {
@@ -274,47 +233,8 @@ export function UploadScreen({ view }: { view: UploadView }) {
   };
 
   return (
-    <main className="mx-auto box-border max-w-[1520px] px-8 pt-6 pb-16 max-[720px]:px-4">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="m-0 text-2xl leading-8 font-medium text-ink">Upload invoices</h1>
-        </div>
-        <Link href={routes.inbox} className="lnk inline-flex min-h-9 items-center font-medium">
-          Open inbox ({openCount} open)
-        </Link>
-      </div>
-
-      <div className="flex flex-wrap items-start gap-6">
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
-          {svcDown && (
-            <div
-              role="alert"
-              className="flex flex-wrap items-start gap-x-4 gap-y-3 border border-[rgba(192,38,45,0.24)] bg-stop-bg px-5 py-4"
-            >
-              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b42318" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 flex-none">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7.5v5" />
-                <path d="M12 16.5h.01" />
-              </svg>
-              <div className="min-w-0 flex-[1_1_320px]">
-                <div className="font-medium text-ink">Extraction service not responding</div>
-                <p className="mt-0.5 mb-0 text-body">
-                  The on-prem extraction service isn&apos;t responding. Your files are safe in the queue; we&apos;ll retry
-                  automatically. Next attempt in 1 min.
-                </p>
-                <p className="mono mt-1.5 mb-0 text-xs text-muted">gpu-01.internal:8080 · timeout after 30 s · 09:41</p>
-              </div>
-              <button
-                type="button"
-                onClick={retrySvc}
-                disabled={st.svcRetrying}
-                className={`${BTN_S} min-h-9 flex-none rounded-lg px-4 text-sm disabled:cursor-not-allowed`}
-              >
-                {st.svcRetrying ? "Retrying…" : "Retry now"}
-              </button>
-            </div>
-          )}
-
+    <Dialog onClose={onClose}>
+        <div className="flex flex-col gap-4">
           <section
             aria-labelledby="dz-title"
             onDragOver={onDragOver}
@@ -446,7 +366,7 @@ export function UploadScreen({ view }: { view: UploadView }) {
                   This batch
                 </h2>
                 <span role="status" aria-live="polite" className="num text-[13px] text-muted">
-                  {svcDown ? rows.length + " files queued · paused" : finished + " of " + rows.length + " files processed"}
+                  {finished + " of " + rows.length + " files processed"}
                 </span>
               </div>
               <div
@@ -517,6 +437,7 @@ export function UploadScreen({ view }: { view: UploadView }) {
                           </span>
                           <Link
                             href={routes.invoice(r.x.id)}
+                            onClick={onClose}
                             aria-label={"Open " + r.x.vendor + " invoice"}
                             className={`${BTN_S} inline-flex min-h-9 items-center rounded-lg px-3.5 text-[13px] no-underline`}
                           >
@@ -600,6 +521,7 @@ export function UploadScreen({ view }: { view: UploadView }) {
                     </button>
                     <Link
                       href={routes.inbox}
+                      onClick={onClose}
                       className={`${BTN_P} inline-flex min-h-11 items-center gap-2 rounded-lg px-[22px] text-[15px] no-underline`}
                     >
                       Go to inbox
@@ -619,10 +541,7 @@ export function UploadScreen({ view }: { view: UploadView }) {
             </p>
           )}
         </div>
-
-        <UploadAside />
-      </div>
-    </main>
+    </Dialog>
   );
 }
 
@@ -660,8 +579,51 @@ function DecisionIcon({ decision }: { decision: Decision }) {
   );
 }
 
-/** Reads `?view=` and renders the screen. Wrap in `<Suspense>`. */
-export function UploadScreenFromParams() {
-  const view = parseUploadView(useSearchParams().get("view"));
-  return <UploadScreen key={view} view={view} />;
+/** Modal frame: backdrop, Escape and backdrop click close, focus moves into the dialog. */
+function Dialog({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[rgba(23,23,23,0.48)] px-4 py-[8vh] max-[720px]:py-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div
+        ref={box}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="upload-title"
+        className={`${m.rise} box-border w-full max-w-[880px] rounded-lg border border-[rgba(23,23,23,0.10)] bg-page p-6 shadow-[0_16px_48px_rgba(23,23,23,0.24)] outline-none max-[720px]:p-4`}
+      >
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h1 id="upload-title" className="m-0 text-xl leading-7 font-medium text-ink">
+            Upload invoices
+          </h1>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="inline-flex size-9 items-center justify-center rounded-lg border-0 bg-transparent text-muted hover:bg-hover hover:text-ink"
+          >
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
 }

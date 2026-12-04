@@ -8,8 +8,6 @@ export const routes = {
   invoice: (id: string) => `/invoices/${id}`, // Invoice.dc.html
   evidence: (id: string) => `/invoices/${id}/evidence`, // Evidence.dc.html
   compare: (id: string) => `/invoices/${id}/compare`, // Compare.dc.html
-  upload: "/upload", // Upload.dc.html
-  paymentRun: "/payment-run", // PaymentRun.dc.html
   vendors: "/vendors", // Vendors.dc.html
   audit: "/audit", // Audit.dc.html
   accuracy: "/accuracy", // Evaluation.dc.html
