@@ -1,0 +1,320 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { PAST_DECISIONS } from "@/data/invoice-detail";
+import { chf, dmy, fmt } from "@/lib/format";
+import type { Invoice } from "@/lib/types";
+import { answer, classify, clockText, detailOf, r2, type AskKind, type Confirmed } from "./logic";
+
+/**
+ * Session state of the invoice detail screen (the design's component state). It lives
+ * in a module store so that decisions, activity and chats survive moving between
+ * invoices with Previous / Next.
+ */
+
+export type DecAction = "released" | "blocked" | "lead";
+export interface Dec {
+  action: DecAction;
+  by: string;
+  t: string;
+  day: string;
+  override: boolean;
+  reason: string;
+  /** Decided before this session. */
+  hist?: boolean;
+  /** Just decided: the stamp animates in. */
+  fresh?: boolean;
+}
+export interface LogEntry {
+  t: string;
+  what: string;
+  sub: string;
+}
+export interface ChatMsg {
+  q: string;
+  k: AskKind;
+  a: string | null;
+  src?: string;
+  mail?: string;
+  mailLang?: string;
+}
+export interface OverrideState {
+  id: string;
+  action: "released" | "blocked";
+  reason: string;
+  err: string;
+}
+export type SideTab = "record" | "file";
+export type View = "normal" | "loading" | "error";
+
+export interface DetailState {
+  zoom: 100 | 125 | 150;
+  tab: "fields" | "json";
+  hl: string | null;
+  dec: Record<string, Dec>;
+  log: Record<string, LogEntry[]>;
+  called: Record<string, string>;
+  chat: Record<string, ChatMsg[]>;
+  ask: string;
+  thinking: string | null;
+  ov: OverrideState | null;
+  undo: { id: string; left: number } | null;
+  clock: number;
+  editing: string | null;
+  edit: { total: string; due: string };
+  editErr: string;
+  confirmed: Record<string, Confirmed>;
+  /** View forced by Retry, valid while the ?view= it was set under is unchanged. */
+  viewOv: { base: View; v: View } | null;
+  copied: string | null;
+  wrong: Record<string, boolean>;
+  tabSel: Record<string, SideTab>;
+}
+
+const INITIAL: DetailState = {
+  zoom: 100,
+  tab: "fields",
+  hl: null,
+  dec: Object.fromEntries(
+    Object.entries(PAST_DECISIONS).map(([id, p]) => [
+      id,
+      { action: p.action, by: p.by, t: p.t, day: p.day, override: !!p.override, reason: p.reason ?? "", hist: true },
+    ]),
+  ),
+  log: {},
+  called: {},
+  chat: {},
+  ask: "",
+  thinking: null,
+  ov: null,
+  undo: null,
+  clock: 42,
+  editing: null,
+  edit: { total: "", due: "" },
+  editErr: "",
+  confirmed: {},
+  viewOv: null,
+  copied: null,
+  wrong: {},
+  tabSel: {},
+};
+
+let state = INITIAL;
+const listeners = new Set<() => void>();
+
+function set(patch: Partial<DetailState> | ((s: DetailState) => Partial<DetailState>)) {
+  const p = typeof patch === "function" ? patch(state) : patch;
+  state = { ...state, ...p };
+  listeners.forEach((l) => l());
+}
+
+function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+export function useDetailState(): DetailState {
+  return useSyncExternalStore(
+    subscribe,
+    () => state,
+    () => INITIAL,
+  );
+}
+
+/* ---------- timers ---------- */
+
+let iv: ReturnType<typeof setInterval> | undefined;
+let tAsk: ReturnType<typeof setTimeout> | undefined;
+let tCopy: ReturnType<typeof setTimeout> | undefined;
+let tRetry: ReturnType<typeof setTimeout> | undefined;
+
+function ensureTimer() {
+  clearInterval(iv);
+  iv = setInterval(() => {
+    const u = state.undo;
+    if (!u) {
+      clearInterval(iv);
+      return;
+    }
+    if (u.left <= 1) {
+      clearInterval(iv);
+      set({ undo: null });
+    } else set({ undo: { id: u.id, left: u.left - 1 } });
+  }, 1000);
+}
+
+function addLog(id: string, what: string, sub: string) {
+  const log = { ...state.log };
+  log[id] = (log[id] || []).concat([{ t: clockText(state.clock), what, sub }]);
+  return log;
+}
+
+/* ---------- actions ---------- */
+
+export const actions = {
+  /** Called when another invoice is opened. */
+  select() {
+    set({ hl: null, editing: null, editErr: "", ask: "", ov: null });
+  },
+
+  setZoom(zoom: DetailState["zoom"]) {
+    set({ zoom });
+  },
+  setTab(tab: DetailState["tab"]) {
+    set({ tab });
+  },
+  toggleHl(k: string) {
+    set((s) => ({ hl: s.hl === k ? null : k }));
+  },
+  setSideTab(id: string, tab: SideTab) {
+    set((s) => ({ tabSel: { ...s.tabSel, [id]: tab } }));
+  },
+
+  decide(inv: Invoice, action: "released" | "blocked", override: boolean, reason = "") {
+    const lead = override && chf(inv) > 10000;
+    const t = clockText(state.clock);
+    const dec = { ...state.dec };
+    dec[inv.id] = { action: lead ? "lead" : action, by: "Saif K.", t, day: "4 Dec", override, reason, fresh: true };
+    const what = lead
+      ? "Sent to AP lead for approval by Saif K."
+      : (action === "released" ? "Released for payment by Saif K." : "Blocked & flagged by Saif K.") + (override ? " (override)" : "");
+    const log = addLog(inv.id, what, override ? "Reason: " + reason : "Followed the recommendation");
+    set({ dec, log, undo: { id: inv.id, left: 5 }, ov: null, clock: state.clock + 1 });
+    ensureTimer();
+  },
+  undoDec(id: string) {
+    const dec = { ...state.dec };
+    delete dec[id];
+    const log = addLog(id, "Decision undone by Saif K.", "Within the 5-second undo window");
+    clearInterval(iv);
+    set({ dec, log, undo: null });
+  },
+  reopen(id: string) {
+    const dec = { ...state.dec };
+    delete dec[id];
+    const log = addLog(id, "Reopened by Saif K.", "Back in Needs you");
+    set({ dec, log, undo: null, clock: state.clock + 1 });
+  },
+
+  /* override dialog */
+  openOv(id: string, action: "released" | "blocked") {
+    set({ ov: { id, action, reason: "", err: "" } });
+  },
+  closeOv() {
+    set({ ov: null });
+  },
+  setOvReason(reason: string) {
+    const o = state.ov;
+    if (!o) return;
+    set({ ov: { ...o, reason, err: o.err && reason.trim().length >= 10 ? "" : o.err } });
+  },
+  submitOv(inv: Invoice) {
+    const o = state.ov;
+    if (!o) return;
+    const r = o.reason.trim();
+    if (r.length < 10) {
+      set({
+        ov: {
+          ...o,
+          err: r.length
+            ? "Add a bit more: at least 10 characters, so the AP lead and auditors can follow your reasoning."
+            : "Write a reason before you go against the recommendation.",
+        },
+      });
+      return;
+    }
+    actions.decide(inv, o.action, true, r);
+  },
+
+  /* confirm low-confidence fields */
+  startEdit(inv: Invoice) {
+    set({ editing: inv.id, edit: { total: fmt(inv.total), due: dmy(inv.due) }, editErr: "" });
+  },
+  setEdit(patch: Partial<DetailState["edit"]>) {
+    set((s) => ({ edit: { ...s.edit, ...patch }, editErr: "" }));
+  },
+  cancelEdit() {
+    set({ editing: null, editErr: "" });
+  },
+  saveEdit(inv: Invoice) {
+    const tv = parseFloat(String(state.edit.total).replace(/['\s]/g, "").replace(",", "."));
+    const dm = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(String(state.edit.due).trim());
+    if (!isFinite(tv) || tv <= 0) {
+      set({ editErr: "Enter the total as a number, for example 742.50." });
+      return;
+    }
+    if (!dm || +dm[2] < 1 || +dm[2] > 12 || +dm[1] < 1 || +dm[1] > 31) {
+      set({ editErr: "Enter the due date as dd.mm.yyyy, for example 29.12.2026." });
+      return;
+    }
+    const t = clockText(state.clock);
+    const confirmed = { ...state.confirmed, [inv.id]: { total: tv, due: dm[0], dueIso: `${dm[3]}-${dm[2]}-${dm[1]}`, t } };
+    const changed: string[] = [];
+    if (r2(tv) !== r2(inv.total)) changed.push(`total ${fmt(inv.total)} → ${fmt(tv)}`);
+    if (dm[0] !== dmy(inv.due)) changed.push(`due ${dmy(inv.due)} → ${dm[0]}`);
+    const log = addLog(
+      inv.id,
+      "Fields confirmed by Saif K.",
+      changed.length ? "Corrected: " + changed.join(", ") : "Total and due date confirmed as read",
+    );
+    set({ confirmed, log, editing: null, editErr: "", clock: state.clock + 1 });
+  },
+
+  /* evidence */
+  toggleCalled(inv: Invoice) {
+    const called = { ...state.called };
+    let log;
+    if (called[inv.id]) {
+      delete called[inv.id];
+      log = addLog(inv.id, "Call mark removed by Saif K.", "");
+    } else {
+      called[inv.id] = clockText(state.clock);
+      log = addLog(inv.id, "Supplier called by Saif K.", `On ${detailOf(inv).phone} from vendor record ${inv.vid}`);
+    }
+    set({ called, log, clock: state.clock + 1 });
+  },
+  report(id: string) {
+    set((s) => ({ wrong: { ...s.wrong, [id]: true } }));
+  },
+
+  /* ask */
+  setAsk(ask: string) {
+    set({ ask });
+  },
+  sendAsk(inv: Invoice, q: string, kind?: AskKind) {
+    const id = inv.id;
+    const text = (q || "").trim();
+    if (!text || state.thinking) return;
+    const k = kind ?? classify(text);
+    const chat = { ...state.chat };
+    chat[id] = (chat[id] || []).concat([{ q: text, k, a: null }]);
+    set({ chat, ask: "", thinking: id });
+    clearTimeout(tAsk);
+    tAsk = setTimeout(() => {
+      const c2 = { ...state.chat };
+      const arr = (c2[id] || []).slice();
+      const last = arr.length - 1;
+      if (last >= 0) arr[last] = { ...arr[last], ...answer(k, inv, state.confirmed[id]) };
+      c2[id] = arr;
+      set({ chat: c2, thinking: null });
+    }, 700);
+  },
+
+  copy(text: string, key: string) {
+    try {
+      if (navigator.clipboard) void navigator.clipboard.writeText(text);
+    } catch {
+      /* ignore */
+    }
+    set({ copied: key });
+    clearTimeout(tCopy);
+    tCopy = setTimeout(() => set({ copied: null }), 1600);
+  },
+
+  /** Error view: Retry shows the loading view for 1.2 s, then the document. */
+  retry(base: View) {
+    set({ viewOv: { base, v: "loading" } });
+    clearTimeout(tRetry);
+    tRetry = setTimeout(() => set({ viewOv: { base, v: "normal" } }), 1200);
+  },
+};

@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Upload invoices</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafafa;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:not-allowed}
+.mono{font-family:'IBM Plex Mono',ui-monospace,Menlo,monospace}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.tr{transition:background-color 150ms cubic-bezier(0.22,1,0.36,1),border-color 150ms cubic-bezier(0.22,1,0.36,1),color 150ms cubic-bezier(0.22,1,0.36,1),opacity 150ms cubic-bezier(0.22,1,0.36,1)}
+.navlink:hover{color:#171717 !important}
+.pill-p:hover{background:#2a2a2a !important}
+.pill-p:active{background:#000000 !important}
+.pill-s:hover{background:#f4f4f5 !important;border-color:#525252 !important}
+.lnk:hover{color:#000000 !important;text-decoration:underline}
+.rowh:hover{background:#fafafa}
+a:focus-visible,button:focus-visible,input:focus-visible,label:focus-visible{outline:2px solid #171717;outline-offset:2px}
+.dz:focus-within{border-color:#171717 !important}
+.pulse{animation:pulse 1100ms cubic-bezier(0.22,1,0.36,1) infinite alternate}
+.rise{animation:rise 360ms cubic-bezier(0.22,1,0.36,1) both}
+@keyframes pulse{from{opacity:0.35}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (max-width:720px){.shell{padding-left:16px !important;padding-right:16px !important}.steplbl{display:none !important}.dzpad{padding:28px 16px !important}}
+@media (prefers-reduced-motion:reduce){.pulse,.rise{animation:none}.tr{transition:none}}
+
+header.sb{position:fixed;top:0;left:0;bottom:0;width:232px;z-index:30;overflow-y:auto;border-bottom:0 !important;border-right:1px solid rgba(23,23,23,0.08);box-sizing:border-box}
+header.sb>div{flex-direction:column !important;flex-wrap:nowrap !important;align-items:stretch !important;max-width:none !important;min-height:100% !important;padding:16px 12px !important;gap:2px !important;box-sizing:border-box}
+header.sb>div>a:first-child{height:auto !important;min-height:40px !important;padding:4px 8px 20px !important;font-size:15px !important}
+header.sb nav{flex:0 0 auto !important;flex-direction:column !important;flex-wrap:nowrap !important;gap:2px !important}
+header.sb nav::before{content:"Workspace";display:block;padding:4px 12px 6px;font-size:12px;line-height:16px;color:#737373}
+header.sb nav a{height:auto !important;min-height:38px !important;padding:0 12px !important;gap:10px;border:0 !important;border-radius:8px;color:#525252 !important;font-weight:400 !important;transition:background-color 150ms cubic-bezier(0.22,1,0.36,1)}
+header.sb nav a:hover{background:#f4f4f5;color:#171717 !important}
+header.sb nav a[aria-current]{background:#f4f4f5;color:#171717 !important;font-weight:500 !important;box-shadow:inset 0 0 0 1px rgba(23,23,23,0.06)}
+header.sb .sb-n{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:16px;padding:1px 6px;border-radius:6px;background:#171717;color:#ffffff}
+header.sb>div>div:last-child{margin:auto 0 0 !important;height:auto !important;flex-direction:column !important;align-items:flex-start !important;gap:12px !important;padding:16px 8px 4px !important;border-top:1px solid rgba(23,23,23,0.08)}
+:has(>header.sb){padding-left:232px;box-sizing:border-box}
+@media (max-width:900px){header.sb{position:static;width:auto;border-right:0;border-bottom:1px solid rgba(23,23,23,0.08) !important}header.sb>div{flex-direction:row !important;flex-wrap:wrap !important;align-items:center !important;min-height:0 !important}header.sb nav{flex-direction:row !important;flex-wrap:wrap !important}header.sb nav::before{display:none}header.sb>div>div:last-child{margin:0 !important;flex-direction:row !important;border-top:0;padding:8px !important}:has(>header.sb){padding-left:0}}
+
+header.sb .sb-credit{display:block;max-width:190px}
+@media (max-width:900px){header.sb .sb-credit{display:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif; font-size: 14px; line-height: 20px; color: #262626; background: #fafafa">
+
+  <header class="sb" style="background: #FFFFFF; border-bottom: 1px solid rgba(23,23,23,0.08); color: #171717">
+    <div class="shell" style="max-width: 1520px; margin: 0 auto; box-sizing: border-box; min-height: 56px; padding: 0 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #171717; text-decoration: none; min-height: 56px">
+        <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 7px; background: #171717; display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"></path><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"></path><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13"></path></svg></span>
+        <span style="font-size: 15px; font-weight: 500; white-space: nowrap">To Pay, or Not to Pay</span>
+      </a>
+      <nav aria-label="Main" style="flex: 1 1 520px; min-width: 0; display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 20px; align-self: stretch">
+        <a class="navlink tr" href="Main.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg><span>Overview</span></a>
+        <a class="navlink tr" href="Queue.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg><span>Inbox</span><span class="sb-n">9</span></a>
+        <a class="navlink tr" href="Upload.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid #171717; color: #171717; text-decoration: none; font-size: 14px; font-weight: 500; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M17 8l-5-5-5 5"></path><path d="M12 3v12"></path></svg><span>Upload</span></a>
+        <a class="navlink tr" href="PaymentRun.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"></rect><path d="M2 10h20"></path><path d="M6 15h4"></path></svg><span>Payment run</span></a>
+        <a class="navlink tr" href="Vendors.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path><path d="M9 21v-6h6v6"></path></svg><span>Vendors</span></a>
+        <a class="navlink tr" href="Audit.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M8 13h8"></path><path d="M8 17h5"></path></svg><span>Audit log</span></a>
+        <a class="navlink tr" href="Evaluation.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg><span>Accuracy</span></a>
+        <a class="navlink tr" href="Settings.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"></path><path d="M4 10V3"></path><path d="M12 21v-9"></path><path d="M12 8V3"></path><path d="M20 21v-5"></path><path d="M20 12V3"></path><path d="M1 14h6"></path><path d="M9 8h6"></path><path d="M17 16h6"></path></svg><span>Settings</span></a>
+      </nav>
+      <div style="display: flex; align-items: center; gap: 12px; margin-left: auto; min-height: 56px"><a href="Demo.dc.html" class="sb-demo" style="display: flex; align-items: center; gap: 8px; color: #171717; text-decoration: none; font-size: 13px; font-weight: 500; min-height: 36px"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m10 8.5 5 3.5-5 3.5z"></path></svg><span>Demo tour, 3 min</span></a><span class="sb-credit" style="font-size: 12px; line-height: 16px; color: #737373">Built for the Artificialy challenge. Runs on-prem, in the spirit of their PrivateAI Suite.</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #525252; border: 1px solid rgba(23,23,23,0.09); border-radius: 8px; padding: 3px 10px; white-space: nowrap"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 4px; background: #16a34a"></span>On-prem · Apertus 70B</span>
+        <span role="img" aria-label="Signed in as Saif K." style="width: 32px; height: 32px; border-radius: 16px; background: #f4f4f5; color: #171717; border: 1px solid rgba(23,23,23,0.08); box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">SK</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell" style="max-width: 1520px; margin: 0 auto; box-sizing: border-box; padding: 24px 32px 64px">
+
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 20px">
+      <div style="min-width: 0">
+        <h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 500; color: #171717">Upload invoices</h1>
+        <p style="margin: 4px 0 0; color: #525252; max-width: 680px">Each file is read, checked against your company records and gets a recommendation: Pay, Needs review or Don't pay. Usually under a minute per file.</p>
+      </div>
+      <a class="lnk tr" href="Queue.dc.html" style="color: #171717; text-decoration: none; font-weight: 500; min-height: 36px; display: inline-flex; align-items: center">Open inbox ({{openLabel}})</a>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+
+      <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+        <sc-if value="{{showSvcError}}" hint-placeholder-val="{{ false }}">
+          <div role="alert" style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; padding: 16px 20px; background: #fef3f2; border: 1px solid rgba(192,38,45,0.24)">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b42318" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5"></path><path d="M12 16.5h.01"></path></svg>
+            <div style="flex: 1 1 320px; min-width: 0">
+              <div style="font-weight: 500; color: #171717">Extraction service not responding</div>
+              <p style="margin: 2px 0 0; color: #262626">The on-prem extraction service isn't responding. Your files are safe in the queue; we'll retry automatically. Next attempt in 1 min.</p>
+              <p class="mono" style="margin: 6px 0 0; font-size: 12px; color: #525252">gpu-01.internal:8080 · timeout after 30 s · 09:41</p>
+            </div>
+            <button class="pill-s tr" onClick="{{retrySvc}}" disabled="{{svcRetrying}}" style="flex: none; min-height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 14px; font-weight: 500">{{retrySvcLabel}}</button>
+          </div>
+        </sc-if>
+
+        <section aria-labelledby="dz-title" class="dz tr" onDragOver="{{dragOver}}" onDragLeave="{{dragLeave}}" onDrop="{{dropFiles}}" style="{{dzStyle}}">
+          <div class="dzpad" style="{{dzPad}}">
+            <h2 id="dz-title" style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 500; color: #171717">{{dzTitle}}</h2>
+            <p style="margin: 6px 0 0; color: #525252">PDF, PNG, JPG or HEIC · up to 20 MB each · German, French, Italian or English</p>
+            <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 20px">
+              <button class="pill-p tr" onClick="{{chooseFiles}}" style="min-height: 44px; padding: 0 22px; border-radius: 8px; border: 0; background: #171717; color: #FFFFFF; font-size: 15px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"></path><path d="m7 8 5-5 5 5"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path></svg>
+                Choose files
+              </button>
+              <button class="pill-s tr" onClick="{{trySamples}}" style="min-height: 44px; padding: 0 20px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 15px; font-weight: 500">Try with 4 sample invoices</button>
+            </div>
+            <label for="file-in" class="sr">Choose invoice files from this computer</label>
+            <input id="file-in" class="sr" type="file" multiple="multiple" accept=".pdf,.png,.jpg,.jpeg,.heic,application/pdf,image/png,image/jpeg,image/heic" onChange="{{filePicked}}">
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; border-top: 1px solid rgba(23,23,23,0.10)">
+            <div style="flex: 1 1 300px; min-width: 0; padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+              <span style="color: #525252">or forward to</span>
+              <span class="mono" style="color: #171717; font-size: 13px; overflow-wrap: anywhere">ap-inbox@yourcompany.ch</span>
+              <button class="pill-s tr" onClick="{{copyEmail}}" aria-label="Copy email address ap-inbox@yourcompany.ch" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px">
+                <sc-if value="{{copied}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                <sc-if value="{{notCopied}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="1"></rect><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"></path></svg></sc-if>
+                <span role="status">{{copyLabel}}</span>
+              </button>
+            </div>
+            <div style="flex: 1 1 300px; min-width: 0; padding: 16px 20px; border-left: 1px solid rgba(23,23,23,0.10); display: flex; flex-direction: column; gap: 10px">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+                <span style="color: #525252">or</span>
+                <button class="lnk tr" onClick="{{toggleFolder}}" aria-expanded="{{folderOpen}}" style="border: 0; background: transparent; padding: 0; min-height: 36px; color: #171717; font-size: 14px; font-weight: 500">connect a scanner folder</button>
+                <sc-if value="{{folderWatching}}" hint-placeholder-val="{{ false }}">
+                  <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #166534; background: #f0fdf4; border-radius: 8px; padding: 2px 10px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Watching</span>
+                </sc-if>
+              </div>
+              <sc-if value="{{folderOpen}}" hint-placeholder-val="{{ false }}">
+                <div class="rise" style="display: flex; flex-direction: column; gap: 6px">
+                  <label for="folder-path" style="font-size: 13px; color: #262626; font-weight: 500">Folder path on the file server</label>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                    <input id="folder-path" class="mono" type="text" value="{{folderPath}}" onChange="{{setFolder}}" placeholder="\\fileserver\scans\ap" aria-invalid="{{folderInvalid}}" aria-describedby="folder-help" style="{{folderInputStyle}}">
+                    <button class="pill-p tr" onClick="{{watchFolder}}" style="min-height: 36px; padding: 0 16px; border-radius: 8px; border: 0; background: #171717; color: #FFFFFF; font-size: 13px; font-weight: 500">Watch folder</button>
+                  </div>
+                  <div id="folder-help" role="status" style="{{folderMsgStyle}}">{{folderMsg}}</div>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+        </section>
+
+        <sc-if value="{{hasBatch}}" hint-placeholder-val="{{ false }}">
+          <section aria-labelledby="batch-title" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+            <div style="padding: 16px 20px 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px">
+              <h2 id="batch-title" style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: #171717">This batch</h2>
+              <span role="status" aria-live="polite" class="num" style="font-size: 13px; color: #525252">{{batchStatus}}</span>
+            </div>
+            <div role="progressbar" aria-label="Batch progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{pct}}" style="height: 3px; background: #f4f4f5; margin: 0 20px">
+              <div class="tr" style="{{pctStyle}}"></div>
+            </div>
+
+            <div style="margin-top: 8px">
+              <sc-for list="{{rows}}" as="f" hint-placeholder-count="4">
+                <div class="rise" style="border-top: 1px solid rgba(23,23,23,0.10); padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+
+                  <div style="flex: 1 1 240px; min-width: 0; display: flex; gap: 12px; align-items: flex-start">
+                    <sc-if value="{{f.isPhoto}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path><circle cx="12" cy="13" r="3"></circle></svg></sc-if>
+                    <sc-if value="{{f.isDoc}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path></svg></sc-if>
+                    <div style="min-width: 0">
+                      <div class="mono" style="font-size: 13px; color: #171717; overflow-wrap: anywhere">{{f.name}}</div>
+                      <div style="font-size: 12px; color: #525252">{{f.meta}}</div>
+                    </div>
+                  </div>
+
+                  <div style="flex: 3 1 380px; min-width: 0">
+                    <div style="{{f.statusStyle}}">{{f.statusText}}</div>
+                    <ol aria-label="{{f.stepsLabel}}" style="list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px">
+                      <sc-for list="{{f.steps}}" as="st" hint-placeholder-count="5">
+                        <li aria-label="{{st.aria}}">
+                          <div class="{{st.cls}}" style="{{st.barStyle}}"></div>
+                          <div class="steplbl" style="{{st.lblStyle}}">{{st.label}}</div>
+                        </li>
+                      </sc-for>
+                    </ol>
+                  </div>
+
+                  <div style="flex: 1 1 240px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px">
+                    <sc-if value="{{f.done}}" hint-placeholder-val="{{ false }}">
+                      <span style="{{f.chipStyle}}">
+                        <sc-if value="{{f.isPay}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                        <sc-if value="{{f.isReview}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"></path><path d="M12 17h.01"></path><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg></sc-if>
+                        <sc-if value="{{f.isNot}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m5.7 5.7 12.6 12.6"></path></svg></sc-if>
+                        {{f.outcome}}
+                      </span>
+                      <span class="num" style="font-size: 13px; color: #171717; white-space: nowrap">{{f.amount}}</span>
+                      <a class="pill-s tr" href="Invoice.dc.html" aria-label="{{f.openLabel}}" style="min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 13px; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center">Open</a>
+                    </sc-if>
+                    <sc-if value="{{f.err}}" hint-placeholder-val="{{ false }}">
+                      <button class="pill-p tr" onClick="{{f.retry}}" aria-label="{{f.retryLabel}}" style="min-height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: #171717; color: #FFFFFF; font-size: 13px; font-weight: 500">Retry</button>
+                      <button class="pill-s tr" onClick="{{f.remove}}" aria-label="{{f.removeLabel}}" style="min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 13px; font-weight: 500">Remove</button>
+                    </sc-if>
+                    <sc-if value="{{f.busy}}" hint-placeholder-val="{{ true }}">
+                      <span style="font-size: 12px; color: #525252">{{f.busyLabel}}</span>
+                    </sc-if>
+                  </div>
+
+                  <sc-if value="{{f.err}}" hint-placeholder-val="{{ false }}">
+                    <div role="alert" style="flex: 1 1 100%; display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; background: #fef3f2; color: #262626; font-size: 13px">
+                      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b42318" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5"></path><path d="M12 16.5h.01"></path></svg>
+                      <span>Can't read page 2: the photo is too dark. Retake it in daylight or upload the PDF.</span>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{f.done}}" hint-placeholder-val="{{ false }}">
+                    <div style="flex: 1 1 100%; font-size: 13px; color: #262626; padding-left: 32px">{{f.vendor}} · {{f.reason}}</div>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </div>
+
+            <sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+              <div class="rise" style="border-top: 1px solid rgba(23,23,23,0.10); padding: 20px; background: #fafafa; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px">
+                <div style="min-width: 0; flex: 1 1 360px">
+                  <h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: #171717">{{sumTitle}}</h3>
+                  <dl style="display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 10px 0 0">
+                    <sc-for list="{{sumItems}}" as="s" hint-placeholder-count="4">
+                      <div style="display: flex; align-items: center; gap: 8px">
+                        <span aria-hidden="true" style="{{s.dot}}"></span>
+                        <dt style="color: #525252">{{s.label}}</dt>
+                        <dd class="num" style="margin: 0; color: #171717; font-weight: 500">{{s.n}}</dd>
+                      </div>
+                    </sc-for>
+                  </dl>
+                  <p class="num" style="margin: 10px 0 0; font-size: 13px; color: #525252">{{sumNote}}</p>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 12px">
+                  <button class="pill-s tr" onClick="{{reset}}" style="min-height: 44px; padding: 0 20px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 15px; font-weight: 500">Upload more</button>
+                  <a class="pill-p tr" href="Queue.dc.html" style="min-height: 44px; padding: 0 22px; border-radius: 8px; background: #171717; color: #FFFFFF; font-size: 15px; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 8px">Go to inbox<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a>
+                </div>
+              </div>
+            </sc-if>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{noBatch}}" hint-placeholder-val="{{ true }}">
+          <p style="margin: 0; font-size: 13px; color: #525252">Files you add show up here with each step: upload, text reading, field extraction, checks against your records and the decision.</p>
+        </sc-if>
+      </div>
+
+      <aside style="flex: 1 1 320px; max-width: 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <section aria-labelledby="priv-title" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 20px; border-radius: 8px">
+          <h2 id="priv-title" style="margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; color: #171717">What happens to your files</h2>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px">
+            <li style="display: flex; gap: 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><rect x="3" y="4" width="18" height="7" rx="1"></rect><rect x="3" y="13" width="18" height="7" rx="1"></rect><path d="M7 7.5h.01"></path><path d="M7 16.5h.01"></path></svg><div><div style="font-weight: 500; color: #171717">Processed on your own servers</div><div style="color: #525252; font-size: 13px">OCR, Apertus 8B (extraction) and Apertus 70B (decision) run on <span class="mono">gpu-01.internal</span>.</div></div></li>
+            <li style="display: flex; gap: 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><rect x="4" y="11" width="16" height="10" rx="1"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg><div><div style="font-weight: 500; color: #171717">Nothing leaves the network</div><div style="color: #525252; font-size: 13px">No calls to external or closed AI services while files are processed.</div></div></li>
+            <li style="display: flex; gap: 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M21 8v13H3V8"></path><path d="M1 3h22v5H1z"></path><path d="M10 12h4"></path></svg><div><div style="font-weight: 500; color: #171717">Originals kept 10 years</div><div style="color: #525252; font-size: 13px">Stored unchanged, as required for accounting records (Swiss OR art. 958f).</div></div></li>
+            <li style="display: flex; gap: 10px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M8 6h13"></path><path d="M8 12h13"></path><path d="M8 18h13"></path><path d="M3 6h.01"></path><path d="M3 12h.01"></path><path d="M3 18h.01"></path></svg><div><div style="font-weight: 500; color: #171717">Every step is logged</div><div style="color: #525252; font-size: 13px">Who uploaded, what was read and which checks ran. See the <a class="lnk" href="Audit.dc.html" style="color: #171717; text-decoration: none; font-weight: 500">audit log</a>.</div></div></li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="tips-title" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 20px; border-radius: 8px">
+          <h2 id="tips-title" style="margin: 0 0 8px; font-size: 16px; line-height: 24px; font-weight: 500; color: #171717">Get the best read</h2>
+          <ul style="margin: 0; padding-left: 18px; color: #262626; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+            <li>The supplier's original PDF reads best.</li>
+            <li>Photos: page flat, in daylight, all four corners in frame.</li>
+            <li>One invoice per file. Multi-page invoices are fine.</li>
+            <li>Fields read below <span class="num">0.85</span> confidence go to a person to confirm.</li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="recent-title" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+          <div style="padding: 16px 20px 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+            <h2 id="recent-title" style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: #171717">Received today</h2>
+            <span class="num" style="font-size: 12px; color: #525252">{{todayCount}} files</span>
+          </div>
+          <sc-for list="{{recent}}" as="r" hint-placeholder-count="5">
+            <a class="rowh tr" href="Invoice.dc.html" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 20px; min-height: 44px; box-sizing: border-box; border-top: 1px solid rgba(23,23,23,0.10); text-decoration: none; color: #262626">
+              <span style="min-width: 0">
+                <span style="display: block; color: #171717; font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.vendor}}</span>
+                <span class="mono" style="display: block; font-size: 12px; color: #525252; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.time}} · {{r.file}}</span>
+              </span>
+              <span style="{{r.chipStyle}}">{{r.label}}</span>
+            </a>
+          </sc-for>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1680,"height":1640},"view":{"editor":"enum","options":["normal","processing","error"],"default":"normal"}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { phase: 'idle', t: 0, files: [], drag: false, copied: false, folderOpen: false, folderPath: '', folderErr: false, folderWatching: false, svcRetrying: false, svcRecovered: false };
+    this.timer = null;
+    this.copyTimer = null;
+    this.svcTimer = null;
+  }
+  data() {
+const INVOICES = [
+ { id:'inv-001', vendor:'Müller Elektro AG', vid:'V-0214', lang:'DE', source:'PDF', file:'mueller_RE-2026-0412.pdf', number:'RE-2026-0412', date:'2026-11-20', due:'2026-12-20', po:'PO-88123', cur:'CHF', total:4872.35, decision:'pay', status:'open', ocr:0.98, minConf:0.93, failed:null, reason:'Known supplier, bank details match, PO covers the amount, not paid before.', received:'2026-12-04T08:12' },
+ { id:'inv-002', vendor:'Bureau Lemaire SA', vid:'V-0377', lang:'FR', source:'PDF', file:'lemaire_F-7781.pdf', number:'F-7781', date:'2026-11-28', due:'2026-12-05', po:'PO-87990', cur:'CHF', total:12400.00, decision:'not_pay', status:'open', ocr:0.97, minConf:0.93, failed:'iban', reason:'IBAN on the invoice (CH56 …8009) differs from the one on file (CH21 …4410). Possible payment fraud: call the supplier on the number in the vendor record.', received:'2026-12-04T08:15' },
+ { id:'inv-003', vendor:'Tipografia Ticino Sagl', vid:'V-0502', lang:'IT', source:'Scan', file:'scan_0093.png', number:'FT 2026/118', date:'2026-11-03', due:'2026-12-03', po:'PO-87652', cur:'CHF', total:980.00, decision:'not_pay', status:'open', ocr:0.91, minConf:0.88, failed:'duplicate', reason:'Already paid on 12 Nov 2026 under the same number and amount (payment P-55120).', received:'2026-12-04T08:20' },
+ { id:'inv-004', vendor:'Nordic Cloud Ltd', vid:'V-0611', lang:'EN', source:'PDF', file:'nordic_INV-55021.pdf', number:'INV-55021', date:'2026-12-01', due:'2026-12-31', po:'PO-88201', cur:'EUR', total:2150.00, decision:'pay', status:'released', ocr:0.99, minConf:0.95, failed:null, reason:'Recurring monthly invoice matching the contract. Reverse-charge VAT expected.', received:'2026-12-04T07:58' },
+ { id:'inv-005', vendor:'Alpenfrisch GmbH', vid:'V-0388', lang:'DE', source:'Photo', file:'IMG_4471.jpg', number:'2026-3307', date:'2026-11-25', due:'2026-12-10', po:'PO-88054', cur:'CHF', total:3540.00, decision:'not_pay', status:'open', ocr:0.84, minConf:0.78, failed:'po', reason:'Total is 18% above the approved PO (CHF 3\'000.00). Needs a PO change or a credit note.', received:'2026-12-04T08:31' },
+ { id:'inv-006', vendor:'Swisscom (Schweiz) AG', vid:'V-0102', lang:'DE', source:'PDF', file:'swisscom_2026-11.pdf', number:'7310-2211-48', date:'2026-11-30', due:'2026-12-30', po:'—', cur:'CHF', total:1289.40, decision:'pay', status:'open', ocr:0.99, minConf:0.96, failed:null, reason:'Monthly telecom bill, standing order agreement, amount within 5% of last 6 months.', received:'2026-12-04T08:40' },
+ { id:'inv-007', vendor:'Garage Rossi SA', vid:'V-0733', lang:'IT', source:'Photo', file:'IMG_4502.jpg', number:'R-559', date:'2026-11-29', due:'2026-12-29', po:'PO-88310', cur:'CHF', total:742.50, decision:'review', status:'open', ocr:0.79, minConf:0.71, failed:null, reason:'All checks pass, but the total and due date were read below 0.85 confidence from a blurry photo. Confirm the two fields.', received:'2026-12-04T09:02' },
+ { id:'inv-008', vendor:'Imprimerie Vaudoise SA', vid:'V-0419', lang:'FR', source:'PDF', file:'imprimerie_22871.pdf', number:'22871', date:'2026-11-27', due:'2026-12-27', po:'PO-88233', cur:'CHF', total:6215.00, decision:'not_pay', status:'blocked', ocr:0.96, minConf:0.90, failed:'tamper', reason:'Total on page 1 (6\'215.00) does not match the line items (5\'215.00) and the PDF text layer was edited after creation.', received:'2026-12-03T16:44' },
+ { id:'inv-009', vendor:'CleanTeam Basel GmbH', vid:'V-0590', lang:'DE', source:'Scan', file:'scan_0101.pdf', number:'CT-11-2026', date:'2026-11-30', due:'2026-12-15', po:'PO-88150', cur:'CHF', total:2160.00, decision:'pay', status:'open', ocr:0.94, minConf:0.89, failed:null, reason:'Monthly cleaning contract, matches PO line 3 of 12.', received:'2026-12-04T09:10' },
+ { id:'inv-010', vendor:'DataForge GmbH', vid:null, lang:'EN', source:'PDF', file:'dataforge_0042.pdf', number:'DF-0042', date:'2026-12-02', due:'2026-12-09', po:'—', cur:'EUR', total:18900.00, decision:'not_pay', status:'open', ocr:0.98, minConf:0.92, failed:'vendor', reason:'Supplier not in vendor master and no PO. Short 7-day term and high amount. Ask the requester to onboard the vendor first.', received:'2026-12-04T09:25' },
+ { id:'inv-011', vendor:'Hotel Les Trois Rois', vid:'V-0288', lang:'FR', source:'PDF', file:'troisrois_88412.pdf', number:'88412', date:'2026-11-22', due:'2026-12-22', po:'PO-88099', cur:'CHF', total:3120.80, decision:'pay', status:'overridden', ocr:0.97, minConf:0.91, failed:'totals', reason:'Line sum is CHF 0.05 off the total (rounding). Overridden by AP lead: rounding to 5 Rappen is legal in CH.', received:'2026-12-03T14:05' },
+ { id:'inv-012', vendor:'Bürobedarf Meier AG', vid:'V-0150', lang:'DE', source:'PDF', file:'meier_4471.pdf', number:'4471', date:'2026-12-01', due:'2026-12-31', po:'PO-88290', cur:'CHF', total:412.30, decision:'pay', status:'open', ocr:0.99, minConf:0.97, failed:null, reason:'Office supplies within PO, vendor and IBAN on file.', received:'2026-12-04T09:31' }
+];
+    return INVOICES;
+  }
+  componentWillUnmount() {
+    this.stop();
+    if (this.copyTimer) clearTimeout(this.copyTimer);
+    if (this.svcTimer) clearTimeout(this.svcTimer);
+  }
+  // In the frozen "processing" tweak the batch lives only in renderVals; actions on it start from that snapshot.
+  base() {
+    if (this.state.phase !== 'idle') return { files: this.state.files, t: this.state.t };
+    return { files: this.sample(), t: 11 };
+  }
+  stop() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
+  sample() {
+    return [
+      { key: 'f1', inv: 'inv-001', name: 'mueller_RE-2026-0412.pdf', kind: 'PDF', size: '412 KB', pages: 1, at: 0, failAt: null },
+      { key: 'f2', inv: 'inv-002', name: 'lemaire_F-7781.pdf', kind: 'PDF', size: '238 KB', pages: 1, at: 2, failAt: null },
+      { key: 'f3', inv: 'inv-007', name: 'IMG_4502.jpg', kind: 'Photo', size: '3.1 MB', pages: 1, at: 4, failAt: null },
+      { key: 'f4', inv: 'inv-009', name: 'scan_0101.pdf', kind: 'Scan', size: '1.8 MB', pages: 2, at: 6, failAt: 1 }
+    ];
+  }
+  // stage = number of completed steps (0..5). A file with failAt stops on that step with an error.
+  stageOf(f, t) {
+    const p = t - f.at;
+    if (p < 0) return { s: 0, waiting: true, err: false };
+    const s = Math.min(5, Math.floor(p / 2));
+    if (f.failAt != null && s > f.failAt) return { s: f.failAt, waiting: false, err: true };
+    return { s, waiting: false, err: false };
+  }
+  settled(files, t) {
+    return files.filter((f) => !f.removed).every((f) => { const g = this.stageOf(f, t); return g.err || g.s >= 5; });
+  }
+  start() {
+    this.stop();
+    this.setState({ phase: 'running', t: 0, files: this.sample(), drag: false });
+    this.run();
+  }
+  run() {
+    if (this.timer) return;
+    this.timer = setInterval(() => {
+      const t = this.state.t + 1;
+      const done = this.settled(this.state.files, t);
+      this.setState({ t, phase: done ? 'done' : 'running' });
+      if (done) this.stop();
+    }, 450);
+  }
+  fmt(n) {
+    const [a, b] = Math.abs(n).toFixed(2).split('.');
+    return a.replace(/\B(?=(\d{3})+(?!\d))/g, "'") + '.' + b;
+  }
+  chip(dec) {
+    const base = 'display: inline-flex; align-items: center; gap: 5px; font-size: 12px; line-height: 16px; font-weight: 500; padding: 3px 10px; border-radius: 8px; white-space: nowrap; ';
+    if (dec === 'pay') return { label: 'Pay', style: base + 'color: #166534; background: #f0fdf4' };
+    if (dec === 'review') return { label: 'Needs review', style: base + 'color: #9a3412; background: #fff7ed' };
+    return { label: "Don't pay", style: base + 'color: #b42318; background: #fef3f2' };
+  }
+  renderVals() {
+    const INV = this.data();
+    const byId = {}; INV.forEach((x) => { byId[x.id] = x; });
+    const view = this.props.view ?? 'normal';
+    const st = this.state;
+    const STEPS = ['Uploaded', 'Read (OCR)', 'Extracted (Apertus)', 'Checked against DB', 'Decision'];
+    const ACTIVE = ['Uploading…', 'Reading text with OCR…', 'Extracting fields with Apertus 8B…', 'Checking vendor master, payments and POs…', 'Deciding with Apertus 70B…'];
+
+    const live = st.phase !== 'idle';
+    const svcDown = view === 'error' && !st.svcRecovered && !live;
+    const frozen = view === 'processing' && !live;
+    let files = st.files, t = st.t;
+    if (frozen) { files = this.sample(); t = 11; }
+    if (svcDown) { files = this.sample().map((f) => ({ ...f, at: 999 })); t = 0; }
+    const visible = files.filter((f) => !f.removed);
+
+    const rows = visible.map((f) => {
+      const g = this.stageOf(f, t);
+      const x = byId[f.inv];
+      const done = !g.err && g.s >= 5;
+      const dec = f.retried ? 'pay' : x.decision;
+      const c = this.chip(dec);
+      const steps = STEPS.map((label, i) => {
+        const isDone = i < g.s, isActive = i === g.s && !g.err && !g.waiting && !done, isErr = g.err && i === g.s;
+        const color = isErr ? '#b42318' : isDone ? '#171717' : isActive ? '#171717' : '#f4f4f5';
+        return {
+          label,
+          aria: label + ': ' + (isErr ? 'failed' : isDone ? 'done' : isActive ? 'in progress' : 'not started'),
+          cls: isActive ? 'pulse' : '',
+          barStyle: 'height: 4px; background: ' + color,
+          lblStyle: 'margin-top: 6px; font-size: 12px; line-height: 16px; color: ' + (isErr ? '#b42318' : (isDone || isActive) ? '#262626' : '#525252') + '; font-weight: ' + (isActive || isErr ? '500' : '400')
+        };
+      });
+      let statusText, statusColor = '#262626';
+      if (svcDown) { statusText = 'Queued: waiting for the extraction service'; statusColor = '#525252'; }
+      else if (g.waiting) { statusText = 'Queued'; statusColor = '#525252'; }
+      else if (g.err) { statusText = 'Stopped at Read (OCR), page 2 of 2'; statusColor = '#b42318'; }
+      else if (done) { statusText = 'Done in ' + (f.retried ? '4.9' : (3.6 + f.at * 0.2).toFixed(1)) + ' s · lowest field confidence ' + x.minConf.toFixed(2); statusColor = '#525252'; }
+      else statusText = ACTIVE[g.s] + (g.s === 1 && f.pages > 1 ? ' page 1 of ' + f.pages : '');
+      return {
+        key: f.key,
+        name: f.name,
+        meta: f.kind + ' · ' + f.size + ' · ' + f.pages + (f.pages > 1 ? ' pages' : ' page') + (f.kind === 'Photo' ? ' · phone photo' : ''),
+        isPhoto: f.kind === 'Photo', isDoc: f.kind !== 'Photo',
+        statusText,
+        statusStyle: 'font-size: 13px; line-height: 20px; color: ' + statusColor,
+        stepsLabel: 'Steps for ' + f.name,
+        steps,
+        done, err: g.err, busy: !done && !g.err,
+        busyLabel: g.waiting || svcDown ? 'Waiting' : 'Step ' + (g.s + 1) + ' of 5',
+        outcome: c.label, chipStyle: c.style,
+        isPay: dec === 'pay', isReview: dec === 'review', isNot: dec === 'not_pay',
+        amount: x.cur + ' ' + this.fmt(x.total),
+        vendor: x.vendor,
+        reason: f.retried ? 'Read with contrast correction. All 5 checks pass, matches PO line 3 of 12.' : x.reason,
+        openLabel: 'Open ' + x.vendor + ' invoice',
+        retryLabel: 'Retry ' + f.name,
+        removeLabel: 'Remove ' + f.name,
+        retry: () => {
+          const b = this.base();
+          this.setState({ t: b.t, phase: 'running', files: b.files.map((y) => y.key === f.key ? { ...y, at: b.t + 1, failAt: null, retried: true } : y) });
+          this.run();
+        },
+        remove: () => {
+          const b = this.base();
+          const nf = b.files.map((y) => y.key === f.key ? { ...y, removed: true } : y);
+          const left = nf.filter((y) => !y.removed).length;
+          if (!left) { this.stop(); this.setState({ phase: 'idle', files: [], t: 0 }); return; }
+          const done = this.settled(nf, b.t);
+          this.setState({ t: b.t, files: nf, phase: done ? 'done' : 'running' });
+          if (!done) this.run();
+        }
+      };
+    });
+
+    const finished = rows.filter((r) => r.done || r.err).length;
+    const pct = rows.length ? Math.round(rows.reduce((a, r) => a + r.steps.filter((s) => s.aria.endsWith('done')).length, 0) / (rows.length * 5) * 100) : 0;
+    const isDone = live && st.phase === 'done';
+    const nPay = rows.filter((r) => r.done && r.isPay).length;
+    const nRev = rows.filter((r) => r.done && r.isReview).length;
+    const nNot = rows.filter((r) => r.done && r.isNot).length;
+    const nErr = rows.filter((r) => r.err).length;
+    const dot = (c) => 'width: 8px; height: 8px; border-radius: 4px; background: ' + c;
+    const sumItems = [
+      { label: 'Pay', n: nPay, dot: dot('#166534') },
+      { label: 'Needs review', n: nRev, dot: dot('#9a3412') },
+      { label: "Don't pay", n: nNot, dot: dot('#b42318') },
+      { label: "Couldn't read", n: nErr, dot: dot('#525252') }
+    ];
+    const decided = nPay + nRev + nNot;
+    const chf = rows.filter((r) => r.done).reduce((a, r) => { const x = INV.find((y) => y.vendor === r.vendor); return a + (x.cur === 'EUR' ? x.total * 0.94 : x.total); }, 0);
+
+    const recent = INV.filter((x) => x.received.startsWith('2026-12-04')).sort((a, b) => b.received.localeCompare(a.received)).slice(0, 5).map((x) => {
+      const c = this.chip(x.decision);
+      return { vendor: x.vendor, file: x.file, time: x.received.slice(11), label: c.label, chipStyle: c.style };
+    });
+
+    const drag = st.drag;
+    const compact = rows.length > 0;
+    const fErr = st.folderErr;
+    return {
+      openCount: INV.filter((x) => x.status === 'open').length,
+      openLabel: INV.filter((x) => x.status === 'open').length + ' open',
+      showSvcError: svcDown,
+      svcRetrying: st.svcRetrying,
+      retrySvcLabel: st.svcRetrying ? 'Retrying…' : 'Retry now',
+      retrySvc: () => {
+        this.setState({ svcRetrying: true });
+        this.svcTimer = setTimeout(() => { this.svcTimer = null; this.setState({ svcRetrying: false, svcRecovered: true }); this.start(); }, 1200);
+      },
+      dzStyle: 'background: ' + (drag ? '#f4f4f5' : '#FFFFFF') + '; border: 1.5px dashed ' + (drag ? '#171717' : '#d4d4d4') + '; position: relative',
+      dzPad: 'padding: ' + (compact ? '24px 24px' : '56px 24px') + '; text-align: center',
+      dzTitle: drag ? 'Drop to upload' : compact ? 'Add more invoices' : 'Drop invoices here',
+      dragOver: (e) => { e.preventDefault(); if (!this.state.drag) this.setState({ drag: true }); },
+      dragLeave: () => this.setState({ drag: false }),
+      dropFiles: (e) => { e.preventDefault(); this.start(); },
+      chooseFiles: () => this.start(),
+      trySamples: () => this.start(),
+      filePicked: () => this.start(),
+      copied: st.copied, notCopied: !st.copied,
+      copyLabel: st.copied ? 'Copied' : 'Copy',
+      copyEmail: () => {
+        try { if (navigator.clipboard) navigator.clipboard.writeText('ap-inbox@yourcompany.ch').catch(() => {}); } catch (e) { /* clipboard unavailable */ }
+        if (this.copyTimer) clearTimeout(this.copyTimer);
+        this.setState({ copied: true });
+        this.copyTimer = setTimeout(() => { this.copyTimer = null; this.setState({ copied: false }); }, 2000);
+      },
+      folderOpen: st.folderOpen,
+      toggleFolder: () => this.setState({ folderOpen: !this.state.folderOpen }),
+      folderPath: st.folderPath,
+      setFolder: (e) => this.setState({ folderPath: e.target.value, folderErr: false, folderWatching: false }),
+      folderInvalid: fErr ? 'true' : 'false',
+      folderInputStyle: 'flex: 1 1 220px; min-width: 0; min-height: 36px; box-sizing: border-box; padding: 0 12px; font-size: 13px; color: #171717; background: #FFFFFF; border: 1px solid ' + (fErr ? '#b42318' : '#d4d4d4') + '; border-radius: 0',
+      watchFolder: () => {
+        const v = (this.state.folderPath || '').trim();
+        if (!v) this.setState({ folderErr: true, folderWatching: false });
+        else this.setState({ folderErr: false, folderWatching: true });
+      },
+      folderWatching: st.folderWatching,
+      folderMsg: fErr ? 'Enter a folder path, for example \\\\fileserver\\scans\\ap' : st.folderWatching ? 'Watching ' + st.folderPath.trim() + '. New files are picked up every 5 minutes.' : 'The service account ap-service needs read access to this folder.',
+      folderMsgStyle: 'font-size: 12px; line-height: 16px; color: ' + (fErr ? '#b42318' : st.folderWatching ? '#166534' : '#525252'),
+      hasBatch: rows.length > 0,
+      noBatch: rows.length === 0,
+      rows,
+      pct,
+      pctStyle: 'height: 3px; background: #171717; width: ' + pct + '%',
+      batchStatus: svcDown ? rows.length + ' files queued · paused' : finished + ' of ' + rows.length + ' files processed',
+      isDone,
+      sumTitle: nErr ? decided + ' of ' + rows.length + ' files have a recommendation. ' + nErr + ' needs a better scan.' : 'All ' + rows.length + ' files have a recommendation.',
+      sumItems,
+      sumNote: 'CHF ' + this.fmt(chf) + ' in this batch' + (rows.some((r) => r.done && r.amount.startsWith('EUR')) ? ' (EUR converted at 0.94)' : '') + '. Recommendations wait in the inbox until someone releases or blocks them.',
+      reset: () => { this.stop(); this.setState({ phase: 'idle', files: [], t: 0 }); },
+      todayCount: INV.filter((x) => x.received.startsWith('2026-12-04')).length,
+      recent
+    };
+  }
+}
+</script>
+</body>
+</html>

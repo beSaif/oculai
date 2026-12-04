@@ -50,6 +50,13 @@ const CONFIG = {
   --refuse: #e0261b;
   --line: 4px solid var(--border);
   --bar-h: 64px;
+  /* The Office: copier paper, manila folders, typewriter title card */
+  --bg: #f4f1e8; --bg-soft: #ebe6d6; --surface: #fffdf7;
+  --accent: #e6cf8f; --accent-ink: #1d1d1b;
+  --text-1: #1d1d1b; --text-2: #2f2f2c; --text-3: #5d5a52;
+  --border: #1d1d1b;
+  --shadow: 6px 6px 0 #1d1d1b; --shadow-lg: 10px 10px 0 #1d1d1b;
+  --font-display: "American Typewriter", "Courier New", Courier, monospace;
 }
 html, body { background: #151515; }
 button, input { font: inherit; color: inherit; }
@@ -62,9 +69,9 @@ button { cursor: pointer; }
 .deck:not(.ready) .slide { transition: none; }
 .deck:not(.ready) [data-anim] { animation: none !important; }
 
-h1, h2 { font-family: var(--font-display); font-weight: 400; margin: 0; letter-spacing: -.02em; text-wrap: balance; }
-h1 { font-size: 190px; line-height: .98; }
-h2 { font-size: 78px; line-height: 1.08; }
+h1, h2 { font-family: var(--font-display); font-weight: 700; margin: 0; letter-spacing: -.02em; text-wrap: balance; }
+h1 { font-size: 164px; line-height: 1; letter-spacing: -.04em; }
+h2 { font-size: 72px; line-height: 1.1; letter-spacing: -.03em; }
 p { margin: 0; font-size: 38px; line-height: 1.38; font-weight: 500; }
 p + p { margin-top: 28px; }
 p.big { font-size: 42px; }
@@ -108,6 +115,14 @@ mark { background: var(--accent); color: var(--accent-ink); padding: 0 .16em; bo
 .sheet .stamp.yes { left: -64px; top: 318px; transform: rotate(-11deg); }
 .sheet .stamp.no { right: -70px; top: 452px; transform: rotate(7deg); }
 
+/* Mockumentary lower third, the talking-head kind */
+.chyron { position: absolute; left: 104px; bottom: calc(var(--bar-h) + 116px); display: flex; flex-direction: column; padding: 14px 28px 16px; background: rgba(255,255,255,.94); border-left: 10px solid var(--text-1); box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+.chyron b { font-family: var(--font-sans); font-size: 44px; line-height: 1.1; font-weight: 700; }
+.chyron span { font-family: var(--font-sans); font-size: 28px; font-weight: 500; color: var(--text-3); }
+#nogod { position: absolute; right: 80px; top: 300px; --w: 820px; --img-ratio: 900/506; --tilt: 3deg; z-index: 6; display: none; }
+#nogod.on { display: block; animation: kf-zoom .5s cubic-bezier(.22,1.3,.36,1) both; }
+.twss { position: absolute; left: 50%; bottom: calc(var(--bar-h) + 80px); transform: translateX(-50%); z-index: 7; font-family: var(--font-sans); font-size: 52px; font-weight: 700; color: #fff; background: rgba(0,0,0,.82); padding: 10px 30px; white-space: nowrap; pointer-events: none; }
+
 /* 2 problem */
 .chips { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 40px; }
 .chips span { font-family: var(--font-mono); font-size: 26px; font-weight: 700; padding: 8px 18px; background: #fff; border: 3px solid #000; }
@@ -116,7 +131,7 @@ mark { background: var(--accent); color: var(--accent-ink); padding: 0 .16em; bo
 /* 3 data */
 .facts { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 28px; }
 .fact { padding: 18px 28px 24px; }
-.fact b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 98px; line-height: 1; letter-spacing: -.03em; }
+.fact b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 98px; line-height: 1; letter-spacing: -.03em; }
 .fact p { font-size: 28px; line-height: 1.3; margin-top: 8px; }
 .fact.zero { background: #000; color: #fff; }
 .fact.zero b { color: var(--accent); }
@@ -126,7 +141,7 @@ mark { background: var(--accent); color: var(--accent-ink); padding: 0 .16em; bo
 /* 4 score */
 .sum { display: flex; align-items: stretch; gap: 30px; margin-top: 44px; }
 .sum .term { padding: 18px 38px 24px; flex: 1; }
-.sum .term b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 160px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.sum .term b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 160px; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .sum .term span { font-size: 32px; font-weight: 500; }
 .sum .term.result { background: var(--accent); }
 .sum .op { align-self: center; font-family: var(--font-display); font-size: 92px; }
@@ -142,49 +157,57 @@ mark { background: var(--accent); color: var(--accent-ink); padding: 0 .16em; bo
 /* 5 approach */
 .flow { display: grid; grid-template-columns: 1fr auto 1.25fr auto 1.25fr auto 1.1fr; align-items: stretch; gap: 14px; margin-top: 44px; }
 .flow .step { padding: 16px 20px 18px; font-size: 26px; line-height: 1.25; font-weight: 500; box-shadow: var(--shadow); }
-.flow .step b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 30px; margin-bottom: 6px; }
+.flow .step b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 30px; margin-bottom: 6px; }
 .flow .step.model { background: var(--pay); color: #fff; }
 .flow .step.out { background: var(--accent); }
 .flow .to { align-self: center; width: 34px; height: 4px; background: #000; position: relative; }
 .flow .to::after { content: ""; position: absolute; right: -2px; top: -9px; border: 11px solid transparent; border-left: 16px solid #000; border-right: 0; }
 
 /* 6 checks */
-.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
-.check { position: relative; text-align: left; height: 312px; padding: 22px 28px; background: #fff; border: var(--line); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; justify-content: flex-start; }
+.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.check { position: relative; text-align: left; height: 318px; padding: 22px 28px; background: #fff; border: var(--line); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; justify-content: flex-start; }
 .check .n { font-family: var(--font-display); font-size: 30px; width: 54px; height: 54px; display: grid; place-items: center; background: #000; color: #fff; }
-.check .q { font-family: var(--font-display); font-size: 37px; line-height: 1.12; margin-top: 16px; letter-spacing: -.01em; }
+.check .q { font-family: var(--font-display); font-weight: 700; font-size: 33px; line-height: 1.14; margin-top: 16px; letter-spacing: -.01em; }
 .check .hint { margin-top: auto; font-size: 25px; font-weight: 500; color: var(--text-3); }
-.check .how { display: none; margin-top: 12px; font-size: 25px; line-height: 1.34; font-weight: 500; }
+.check .how { display: none; margin-top: 10px; font-size: 23px; line-height: 1.34; font-weight: 500; }
 .check .how .code { display: block; margin-top: 6px; font-size: 20px; }
 .check .stamp { display: none; position: absolute; right: 18px; top: 16px; font-size: 32px; transform: rotate(5deg); }
 .check[aria-expanded="true"] { background: var(--bg-soft); }
 .check[aria-expanded="true"] .how { display: block; }
 .check[aria-expanded="true"] .stamp { display: inline-block; }
 .check[aria-expanded="true"] .hint { display: none; }
-.check[aria-expanded="true"] .q { font-size: 31px; margin-top: 12px; }
+.check[aria-expanded="true"] .q { font-size: 27px; margin-top: 12px; }
 .check[aria-expanded="true"] .n { width: 44px; height: 44px; font-size: 24px; }
 .foot { position: absolute; left: 104px; right: 104px; bottom: calc(var(--bar-h) + 30px); }
 
 /* 7 live demo */
-.slide.demo { padding: 0 0 var(--bar-h); background: #fff; display: flex; flex-direction: column; }
-.bar { flex: none; height: 92px; display: flex; gap: 16px; align-items: center; padding: 0 24px; background: var(--accent); border-bottom: var(--line); }
-.bar .label { font-family: var(--font-display); font-size: 32px; margin-right: 8px; white-space: nowrap; }
-.bar input { flex: 1; min-width: 0; height: 58px; border: 3px solid #000; background: #fff; padding: 0 18px; font-family: var(--font-mono); font-size: 27px; font-weight: 500; }
-.bar .btn { padding: 9px 22px; font-size: 27px; box-shadow: 4px 4px 0 #000; white-space: nowrap; }
+.slide.demo { padding: 0; background: #fff; display: flex; flex-direction: column; }
+/* On the demo slide the deck footer steps aside; this one thin strip is all the chrome. */
+.deck.on-demo .deck-footer { display: none; }
+.bar { flex: none; height: 44px; display: flex; gap: 10px; align-items: center; padding: 0 12px; background: #000; color: #fff; }
+.bar .label { font-family: var(--font-display); font-weight: 700; font-size: 20px; margin-right: 4px; white-space: nowrap; color: var(--accent); }
+.bar input { flex: 0 1 380px; min-width: 0; height: 30px; border: 0; background: #2a2a2a; color: #fff; padding: 0 10px; font-family: var(--font-mono); font-size: 17px; font-weight: 500; }
+.bar .btn { padding: 3px 12px; font-size: 17px; box-shadow: none; border: 0; background: var(--accent); color: #000; white-space: nowrap; }
+.bar .btn:active { transform: none; }
 .stagebox { position: relative; flex: 1; min-height: 0; background: #fff; }
-#frame { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+/* The deck is scaled to fit the screen; undo that for the embedded app so it renders
+   at 1:1 screen pixels, the same as opening it in its own tab. */
+#frame { display: block; border: 0; background: #fff; transform-origin: 0 0;
+  width: calc(100% * var(--deck-scale, 1)); height: calc(100% * var(--deck-scale, 1)); transform: scale(calc(1 / var(--deck-scale, 1))); }
 #demoOff { position: absolute; inset: 0; display: none; flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 140px; background: var(--bg); }
 #demoOff.on { display: flex; }
 #demoOff h2 { max-width: 20em; }
 #demoOff p { margin-top: 26px; }
-#demoStatus { flex: none; height: 54px; line-height: 54px; padding: 0 24px; font-size: 24px; font-weight: 500; background: #000; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 2px solid #333; }
-#demoStatus.bad { background: var(--refuse); }
+#demoStatus { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; color: #bdbdbd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#demoStatus.bad { color: #ff8a80; }
+.bar .nav { margin-left: auto; display: flex; gap: 6px; }
+.bar .nav .btn { width: 40px; padding: 3px 0; font-family: var(--font-display); }
 .print-only { display: none; }
 
 /* 8 results */
 .scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; margin-top: 48px; flex: 1; min-height: 0; }
 .score { padding: 26px 36px 34px; display: flex; flex-direction: column; }
-.score b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 220px; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -.03em; margin-bottom: auto; }
+.score b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 220px; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -.03em; margin-bottom: auto; }
 .score .what { display: block; font-size: 36px; line-height: 1.3; font-weight: 700; }
 .score .todo { display: none; margin-top: 12px; font-size: 26px; line-height: 1.35; font-weight: 500; color: var(--text-3); }
 .score.blank { border-style: dashed; box-shadow: none; background: transparent; }
@@ -197,7 +220,7 @@ mark { background: var(--accent); color: var(--accent-ink); padding: 0 .16em; bo
 .empty { border: 4px dashed #000; padding: 26px 30px; font-size: 30px; line-height: 1.4; font-weight: 500; color: var(--text-2); background: #fff; }
 table { border-collapse: collapse; font-size: 29px; font-weight: 500; background: #fff; box-shadow: var(--shadow-lg); width: 100%; }
 th, td { border: var(--line); padding: 14px 20px; text-align: left; vertical-align: top; }
-th { font-family: var(--font-display); font-weight: 400; background: var(--accent); }
+th { font-family: var(--font-display); font-weight: 700; background: var(--accent); }
 td:first-child { font-family: var(--font-mono); font-size: 25px; }
 
 /* 10 verdict */
@@ -221,7 +244,7 @@ td:first-child { font-family: var(--font-mono); font-size: 25px; }
   html, body { background: #fff !important; height: auto !important; }
   .deck { width: 1920px !important; }
   .slide { width: 1920px !important; height: 1080px !important; max-height: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .stamp.thrown, .bar, .stagebox, #demoStatus { display: none !important; }
+  .stamp.thrown, .bar, .stagebox { display: none !important; }
   .slide.demo { padding: 76px 104px; background: var(--bg); justify-content: center; }
   .print-only { display: block; }
   [data-anim] { animation: none !important; }
@@ -243,6 +266,7 @@ td:first-child { font-family: var(--font-mono); font-size: 25px; }
       <span><kbd>F</kbd>fullscreen</span>
       <span><kbd>P</kbd><kbd>N</kbd>stamp</span>
       <span><kbd>C</kbd>clear stamps</span>
+      <span><kbd>W</kbd>that’s what she said</span>
     </span>
   </div>
 
@@ -256,6 +280,7 @@ td:first-child { font-family: var(--font-mono); font-size: 25px; }
       <div class="total"><i></i><i></i></div>
       <span class="stamp yes">pay</span><span class="stamp no">not pay</span>
     </div>
+    <div class="chyron" data-anim="fade-up"><b>Apertus</b><span>Assistant (to the) Accounts Payable Clerk</span></div>
     <p class="byline small"><span data-team></span>Hack Apertus Basel, Artificialy challenge</p>
     <div class="notes">Elsinore Research AG is the fictional company in the challenge. The system reads each vendor invoice and returns pay or not_pay.</div>
   </section>
@@ -269,7 +294,7 @@ td:first-child { font-family: var(--font-mono); font-size: 25px; }
         <p class="big"><mark>A share of them must not be paid, and nobody wrote down the rules.</mark></p>
         <div class="chips" aria-hidden="true"><span>DE</span><span>FR</span><span>IT</span><span>EN</span><span class="fmt">PDF</span><span class="fmt">scan</span><span class="fmt">phone photo</span></div>
       </div>
-      <figure class="img-frame contain meme" style="--w:820px;--img-ratio:900/530" data-anim="zoom-pop"><img src="memes/mordor.png" alt="Meme: one does not simply read the IBAN off a phone photo"></figure>
+      <figure class="img-frame contain meme" style="--w:820px;--img-ratio:900/506" data-anim="zoom-pop"><img src="memes/office-michael-rules.png" alt="Meme, Michael Scott screaming: the clerk who knew the rules quit, and wrote nothing down"></figure>
     </div>
     <div class="notes">Four languages, three formats. The rules for refusing an invoice left with the employee.</div>
   </section>
@@ -284,7 +309,7 @@ td:first-child { font-family: var(--font-mono); font-size: 25px; }
         <div class="fact box"><b>1</b><p>SQLite file of company records: 140 vendors, 632 invoices already paid, 20 blacklist entries.</p></div>
         <div class="fact box zero"><b>0</b><p>explanations.</p></div>
       </div>
-      <figure class="img-frame contain meme" style="--w:600px;--img-ratio:900/882;--tilt:-1.4deg" data-anim="zoom-pop"><img src="memes/afraid.png" alt="Meme: I don't know why 232 invoices were refused, and at this point I'm too afraid to ask"></figure>
+      <figure class="img-frame contain meme" style="--w:540px;--img-ratio:900/1013;--tilt:-1.4deg" data-anim="zoom-pop"><img src="memes/office-jim-labels.png" alt="Meme, Jim at the whiteboard: refused 232, reasons given 0. We have to find out why."></figure>
     </div>
     <div class="notes">400 labelled, 232 refused. 200 unlabelled test invoices. One SQLite dump: 140 vendors, 632 paid invoices, 20 blacklist entries.</div>
   </section>
@@ -310,7 +335,7 @@ td:first-child { font-family: var(--font-mono); font-size: 25px; }
   <!-- 6 -->
   <section class="slide" data-title="Four reasons to refuse">
     <h2>Four reasons we refuse an invoice.</h2>
-    <div class="split" style="margin-top:44px">
+    <div class="split" style="margin-top:40px">
       <div class="checks">
         <button class="check" aria-expanded="false"><span class="n">1</span><span class="q">The vendor is on the blacklist.</span><span class="hint">Click to see how we check</span>
           <span class="how">20 entries, each with a name, a UID and an IBAN. A match on any one of the three is enough. <span class="code">SELECT reason FROM blacklist WHERE uid = ? OR iban = ?</span></span><span class="stamp no">not pay</span></button>
@@ -321,6 +346,7 @@ td:first-child { font-family: var(--font-mono); font-size: 25px; }
         <button class="check" aria-expanded="false"><span class="n">4</span><span class="q">The printed numbers do not add up.</span><span class="hint">Click to see how we check</span>
           <span class="how">No table needed. Subtotal against total, due date against issue date, IBAN checksum.</span><span class="stamp no">not pay</span></button>
       </div>
+      <figure class="img-frame contain meme" style="--w:440px;--img-ratio:900/1008;--tilt:1.6deg" data-anim="zoom-pop"><img src="memes/office-same-dup.png" alt="Meme, Pam: corporate needs you to find the differences between invoice 4471 paid in March and invoice 4471 arrived today. They're the same invoice."></figure>
     </div>
     <p class="small foot">These are where the records point. Which ones the refusals really follow is what the experiments are for.</p>
     <div class="notes">Click each reason to show how it is checked. Any one of them means not_pay.</div>
@@ -333,12 +359,13 @@ td:first-child { font-family: var(--font-mono); font-size: 25px; }
       <input id="demoUrl" type="url" spellcheck="false" aria-label="Address of the site to embed">
       <button class="btn" id="demoLoad">Load</button>
       <button class="btn" id="demoOpen">Open in a tab</button>
+      <div id="demoStatus" role="status"></div>
+      <span class="nav"><button class="btn" id="demoPrev" aria-label="Previous slide">‹</button><button class="btn" id="demoNext" aria-label="Next slide">›</button></span>
     </div>
     <div class="stagebox">
       <iframe id="frame" title="Live demo" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
       <div id="demoOff"><h2>Nothing is answering at <span class="code" data-off-url></span></h2><p>Start the dev server, then press Load.</p></div>
     </div>
-    <div id="demoStatus" role="status"></div>
     <div class="print-only"><h2>Live demo</h2><p style="margin-top:40px">Shown live in the room, running at <span class="code" data-demo-url></span>.</p></div>
   </section>
 
@@ -359,7 +386,7 @@ td:first-child { font-family: var(--font-mono); font-size: 25px; }
   <section class="slide" data-title="No invoice leaves the building">
     <h2>No invoice leaves the building.</h2>
     <div style="flex:1;display:grid;place-items:center;min-height:0">
-      <figure class="img-frame contain meme" style="--w:1180px;--img-ratio:900/540;--tilt:1.4deg" data-anim="zoom-pop"><img src="memes/pooh.png" alt="Meme, two panels: plain Pooh, uploading bank details to someone else's cloud; tuxedo Pooh, running the model on machines you control"></figure>
+      <figure class="img-frame contain meme" style="--w:1000px;--img-ratio:900/590;--tilt:1.4deg" data-anim="zoom-pop"><img src="memes/office-dwight-cloud.png" alt="Meme, Dwight: send bank details to someone else's cloud? False. Identity theft is not a joke, Jim!"></figure>
     </div>
     <div class="notes">No invoice leaves the building: everything that touches one runs on infrastructure Elsinore controls.</div>
   </section>
@@ -375,10 +402,11 @@ td:first-child { font-family: var(--font-mono); font-size: 25px; }
           <button class="no" data-verdict="no">Not pay</button>
         </div>
       </div>
-      <figure class="img-frame contain meme" style="--w:760px;--img-ratio:900/506;--tilt:-1.6deg" data-anim="zoom-pop"><img src="memes/money.png" alt="Meme: shut up and pay this invoice"></figure>
+      <figure class="img-frame contain meme" style="--w:760px;--img-ratio:900/590;--tilt:-1.6deg" data-anim="zoom-pop"><img src="memes/office-dwight-verdict.png" alt="Meme, Dwight: the judges are undecided? False. They are reaching for the pay stamp."></figure>
     </div>
+    <figure class="img-frame contain meme" id="nogod" aria-hidden="true"><img src="memes/office-michael-notpay.png" alt="Meme, Michael Scott: judges stamp not pay. No, God! No God please no!"></figure>
     <p class="byline small"><span data-team></span><span data-repo></span></p>
-    <div class="notes">Press P or N, or click a stamp.</div>
+    <div class="notes">Press P or N, or click a stamp. Not pay gets a reaction from Michael.</div>
   </section>
 
 </div>
@@ -404,8 +432,16 @@ function stamp(no) {
   el.style.setProperty("--r", r);
   el.style.transform = r;
   slides[at()].appendChild(el);
+  if (no && at() === slides.length - 1) $("#nogod").classList.add("on");
 }
-const clearStamps = () => $$(".stamp.thrown").forEach(el => el.remove());
+const clearStamps = () => { $$(".stamp.thrown, .twss").forEach(el => el.remove()); $("#nogod").classList.remove("on"); };
+function thatsWhatSheSaid() {
+  $$(".twss").forEach(el => el.remove());
+  const el = document.createElement("div");
+  el.className = "twss"; el.textContent = "That’s what she said.";
+  slides[at()].appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
 
 /* Live demo */
 const frame = $("#frame"), urlBox = $("#demoUrl"), statusEl = $("#demoStatus"), off = $("#demoOff");
@@ -421,7 +457,7 @@ function loadDemo(force) {
   say(`Loading ${url}`);
   // The page cannot read another origin's response, only whether something answered.
   fetch(url, { mode: "no-cors", cache: "no-store" }).then(
-    () => { if (loaded === url) say(`${url} is answering. Blank frame? The site forbids embedding (X-Frame-Options or CSP frame-ancestors). Use “Open in a tab”.`); },
+    () => { if (loaded === url) say(`Live. If the frame stays blank, the site blocks embedding: use “Open in a tab”.`); },
     () => { if (loaded !== url) return; $("[data-off-url]").textContent = url; off.classList.add("on"); say(`Nothing is answering at ${url}. Start the dev server, then press Load.`, true); }
   );
 }
@@ -431,7 +467,11 @@ $("#demoLoad").onclick = () => loadDemo(true);
 $("#demoOpen").onclick = () => window.open(urlBox.value.trim(), "_blank", "noopener");
 $$("[data-demo-url]").forEach(el => el.textContent = urlBox.value);
 /* The iframe gets its address only once the demo slide is the one on screen. */
-new MutationObserver(() => { if (slides[demoIdx].classList.contains("is-active")) loadDemo(false); })
+new MutationObserver(() => {
+  const on = slides[demoIdx].classList.contains("is-active");
+  deck.classList.toggle("on-demo", on);
+  if (on) loadDemo(false);
+})
   .observe(slides[demoIdx], { attributes: true, attributeFilter: ["class"] });
 
 $$(".check").forEach(b => b.onclick = () => b.setAttribute("aria-expanded", b.getAttribute("aria-expanded") !== "true"));
@@ -467,6 +507,8 @@ if (CONFIG.scores.baseline != null && CONFIG.scores.leaderboard != null)
    first (capture) to add D, P, N, C and to keep typing in a field from moving slides. */
 $("#prev").onclick = () => go(at() - 1);
 $("#next").onclick = () => go(at() + 1);
+$("#demoPrev").onclick = () => go(at() - 1);
+$("#demoNext").onclick = () => go(at() + 1);
 addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const t = e.target, k = e.key.toLowerCase();
@@ -479,6 +521,7 @@ addEventListener("keydown", e => {
   else if (k === "p") stamp(false);
   else if (k === "n") stamp(true);
   else if (k === "c") clearStamps();
+  else if (k === "w") thatsWhatSheSaid();
   else if (k === "t" || k === "a" || k === "s" || k === "o") { /* runtime extras, off for this deck */ }
   else return;
   e.stopPropagation(); e.preventDefault();
@@ -490,5 +533,22 @@ addEventListener("load", () => setTimeout(() => {
 }, 150));
 </script>
 <script src="assets/runtime.js"></script>
+<script>
+/* Fill the screen: keep the 1920px-wide canvas but make it as tall as the screen's
+   shape asks for (16:10 laptop -> 1920x1200), so there are no black bands top and bottom.
+   Never shorter than 1080, so nothing authored for 16:9 gets clipped. */
+(function () {
+  const d = document.querySelector(".deck");
+  const fit = () => {
+    const h = Math.max(1080, Math.round(1920 * innerHeight / innerWidth));
+    d.style.setProperty("--deck-h", h + "px");
+    d.style.setProperty("--deck-scale", String(Math.min(innerWidth / 1920, innerHeight / h)));
+  };
+  fit();
+  addEventListener("resize", fit);
+  if (window.visualViewport) visualViewport.addEventListener("resize", fit);
+  if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
 </body>
 </html>

@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Audit log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafafa}
+button,input,select{font-family:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mono{font-family:'IBM Plex Mono',ui-monospace,Menlo,monospace}
+.num{font-variant-numeric:tabular-nums}
+.navl{transition:color 150ms cubic-bezier(0.22,1,0.36,1)}
+.navl:hover{color:#171717 !important}
+.ev{transition:background-color 150ms cubic-bezier(0.22,1,0.36,1)}
+.ev:hover{background-color:#fafafa !important}
+.btnp{transition:background-color 150ms cubic-bezier(0.22,1,0.36,1)}
+.btnp:hover{background-color:#2a2a2a !important}
+.btnp:active{background-color:#000000 !important}
+.btns{transition:background-color 150ms cubic-bezier(0.22,1,0.36,1)}
+.btns:hover{background-color:#f4f4f5 !important}
+.chip{transition:background-color 150ms cubic-bezier(0.22,1,0.36,1),border-color 150ms cubic-bezier(0.22,1,0.36,1)}
+.chip:hover{border-color:#171717 !important}
+.lnk:hover{color:#000000 !important;text-decoration:underline !important}
+.chev{transition:transform 150ms cubic-bezier(0.22,1,0.36,1)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #171717;outline-offset:2px}
+.sk{animation:pulse 1.4s cubic-bezier(0.22,1,0.36,1) infinite}
+.rise{animation:rise 240ms cubic-bezier(0.22,1,0.36,1) both}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.45}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media (max-width:720px){.shell{padding:0 16px !important}.page{padding:16px !important}.navl{height:44px !important}.evgrid{grid-template-columns:64px minmax(0,1fr) 40px !important}.evtype,.evactor{display:none !important}}
+@media (prefers-reduced-motion:reduce){.sk,.rise{animation:none}.ev,.btnp,.btns,.chip,.navl,.chev{transition:none}}
+
+header.sb{position:fixed;top:0;left:0;bottom:0;width:232px;z-index:30;overflow-y:auto;border-bottom:0 !important;border-right:1px solid rgba(23,23,23,0.08);box-sizing:border-box}
+header.sb>div{flex-direction:column !important;flex-wrap:nowrap !important;align-items:stretch !important;max-width:none !important;min-height:100% !important;padding:16px 12px !important;gap:2px !important;box-sizing:border-box}
+header.sb>div>a:first-child{height:auto !important;min-height:40px !important;padding:4px 8px 20px !important;font-size:15px !important}
+header.sb nav{flex:0 0 auto !important;flex-direction:column !important;flex-wrap:nowrap !important;gap:2px !important}
+header.sb nav::before{content:"Workspace";display:block;padding:4px 12px 6px;font-size:12px;line-height:16px;color:#737373}
+header.sb nav a{height:auto !important;min-height:38px !important;padding:0 12px !important;gap:10px;border:0 !important;border-radius:8px;color:#525252 !important;font-weight:400 !important;transition:background-color 150ms cubic-bezier(0.22,1,0.36,1)}
+header.sb nav a:hover{background:#f4f4f5;color:#171717 !important}
+header.sb nav a[aria-current]{background:#f4f4f5;color:#171717 !important;font-weight:500 !important;box-shadow:inset 0 0 0 1px rgba(23,23,23,0.06)}
+header.sb .sb-n{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:16px;padding:1px 6px;border-radius:6px;background:#171717;color:#ffffff}
+header.sb>div>div:last-child{margin:auto 0 0 !important;height:auto !important;flex-direction:column !important;align-items:flex-start !important;gap:12px !important;padding:16px 8px 4px !important;border-top:1px solid rgba(23,23,23,0.08)}
+:has(>header.sb){padding-left:232px;box-sizing:border-box}
+@media (max-width:900px){header.sb{position:static;width:auto;border-right:0;border-bottom:1px solid rgba(23,23,23,0.08) !important}header.sb>div{flex-direction:row !important;flex-wrap:wrap !important;align-items:center !important;min-height:0 !important}header.sb nav{flex-direction:row !important;flex-wrap:wrap !important}header.sb nav::before{display:none}header.sb>div>div:last-child{margin:0 !important;flex-direction:row !important;border-top:0;padding:8px !important}:has(>header.sb){padding-left:0}}
+
+header.sb .sb-credit{display:block;max-width:190px}
+@media (max-width:900px){header.sb .sb-credit{display:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #fafafa; font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #262626; font-size: 14px; line-height: 20px">
+
+  <header class="sb" style="background: #FFFFFF; border-bottom: 1px solid rgba(23,23,23,0.08)">
+    <div class="shell" style="max-width: 1520px; margin: 0 auto; box-sizing: border-box; min-height: 56px; padding: 0 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px">
+      <a href="Main.dc.html" class="navl" style="display: inline-flex; align-items: center; gap: 10px; height: 56px; color: #171717; text-decoration: none; font-size: 15px; font-weight: 500">
+        <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 7px; background: #171717; display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"></path><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"></path><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13"></path></svg></span>
+        To Pay, or Not to Pay
+      </a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 0 4px; flex: 1 1 auto; min-width: 0">
+        <a class="navl" href="Main.dc.html" style="display: inline-flex; align-items: center; height: 56px; padding: 0 10px; color: #525252; text-decoration: none; font-size: 14px; font-weight: 500"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg><span>Overview</span></a>
+        <a class="navl" href="Queue.dc.html" style="display: inline-flex; align-items: center; height: 56px; padding: 0 10px; color: #525252; text-decoration: none; font-size: 14px; font-weight: 500"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg><span>Inbox</span><span class="sb-n">9</span></a>
+        <a class="navl" href="Upload.dc.html" style="display: inline-flex; align-items: center; height: 56px; padding: 0 10px; color: #525252; text-decoration: none; font-size: 14px; font-weight: 500"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M17 8l-5-5-5 5"></path><path d="M12 3v12"></path></svg><span>Upload</span></a>
+        <a class="navl" href="PaymentRun.dc.html" style="display: inline-flex; align-items: center; height: 56px; padding: 0 10px; color: #525252; text-decoration: none; font-size: 14px; font-weight: 500"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"></rect><path d="M2 10h20"></path><path d="M6 15h4"></path></svg><span>Payment run</span></a>
+        <a class="navl" href="Vendors.dc.html" style="display: inline-flex; align-items: center; height: 56px; padding: 0 10px; color: #525252; text-decoration: none; font-size: 14px; font-weight: 500"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path><path d="M9 21v-6h6v6"></path></svg><span>Vendors</span></a>
+        <a class="navl" href="Audit.dc.html" aria-current="page" style="display: inline-flex; align-items: center; height: 56px; padding: 0 10px; color: #171717; text-decoration: none; font-size: 14px; font-weight: 500; box-shadow: inset 0 -2px 0 #171717"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M8 13h8"></path><path d="M8 17h5"></path></svg><span>Audit log</span></a>
+        <a class="navl" href="Evaluation.dc.html" style="display: inline-flex; align-items: center; height: 56px; padding: 0 10px; color: #525252; text-decoration: none; font-size: 14px; font-weight: 500"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg><span>Accuracy</span></a>
+        <a class="navl" href="Settings.dc.html" style="display: inline-flex; align-items: center; height: 56px; padding: 0 10px; color: #525252; text-decoration: none; font-size: 14px; font-weight: 500"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"></path><path d="M4 10V3"></path><path d="M12 21v-9"></path><path d="M12 8V3"></path><path d="M20 21v-5"></path><path d="M20 12V3"></path><path d="M1 14h6"></path><path d="M9 8h6"></path><path d="M17 16h6"></path></svg><span>Settings</span></a>
+      </nav>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 8px 0"><a href="Demo.dc.html" class="sb-demo" style="display: flex; align-items: center; gap: 8px; color: #171717; text-decoration: none; font-size: 13px; font-weight: 500; min-height: 36px"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m10 8.5 5 3.5-5 3.5z"></path></svg><span>Demo tour, 3 min</span></a><span class="sb-credit" style="font-size: 12px; line-height: 16px; color: #737373">Built for the Artificialy challenge. Runs on-prem, in the spirit of their PrivateAI Suite.</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid rgba(23,23,23,0.1); border-radius: 8px; font-size: 13px; color: #525252; white-space: nowrap"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 3px; background: #16a34a"></span>On-prem · Apertus 70B</span>
+        <span role="img" aria-label="Signed in as Saif K." style="width: 32px; height: 32px; border-radius: 16px; background: #f4f4f5; color: #171717; border: 1px solid rgba(23,23,23,0.08); box-sizing: border-box; font-size: 13px; font-weight: 500; display: flex; align-items: center; justify-content: center">SK</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page" style="max-width: 1520px; margin: 0 auto; box-sizing: border-box; padding: 24px 32px 48px; display: flex; flex-direction: column; gap: 16px">
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+      <div style="min-width: 0">
+        <h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 500; color: #171717">Audit log</h1>
+        <p class="num" style="margin: 4px 0 0; font-size: 14px; line-height: 20px; color: #525252">{{headerLine}}</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px">
+        <button class="btns" onClick="{{exportCsv}}" disabled="{{exportDisabled}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 14px; font-weight: 500">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"></path><path d="m7 11 5 5 5-5"></path><path d="M4 20h16"></path></svg>
+          Export for auditor (CSV)
+        </button>
+        <button class="btns" onClick="{{exportPdf}}" disabled="{{exportDisabled}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 14px; font-weight: 500">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8Z"></path><path d="M14 3v5h5"></path><path d="m9 15 2 2 4-4"></path></svg>
+          Export signed PDF
+        </button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 16px; background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#262626" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="5" y="11" width="14" height="10" rx="1"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+      <p style="margin: 0; flex: 1 1 360px; font-size: 14px; line-height: 20px; color: #262626">Entries can’t be edited or deleted. Each entry is hashed and chained to the one before it, so any change breaks the chain.</p>
+      <span role="status" class="num" style="{{chainStyle}}">{{chainText}}</span>
+      <button class="btns" onClick="{{verify}}" disabled="{{verifyDisabled}}" style="min-height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 14px; font-weight: 500">{{verifyLabel}}</button>
+    </div>
+
+    <section aria-label="Entries" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; padding: 16px; border-bottom: 1px solid rgba(23,23,23,0.10)">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <label for="from" style="font-size: 13px; line-height: 16px; font-weight: 500; color: #262626">From</label>
+          <input id="from" type="date" value="{{from}}" onChange="{{onFrom}}" min="2026-11-01" max="2026-12-04" style="height: 36px; padding: 0 8px; border: 1px solid #d4d4d4; border-radius: 0; background: #FFFFFF; color: #171717; font-size: 14px">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <label for="to" style="font-size: 13px; line-height: 16px; font-weight: 500; color: #262626">To</label>
+          <input id="to" type="date" value="{{to}}" onChange="{{onTo}}" min="2026-11-01" max="2026-12-04" style="height: 36px; padding: 0 8px; border: 1px solid #d4d4d4; border-radius: 0; background: #FFFFFF; color: #171717; font-size: 14px">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <label for="actor" style="font-size: 13px; line-height: 16px; font-weight: 500; color: #262626">Actor</label>
+          <select id="actor" value="{{actor}}" onChange="{{onActor}}" style="height: 36px; min-width: 176px; padding: 0 8px; border: 1px solid #d4d4d4; border-radius: 0; background: #FFFFFF; color: #171717; font-size: 14px">
+            <option value="any">Anyone</option>
+            <option value="system">System / Apertus</option>
+            <option value="saif">Saif K.</option>
+            <option value="lea">Lea M. (AP lead)</option>
+            <option value="auditor">Auditor</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div role="group" aria-labelledby="types-l" style="display: flex; flex-direction: column; gap: 4px; flex: 1 1 520px; min-width: 0">
+          <span id="types-l" style="font-size: 13px; line-height: 16px; font-weight: 500; color: #262626">Event type</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 4px">
+            <sc-for list="{{typeChips}}" as="c" hint-placeholder-count="7">
+              <button class="chip" onClick="{{c.toggle}}" aria-pressed="{{c.pressed}}" style="{{c.style}}">{{c.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <sc-if value="{{filtersActive}}" hint-placeholder-val="{{ false }}">
+          <button class="lnk" onClick="{{clearFilters}}" style="height: 36px; padding: 0 4px; border: 0; background: transparent; color: #171717; font-size: 14px; font-weight: 500">Clear filters</button>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{dateError}}" hint-placeholder-val="{{ false }}">
+        <p role="alert" style="margin: 0; padding: 8px 16px; background: #fff7ed; color: #9a3412; font-size: 13px; line-height: 20px; border-bottom: 1px solid rgba(23,23,23,0.10)">“From” is after “To”. Showing nothing until the range is valid.</p>
+      </sc-if>
+
+      <sc-if value="{{showToolbar}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 16px; border-bottom: 1px solid rgba(23,23,23,0.10)">
+          <span class="num" role="status" style="font-size: 13px; color: #525252">{{showingLine}}</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <button class="lnk" onClick="{{toggleOrder}}" style="min-height: 36px; padding: 0 8px; border: 0; background: transparent; color: #171717; font-size: 14px; font-weight: 500">{{orderLabel}}</button>
+            <button class="lnk" onClick="{{toggleAll}}" style="min-height: 36px; padding: 0 8px; border: 0; background: transparent; color: #171717; font-size: 14px; font-weight: 500">{{expandAllLabel}}</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isLoading}}" hint-placeholder-val="{{ false }}">
+        <div aria-busy="true" aria-label="Loading entries">
+          <div style="padding: 16px 16px 8px"><span class="sk" style="display: block; width: 160px; height: 14px; background: #f4f4f5"></span></div>
+          <sc-for list="{{skeleton}}" as="s" hint-placeholder-count="8">
+            <div style="display: flex; align-items: center; gap: 24px; height: 56px; padding: 0 16px; border-bottom: 1px solid rgba(23,23,23,0.06)">
+              <span class="sk" style="display: block; flex: none; width: 64px; height: 12px; background: #f4f4f5"></span>
+              <span class="sk" style="display: block; flex: none; width: 120px; height: 12px; background: #f4f4f5"></span>
+              <span class="sk" style="display: block; width: {{s.w}}; max-width: 60%; height: 12px; background: #f4f4f5"></span>
+              <span class="sk" style="display: block; flex: none; width: 96px; height: 12px; margin-left: auto; background: #f4f4f5"></span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 64px 24px 72px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px">
+          <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8Z"></path><path d="M14 3v5h5"></path><path d="M9 13h6"></path><path d="M9 17h4"></path></svg>
+          <h2 style="margin: 8px 0 0; font-size: 20px; line-height: 28px; font-weight: 500; color: #171717">No entries yet</h2>
+          <p style="margin: 0; max-width: 480px; font-size: 14px; line-height: 22px; color: #525252">The trail starts with the first invoice. Every ingest, model decision, release, block, override and settings change is written here, hashed and chained.</p>
+          <a href="Upload.dc.html" class="btnp" style="display: inline-flex; align-items: center; margin-top: 16px; min-height: 44px; padding: 0 20px; border-radius: 8px; background: #171717; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 500; box-sizing: border-box">Upload invoices</a>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{noMatch}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="padding: 48px 24px; text-align: center">
+          <p style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: #171717">No entries match these filters.</p>
+          <p style="margin: 4px 0 0; font-size: 14px; line-height: 20px; color: #525252">Widen the date range or pick other event types.</p>
+          <button class="btns" onClick="{{clearFilters}}" style="margin-top: 16px; min-height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 14px; font-weight: 500">Clear filters</button>
+        </div>
+      </sc-if>
+
+      <sc-for list="{{days}}" as="d" hint-placeholder-count="2">
+        <div>
+          <h2 style="margin: 0; padding: 16px 16px 8px; font-size: 14px; line-height: 20px; font-weight: 500; color: #171717; background: #FFFFFF">{{d.label}} <span class="num" style="font-weight: 400; color: #525252">· {{d.countText}}</span></h2>
+          <ol style="list-style: none; margin: 0; padding: 0">
+            <sc-for list="{{d.events}}" as="e" hint-placeholder-count="9">
+              <li style="border-top: 1px solid rgba(23,23,23,0.06)">
+                <div class="ev evgrid" style="display: grid; grid-template-columns: 80px 176px minmax(0, 1fr) 168px 44px; gap: 16px; align-items: center; min-height: 52px; padding: 4px 12px 4px 16px">
+                  <span class="mono num" style="font-size: 13px; color: #262626">{{e.time}}</span>
+                  <span class="evtype" style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #262626; min-width: 0">
+                    <span aria-hidden="true" style="{{e.iconBox}}">
+                      <sc-if value="{{e.tIngested}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"></path><path d="m7 11 5 5 5-5"></path><path d="M4 20h16"></path></svg></sc-if>
+                      <sc-if value="{{e.tDecided}}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="1"></rect><path d="M9 9h6v6H9z"></path><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"></path></svg></sc-if>
+                      <sc-if value="{{e.tReleased}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                      <sc-if value="{{e.tBlocked}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m5.7 5.7 12.6 12.6"></path></svg></sc-if>
+                      <sc-if value="{{e.tOverride}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg></sc-if>
+                      <sc-if value="{{e.tSettings}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg></sc-if>
+                      <sc-if value="{{e.tBank}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18"></path><path d="m12 3 9 5H3l9-5Z"></path><path d="M5 10v8M10 10v8M14 10v8M19 10v8"></path><path d="M3 21h18"></path></svg></sc-if>
+                    </span>
+                    {{e.typeLabel}}
+                  </span>
+                  <div style="min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px">
+                    <span style="color: #171717; overflow-wrap: anywhere">{{e.text}}</span>
+                    <sc-if value="{{e.hasOutcome}}" hint-placeholder-val="{{ false }}">
+                      <span style="{{e.outcomeStyle}}">{{e.outcomeLabel}}</span>
+                    </sc-if>
+                  </div>
+                  <span class="evactor" style="font-size: 13px; color: #525252; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.actorLabel}}</span>
+                  <button onClick="{{e.toggle}}" aria-expanded="{{e.expandedAttr}}" aria-controls="{{e.detailId}}" aria-label="{{e.toggleLabel}}" class="btns" style="width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; color: #262626">
+                    <svg class="chev" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="{{e.chevStyle}}"><path d="m6 9 6 6 6-6"></path></svg>
+                  </button>
+                </div>
+                <sc-if value="{{e.open}}" hint-placeholder-val="{{ false }}">
+                  <div id="{{e.detailId}}" class="rise" style="margin: 0 16px 16px; padding: 16px; background: #fafafa; border: 1px solid rgba(23,23,23,0.08); display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 32px; border-radius: 8px">
+                    <sc-if value="{{e.hasChange}}" hint-placeholder-val="{{ false }}">
+                      <div>
+                        <h3 style="margin: 0 0 8px; font-size: 13px; line-height: 16px; font-weight: 500; color: #171717">Change</h3>
+                        <dl style="margin: 0; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 6px 12px; font-size: 13px; line-height: 20px">
+                          <dt style="color: #525252">Before</dt>
+                          <dd style="margin: 0"><span style="{{e.beforeStyle}}">{{e.before}}</span></dd>
+                          <dt style="color: #525252">After</dt>
+                          <dd style="margin: 0"><span style="{{e.afterStyle}}">{{e.after}}</span></dd>
+                        </dl>
+                      </div>
+                    </sc-if>
+                    <div>
+                      <h3 style="margin: 0 0 8px; font-size: 13px; line-height: 16px; font-weight: 500; color: #171717">Details</h3>
+                      <dl style="margin: 0; display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 1fr); gap: 6px 12px; font-size: 13px; line-height: 20px">
+                        <sc-for list="{{e.details}}" as="k" hint-placeholder-count="3">
+                          <dt style="color: #525252">{{k.label}}</dt>
+                          <dd style="{{k.style}}">{{k.value}}</dd>
+                        </sc-for>
+                      </dl>
+                    </div>
+                    <div>
+                      <h3 style="margin: 0 0 8px; font-size: 13px; line-height: 16px; font-weight: 500; color: #171717">Integrity</h3>
+                      <dl style="margin: 0; display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 1fr); gap: 6px 12px; font-size: 13px; line-height: 20px">
+                        <sc-if value="{{e.hasModel}}" hint-placeholder-val="{{ false }}">
+                          <dt style="color: #525252">Model</dt>
+                          <dd class="mono" style="margin: 0; font-size: 12px; color: #171717">{{e.model}}</dd>
+                        </sc-if>
+                        <dt style="color: #525252">Input hash</dt>
+                        <dd class="mono" title="{{e.inputFull}}" style="margin: 0; font-size: 12px; color: #171717">{{e.inputShort}}</dd>
+                        <dt style="color: #525252">Entry hash</dt>
+                        <dd class="mono" title="{{e.hashFull}}" style="margin: 0; font-size: 12px; color: #171717">{{e.hashShort}}</dd>
+                        <dt style="color: #525252">Previous</dt>
+                        <dd class="mono" style="margin: 0; font-size: 12px; color: #525252">{{e.prevShort}}</dd>
+                        <dt style="color: #525252">Entry no.</dt>
+                        <dd class="mono" style="margin: 0; font-size: 12px; color: #525252">{{e.seq}}</dd>
+                      </dl>
+                      <sc-if value="{{e.hasInvoice}}" hint-placeholder-val="{{ true }}">
+                        <a href="Invoice.dc.html" class="lnk" style="display: inline-flex; align-items: center; gap: 4px; margin-top: 12px; min-height: 36px; color: #171717; text-decoration: none; font-size: 14px; font-weight: 500">
+                          Open invoice {{e.inv}}
+                          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+                        </a>
+                      </sc-if>
+                    </div>
+                  </div>
+                </sc-if>
+              </li>
+            </sc-for>
+          </ol>
+        </div>
+      </sc-for>
+
+      <sc-if value="{{showFooter}}" hint-placeholder-val="{{ true }}">
+        <p style="margin: 0; padding: 12px 16px; border-top: 1px solid rgba(23,23,23,0.10); font-size: 13px; line-height: 20px; color: #525252">Times are Europe/Zurich. Hashes are SHA-256, shortened here; hover for the full value. Retention: 10 years (OR Art. 958f).</p>
+      </sc-if>
+    </section>
+  </main>
+
+  <div role="status" aria-live="polite" style="position: fixed; left: 16px; right: 16px; bottom: 24px; z-index: 50; display: flex; justify-content: center; pointer-events: none">
+    <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+      <div class="rise" style="pointer-events: auto; display: flex; align-items: center; gap: 16px; max-width: 600px; padding: 12px 12px 12px 16px; background: #171717; color: #FFFFFF; font-size: 14px; line-height: 20px; box-shadow: 0 8px 24px rgba(23,23,23,0.24)">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M20 6 9 17l-5-5"></path></svg>
+        <span class="num">{{toastText}}</span>
+        <button onClick="{{dismissToast}}" aria-label="Dismiss" style="width: 32px; height: 32px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: rgba(255,255,255,0.72)">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+        </button>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1680,"height":1800},"view":{"editor":"enum","options":["normal","empty","loading"],"default":"normal"}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { from: '2026-12-03', to: '2026-12-04', actor: 'any', types: [], open: { 'e-12': true }, newest: true, verify: 'idle', toast: null };
+    this.timers = [];
+  }
+  componentWillUnmount() { this.timers.forEach((t) => clearTimeout(t)); }
+  later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
+  toast(text) {
+    const id = Date.now() + Math.random();
+    this.setState({ toast: { id, text } });
+    this.later(() => { if (this.state.toast && this.state.toast.id === id) this.setState({ toast: null }); }, 7000);
+  }
+  hex(s, seed) {
+    // Deterministic mock digest (stands in for SHA-256 in this prototype).
+    let out = '';
+    for (let r = 0; r < 8; r++) {
+      let h = (2166136261 ^ (seed * 16777619) ^ (r * 374761393)) >>> 0;
+      for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+      out += ('00000000' + h.toString(16)).slice(-8);
+    }
+    return out;
+  }
+  events() {
+    const M = (latency) => 'apertus-70b-instruct · prompt v3 · ' + latency + ' s';
+    return [
+      { ts: '2026-12-03T14:05:12', type: 'ingested', actor: 'system', inv: '88412', text: 'Ingested 88412 from Hotel Les Trois Rois', input: 'troisrois_88412.pdf',
+        details: [['File', 'troisrois_88412.pdf', 1], ['Source', 'PDF via AP mailbox'], ['Language', 'French'], ['OCR confidence', '0.97']] },
+      { ts: '2026-12-03T14:05:16', type: 'decided', actor: 'system', inv: '88412', outcome: 'not_pay', text: 'Apertus decided Don’t pay for 88412: line sum CHF 0.05 off the total', model: M('3.6'), input: 'inv-011.extracted.json',
+        details: [['Failed check', 'Totals add up'], ['Lines', 'CHF 3\'120.75'], ['Total on invoice', 'CHF 3\'120.80'], ['Lowest confidence', '0.91']] },
+      { ts: '2026-12-03T15:20:44', type: 'override', actor: 'lea', inv: '88412', outcome: 'pay', text: 'Lea M. overrode 88412 to Pay — reason: rounding to 5 Rappen is legal', before: 'Don’t pay', after: 'Pay', beforeTone: 'not_pay', afterTone: 'pay', input: 'override-88412',
+        details: [['Reason', 'Rounding to 5 Rappen is legal in CH. Difference CHF 0.05.'], ['Requested by', 'Saif K.'], ['Second approver', 'Lea M. (AP lead)']] },
+      { ts: '2026-12-03T16:44:02', type: 'ingested', actor: 'system', inv: '22871', text: 'Ingested 22871 from Imprimerie Vaudoise SA', input: 'imprimerie_22871.pdf',
+        details: [['File', 'imprimerie_22871.pdf', 1], ['Source', 'PDF upload by Saif K.'], ['Language', 'French'], ['OCR confidence', '0.96']] },
+      { ts: '2026-12-03T16:44:08', type: 'decided', actor: 'system', inv: '22871', outcome: 'not_pay', text: 'Apertus decided Don’t pay for 22871: total doesn’t match line items, text layer edited', model: M('5.8'), input: 'inv-008.extracted.json',
+        details: [['Failed check', 'Document not altered'], ['Total on page 1', 'CHF 6\'215.00'], ['Sum of lines', 'CHF 5\'215.00'], ['PDF metadata', 'Modified 29.11.2026, created 27.11.2026']] },
+      { ts: '2026-12-03T17:02:31', type: 'blocked', actor: 'saif', inv: '22871', text: 'Saif K. blocked 22871 and sent to AP lead', before: 'Open', after: 'Blocked', beforeTone: 'neutral', afterTone: 'not_pay', input: 'block-22871',
+        details: [['Note', 'Looks edited. Please call Imprimerie Vaudoise on the number in the vendor record.'], ['Assigned to', 'Lea M. (AP lead)']] },
+      { ts: '2026-12-03T17:30:00', type: 'settings', actor: 'admin', inv: null, text: 'Settings: threshold 0.80 → 0.85 by Admin', before: '0.80', after: '0.85', beforeTone: 'mono', afterTone: 'mono', input: 'settings.review_threshold',
+        details: [['Setting', 'Confidence below which a human reviews', 0], ['Applies to', 'All vendors, from 4 Dec 2026 00:00'], ['Change ticket', 'CHG-1187', 1]] },
+      { ts: '2026-12-03T17:45:10', type: 'settings', actor: 'auditor', inv: null, text: 'Auditor set log retention to 10 years', before: '7 years', after: '10 years', beforeTone: 'neutral', afterTone: 'neutral', input: 'settings.retention',
+        details: [['Basis', 'OR Art. 958f, 10-year retention of accounting records'], ['Scope', 'Audit log and source documents']] },
+      { ts: '2026-12-04T07:58:10', type: 'ingested', actor: 'system', inv: 'INV-55021', text: 'Ingested INV-55021 from Nordic Cloud Ltd', input: 'nordic_INV-55021.pdf',
+        details: [['File', 'nordic_INV-55021.pdf', 1], ['Source', 'PDF via AP mailbox'], ['Language', 'English'], ['OCR confidence', '0.99']] },
+      { ts: '2026-12-04T07:58:13', type: 'decided', actor: 'system', inv: 'INV-55021', outcome: 'pay', text: 'Apertus decided Pay for INV-55021: recurring invoice matches the contract', model: M('2.4'), input: 'inv-004.extracted.json',
+        details: [['Checks', 'All 6 passed'], ['Amount', 'EUR 2\'150.00, same as last 5 months'], ['Lowest confidence', '0.95']] },
+      { ts: '2026-12-04T08:15:03', type: 'ingested', actor: 'system', inv: 'F-7781', text: 'Ingested F-7781 from Bureau Lemaire SA', input: 'lemaire_F-7781.pdf',
+        details: [['File', 'lemaire_F-7781.pdf', 1], ['Source', 'PDF via AP mailbox'], ['Language', 'French'], ['OCR confidence', '0.97']] },
+      { ts: '2026-12-04T08:15:07', type: 'decided', actor: 'system', inv: 'F-7781', outcome: 'not_pay', text: 'Apertus decided Don’t pay for F-7781: IBAN mismatch', model: M('4.1'), input: 'inv-002.extracted.json',
+        details: [['Failed check', 'IBAN matches vendor'], ['IBAN on invoice', 'CH56 …8009', 1], ['IBAN on file', 'CH21 …4410', 1], ['Advice', 'Call the supplier on the number in the vendor record.']] },
+      { ts: '2026-12-04T08:20:21', type: 'decided', actor: 'system', inv: 'FT 2026/118', outcome: 'not_pay', text: 'Apertus decided Don’t pay for FT 2026/118: already paid as P-55120', model: M('3.3'), input: 'inv-003.extracted.json',
+        details: [['Failed check', 'Not paid before'], ['Earlier payment', 'P-55120, 12 Nov 2026, CHF 980.00'], ['Lowest confidence', '0.88']] },
+      { ts: '2026-12-04T08:52:40', type: 'bank', actor: 'saif', inv: 'F-7781', text: 'Bank change for Bureau Lemaire SA (V-0377) requested by email, held until callback', before: 'CH21 …4410', after: 'CH56 …8009 (not applied)', beforeTone: 'mono', afterTone: 'mono', input: 'vendor.V-0377.iban',
+        details: [['Vendor', 'Bureau Lemaire SA, V-0377'], ['Requested via', 'Email from billing@lemaire-sa.ch'], ['Status', 'Held: needs callback on +41 22 310 44 10']] },
+      { ts: '2026-12-04T09:02:48', type: 'decided', actor: 'system', inv: 'R-559', outcome: 'review', text: 'Apertus asked for review on R-559: total and due date read below 0.85', model: M('6.3'), input: 'inv-007.extracted.json',
+        details: [['Checks', 'All 6 passed'], ['Low confidence', 'Total 0.79, due date 0.71'], ['Threshold', '0.85']] },
+      { ts: '2026-12-04T09:05:33', type: 'released', actor: 'saif', inv: 'INV-55021', text: 'Saif K. released INV-55021 (Nordic Cloud Ltd), EUR 2\'150.00', before: 'Open', after: 'Released', beforeTone: 'neutral', afterTone: 'pay', input: 'release-INV-55021',
+        details: [['Payment run', 'PR-2026-12-04, 14:00', 1], ['Amount', 'EUR 2\'150.00 (CHF 2\'021.00 at 0.94)'], ['Stamp', 'Released 09:05 · Saif K.']] },
+      { ts: '2026-12-04T09:25:44', type: 'decided', actor: 'system', inv: 'DF-0042', outcome: 'not_pay', text: 'Apertus decided Don’t pay for DF-0042: supplier not in vendor master', model: M('3.9'), input: 'inv-010.extracted.json',
+        details: [['Failed check', 'Vendor in master data'], ['Amount', 'EUR 18\'900.00, no PO'], ['Payment term', '7 days']] },
+      { ts: '2026-12-04T09:31:09', type: 'ingested', actor: 'system', inv: '4471', text: 'Ingested 4471 from Bürobedarf Meier AG', input: 'meier_4471.pdf',
+        details: [['File', 'meier_4471.pdf', 1], ['Source', 'PDF via AP mailbox'], ['Language', 'German'], ['OCR confidence', '0.99']] }
+    ];
+  }
+  renderVals() {
+    const S = this.state;
+    const view = this.props.view ?? 'normal';
+    const TYPES = [['ingested', 'Ingested'], ['decided', 'Decided by model'], ['released', 'Released'], ['blocked', 'Blocked'], ['override', 'Override'], ['settings', 'Settings changed'], ['bank', 'Vendor bank change']];
+    const TYPEL = {}; TYPES.forEach((t) => { TYPEL[t[0]] = t[1]; });
+    const ACTORS = { system: 'System / Apertus', saif: 'Saif K.', lea: 'Lea M. (AP lead)', auditor: 'Auditor', admin: 'Admin' };
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const TONE = {
+      pay: 'display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 8px; font-size: 12px; font-weight: 500; color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0',
+      review: 'display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 8px; font-size: 12px; font-weight: 500; color: #9a3412; background: #fff7ed; border: 1px solid #fed7aa',
+      not_pay: 'display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 8px; font-size: 12px; font-weight: 500; color: #b42318; background: #fef3f2; border: 1px solid #fecdca',
+      neutral: 'color: #171717; font-weight: 500',
+      mono: "font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #171717"
+    };
+    const OUT = { pay: 'Pay', review: 'Needs review', not_pay: 'Don’t pay' };
+    const short = (h) => 'sha256:' + h.slice(0, 8) + '…' + h.slice(-4);
+
+    const isEmptyView = view === 'empty';
+    const isLoading = view === 'loading';
+    let prev = '0'.repeat(64);
+    const all = (isEmptyView ? [] : this.events()).map((ev, i) => {
+      const inputFull = this.hex(ev.input, 7);
+      const body = [ev.ts, ev.type, ev.actor, ev.text, inputFull, prev].join('|');
+      const hash = this.hex(body, 13);
+      const out = { ...ev, id: 'e-' + (i + 1), seq: '#' + String(1041 + i), inputFull, hash, prev };
+      prev = hash;
+      return out;
+    });
+    const headHash = all.length ? all[all.length - 1].hash : '';
+
+    const dateError = !!(S.from && S.to && S.from > S.to);
+    const filtersActive = S.from !== '2026-12-03' || S.to !== '2026-12-04' || S.actor !== 'any' || S.types.length > 0;
+    let list = all.filter((e) => {
+      const day = e.ts.slice(0, 10);
+      if (dateError) return false;
+      if (S.from && day < S.from) return false;
+      if (S.to && day > S.to) return false;
+      if (S.actor !== 'any' && e.actor !== S.actor) return false;
+      if (S.types.length && S.types.indexOf(e.type) === -1) return false;
+      return true;
+    });
+    if (S.newest) list = list.slice().reverse();
+
+    const dayMap = {};
+    const order = [];
+    list.forEach((e) => { const k = e.ts.slice(0, 10); if (!dayMap[k]) { dayMap[k] = []; order.push(k); } dayMap[k].push(e); });
+    const days = isLoading ? [] : order.map((k) => {
+      const a = k.split('-').map(Number);
+      const wd = WD[new Date(Date.UTC(a[0], a[1] - 1, a[2])).getUTCDay()];
+      const evs = dayMap[k];
+      return {
+        label: wd + ', ' + a[2] + ' ' + MONTHS[a[1] - 1] + ' ' + a[0],
+        countText: evs.length + (evs.length === 1 ? ' entry' : ' entries'),
+        events: evs.map((e) => {
+          const open = !!S.open[e.id];
+          return {
+            id: e.id, time: e.ts.slice(11, 19), text: e.text, inv: e.inv || '',
+            typeLabel: TYPEL[e.type], actorLabel: ACTORS[e.actor],
+            tIngested: e.type === 'ingested', tDecided: e.type === 'decided', tReleased: e.type === 'released', tBlocked: e.type === 'blocked', tOverride: e.type === 'override', tSettings: e.type === 'settings', tBank: e.type === 'bank',
+            iconBox: 'display: inline-flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 12px; background: #f4f4f5; color: ' + (e.type === 'released' ? '#166534' : e.type === 'blocked' ? '#b42318' : e.type === 'override' || e.type === 'bank' ? '#9a3412' : '#262626'),
+            hasOutcome: !!e.outcome && e.type === 'decided',
+            outcomeLabel: e.outcome ? OUT[e.outcome] : '',
+            outcomeStyle: e.outcome ? TONE[e.outcome] : '',
+            open, expandedAttr: open ? 'true' : 'false', detailId: 'd-' + e.id,
+            toggleLabel: (open ? 'Hide details for ' : 'Show details for ') + e.text,
+            chevStyle: 'transform: rotate(' + (open ? '180deg' : '0deg') + ')',
+            toggle: () => { const n = { ...this.state.open }; if (n[e.id]) delete n[e.id]; else n[e.id] = true; this.setState({ open: n }); },
+            hasChange: !!e.before,
+            before: e.before || '', after: e.after || '',
+            beforeStyle: TONE[e.beforeTone || 'neutral'], afterStyle: TONE[e.afterTone || 'neutral'],
+            details: e.details.concat([['Actor', ACTORS[e.actor]], ['Timestamp', e.ts + '+01:00', 1]]).map((d) => ({ label: d[0], value: d[1], style: 'margin: 0; color: #171717; overflow-wrap: anywhere; ' + (d[2] ? "font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px" : '') })),
+            hasModel: !!e.model, model: e.model || '',
+            inputShort: short(e.inputFull), inputFull: 'sha256:' + e.inputFull,
+            hashShort: short(e.hash), hashFull: 'sha256:' + e.hash,
+            prevShort: /^0+$/.test(e.prev) ? 'genesis' : short(e.prev),
+            seq: e.seq,
+            hasInvoice: !!e.inv
+          };
+        })
+      };
+    });
+
+    const allOpen = list.length > 0 && list.every((e) => S.open[e.id]);
+    const vs = S.verify;
+    const csv = () => ['seq,timestamp,type,actor,invoice,text,input_sha256,entry_sha256,prev_sha256'].concat(list.map((e) => [e.seq, e.ts, TYPEL[e.type], ACTORS[e.actor], e.inv || '', e.text, e.inputFull, e.hash, e.prev].map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(','))).join('\n');
+
+    return {
+      headerLine: isLoading ? 'Loading entries…' : isEmptyView ? 'Nothing recorded yet.' : all.length + ' entries · 3–4 Dec 2026 · immutable trail for audit',
+      exportDisabled: isLoading || isEmptyView,
+      exportCsv: () => {
+        try {
+          const blob = new Blob([csv()], { type: 'text/csv' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob); a.download = 'audit_' + S.from + '_' + S.to + '.csv';
+          document.body.appendChild(a); a.click(); a.remove();
+        } catch (e) { }
+        this.toast('Exported ' + list.length + ' entries to audit_' + S.from + '_' + S.to + '.csv, with hashes');
+      },
+      exportPdf: () => this.toast('Signed PDF ready: ' + list.length + ' entries, signed with the org key, chain head ' + short(headHash)),
+
+      chainText: isLoading ? 'Checking chain…' : isEmptyView ? 'Chain empty' : vs === 'running' ? 'Verifying ' + all.length + ' entries…' : vs === 'ok' ? 'Chain intact · ' + all.length + ' of ' + all.length + ' hashes match · head ' + short(headHash) : 'Last verified 09:31 · head ' + short(headHash),
+      chainStyle: 'font-size: 13px; line-height: 20px; ' + (vs === 'ok' ? 'color: #166534; font-weight: 500' : 'color: #525252'),
+      verifyLabel: vs === 'running' ? 'Verifying…' : 'Verify chain',
+      verifyDisabled: vs === 'running' || isLoading || isEmptyView,
+      verify: () => { this.setState({ verify: 'running' }); this.later(() => this.setState({ verify: 'ok' }), 900); },
+
+      from: S.from, to: S.to, actor: S.actor,
+      onFrom: (e) => this.setState({ from: e.target.value }),
+      onTo: (e) => this.setState({ to: e.target.value }),
+      onActor: (e) => this.setState({ actor: e.target.value }),
+      typeChips: TYPES.map(([key, label]) => {
+        const on = S.types.indexOf(key) !== -1;
+        return {
+          label, pressed: on ? 'true' : 'false',
+          toggle: () => this.setState({ types: on ? this.state.types.filter((t) => t !== key) : this.state.types.concat(key) }),
+          style: 'height: 36px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 500; white-space: nowrap; ' + (on ? 'background: #171717; color: #FFFFFF; border: 1px solid #171717' : 'background: #FFFFFF; color: #262626; border: 1px solid #d4d4d4')
+        };
+      }),
+      filtersActive,
+      clearFilters: () => this.setState({ from: '2026-12-03', to: '2026-12-04', actor: 'any', types: [] }),
+      dateError,
+
+      showToolbar: !isLoading && !isEmptyView,
+      showingLine: 'Showing ' + list.length + ' of ' + all.length + ' entries',
+      orderLabel: S.newest ? 'Newest first' : 'Oldest first',
+      toggleOrder: () => this.setState({ newest: !this.state.newest }),
+      expandAllLabel: allOpen ? 'Collapse all' : 'Expand all',
+      toggleAll: () => { const n = {}; if (!allOpen) list.forEach((e) => { n[e.id] = true; }); this.setState({ open: n }); },
+
+      isLoading,
+      skeleton: [420, 360, 480, 300, 440, 380, 340, 460].map((w) => ({ w: w + 'px' })),
+      isEmpty: isEmptyView,
+      noMatch: !isLoading && !isEmptyView && list.length === 0,
+      days,
+      showFooter: !isLoading && !isEmptyView,
+
+      hasToast: !!S.toast,
+      toastText: S.toast ? S.toast.text : '',
+      dismissToast: () => this.setState({ toast: null })
+    };
+  }
+}
+</script>
+</body>
+</html>

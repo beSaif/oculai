@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafafa;-webkit-font-smoothing:antialiased}
+a,button{font-family:inherit;transition:background-color 150ms cubic-bezier(0.22,1,0.36,1),color 150ms cubic-bezier(0.22,1,0.36,1),border-color 150ms cubic-bezier(0.22,1,0.36,1),opacity 150ms cubic-bezier(0.22,1,0.36,1)}
+button{cursor:pointer}
+a:focus-visible,button:focus-visible{outline:2px solid #171717;outline-offset:2px}
+.nav-a:hover{color:#171717 !important}
+.btn-p:hover{background:#2a2a2a !important}
+.btn-p:active{background:#000000 !important}
+.btn-s:hover{background:#f4f4f5 !important;border-color:#525252 !important}
+.row:hover{background:#fafafa !important}
+.tile:hover{border-color:#d4d4d4 !important}
+.lnk{color:#171717;text-decoration:none}
+.lnk:hover{text-decoration:underline;color:#000000}
+.bar-col:hover{background:#fafafa !important}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.sk{background:#f4f4f5;animation:skp 1.4s cubic-bezier(0.22,1,0.36,1) infinite}
+@keyframes skp{0%,100%{opacity:1}50%{opacity:0.5}}
+@media (max-width: 960px){.g4{grid-template-columns:repeat(2,minmax(0,1fr)) !important}.wrap-pad{padding:16px !important}.bar-in{padding:0 16px !important}}
+@media (max-width: 520px){.g4{grid-template-columns:minmax(0,1fr) !important}.pipe{flex-direction:column !important;align-items:stretch !important}.pipe-arrow{display:none !important}}
+@media (prefers-reduced-motion: reduce){a,button{transition:none}.sk{animation:none}}
+
+header.sb{position:fixed;top:0;left:0;bottom:0;width:232px;z-index:30;overflow-y:auto;border-bottom:0 !important;border-right:1px solid rgba(23,23,23,0.08);box-sizing:border-box}
+header.sb>div{flex-direction:column !important;flex-wrap:nowrap !important;align-items:stretch !important;max-width:none !important;min-height:100% !important;padding:16px 12px !important;gap:2px !important;box-sizing:border-box}
+header.sb>div>a:first-child{height:auto !important;min-height:40px !important;padding:4px 8px 20px !important;font-size:15px !important}
+header.sb nav{flex:0 0 auto !important;flex-direction:column !important;flex-wrap:nowrap !important;gap:2px !important}
+header.sb nav::before{content:"Workspace";display:block;padding:4px 12px 6px;font-size:12px;line-height:16px;color:#737373}
+header.sb nav a{height:auto !important;min-height:38px !important;padding:0 12px !important;gap:10px;border:0 !important;border-radius:8px;color:#525252 !important;font-weight:400 !important;transition:background-color 150ms cubic-bezier(0.22,1,0.36,1)}
+header.sb nav a:hover{background:#f4f4f5;color:#171717 !important}
+header.sb nav a[aria-current]{background:#f4f4f5;color:#171717 !important;font-weight:500 !important;box-shadow:inset 0 0 0 1px rgba(23,23,23,0.06)}
+header.sb .sb-n{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:16px;padding:1px 6px;border-radius:6px;background:#171717;color:#ffffff}
+header.sb>div>div:last-child{margin:auto 0 0 !important;height:auto !important;flex-direction:column !important;align-items:flex-start !important;gap:12px !important;padding:16px 8px 4px !important;border-top:1px solid rgba(23,23,23,0.08)}
+:has(>header.sb){padding-left:232px;box-sizing:border-box}
+@media (max-width:900px){header.sb{position:static;width:auto;border-right:0;border-bottom:1px solid rgba(23,23,23,0.08) !important}header.sb>div{flex-direction:row !important;flex-wrap:wrap !important;align-items:center !important;min-height:0 !important}header.sb nav{flex-direction:row !important;flex-wrap:wrap !important}header.sb nav::before{display:none}header.sb>div>div:last-child{margin:0 !important;flex-direction:row !important;border-top:0;padding:8px !important}:has(>header.sb){padding-left:0}}
+
+header.sb .sb-credit{display:block;max-width:190px}
+@media (max-width:900px){header.sb .sb-credit{display:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif; font-size: 14px; line-height: 1.5; color: #262626; background: #fafafa">
+
+  <header class="sb" style="background: #FFFFFF; border-bottom: 1px solid rgba(23,23,23,0.08)">
+    <div class="bar-in" style="max-width: 1520px; margin: 0 auto; box-sizing: border-box; padding: 0 32px; min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; height: 56px; color: #171717; text-decoration: none; font-size: 15px; font-weight: 500; white-space: nowrap">
+        <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 7px; background: #171717; display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"></path><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"></path><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13"></path></svg></span>
+        To Pay, or Not to Pay
+      </a>
+      <nav aria-label="Main" style="flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: stretch">
+        <a href="Main.dc.html" aria-current="page" class="nav-a" style="display: flex; align-items: center; min-height: 44px; height: 56px; box-sizing: border-box; padding: 0 12px; color: #171717; text-decoration: none; font-size: 14px; font-weight: 500; border-bottom: 2px solid #171717; border-top: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg><span>Overview</span></a>
+        <a href="Queue.dc.html" class="nav-a" style="display: flex; align-items: center; min-height: 44px; height: 56px; box-sizing: border-box; padding: 0 12px; color: #525252; text-decoration: none; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; border-top: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg><span>Inbox</span><span class="sb-n">9</span></a>
+        <a href="Upload.dc.html" class="nav-a" style="display: flex; align-items: center; min-height: 44px; height: 56px; box-sizing: border-box; padding: 0 12px; color: #525252; text-decoration: none; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; border-top: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M17 8l-5-5-5 5"></path><path d="M12 3v12"></path></svg><span>Upload</span></a>
+        <a href="PaymentRun.dc.html" class="nav-a" style="display: flex; align-items: center; min-height: 44px; height: 56px; box-sizing: border-box; padding: 0 12px; color: #525252; text-decoration: none; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; border-top: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"></rect><path d="M2 10h20"></path><path d="M6 15h4"></path></svg><span>Payment run</span></a>
+        <a href="Vendors.dc.html" class="nav-a" style="display: flex; align-items: center; min-height: 44px; height: 56px; box-sizing: border-box; padding: 0 12px; color: #525252; text-decoration: none; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; border-top: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path><path d="M9 21v-6h6v6"></path></svg><span>Vendors</span></a>
+        <a href="Audit.dc.html" class="nav-a" style="display: flex; align-items: center; min-height: 44px; height: 56px; box-sizing: border-box; padding: 0 12px; color: #525252; text-decoration: none; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; border-top: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M8 13h8"></path><path d="M8 17h5"></path></svg><span>Audit log</span></a>
+        <a href="Evaluation.dc.html" class="nav-a" style="display: flex; align-items: center; min-height: 44px; height: 56px; box-sizing: border-box; padding: 0 12px; color: #525252; text-decoration: none; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; border-top: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg><span>Accuracy</span></a>
+        <a href="Settings.dc.html" class="nav-a" style="display: flex; align-items: center; min-height: 44px; height: 56px; box-sizing: border-box; padding: 0 12px; color: #525252; text-decoration: none; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; border-top: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"></path><path d="M4 10V3"></path><path d="M12 21v-9"></path><path d="M12 8V3"></path><path d="M20 21v-5"></path><path d="M20 12V3"></path><path d="M1 14h6"></path><path d="M9 8h6"></path><path d="M17 16h6"></path></svg><span>Settings</span></a>
+      </nav>
+      <div style="display: flex; align-items: center; gap: 12px; height: 56px"><a href="Demo.dc.html" class="sb-demo" style="display: flex; align-items: center; gap: 8px; color: #171717; text-decoration: none; font-size: 13px; font-weight: 500; min-height: 36px"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m10 8.5 5 3.5-5 3.5z"></path></svg><span>Demo tour, 3 min</span></a><span class="sb-credit" style="font-size: 12px; line-height: 16px; color: #737373">Built for the Artificialy challenge. Runs on-prem, in the spirit of their PrivateAI Suite.</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid rgba(23,23,23,0.12); border-radius: 8px; font-size: 12px; color: #525252; white-space: nowrap"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 8px; background: #16a34a"></span>On-prem · Apertus 70B</span>
+        <span role="img" aria-label="Signed in as Saif K." style="width: 32px; height: 32px; border-radius: 8px; background: #f4f4f5; color: #171717; border: 1px solid rgba(23,23,23,0.08); box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500">SK</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap-pad" style="max-width: 1520px; margin: 0 auto; box-sizing: border-box; padding: 24px 32px 48px; display: flex; flex-direction: column; gap: 24px">
+
+    <!-- LOADING -->
+    <sc-if value="{{isLoading}}" hint-placeholder-val="{{ false }}">
+      <div role="status" aria-live="polite" aria-label="Loading overview" style="display: flex; flex-direction: column; gap: 24px">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+          <div style="display: flex; flex-direction: column; gap: 10px; flex: 1 1 320px">
+            <div class="sk" style="width: 140px; height: 14px"></div>
+            <div class="sk" style="width: 260px; height: 28px"></div>
+            <div class="sk" style="width: 420px; max-width: 100%; height: 16px"></div>
+          </div>
+          <div style="display: flex; gap: 12px"><div class="sk" style="width: 190px; height: 44px; border-radius: 8px"></div><div class="sk" style="width: 160px; height: 44px; border-radius: 8px"></div></div>
+        </div>
+        <div class="g4" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+          <sc-for list="{{skTiles}}" as="skt" hint-placeholder-count="4">
+            <div style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 16px; display: flex; flex-direction: column; gap: 10px; border-radius: 8px">
+              <div class="sk" style="width: 60%; height: 12px"></div>
+              <div class="sk" style="width: 48px; height: 28px"></div>
+              <div class="sk" style="width: 80%; height: 12px"></div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+          <div style="flex: 999 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; border-radius: 8px">
+            <div class="sk" style="width: 120px; height: 16px"></div>
+            <sc-for list="{{skRows}}" as="skr" hint-placeholder-count="6">
+              <div style="display: flex; align-items: center; gap: 12px; height: 36px">
+                <div class="sk" style="width: 20px; height: 20px; border-radius: 8px"></div>
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 6px"><div class="sk" style="width: 45%; height: 12px"></div><div class="sk" style="width: 30%; height: 10px"></div></div>
+                <div class="sk" style="width: 96px; height: 14px"></div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="flex: 1 1 400px; min-width: 0; background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; border-radius: 8px">
+            <div class="sk" style="width: 160px; height: 16px"></div>
+            <div style="display: flex; align-items: flex-end; gap: 14px; height: 160px">
+              <sc-for list="{{skBars}}" as="skb" hint-placeholder-count="7">
+                <div class="sk" style="{{skb.style}}"></div>
+              </sc-for>
+            </div>
+            <div class="sk" style="width: 70%; height: 12px"></div>
+          </div>
+        </div>
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Loading today's invoices</span>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isReady}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 24px">
+
+        <!-- GREETING + CTAs -->
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px 24px">
+          <div style="flex: 1 1 420px; min-width: 0">
+            <p style="margin: 0 0 4px; font-size: 13px; color: #525252">Fri 4 Dec 2026 · morning batch read at 09:31</p>
+            <sc-if value="{{isNormal}}" hint-placeholder-val="{{ true }}">
+              <h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 500; color: #171717">Good morning, Saif.</h1>
+              <p style="margin: 6px 0 0; font-size: 16px; line-height: 24px; color: #262626"><span class="num" style="color: #171717; font-weight: 500">{{needCount}} invoices need your decision</span>, <span class="num" style="color: #b42318; font-weight: 500">CHF {{atRiskFmt}} at risk</span>. The other {{readyCount}} passed every check and are ready to release.</p>
+            </sc-if>
+            <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+              <h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 500; color: #171717">All caught up, Saif.</h1>
+              <p style="margin: 6px 0 0; font-size: 16px; line-height: 24px; color: #262626">Nothing waits for your decision. The scanner inbox is checked again at 13:00.</p>
+            </sc-if>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <sc-if value="{{isNormal}}" hint-placeholder-val="{{ true }}">
+              <a href="Invoice.dc.html" class="btn-p" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 22px; border-radius: 8px; background: #171717; color: #FFFFFF; text-decoration: none; font-size: 15px; font-weight: 500; white-space: nowrap">Review next invoice<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+            </sc-if>
+            <a href="Upload.dc.html" class="btn-s" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 20px; border-radius: 8px; background: #FFFFFF; border: 1px solid #d4d4d4; color: #262626; text-decoration: none; font-size: 15px; font-weight: 500; white-space: nowrap"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"></path><path d="M4 16v4h16v-4"></path></svg>Upload invoices</a>
+          </div>
+        </div>
+
+        <!-- STAT TILES -->
+        <div class="g4" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+          <sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
+            <a href="{{t.href}}" class="tile" aria-label="{{t.aria}}" style="display: flex; flex-direction: column; gap: 2px; background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 14px 16px 16px; text-decoration: none; color: #262626; border-radius: 8px">
+              <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: #262626">
+                <sc-if value="{{t.isAmber}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9a3412" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5v.5"></path></svg></sc-if>
+                <sc-if value="{{t.isRed}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b42318" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M6 18L18 6"></path></svg></sc-if>
+                <sc-if value="{{t.isGreen}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l3 3 5-6"></path></svg></sc-if>
+                {{t.label}}
+              </span>
+              <span class="num" style="font-size: 32px; line-height: 40px; font-weight: 500; color: #171717">{{t.value}}</span>
+              <span style="font-size: 13px; color: #525252">{{t.sub}}</span>
+            </a>
+          </sc-for>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+          <!-- LEFT COLUMN -->
+          <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+
+            <sc-if value="{{isNormal}}" hint-placeholder-val="{{ true }}">
+              <section aria-labelledby="risk-h" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; padding: 16px 20px 12px; border-bottom: 1px solid rgba(23,23,23,0.10)">
+                  <h2 id="risk-h" style="margin: 0; font-size: 16px; font-weight: 500; color: #171717">CHF at risk</h2>
+                  <span style="font-size: 13px; color: #525252">What the machine stopped, by reason</span>
+                </div>
+                <sc-for list="{{riskRows}}" as="r" hint-placeholder-count="5">
+                  <a href="Invoice.dc.html" class="row" aria-label="{{r.aria}}" style="display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 16px; gap: 12px; align-items: center; min-height: 56px; padding: 8px 20px; border-bottom: 1px solid rgba(23,23,23,0.10); text-decoration: none; color: #262626; background: #FFFFFF">
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{r.iconColor}}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M6 18L18 6"></path></svg>
+                    <span style="min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                      <span style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px">
+                        <span style="font-size: 14px; font-weight: 500; color: #171717">{{r.label}}</span>
+                        <sc-if value="{{r.blocked}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #525252; padding: 0 8px; border: 1px solid #d4d4d4; border-radius: 8px">Blocked 3 Dec, with AP lead</span></sc-if>
+                      </span>
+                      <span style="font-size: 13px; color: #525252">{{r.vendor}} · <span class="mono" style="font-size: 12px">{{r.number}}</span></span>
+                      <span aria-hidden="true" style="display: block; height: 2px; background: #f4f4f5; max-width: 320px"><span style="{{r.shareStyle}}"></span></span>
+                    </span>
+                    <span class="num" style="text-align: right; white-space: nowrap; display: flex; flex-direction: column; align-items: flex-end">
+                      <span style="{{r.amountStyle}}"><span style="color: #525252; font-weight: 400">{{r.cur}}</span> {{r.amountFmt}}</span>
+                      <span style="font-size: 12px; color: #525252">{{r.chfNote}}</span>
+                    </span>
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+                  </a>
+                </sc-for>
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; padding: 12px 20px 14px">
+                  <span style="font-size: 13px; color: #525252">Open items only. EUR converted at 0.94. The tampered invoice is already blocked and not counted.</span>
+                  <span class="num" style="font-size: 16px; font-weight: 500; color: #171717; white-space: nowrap; border-top: 3px double #262626; padding-top: 2px">CHF {{atRiskFmt}}</span>
+                </div>
+              </section>
+
+              <section aria-labelledby="due-h" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; padding: 16px 20px 12px; border-bottom: 1px solid rgba(23,23,23,0.10)">
+                  <h2 id="due-h" style="margin: 0; font-size: 16px; font-weight: 500; color: #171717">Due soon</h2>
+                  <span style="font-size: 13px; color: #525252">Open invoices due by Fri 11 Dec</span>
+                </div>
+                <div style="overflow-x: auto">
+                  <div style="min-width: 600px">
+                    <div aria-hidden="true" style="display: grid; grid-template-columns: 96px 124px minmax(0, 1fr) 136px 140px 16px; gap: 12px; align-items: center; height: 36px; padding: 0 20px; background: #fafafa; border-bottom: 1px solid rgba(23,23,23,0.10); font-size: 13px; font-weight: 500; color: #525252">
+                      <span>Due</span><span>Days left</span><span>Vendor</span><span>Machine says</span><span style="text-align: right">Amount</span><span></span>
+                    </div>
+                    <sc-for list="{{dueRows}}" as="d" hint-placeholder-count="4">
+                      <a href="Invoice.dc.html" class="row" aria-label="{{d.aria}}" style="display: grid; grid-template-columns: 96px 124px minmax(0, 1fr) 136px 140px 16px; gap: 12px; align-items: center; min-height: 44px; padding: 0 20px; border-bottom: 1px solid rgba(23,23,23,0.10); text-decoration: none; color: #262626; background: #FFFFFF">
+                        <span class="num" style="font-size: 13px">{{d.dueFmt}}</span>
+                        <span style="{{d.leftStyle}}">{{d.leftLabel}}</span>
+                        <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #171717">{{d.vendor}}</span>
+                        <span><span style="{{d.badgeStyle}}">
+                          <sc-if value="{{d.isPay}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l3 3 5-6"></path></svg></sc-if>
+                          <sc-if value="{{d.isNot}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M6 18L18 6"></path></svg></sc-if>
+                          <sc-if value="{{d.isReview}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5v.5"></path></svg></sc-if>
+                          {{d.decisionLabel}}</span></span>
+                        <span class="num" style="text-align: right; white-space: nowrap; font-size: 14px; font-weight: 500; color: #171717"><span style="color: #525252; font-weight: 400">{{d.cur}}</span> {{d.amountFmt}}</span>
+                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+                      </a>
+                    </sc-for>
+                  </div>
+                </div>
+                <p style="margin: 0; padding: 12px 20px 14px; font-size: 13px; color: #525252">Everything the machine marked Pay is due after 15 Dec. Nothing is late because of waiting on you.</p>
+              </section>
+            </sc-if>
+
+            <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+              <section aria-labelledby="zero-h" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 48px 24px 44px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; border-radius: 8px">
+                <div aria-hidden="true" style="display: inline-flex; flex-direction: column; align-items: center; padding: 10px 18px; border: 2px solid #166534; border-radius: 6px; color: #166534; transform: rotate(-6deg); opacity: 0.9">
+                  <span style="font-size: 18px; font-weight: 600; line-height: 24px">All caught up</span>
+                  <span class="num" style="font-size: 12px">4 Dec 2026 · 11:48</span>
+                </div>
+                <h2 id="zero-h" style="margin: 8px 0 0; font-size: 20px; font-weight: 500; color: #171717">Inbox zero</h2>
+                <p style="margin: 0; max-width: 460px; font-size: 14px; color: #262626">Every invoice from this morning has a decision. 5 went to the 14:00 payment run, 4 were blocked and are with the AP lead, 1 waits on a PO change from purchasing.</p>
+                <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 4px">
+                  <a href="Audit.dc.html" class="btn-s" style="display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 20px; border-radius: 8px; background: #FFFFFF; border: 1px solid #d4d4d4; color: #262626; text-decoration: none; font-size: 14px; font-weight: 500">See today's decisions</a>
+                  <a href="Queue.dc.html" class="lnk" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 500">Open the inbox anyway</a>
+                </div>
+              </section>
+            </sc-if>
+          </div>
+
+          <!-- RIGHT COLUMN -->
+          <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+
+            <section aria-labelledby="chart-h" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 16px 20px; border-radius: 8px">
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+                <h2 id="chart-h" style="margin: 0; font-size: 16px; font-weight: 500; color: #171717">Processed, last 7 days</h2>
+                <span class="num" style="font-size: 13px; color: #525252">{{weekTotal}} invoices · {{weekFlagPct}} stopped</span>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 8px; font-size: 13px; color: #262626">
+                <span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 10px; height: 10px; background: #166534"></span>Pay</span>
+                <span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 10px; height: 10px; background: #b42318"></span>Don't pay</span>
+                <span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 10px; height: 10px; background: #c2410c"></span>Needs review</span>
+              </div>
+              <div role="group" aria-label="Invoices per day, select a day for details" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; border-bottom: 1px solid #d4d4d4">
+                <sc-for list="{{days}}" as="day" hint-placeholder-count="7">
+                  <button type="button" class="bar-col" onClick="{{day.pick}}" aria-pressed="{{day.pressed}}" aria-label="{{day.aria}}" style="{{day.colStyle}}">
+                    <span class="num" style="font-size: 12px; color: #525252; margin-bottom: 4px">{{day.total}}</span>
+                    <span style="display: flex; flex-direction: column; width: 60%; max-width: 28px">
+                      <span style="{{day.revStyle}}"></span>
+                      <span style="{{day.notStyle}}"></span>
+                      <span style="{{day.payStyle}}"></span>
+                    </span>
+                  </button>
+                </sc-for>
+              </div>
+              <div aria-hidden="true" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 6px">
+                <sc-for list="{{days}}" as="day" hint-placeholder-count="7">
+                  <span style="{{day.labelStyle}}">{{day.label}}</span>
+                </sc-for>
+              </div>
+              <p role="status" class="num" style="margin: 12px 0 0; padding-top: 10px; border-top: 1px solid rgba(23,23,23,0.10); font-size: 13px; color: #262626"><span style="font-weight: 500; color: #171717">{{selDay.long}}</span> · {{selDay.total}} invoices: {{selDay.pay}} pay, {{selDay.not}} don't pay, {{selDay.rev}} needs review</p>
+            </section>
+
+            <section aria-labelledby="pipe-h" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 16px 20px; border-radius: 8px">
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 12px">
+                <h2 id="pipe-h" style="margin: 0; font-size: 16px; font-weight: 500; color: #171717">Pipeline health</h2>
+                <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 2px 10px; border-radius: 8px; background: #f0fdf4; color: #166534"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l3 3 5-6"></path></svg>All running, on-prem</span>
+              </div>
+              <div class="pipe" style="display: flex; align-items: center; gap: 6px">
+                <sc-for list="{{stages}}" as="s" hint-placeholder-count="4">
+                  <div style="flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px">
+                    <div style="flex: 1 1 auto; min-width: 0; border: 1px solid rgba(23,23,23,0.10); background: #fafafa; padding: 8px 10px; border-radius: 8px">
+                      <div style="font-size: 13px; font-weight: 500; color: #171717">{{s.name}}</div>
+                      <div style="font-size: 12px; color: #525252; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{s.model}}</div>
+                      <div class="num" style="font-size: 13px; color: #262626; margin-top: 2px">{{s.time}}</div>
+                    </div>
+                    <sc-if value="{{s.arrow}}" hint-placeholder-val="{{ true }}"><svg class="pipe-arrow" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#d4d4d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg></sc-if>
+                  </div>
+                </sc-for>
+              </div>
+              <dl class="num" style="display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 14px 0 0">
+                <div><dt style="font-size: 12px; color: #525252">Median per invoice</dt><dd style="margin: 0; font-size: 18px; font-weight: 500; color: #171717">6.2 s</dd></div>
+                <div><dt style="font-size: 12px; color: #525252">Errors today</dt><dd style="margin: 0; font-size: 18px; font-weight: 500; color: #171717">0</dd></div>
+                <div><dt style="font-size: 12px; color: #525252">Read today</dt><dd style="margin: 0; font-size: 18px; font-weight: 500; color: #171717">10</dd></div>
+                <div><dt style="font-size: 12px; color: #525252">Data sent off-site</dt><dd style="margin: 0; font-size: 18px; font-weight: 500; color: #171717">None</dd></div>
+              </dl>
+            </section>
+
+            <section aria-labelledby="act-h" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; padding: 16px 20px 8px">
+                <h2 id="act-h" style="margin: 0; font-size: 16px; font-weight: 500; color: #171717">Recent activity</h2>
+                <a href="Audit.dc.html" class="lnk" style="font-size: 13px; font-weight: 500">Full audit log</a>
+              </div>
+              <ol style="list-style: none; margin: 0; padding: 0 0 8px">
+                <sc-for list="{{activity}}" as="a" hint-placeholder-count="5">
+                  <li>
+                    <a href="Audit.dc.html" class="row" style="display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 20px; text-decoration: none; color: #262626; background: #FFFFFF">
+                      <span style="padding-top: 1px">
+                        <sc-if value="{{a.isRelease}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l3 3 5-6"></path></svg></sc-if>
+                        <sc-if value="{{a.isBlock}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b42318" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M6 18L18 6"></path></svg></sc-if>
+                        <sc-if value="{{a.isOverride}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13 7l4 4"></path></svg></sc-if>
+                        <sc-if value="{{a.isRead}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"></path><path d="M9 12h6M9 16h4"></path></svg></sc-if>
+                      </span>
+                      <span style="min-width: 0">
+                        <span style="display: block; font-size: 14px; color: #171717"><span style="font-weight: 500">{{a.what}}</span> {{a.who}}</span>
+                        <span style="display: block; font-size: 13px; color: #525252">{{a.target}}</span>
+                        <sc-if value="{{a.hasReason}}" hint-placeholder-val="{{ false }}"><span style="display: block; margin-top: 4px; font-size: 13px; color: #262626; font-style: italic">“{{a.reason}}”</span></sc-if>
+                      </span>
+                      <span class="num" style="font-size: 12px; color: #525252; white-space: nowrap">{{a.when}}</span>
+                    </a>
+                  </li>
+                </sc-for>
+              </ol>
+            </section>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1680,"height":1640},"view":{"editor":"enum","options":["normal","empty","loading"],"default":"normal"}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { day: 6 }; }
+  data() {
+    const INVOICES = [
+ { id:'inv-001', vendor:'Müller Elektro AG', vid:'V-0214', lang:'DE', source:'PDF', file:'mueller_RE-2026-0412.pdf', number:'RE-2026-0412', date:'2026-11-20', due:'2026-12-20', po:'PO-88123', cur:'CHF', total:4872.35, decision:'pay', status:'open', ocr:0.98, minConf:0.93, failed:null, reason:'Known supplier, bank details match, PO covers the amount, not paid before.', received:'2026-12-04T08:12' },
+ { id:'inv-002', vendor:'Bureau Lemaire SA', vid:'V-0377', lang:'FR', source:'PDF', file:'lemaire_F-7781.pdf', number:'F-7781', date:'2026-11-28', due:'2026-12-05', po:'PO-87990', cur:'CHF', total:12400.00, decision:'not_pay', status:'open', ocr:0.97, minConf:0.93, failed:'iban', reason:'IBAN on the invoice (CH56 …8009) differs from the one on file (CH21 …4410). Possible payment fraud: call the supplier on the number in the vendor record.', received:'2026-12-04T08:15' },
+ { id:'inv-003', vendor:'Tipografia Ticino Sagl', vid:'V-0502', lang:'IT', source:'Scan', file:'scan_0093.png', number:'FT 2026/118', date:'2026-11-03', due:'2026-12-03', po:'PO-87652', cur:'CHF', total:980.00, decision:'not_pay', status:'open', ocr:0.91, minConf:0.88, failed:'duplicate', reason:'Already paid on 12 Nov 2026 under the same number and amount (payment P-55120).', received:'2026-12-04T08:20' },
+ { id:'inv-004', vendor:'Nordic Cloud Ltd', vid:'V-0611', lang:'EN', source:'PDF', file:'nordic_INV-55021.pdf', number:'INV-55021', date:'2026-12-01', due:'2026-12-31', po:'PO-88201', cur:'EUR', total:2150.00, decision:'pay', status:'released', ocr:0.99, minConf:0.95, failed:null, reason:'Recurring monthly invoice matching the contract. Reverse-charge VAT expected.', received:'2026-12-04T07:58' },
+ { id:'inv-005', vendor:'Alpenfrisch GmbH', vid:'V-0388', lang:'DE', source:'Photo', file:'IMG_4471.jpg', number:'2026-3307', date:'2026-11-25', due:'2026-12-10', po:'PO-88054', cur:'CHF', total:3540.00, decision:'not_pay', status:'open', ocr:0.84, minConf:0.78, failed:'po', reason:'Total is 18% above the approved PO (CHF 3\'000.00). Needs a PO change or a credit note.', received:'2026-12-04T08:31' },
+ { id:'inv-006', vendor:'Swisscom (Schweiz) AG', vid:'V-0102', lang:'DE', source:'PDF', file:'swisscom_2026-11.pdf', number:'7310-2211-48', date:'2026-11-30', due:'2026-12-30', po:'—', cur:'CHF', total:1289.40, decision:'pay', status:'open', ocr:0.99, minConf:0.96, failed:null, reason:'Monthly telecom bill, standing order agreement, amount within 5% of last 6 months.', received:'2026-12-04T08:40' },
+ { id:'inv-007', vendor:'Garage Rossi SA', vid:'V-0733', lang:'IT', source:'Photo', file:'IMG_4502.jpg', number:'R-559', date:'2026-11-29', due:'2026-12-29', po:'PO-88310', cur:'CHF', total:742.50, decision:'review', status:'open', ocr:0.79, minConf:0.71, failed:null, reason:'All checks pass, but the total and due date were read below 0.85 confidence from a blurry photo. Confirm the two fields.', received:'2026-12-04T09:02' },
+ { id:'inv-008', vendor:'Imprimerie Vaudoise SA', vid:'V-0419', lang:'FR', source:'PDF', file:'imprimerie_22871.pdf', number:'22871', date:'2026-11-27', due:'2026-12-27', po:'PO-88233', cur:'CHF', total:6215.00, decision:'not_pay', status:'blocked', ocr:0.96, minConf:0.90, failed:'tamper', reason:'Total on page 1 (6\'215.00) does not match the line items (5\'215.00) and the PDF text layer was edited after creation.', received:'2026-12-03T16:44' },
+ { id:'inv-009', vendor:'CleanTeam Basel GmbH', vid:'V-0590', lang:'DE', source:'Scan', file:'scan_0101.pdf', number:'CT-11-2026', date:'2026-11-30', due:'2026-12-15', po:'PO-88150', cur:'CHF', total:2160.00, decision:'pay', status:'open', ocr:0.94, minConf:0.89, failed:null, reason:'Monthly cleaning contract, matches PO line 3 of 12.', received:'2026-12-04T09:10' },
+ { id:'inv-010', vendor:'DataForge GmbH', vid:null, lang:'EN', source:'PDF', file:'dataforge_0042.pdf', number:'DF-0042', date:'2026-12-02', due:'2026-12-09', po:'—', cur:'EUR', total:18900.00, decision:'not_pay', status:'open', ocr:0.98, minConf:0.92, failed:'vendor', reason:'Supplier not in vendor master and no PO. Short 7-day term and high amount. Ask the requester to onboard the vendor first.', received:'2026-12-04T09:25' },
+ { id:'inv-011', vendor:'Hotel Les Trois Rois', vid:'V-0288', lang:'FR', source:'PDF', file:'troisrois_88412.pdf', number:'88412', date:'2026-11-22', due:'2026-12-22', po:'PO-88099', cur:'CHF', total:3120.80, decision:'pay', status:'overridden', ocr:0.97, minConf:0.91, failed:'totals', reason:'Line sum is CHF 0.05 off the total (rounding). Overridden by AP lead: rounding to 5 Rappen is legal in CH.', received:'2026-12-03T14:05' },
+ { id:'inv-012', vendor:'Bürobedarf Meier AG', vid:'V-0150', lang:'DE', source:'PDF', file:'meier_4471.pdf', number:'4471', date:'2026-12-01', due:'2026-12-31', po:'PO-88290', cur:'CHF', total:412.30, decision:'pay', status:'open', ocr:0.99, minConf:0.97, failed:null, reason:'Office supplies within PO, vendor and IBAN on file.', received:'2026-12-04T09:31' }
+    ];
+    return INVOICES;
+  }
+  renderVals() {
+    const INVOICES = this.data();
+    const view = ['normal', 'empty', 'loading'].indexOf(this.props.view) >= 0 ? this.props.view : 'normal';
+    const EUR_CHF = 0.94;
+    const fmt = (n) => { const p = Math.abs(n).toFixed(2).split('.'); return (n < 0 ? '-' : '') + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, "'") + '.' + p[1]; };
+    const chf = (x) => x.cur === 'EUR' ? x.total * EUR_CHF : x.total;
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const ymd = (s) => s.slice(0, 10).split('-').map(Number);
+    const dayNum = (s) => { const a = ymd(s); return Date.UTC(a[0], a[1] - 1, a[2]) / 86400000; };
+    const TODAY = dayNum('2026-12-04');
+    const shortDate = (s) => { const a = ymd(s); return a[2] + ' ' + MONTHS[a[1] - 1]; };
+    const tableDate = (s) => { const a = ymd(s); return String(a[2]).padStart(2, '0') + '.' + String(a[1]).padStart(2, '0') + '.' + a[0]; };
+
+    const open = INVOICES.filter((x) => x.status === 'open');
+    const need = open.filter((x) => x.decision !== 'pay');
+    const ready = open.filter((x) => x.decision === 'pay');
+    const lowConf = open.filter((x) => x.minConf < 0.85);
+    const openNot = open.filter((x) => x.decision === 'not_pay');
+    const blocked = INVOICES.filter((x) => x.status === 'blocked');
+    const released = INVOICES.filter((x) => x.status === 'released' && x.received.slice(0, 10) === '2026-12-04');
+    const atRisk = openNot.reduce((s, x) => s + chf(x), 0);
+
+    const isEmpty = view === 'empty';
+    const tiles = [
+      { label: 'Waiting for you', value: isEmpty ? 0 : open.length, sub: isEmpty ? 'Inbox zero' : ready.length + ' ready to pay, ' + need.length + ' need a look', href: 'Queue.dc.html', tone: '' },
+      { label: 'Needs review', value: isEmpty ? 0 : lowConf.length, sub: isEmpty ? 'Nothing read below 0.85' : 'A field read below 0.85 confidence', href: 'Queue.dc.html', tone: 'amber' },
+      { label: "Don't pay flagged", value: isEmpty ? 0 : openNot.length, sub: isEmpty ? '4 blocked today, with AP lead' : blocked.length + ' more already blocked, with AP lead', href: 'Queue.dc.html', tone: 'red' },
+      { label: 'Released today', value: isEmpty ? 5 : released.length, sub: isEmpty ? "CHF 10'734.05 in the 14:00 run" : "EUR 2'150.00 in the 14:00 payment run", href: 'PaymentRun.dc.html', tone: 'green' }
+    ].map((t) => ({ ...t, isAmber: t.tone === 'amber', isRed: t.tone === 'red', isGreen: t.tone === 'green', aria: t.label + ': ' + t.value + '. ' + t.sub }));
+
+    const REASON = { iban: 'Possible fraud: IBAN changed', duplicate: 'Duplicate: already paid', po: 'Over the PO by 18%', vendor: 'Unknown vendor, no PO', tamper: 'Tampered document' };
+    const riskSrc = INVOICES.filter((x) => x.decision === 'not_pay' && (x.status === 'open' || x.status === 'blocked'));
+    const maxRisk = Math.max.apply(null, riskSrc.map(chf));
+    const riskRows = riskSrc.sort((a, b) => (a.status === 'blocked') - (b.status === 'blocked') || chf(b) - chf(a)).map((x) => {
+      const isBlocked = x.status === 'blocked';
+      return {
+        label: REASON[x.failed] || x.failed, vendor: x.vendor, number: x.number, cur: x.cur, amountFmt: fmt(x.total),
+        chfNote: x.cur === 'EUR' ? '≈ CHF ' + fmt(chf(x)) : '',
+        blocked: isBlocked,
+        iconColor: isBlocked ? '#525252' : '#b42318',
+        amountStyle: 'font-size: 14px; font-weight: 500; color: ' + (isBlocked ? '#525252' : '#171717') + (isBlocked ? '; text-decoration: line-through; text-decoration-color: #d4d4d4' : ''),
+        shareStyle: 'display: block; height: 2px; width: ' + Math.round(chf(x) / maxRisk * 100) + '%; background: ' + (isBlocked ? '#d4d4d4' : '#b42318'),
+        aria: (REASON[x.failed] || x.failed) + ', ' + x.vendor + ' ' + x.number + ', ' + x.cur + ' ' + fmt(x.total) + (isBlocked ? ', already blocked' : '') + '. Open invoice.'
+      };
+    });
+
+    const BADGE = {
+      pay: ['Pay', '#166534', '#f0fdf4'], not_pay: ["Don't pay", '#b42318', '#fef3f2'], review: ['Needs review', '#9a3412', '#fff7ed']
+    };
+    const dueRows = open.map((x) => ({ x, left: dayNum(x.due) - TODAY })).filter((r) => r.left <= 7).sort((a, b) => a.left - b.left).map((r) => {
+      const x = r.x, b = BADGE[x.decision];
+      const leftLabel = r.left < 0 ? (-r.left) + (r.left === -1 ? ' day overdue' : ' days overdue') : r.left === 0 ? 'Due today' : r.left === 1 ? 'Tomorrow' : 'In ' + r.left + ' days';
+      return {
+        vendor: x.vendor, cur: x.cur, amountFmt: fmt(x.total), dueFmt: tableDate(x.due), leftLabel,
+        leftStyle: 'font-size: 13px; ' + (r.left <= 1 ? 'color: #b42318; font-weight: 500' : 'color: #262626'),
+        decisionLabel: b[0], isPay: x.decision === 'pay', isNot: x.decision === 'not_pay', isReview: x.decision === 'review',
+        badgeStyle: 'display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; padding: 2px 10px 2px 8px; border-radius: 8px; white-space: nowrap; color: ' + b[1] + '; background: ' + b[2],
+        aria: x.vendor + ', due ' + shortDate(x.due) + ', ' + leftLabel + ', machine says ' + b[0] + ', ' + x.cur + ' ' + fmt(x.total)
+      };
+    });
+
+    const DAYS = [
+      { label: 'Sat', long: 'Sat 28 Nov', pay: 3, not: 0, rev: 0 },
+      { label: 'Sun', long: 'Sun 29 Nov', pay: 0, not: 0, rev: 0 },
+      { label: 'Mon', long: 'Mon 30 Nov', pay: 22, not: 3, rev: 2 },
+      { label: 'Tue', long: 'Tue 1 Dec', pay: 18, not: 2, rev: 3 },
+      { label: 'Wed', long: 'Wed 2 Dec', pay: 25, not: 4, rev: 1 },
+      { label: 'Thu', long: 'Thu 3 Dec', pay: 20, not: 3, rev: 2 },
+      { label: 'Today', long: 'Fri 4 Dec', pay: 5, not: 4, rev: 1 }
+    ];
+    const maxDay = 32, H = 140;
+    const px = (n) => Math.round(n / maxDay * H);
+    const sel = this.state.day;
+    const days = DAYS.map((d, i) => {
+      const total = d.pay + d.not + d.rev, on = i === sel;
+      return {
+        ...d, total,
+        pressed: on ? 'true' : 'false',
+        aria: d.long + ': ' + total + ' invoices, ' + d.pay + ' pay, ' + d.not + " don't pay, " + d.rev + ' needs review',
+        pick: () => this.setState({ day: i }),
+        colStyle: 'display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: ' + (H + 28) + 'px; padding: 0 0 0; border: 0; border-radius: 0; background: ' + (on ? '#f4f4f5' : 'transparent') + '; font: inherit; color: inherit',
+        payStyle: 'display: block; height: ' + px(d.pay) + 'px; background: #166534',
+        notStyle: 'display: block; height: ' + px(d.not) + 'px; background: #b42318' + (d.not ? '; border-bottom: 1px solid #FFFFFF' : ''),
+        revStyle: 'display: block; height: ' + px(d.rev) + 'px; background: #c2410c' + (d.rev ? '; border-bottom: 1px solid #FFFFFF' : ''),
+        labelStyle: 'text-align: center; font-size: 12px; ' + (on ? 'color: #171717; font-weight: 500' : 'color: #525252')
+      };
+    });
+    const weekTotal = days.reduce((s, d) => s + d.total, 0);
+    const weekStopped = DAYS.reduce((s, d) => s + d.not + d.rev, 0);
+    const selDay = days[sel];
+
+    const stages = [
+      { name: 'OCR', model: 'Open OCR model', time: '2.1 s' },
+      { name: 'Extraction', model: 'Apertus 8B, 11 fields', time: '2.6 s' },
+      { name: 'DB checks', model: '5 checks + integrity', time: '0.3 s' },
+      { name: 'Decision', model: 'Apertus 70B, reason', time: '1.2 s' }
+    ].map((s, i, a) => ({ ...s, arrow: i < a.length - 1 }));
+
+    const activity = [
+      { kind: 'read', what: 'Read and checked', who: 'by the machine', target: 'Bürobedarf Meier AG · 4471 · suggests Pay', when: '09:31' },
+      { kind: 'block', what: 'Flagged', who: 'by the machine', target: 'DataForge GmbH · DF-0042 · vendor not in master data', when: '09:25' },
+      { kind: 'release', what: 'Released', who: 'by Saif K. (you)', target: "Nordic Cloud Ltd · INV-55021 · EUR 2'150.00", when: '08:05' },
+      { kind: 'block', what: 'Block confirmed', who: 'by Lea M., AP lead', target: 'Imprimerie Vaudoise SA · 22871', reason: 'Called the supplier: they never sent a CHF 6’215 invoice. Reported to IT security.', when: 'Yesterday 17:20' },
+      { kind: 'block', what: 'Blocked', who: 'by Saif K. (you)', target: 'Imprimerie Vaudoise SA · 22871 · sent to AP lead', when: 'Yesterday 16:52' },
+      { kind: 'override', what: 'Override', who: 'by Lea M., AP lead', target: "Hotel Les Trois Rois · 88412 · Don't pay changed to Pay", reason: 'Rounding to 5 Rappen is legal in CH. Line sum is 0.05 off, nothing else wrong.', when: 'Yesterday 14:20' }
+    ].map((a) => ({ ...a, reason: a.reason || '', hasReason: !!a.reason, isRelease: a.kind === 'release', isBlock: a.kind === 'block', isOverride: a.kind === 'override', isRead: a.kind === 'read' }));
+
+    const range = (n) => Array.from({ length: n }, (_, i) => ({ i }));
+    const SKH = [30, 8, 110, 96, 124, 104, 48];
+
+    return {
+      isLoading: view === 'loading', isReady: view !== 'loading', isNormal: view === 'normal', isEmpty,
+      needCount: need.length, readyCount: ready.length, atRiskFmt: fmt(atRisk),
+      tiles, riskRows, dueRows, days, selDay, stages, activity,
+      weekTotal, weekFlagPct: Math.round(weekStopped / weekTotal * 100) + '%',
+      skTiles: range(4), skRows: range(6),
+      skBars: SKH.map((h) => ({ style: 'flex: 1; height: ' + h + 'px' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

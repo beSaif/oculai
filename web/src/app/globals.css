@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+/* Design tokens, taken from the design canvas (web/design/*.dc.html). */
+@theme inline {
+  --font-sans: var(--font-plex-sans), "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --color-page: #fafafa;
+  --color-surface: #ffffff;
+  --color-ink: #171717;       /* headings, primary buttons */
+  --color-body: #262626;      /* body text */
+  --color-muted: #525252;     /* secondary text */
+  --color-subtle: #737373;    /* captions */
+  --color-hover: #f4f4f5;     /* hover / chip background */
+  --color-line: rgba(23, 23, 23, 0.08);
+  --color-line-strong: #d4d4d4;
+
+  --color-pay: #166534;
+  --color-pay-bg: #f0fdf4;
+  --color-pay-line: #bbf7d0;
+  --color-review: #9a3412;
+  --color-review-bg: #fff7ed;
+  --color-review-line: #fed7aa;
+  --color-stop: #b42318;
+  --color-stop-bg: #fef3f2;
+  --color-stop-line: #fecdca;
+  --color-live: #16a34a;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-body);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a,
+button {
+  font-family: inherit;
+  transition:
+    background-color 150ms var(--ease-out-soft),
+    color 150ms var(--ease-out-soft),
+    border-color 150ms var(--ease-out-soft),
+    opacity 150ms var(--ease-out-soft);
+}
+button {
+  cursor: pointer;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #171717;
+  outline-offset: 2px;
+}
+
+/* Shared helper classes used across every artboard of the design. */
+@layer components {
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .mono {
+    font-family: var(--font-mono);
+  }
+  .lnk {
+    color: #171717;
+    text-decoration: none;
+  }
+  .lnk:hover {
+    text-decoration: underline;
+    color: #000000;
+  }
+  .btn-p:hover {
+    background: #2a2a2a !important;
+  }
+  .btn-p:active {
+    background: #000000 !important;
+  }
+  .btn-s:hover {
+    background: #f4f4f5 !important;
+    border-color: #525252 !important;
+  }
+  .row:hover {
+    background: #fafafa !important;
+  }
+  .tile:hover {
+    border-color: #d4d4d4 !important;
+  }
+  .sk {
+    background: #f4f4f5;
+    animation: skp 1.4s var(--ease-out-soft) infinite;
+  }
+}
+
+@keyframes skp {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a,
+  button {
+    transition: none;
+  }
+  .sk {
+    animation: none;
+  }
+}

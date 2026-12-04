@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AP lead approvals</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafafa;-webkit-font-smoothing:antialiased}
+button,textarea{font-family:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color 150ms cubic-bezier(0.22,1,0.36,1),border-color 150ms cubic-bezier(0.22,1,0.36,1),transform 150ms cubic-bezier(0.22,1,0.36,1)}
+button:active{transform:scale(0.98)}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid #171717;outline-offset:2px}
+.hdr button:focus-visible,.hdr a:focus-visible{outline-color:#FFFFFF}
+.card:active{background:#f4f4f5 !important}
+.b-blue:active{background:#000000 !important}
+.b-red:active{background:#912018 !important}
+.b-ghost:active{background:#f4f4f5 !important}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.sk{background:#f4f4f5;animation:pulse 1.4s cubic-bezier(0.22,1,0.36,1) infinite}
+.stamp{animation:stampIn 360ms cubic-bezier(0.22,1,0.36,1) both}
+.sheet{animation:sheetUp 240ms cubic-bezier(0.22,1,0.36,1) both}
+.scrim{animation:fadeIn 150ms cubic-bezier(0.22,1,0.36,1) both}
+.screen{animation:fadeIn 150ms cubic-bezier(0.22,1,0.36,1) both}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.55}}
+@keyframes stampIn{0%{opacity:0;transform:rotate(-6deg) scale(1.35)}60%{opacity:0.95;transform:rotate(-6deg) scale(0.97)}100%{opacity:0.92;transform:rotate(-6deg) scale(1)}}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){button{transition:none}button:active{transform:none}.sk,.sheet,.scrim,.screen{animation:none}.stamp{animation:none;opacity:0.92;transform:rotate(-6deg)}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: #fafafa; font-family: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #262626">
+
+  <sc-if value="{{onList}}" hint-placeholder-val="{{ true }}">
+    <header class="hdr" style="flex: none; background: #FFFFFF; border-bottom: 1px solid rgba(23,23,23,0.08); color: #171717; padding: 12px 16px 20px">
+      <div style="display: flex; align-items: center; justify-content: space-between; height: 44px">
+        <div style="display: flex; align-items: center; gap: 8px">
+          <span aria-hidden="true" style="flex: none; width: 24px; height: 24px; border-radius: 6px; background: #171717; display: inline-flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"></path><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"></path><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13"></path></svg></span>
+          <span style="font-size: 14px; font-weight: 500">To Pay, or Not to Pay</span>
+        </div>
+        <span role="img" aria-label="Signed in as Lea M., AP lead" style="width: 36px; height: 36px; border-radius: 8px; background: #f4f4f5; color: #171717; border: 1px solid rgba(23,23,23,0.08); box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500">LM</span>
+      </div>
+      <h1 style="margin: 12px 0 0; font-size: 24px; line-height: 1.25; font-weight: 500">Waiting for your approval</h1>
+      <p class="num" role="status" style="margin: 4px 0 0; font-size: 14px; color: #525252">{{listSummary}}</p>
+    </header>
+
+    <div class="screen" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 16px 24px">
+
+      <sc-if value="{{isLoading}}" hint-placeholder-val="{{ false }}">
+        <div aria-busy="true" aria-label="Loading approvals" style="display: flex; flex-direction: column; gap: 12px">
+          <sc-for list="{{skCards}}" as="skc" hint-placeholder-count="3">
+            <div style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 16px; display: flex; flex-direction: column; gap: 10px; border-radius: 8px">
+              <div style="display: flex; justify-content: space-between; gap: 16px"><div class="sk" style="height: 16px; width: 55%"></div><div class="sk" style="height: 16px; width: 25%"></div></div>
+              <div class="sk" style="height: 22px; width: 40%; border-radius: 8px"></div>
+              <div class="sk" style="height: 12px; width: 70%"></div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isError}}" hint-placeholder-val="{{ false }}">
+        <div role="alert" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 32px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; border-radius: 8px">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b42318" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5a15 15 0 0 1 20 0"></path><path d="M5.5 12a10 10 0 0 1 13 0"></path><path d="M9 15.5a5 5 0 0 1 6 0"></path><path d="M3 3l18 18"></path></svg>
+          <h2 style="margin: 0; font-size: 18px; font-weight: 500; color: #171717">Can't load your approvals</h2>
+          <p style="margin: 0; font-size: 14px; color: #525252">The phone can't reach the AP server on the company VPN. Nothing was approved or released. Check the VPN and try again.</p>
+          <button class="b-blue" onClick="{{retry}}" style="margin-top: 6px; min-height: 48px; padding: 0 28px; border-radius: 8px; border: 0; background: #171717; color: #FFFFFF; font-size: 15px; font-weight: 500">Try again</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="padding: 48px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg>
+          <h2 style="margin: 0; font-size: 18px; font-weight: 500; color: #171717">{{emptyTitle}}</h2>
+          <p style="margin: 0; font-size: 14px; color: #525252">{{emptyText}}</p>
+          <sc-if value="{{canReset}}" hint-placeholder-val="{{ false }}">
+            <button class="b-ghost" onClick="{{resetAll}}" style="margin-top: 8px; min-height: 44px; padding: 0 20px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 14px; font-weight: 500">Start the demo again</button>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{showList}}" hint-placeholder-val="{{ true }}">
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
+          <sc-for list="{{items}}" as="it" hint-placeholder-count="3">
+            <li>
+              <button class="card" onClick="{{it.open}}" aria-label="{{it.aria}}" style="{{it.cardStyle}}">
+                <span style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+                  <span style="font-size: 16px; font-weight: 500; color: #171717; line-height: 1.35">{{it.vendor}}</span>
+                  <span class="num" style="font-size: 16px; font-weight: 500; color: #171717; white-space: nowrap"><span style="font-size: 13px; font-weight: 400; color: #525252">{{it.cur}}</span> {{it.amt}}</span>
+                </span>
+                <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+                  <span style="{{it.tagStyle}}">
+                    <sc-if value="{{it.tagRed}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M6 18L18 6"></path></svg></sc-if>
+                    <sc-if value="{{it.tagAmber}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5v.5"></path></svg></sc-if>
+                    {{it.tag}}
+                  </span>
+                  <sc-if value="{{it.decided}}" hint-placeholder-val="{{ false }}">
+                    <span style="{{it.doneStyle}}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>{{it.doneLabel}}</span>
+                  </sc-if>
+                </span>
+                <span style="font-size: 13px; color: #525252">{{it.meta}}</span>
+              </button>
+            </li>
+          </sc-for>
+        </ul>
+        <sc-if value="{{allDone}}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="margin-top: 16px; padding: 16px; background: #f0fdf4; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px">
+            <span style="display: inline-flex; align-items: center; gap: 8px; color: #166534; font-weight: 500"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg>You're through the list</span>
+            <button class="b-ghost" onClick="{{resetAll}}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 14px; font-weight: 500">Start the demo again</button>
+          </div>
+        </sc-if>
+        <p style="margin: 16px 4px 0; font-size: 13px; color: #525252">Only items that need an AP lead show here. Everything else is handled in the desktop inbox.</p>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{onDetail}}" hint-placeholder-val="{{ false }}">
+    <header class="hdr" style="flex: none; background: #FFFFFF; border-bottom: 1px solid rgba(23,23,23,0.08); color: #171717; padding: 4px 8px 16px">
+      <div style="display: flex; align-items: center; justify-content: space-between; height: 48px">
+        <button onClick="{{backToList}}" aria-label="Back to the approval list" style="display: inline-flex; align-items: center; gap: 4px; min-width: 44px; height: 44px; padding: 0 12px 0 6px; border: 0; border-radius: 8px; background: transparent; color: #171717; font-size: 15px">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>Approvals
+        </button>
+        <span class="num" style="font-size: 14px; color: #525252; padding-right: 8px">{{posLabel}}</span>
+      </div>
+      <div style="padding: 4px 8px 0">
+        <h1 style="margin: 0; font-size: 22px; line-height: 1.25; font-weight: 500">{{cur.vendor}}</h1>
+        <p class="num" style="margin: 2px 0 0; font-size: 14px; color: #525252">{{cur.subline}}</p>
+        <p class="num" style="margin: 10px 0 0; font-size: 28px; line-height: 1.2; font-weight: 500"><span style="font-size: 16px; font-weight: 400; color: #525252">{{cur.cur}}</span> {{cur.amt}}</p>
+      </div>
+    </header>
+
+    <div class="screen" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 12px">
+
+      <section aria-label="Verdict" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 16px; border-radius: 8px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+          <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; padding: 3px 12px 3px 9px; border-radius: 8px; background: #fef3f2; color: #b42318"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M6 18L18 6"></path></svg>Don't pay</span>
+          <span style="font-size: 14px; color: #262626">{{cur.verdictNote}}</span>
+        </div>
+        <p style="margin: 10px 0 0; color: #171717">{{cur.reason}}</p>
+      </section>
+
+      <section aria-labelledby="ev-h" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 16px; border-radius: 8px">
+        <h2 id="ev-h" style="margin: 0 0 10px; font-size: 16px; font-weight: 500; color: #171717">Evidence</h2>
+
+        <sc-if value="{{cur.isIban}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <div>
+              <p style="margin: 0; font-size: 13px; color: #525252">IBAN on file (since 14 Mar 2023)</p>
+              <p class="mono" style="margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 0 6px; font-size: 14px; color: #171717">
+                <sc-for list="{{ibanFile}}" as="g" hint-placeholder-count="6"><span>{{g.t}}</span></sc-for>
+              </p>
+            </div>
+            <div>
+              <p style="margin: 0; font-size: 13px; color: #525252">IBAN on the invoice</p>
+              <p class="mono" style="margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 0 6px; font-size: 14px; color: #171717">
+                <sc-for list="{{ibanInv}}" as="g2" hint-placeholder-count="6"><span style="{{g2.style}}">{{g2.t}}</span></sc-for>
+              </p>
+              <p style="margin: 6px 0 0; font-size: 13px; color: #b42318">5 of 6 groups differ: a different bank, not a typo.</p>
+            </div>
+            <dl style="margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; font-size: 14px; padding-top: 10px; border-top: 1px solid rgba(23,23,23,0.08)">
+              <dt style="color: #525252">Change asked by</dt><dd style="margin: 0; color: #171717">Email, 2 Dec, from <span class="mono" style="font-size: 13px; overflow-wrap: anywhere">bureau-lemaire-sa.ch</span> (on file: bureau-lemaire.ch)</dd>
+              <dt style="color: #525252">Call-back</dt><dd style="margin: 0; color: #171717">Not done yet</dd>
+              <dt style="color: #525252">Due</dt><dd style="margin: 0; color: #171717">5 Dec, tomorrow (usual terms: 30 days)</dd>
+            </dl>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{cur.isTotals}}" hint-placeholder-val="{{ false }}">
+          <div>
+            <table class="num" style="width: 100%; border-collapse: collapse; font-size: 14px">
+              <tbody>
+                <tr style="height: 32px"><th scope="row" style="text-align: left; font-weight: 400; color: #262626">Room hire</th><td style="text-align: right; color: #171717">1'980.00</td></tr>
+                <tr style="height: 32px"><th scope="row" style="text-align: left; font-weight: 400; color: #262626">Catering, 38 guests</th><td style="text-align: right; color: #171717">906.95</td></tr>
+                <tr style="height: 32px"><th scope="row" style="text-align: left; font-weight: 400; color: #262626">VAT 3.8% / 8.1%</th><td style="text-align: right; color: #171717">233.80</td></tr>
+                <tr style="height: 36px; border-top: 1px solid rgba(23,23,23,0.10)"><th scope="row" style="text-align: left; font-weight: 500; color: #171717">Sum of lines</th><td style="text-align: right; font-weight: 500; color: #171717">3'120.75</td></tr>
+                <tr style="height: 36px"><th scope="row" style="text-align: left; font-weight: 500; color: #171717">Total on invoice</th><td style="text-align: right; font-weight: 500; color: #171717"><span style="display: inline-block; padding: 0 6px; border: 1.5px solid #b42318; border-radius: 12px 9px 14px 10px">3'120.80</span></td></tr>
+              </tbody>
+            </table>
+            <p style="margin: 8px 0 0; font-size: 13px; color: #b42318">Difference CHF 0.05: the total is rounded to 5 Rappen.</p>
+            <p style="margin: 6px 0 0; font-size: 13px; color: #525252">All other checks pass: known vendor since 2017, IBAN matches, not paid before, within PO-88099.</p>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{cur.isVendor}}" hint-placeholder-val="{{ false }}">
+          <dl style="margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; font-size: 14px">
+            <dt style="color: #525252">Vendor master</dt><dd style="margin: 0; color: #b42318">No match in 1'248 vendors</dd>
+            <dt style="color: #525252">Closest name</dt><dd style="margin: 0; color: #171717">DataFlow AG (V-0815), 41% similar</dd>
+            <dt style="color: #525252">Purchase order</dt><dd style="margin: 0; color: #b42318">None quoted</dd>
+            <dt style="color: #525252">IBAN</dt><dd class="mono" style="margin: 0; color: #171717; font-size: 13px; overflow-wrap: anywhere">DE89 3704 0044 0532 0130 00</dd>
+            <dt style="color: #525252">Terms</dt><dd style="margin: 0; color: #171717">7 days, due 9 Dec</dd>
+            <dt style="color: #525252">Amount</dt><dd class="num" style="margin: 0; color: #171717">EUR 18'900.00, about CHF 17'766.00</dd>
+          </dl>
+        </sc-if>
+
+        <a href="Invoice.dc.html" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; color: #171717; font-weight: 500; font-size: 14px; text-decoration: none">Open the full invoice <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+      </section>
+
+      <section aria-labelledby="note-h" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 16px; border-radius: 8px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span aria-hidden="true" style="width: 32px; height: 32px; flex: none; border-radius: 8px; background: #f4f4f5; color: #171717; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500">SK</span>
+          <div style="min-width: 0">
+            <h2 id="note-h" style="margin: 0; font-size: 14px; font-weight: 500; color: #171717">Note from Saif K., AP clerk</h2>
+            <p class="num" style="margin: 0; font-size: 13px; color: #525252">{{cur.noteTime}}</p>
+          </div>
+        </div>
+        <p style="margin: 10px 0 0; color: #171717">{{cur.note}}</p>
+      </section>
+
+      <sc-if value="{{cur.isDecided}}" hint-placeholder-val="{{ false }}">
+        <p role="status" style="margin: 0; padding: 12px 16px; background: #f4f4f5; font-size: 14px; color: #262626">{{cur.decidedText}}</p>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{cur.canAct}}" hint-placeholder-val="{{ true }}">
+      <div style="flex: none; background: #FFFFFF; border-top: 1px solid rgba(23,23,23,0.10); padding: 12px 16px 20px; display: flex; flex-direction: column; gap: 8px">
+        <button class="{{cur.primaryClass}}" onClick="{{cur.primaryAct}}" style="{{cur.primaryStyle}}">{{cur.primaryLabel}}</button>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <button class="b-ghost" onClick="{{cur.secondAct}}" style="min-height: 48px; padding: 0 12px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 15px; font-weight: 500">{{cur.secondLabel}}</button>
+          <button class="b-ghost" onClick="{{askSaif}}" style="min-height: 48px; padding: 0 12px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 15px; font-weight: 500">Ask Saif</button>
+        </div>
+      </div>
+    </sc-if>
+  </sc-if>
+
+  <sc-if value="{{onDone}}" hint-placeholder-val="{{ false }}">
+    <header class="hdr" style="flex: none; background: #FFFFFF; border-bottom: 1px solid rgba(23,23,23,0.08); color: #171717; padding: 4px 8px 12px">
+      <div style="display: flex; align-items: center; height: 48px">
+        <button onClick="{{backToList}}" aria-label="Back to the approval list" style="display: inline-flex; align-items: center; gap: 4px; min-width: 44px; height: 44px; padding: 0 12px 0 6px; border: 0; border-radius: 8px; background: transparent; color: #171717; font-size: 15px">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>Approvals
+        </button>
+      </div>
+    </header>
+    <div class="screen" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 24px 16px">
+      <div style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); box-shadow: 0 1px 2px rgba(23,23,23,0.06), 0 8px 24px rgba(23,23,23,0.06); padding: 24px 20px 28px; position: relative; border-radius: 8px">
+        <p style="margin: 0; font-size: 13px; color: #525252">{{cur.docLine}}</p>
+        <p style="margin: 2px 0 0; font-size: 18px; font-weight: 500; color: #171717">{{cur.vendor}}</p>
+        <p class="num" style="margin: 2px 0 0; font-size: 22px; font-weight: 500; color: #171717"><span style="font-size: 14px; font-weight: 400; color: #525252">{{cur.cur}}</span> {{cur.amt}}</p>
+        <div style="display: flex; justify-content: center; padding: 28px 0 12px">
+          <div class="stamp" role="status" aria-label="{{stampAria}}" style="{{stampStyle}}">
+            <span style="display: block; font-size: 26px; font-weight: 600; line-height: 1.1">{{stampTitle}}</span>
+            <span class="num" style="display: block; font-size: 13px; font-weight: 500; margin-top: 4px">{{stampMeta}}</span>
+          </div>
+        </div>
+      </div>
+      <h2 style="margin: 24px 0 6px; font-size: 16px; font-weight: 500; color: #171717">What happens next</h2>
+      <p style="margin: 0; color: #262626">{{doneText}}</p>
+      <sc-if value="{{hasDoneReason}}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 12px 0 0; padding: 12px 16px; background: #f4f4f5; font-size: 14px; color: #262626"><span style="font-weight: 500; color: #171717">Your note: </span>{{doneReason}}</p>
+      </sc-if>
+      <button onClick="{{undo}}" style="margin-top: 12px; min-height: 44px; padding: 0; border: 0; background: none; color: #262626; font-size: 14px; font-weight: 500; text-decoration: underline">Undo this decision</button>
+    </div>
+    <div style="flex: none; background: #FFFFFF; border-top: 1px solid rgba(23,23,23,0.10); padding: 12px 16px 20px; display: flex; flex-direction: column; gap: 8px">
+      <button class="b-blue" onClick="{{nextItem}}" style="min-height: 48px; padding: 0 24px; border-radius: 8px; border: 0; background: #171717; color: #FFFFFF; font-size: 15px; font-weight: 500">{{nextLabel}}</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: flex-end">
+      <button class="scrim" onClick="{{closeSheet}}" aria-label="Close" tabindex="-1" style="position: absolute; inset: 0; border: 0; background: rgba(23,23,23,0.48); cursor: default"></button>
+      <form class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h" onSubmit="{{submitSheet}}" style="position: relative; background: #FFFFFF; border-radius: 16px 16px 0 0; padding: 8px 16px 20px; display: flex; flex-direction: column; gap: 12px">
+        <span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 8px; background: #d4d4d4; margin-bottom: 4px"></span>
+        <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px">
+          <h2 id="sheet-h" style="margin: 8px 0 0; font-size: 18px; line-height: 1.3; font-weight: 500; color: #171717">{{sheet.title}}</h2>
+          <button type="button" onClick="{{closeSheet}}" aria-label="Cancel and close" style="flex: none; width: 44px; height: 44px; border: 0; border-radius: 8px; background: #f4f4f5; color: #262626; display: inline-flex; align-items: center; justify-content: center">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <p style="margin: 0; font-size: 14px; color: #262626">{{sheet.body}}</p>
+        <sc-if value="{{sheet.warn}}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; padding: 10px 12px; background: #fef3f2; color: #8F1D22; font-size: 14px">{{sheet.warnText}}</p>
+        </sc-if>
+        <div>
+          <label for="why" style="display: block; font-size: 14px; font-weight: 500; color: #171717; margin-bottom: 4px">{{sheet.label}}</label>
+          <textarea id="why" rows="3" value="{{text}}" onInput="{{onText}}" placeholder="{{sheet.placeholder}}" aria-invalid="{{textInvalid}}" aria-describedby="why-help" style="{{textStyle}}"></textarea>
+          <p id="why-help" class="num" style="{{helpStyle}}">{{helpText}}</p>
+        </div>
+        <button type="submit" class="{{sheet.btnClass}}" style="{{sheet.btnStyle}}">{{sheet.submit}}</button>
+      </form>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844},"view":{"editor":"enum","options":["normal","empty","loading","error"],"default":"normal"}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { screen: 'list', idx: 0, decisions: {}, sheet: null, text: '', tried: false, retried: false };
+  }
+  items() {
+    return [
+      { id: 'inv-002', vendor: 'Bureau Lemaire SA', number: 'F-7781', cur: 'CHF', total: 12400.00, chf: 12400.00, kind: 'block', evidence: 'iban',
+        tag: 'Blocked: suspected fraud', tagRed: true, sent: '08:52', due: '5 Dec', dueNote: 'due tomorrow',
+        verdictNote: 'Blocked by Saif, needs your sign-off',
+        reason: 'The IBAN on the invoice differs from the one on file. Possible payment fraud: the change request came from a look-alike email domain.',
+        note: 'Blocked it. The bank change came from bureau-lemaire-sa.ch, not their usual domain, and they want payment in 7 days instead of 30. I can do the call-back on the number in our record today if you want.' },
+      { id: 'inv-011', vendor: 'Hotel Les Trois Rois', number: '88412', cur: 'CHF', total: 3120.80, chf: 3120.80, kind: 'override', evidence: 'totals',
+        tag: 'Override request', tagRed: false, sent: '09:14', due: '22 Dec', dueNote: 'due in 18 days',
+        verdictNote: 'Saif asks to pay anyway',
+        reason: 'The line items add up to CHF 0.05 less than the total, so the totals check failed.',
+        note: 'Rounding to 5 Rappen, which is legal in CH. Everything else matches and they have been our event venue since 2017. OK to override and pay?' },
+      { id: 'inv-010', vendor: 'DataForge GmbH', number: 'DF-0042', cur: 'EUR', total: 18900.00, chf: 17766.00, kind: 'block', evidence: 'vendor',
+        tag: 'Blocked: unknown vendor', tagRed: true, sent: '09:31', due: '9 Dec', dueNote: 'due in 5 days',
+        verdictNote: 'Blocked by Saif, needs your sign-off',
+        reason: 'Supplier not in the vendor master and no PO. Short 7-day term and a high amount.',
+        note: 'Lena B. in IT says this is the data migration work. There is no PO and no onboarding, so I blocked it and started onboarding. She wants it paid by Friday.' }
+    ];
+  }
+  renderVals() {
+    const S = this.state;
+    const ITEMS = this.items();
+    const fmt = (n) => { const [a, b] = n.toFixed(2).split('.'); return a.replace(/\B(?=(\d{3})+(?!\d))/g, "'") + '.' + b; };
+    const view = (S.retried && this.props.view === 'error') ? 'normal' : (this.props.view ?? 'normal');
+    const pill = (bg, fg) => 'display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; padding: 2px 10px 2px 8px; border-radius: 8px; white-space: nowrap; background: ' + bg + '; color: ' + fg;
+    const D = S.decisions;
+    const LEAD = 'Lea M.';
+    const outcome = {
+      block: { list: 'Block approved', stamp: 'Blocked', ink: '#b42318', done: 'Blocked for good. Saif gets your sign-off, the supplier gets nothing, and the decision is in the audit log with the evidence.' },
+      keep: { list: 'Kept blocked', stamp: 'Blocked', ink: '#b42318', done: 'The override is refused and the invoice stays blocked. Saif sees your reason and will ask the hotel for a corrected invoice.' },
+      release: { list: 'Released', stamp: 'Released', ink: '#166534', done: 'Released for the 14:00 payment run today. Saif is notified, and the override is logged with your name and reason.' },
+      ask: { list: 'Waiting for Saif', stamp: 'Sent to Saif', ink: '#000000', done: 'Saif gets your question by email and in the inbox. The item stays here, marked "Waiting for Saif", and nothing is paid until you decide.' }
+    };
+    const waiting = ITEMS.filter((x) => !D[x.id]);
+    const sumChf = waiting.reduce((a, x) => a + x.chf, 0);
+
+    const items = ITEMS.map((x, i) => {
+      const d = D[x.id];
+      const o = d ? outcome[d.act] : null;
+      return {
+        vendor: x.vendor, cur: x.cur, amt: fmt(x.total), tag: x.tag, tagRed: x.tagRed, tagAmber: !x.tagRed,
+        tagStyle: x.tagRed ? pill('#fef3f2', '#b42318') : pill('#fff7ed', '#9a3412'),
+        decided: !!d, doneLabel: o ? o.list : '',
+        doneStyle: d ? (d.act === 'ask' ? pill('#f4f4f5', '#000000') : d.act === 'release' ? pill('#f0fdf4', '#166534') : pill('#f4f4f5', '#262626')) : '',
+        meta: 'Invoice ' + x.number + ' · from Saif K. at ' + x.sent + ' · ' + x.dueNote,
+        aria: x.vendor + ', ' + x.cur + ' ' + fmt(x.total) + ', ' + x.tag + (o ? ', ' + o.list : ', waiting for you'),
+        cardStyle: 'width: 100%; display: flex; flex-direction: column; gap: 8px; text-align: left; padding: 16px; min-height: 44px; border: 1px solid rgba(23,23,23,0.10); color: #262626; ' + (d && d.act !== 'ask' ? 'background: #fafafa; opacity: 0.8' : 'background: #FFFFFF'),
+        open: () => this.setState({ screen: 'detail', idx: i, sheet: null })
+      };
+    });
+
+    const x = ITEMS[S.idx];
+    const dx = D[x.id];
+    const isOverride = x.kind === 'override';
+    const primaryRed = !isOverride;
+    const btn = (red) => 'min-height: 48px; padding: 0 24px; border-radius: 8px; border: 0; color: #FFFFFF; font-size: 15px; font-weight: 500; background: ' + (red ? '#b42318' : '#171717');
+    const decide = (act, note) => this.setState({ decisions: { ...S.decisions, [x.id]: { act, note: note || '' } }, screen: 'done', sheet: null, text: '', tried: false });
+
+    const IBAN_FILE = ['CH21', '0900', '0000', '1520', '4441', '0'];
+    const IBAN_INV = ['CH56', '0483', '5012', '3456', '7800', '9'];
+
+    const sheets = {
+      release: {
+        title: 'Release ' + x.cur + ' ' + fmt(x.total) + ' anyway?',
+        body: x.evidence === 'iban' ? 'This pays the IBAN from the invoice, which is not the one on file. Only do this after a call-back on the number in the vendor record confirmed it.' : 'This pays a supplier that is not in the vendor master and has no PO.',
+        warn: true, warnText: 'Releasing overrides a failed check. Your name and reason go into the audit log and to the CFO weekly report.',
+        label: 'Why release it? (required)', placeholder: x.evidence === 'iban' ? 'e.g. Called +41 22 318 44 10, spoke to C. Martin, new IBAN confirmed' : 'e.g. Onboarding finished, PO-88412 raised by IT',
+        submit: 'Release payment', btnClass: 'b-red', btnStyle: btn(true), act: 'release'
+      },
+      keep: {
+        title: 'Reject the override?', body: 'The invoice stays blocked and goes back to Saif with your reason.', warn: false, warnText: '',
+        label: 'Reason for Saif (required)', placeholder: 'e.g. Ask the hotel for a corrected invoice with matching lines',
+        submit: 'Keep blocked', btnClass: 'b-red', btnStyle: btn(true), act: 'keep'
+      },
+      ask: {
+        title: 'Ask Saif', body: 'Nothing is decided yet. The item stays in your list until Saif answers.', warn: false, warnText: '',
+        label: 'Your question (required)', placeholder: x.evidence === 'iban' ? 'e.g. Yes, please do the call-back and tell me who you spoke to' : 'e.g. Who approved this work, and is there a quote?',
+        submit: 'Send to Saif', btnClass: 'b-blue', btnStyle: btn(false), act: 'ask'
+      }
+    };
+    const sh = S.sheet ? sheets[S.sheet] : sheets.ask;
+    const len = S.text.trim().length;
+    const bad = S.tried && len < 10;
+
+    const o = dx ? outcome[dx.act] : outcome.block;
+    const nextOpen = ITEMS.findIndex((y, j) => j !== S.idx && (!D[y.id]));
+
+    const isEmptyView = view === 'empty';
+    const allDone = waiting.length === 0;
+
+    return {
+      isLoading: view === 'loading', isError: view === 'error',
+      isEmpty: isEmptyView,
+      emptyTitle: 'Nothing waiting for you', emptyText: 'Blocked items and override requests from the AP team land here. You get a push notification when one arrives.',
+      canReset: false, allDone: view === 'normal' && allDone, resetAll: () => this.setState({ decisions: {}, screen: 'list' }),
+      showList: view === 'normal',
+      retry: () => this.setState({ retried: true }),
+      skCards: [0, 1, 2],
+      onList: S.screen === 'list' || view !== 'normal',
+      onDetail: view === 'normal' && S.screen === 'detail',
+      onDone: view === 'normal' && S.screen === 'done',
+      listSummary: isEmptyView || view !== 'normal' ? (isEmptyView ? 'All clear' : 'Loading…') : allDone ? 'All done · ' + ITEMS.length + ' decided today' : waiting.length + ' waiting · CHF ' + fmt(sumChf) + ' at stake (EUR at 0.94)',
+      items,
+      posLabel: (S.idx + 1) + ' of ' + ITEMS.length,
+      cur: {
+        vendor: x.vendor, cur: x.cur, amt: fmt(x.total),
+        subline: 'Invoice ' + x.number + ' · due ' + x.due + ' (' + x.dueNote.replace('due ', '') + ')',
+        docLine: 'Invoice ' + x.number + ' · due ' + x.due,
+        verdictNote: x.verdictNote, reason: x.reason,
+        isIban: x.evidence === 'iban', isTotals: x.evidence === 'totals', isVendor: x.evidence === 'vendor',
+        noteTime: 'Today at ' + x.sent, note: x.note,
+        isDecided: !!dx && dx.act === 'ask',
+        decidedText: dx && dx.act === 'ask' ? 'You asked Saif: "' + dx.note + '". You can still decide now.' : '',
+        canAct: !dx || dx.act === 'ask',
+        primaryLabel: isOverride ? 'Approve override & pay' : 'Approve block',
+        primaryClass: primaryRed ? 'b-red' : 'b-blue',
+        primaryStyle: btn(primaryRed),
+        primaryAct: () => decide(isOverride ? 'release' : 'block'),
+        secondLabel: isOverride ? 'Reject override' : 'Reject & release',
+        secondAct: () => this.setState({ sheet: isOverride ? 'keep' : 'release', text: '', tried: false })
+      },
+      ibanFile: IBAN_FILE.map((t) => ({ t })),
+      ibanInv: IBAN_INV.map((t, i) => ({ t, style: t !== IBAN_FILE[i] ? 'color: #b42318; text-decoration: underline; text-decoration-color: #b42318; text-underline-offset: 3px' : 'color: #171717' })),
+      askSaif: () => this.setState({ sheet: 'ask', text: '', tried: false }),
+      backToList: () => this.setState({ screen: 'list', sheet: null }),
+      sheetOpen: view === 'normal' && !!S.sheet && S.screen === 'detail',
+      sheet: sh,
+      text: S.text,
+      onText: (e) => this.setState({ text: e.target.value }),
+      textInvalid: bad ? 'true' : 'false',
+      textStyle: 'width: 100%; box-sizing: border-box; min-height: 96px; padding: 10px 12px; border: 1px solid ' + (bad ? '#b42318' : '#d4d4d4') + '; border-radius: 8px; font-size: 16px; line-height: 1.4; color: #171717; resize: none; background: #FFFFFF',
+      helpText: bad ? (len === 0 ? 'Write a reason first. It is required for the audit log.' : 'A bit more, please: at least 10 characters (' + len + ' now).') : len ? len + ' characters' : 'At least 10 characters. Saif and the audit log see this.',
+      helpStyle: 'margin: 4px 0 0; font-size: 13px; color: ' + (bad ? '#b42318' : '#525252'),
+      closeSheet: () => this.setState({ sheet: null, tried: false }),
+      submitSheet: (e) => { e.preventDefault(); if (len < 10) return this.setState({ tried: true }); decide(sh.act, S.text.trim()); },
+      stampTitle: o.stamp,
+      stampMeta: (dx && dx.act === 'release' ? '14:00 run · ' : '') + '10:42 · ' + LEAD,
+      stampAria: o.stamp + ' at 10:42 by ' + LEAD,
+      stampStyle: 'display: inline-block; text-align: center; padding: 10px 18px; border: 3px solid ' + o.ink + '; border-radius: 8px; color: ' + o.ink + '; mix-blend-mode: multiply; transform: rotate(-6deg); opacity: 0.92',
+      doneText: o.done,
+      hasDoneReason: !!(dx && dx.note), doneReason: dx ? (dx.note || '') : '',
+      undo: () => { const n = { ...S.decisions }; delete n[x.id]; this.setState({ decisions: n, screen: 'detail' }); },
+      nextLabel: nextOpen >= 0 ? 'Next item' : 'Back to the list',
+      nextItem: () => nextOpen >= 0 ? this.setState({ screen: 'detail', idx: nextOpen }) : this.setState({ screen: 'list' })
+    };
+  }
+}
+</script>
+</body>
+</html>

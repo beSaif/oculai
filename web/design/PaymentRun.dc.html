@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payment run</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafafa;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:not-allowed}
+.mono{font-family:'IBM Plex Mono',ui-monospace,Menlo,monospace}
+.num{font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.tr{transition:background-color 150ms cubic-bezier(0.22,1,0.36,1),border-color 150ms cubic-bezier(0.22,1,0.36,1),color 150ms cubic-bezier(0.22,1,0.36,1),opacity 150ms cubic-bezier(0.22,1,0.36,1)}
+.navlink:hover{color:#171717 !important}
+.pill-p:hover{background:#2a2a2a !important}
+.pill-p:active{background:#000000 !important}
+.pill-s:hover{background:#f4f4f5 !important;border-color:#525252 !important}
+.lnk:hover{color:#000000 !important;text-decoration:underline}
+.rowh:hover{background:#fafafa}
+a:focus-visible,button:focus-visible,input:focus-visible,label:focus-visible{outline:2px solid #171717;outline-offset:2px}
+.dz:focus-within{border-color:#171717 !important}
+.pulse{animation:pulse 1100ms cubic-bezier(0.22,1,0.36,1) infinite alternate}
+.rise{animation:rise 360ms cubic-bezier(0.22,1,0.36,1) both}
+@keyframes pulse{from{opacity:0.35}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (max-width:720px){.shell{padding-left:16px !important;padding-right:16px !important}.steplbl{display:none !important}.dzpad{padding:28px 16px !important}}
+@media (prefers-reduced-motion:reduce){.pulse,.rise{animation:none}.tr{transition:none}}
+
+header.sb{position:fixed;top:0;left:0;bottom:0;width:232px;z-index:30;overflow-y:auto;border-bottom:0 !important;border-right:1px solid rgba(23,23,23,0.08);box-sizing:border-box}
+header.sb>div{flex-direction:column !important;flex-wrap:nowrap !important;align-items:stretch !important;max-width:none !important;min-height:100% !important;padding:16px 12px !important;gap:2px !important;box-sizing:border-box}
+header.sb>div>a:first-child{height:auto !important;min-height:40px !important;padding:4px 8px 20px !important;font-size:15px !important}
+header.sb nav{flex:0 0 auto !important;flex-direction:column !important;flex-wrap:nowrap !important;gap:2px !important}
+header.sb nav::before{content:"Workspace";display:block;padding:4px 12px 6px;font-size:12px;line-height:16px;color:#737373}
+header.sb nav a{height:auto !important;min-height:38px !important;padding:0 12px !important;gap:10px;border:0 !important;border-radius:8px;color:#525252 !important;font-weight:400 !important;transition:background-color 150ms cubic-bezier(0.22,1,0.36,1)}
+header.sb nav a:hover{background:#f4f4f5;color:#171717 !important}
+header.sb nav a[aria-current]{background:#f4f4f5;color:#171717 !important;font-weight:500 !important;box-shadow:inset 0 0 0 1px rgba(23,23,23,0.06)}
+header.sb .sb-n{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:16px;padding:1px 6px;border-radius:6px;background:#171717;color:#ffffff}
+header.sb>div>div:last-child{margin:auto 0 0 !important;height:auto !important;flex-direction:column !important;align-items:flex-start !important;gap:12px !important;padding:16px 8px 4px !important;border-top:1px solid rgba(23,23,23,0.08)}
+:has(>header.sb){padding-left:232px;box-sizing:border-box}
+@media (max-width:900px){header.sb{position:static;width:auto;border-right:0;border-bottom:1px solid rgba(23,23,23,0.08) !important}header.sb>div{flex-direction:row !important;flex-wrap:wrap !important;align-items:center !important;min-height:0 !important}header.sb nav{flex-direction:row !important;flex-wrap:wrap !important}header.sb nav::before{display:none}header.sb>div>div:last-child{margin:0 !important;flex-direction:row !important;border-top:0;padding:8px !important}:has(>header.sb){padding-left:0}}
+
+header.sb .sb-credit{display:block;max-width:190px}
+@media (max-width:900px){header.sb .sb-credit{display:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif; font-size: 14px; line-height: 20px; color: #262626; background: #fafafa">
+
+  <header class="sb" style="background: #FFFFFF; border-bottom: 1px solid rgba(23,23,23,0.08); color: #171717">
+    <div class="shell" style="max-width: 1520px; margin: 0 auto; box-sizing: border-box; min-height: 56px; padding: 0 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #171717; text-decoration: none; min-height: 56px">
+        <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 7px; background: #171717; display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"></path><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"></path><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13"></path></svg></span>
+        <span style="font-size: 15px; font-weight: 500; white-space: nowrap">To Pay, or Not to Pay</span>
+      </a>
+      <nav aria-label="Main" style="flex: 1 1 520px; min-width: 0; display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 20px; align-self: stretch">
+        <a class="navlink tr" href="Main.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg><span>Overview</span></a>
+        <a class="navlink tr" href="Queue.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg><span>Inbox</span><span class="sb-n">9</span></a>
+        <a class="navlink tr" href="Upload.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid #171717; color: #171717; text-decoration: none; font-size: 14px; font-weight: 500; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M17 8l-5-5-5 5"></path><path d="M12 3v12"></path></svg><span>Upload</span></a>
+        <a class="navlink tr" href="PaymentRun.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"></rect><path d="M2 10h20"></path><path d="M6 15h4"></path></svg><span>Payment run</span></a>
+        <a class="navlink tr" href="Vendors.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path><path d="M9 21v-6h6v6"></path></svg><span>Vendors</span></a>
+        <a class="navlink tr" href="Audit.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M8 13h8"></path><path d="M8 17h5"></path></svg><span>Audit log</span></a>
+        <a class="navlink tr" href="Evaluation.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg><span>Accuracy</span></a>
+        <a class="navlink tr" href="Settings.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"></path><path d="M4 10V3"></path><path d="M12 21v-9"></path><path d="M12 8V3"></path><path d="M20 21v-5"></path><path d="M20 12V3"></path><path d="M1 14h6"></path><path d="M9 8h6"></path><path d="M17 16h6"></path></svg><span>Settings</span></a>
+      </nav>
+      <div style="display: flex; align-items: center; gap: 12px; margin-left: auto; min-height: 56px"><a href="Demo.dc.html" class="sb-demo" style="display: flex; align-items: center; gap: 8px; color: #171717; text-decoration: none; font-size: 13px; font-weight: 500; min-height: 36px"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m10 8.5 5 3.5-5 3.5z"></path></svg><span>Demo tour, 3 min</span></a><span class="sb-credit" style="font-size: 12px; line-height: 16px; color: #737373">Built for the Artificialy challenge. Runs on-prem, in the spirit of their PrivateAI Suite.</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #525252; border: 1px solid rgba(23,23,23,0.09); border-radius: 8px; padding: 3px 10px; white-space: nowrap"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 4px; background: #16a34a"></span>On-prem · Apertus 70B</span>
+        <span role="img" aria-label="Signed in as Saif K." style="width: 32px; height: 32px; border-radius: 16px; background: #f4f4f5; color: #171717; border: 1px solid rgba(23,23,23,0.08); box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">SK</span>
+      </div>
+    </div>
+  </header>
+<main class="shell" style="max-width: 1520px; margin: 0 auto; box-sizing: border-box; padding: 24px 32px 64px">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 20px">
+      <div><h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 500; color: #171717">Payment run</h1>
+      <p style="margin: 2px 0 0; font-size: 13px; line-height: 18px; color: #525252">Fri 4 Dec 2026, 14:00 · only released invoices go to the bank · prepared by Saif K., approved by someone else</p></div>
+      <div role="list" aria-label="Run steps" style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px">
+        <sc-for list="{{steps}}" as="s" hint-placeholder-count="3"><span role="listitem" style="{{s.st}}">{{s.label}}</span></sc-for>
+      </div>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <div style="flex: 2 1 720px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <section aria-labelledby="h-in" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.08); border-radius: 8px">
+          <div style="display: flex; justify-content: space-between; gap: 12px; padding: 16px 20px 8px"><h2 id="h-in" style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: #171717">In this run <span class="mono" style="font-size: 13px; color: #525252">{{inCount}}</span></h2><span style="font-size: 13px; color: #525252">IBANs re-checked against vendor records at 13:55</span></div>
+          <div style="overflow-x: auto"><div style="min-width: 700px">
+          <div style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 110px 130px 150px; gap: 12px; padding: 8px 20px; font-size: 12px; color: #525252; font-weight: 500"><span>Vendor and invoice</span><span>To account</span><span>Due</span><span style="text-align: right">Amount</span><span></span></div>
+          <sc-for list="{{inRows}}" as="r" hint-placeholder-count="2"><div style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 110px 130px 150px; gap: 12px; align-items: center; padding: 10px 20px; border-top: 1px solid rgba(23,23,23,0.06); font-size: 13px; line-height: 18px">
+            <span style="min-width: 0"><span style="font-weight: 500; color: #171717">{{r.vendor}}</span><br><span style="color: #525252">{{r.no}} · {{r.note}}</span></span>
+            <span class="mono" style="font-size: 12px; color: #262626">{{r.iban}}</span><span>{{r.due}}</span>
+            <span class="num" style="text-align: right; font-weight: 500; color: #171717">{{r.amt}}</span>
+            <span style="text-align: right"><sc-if value="{{r.canRemove}}" hint-placeholder-val="{{ false }}"><button class="pill-s tr" onClick="{{r.toggle}}" style="min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(23,23,23,0.16); background: #FFFFFF; font-size: 12px; color: #171717">Take out</button></sc-if></span>
+          </div></sc-for>
+          </div></div>
+        </section>
+        <section aria-labelledby="h-wait" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.08); border-radius: 8px">
+          <div style="padding: 16px 20px 8px"><h2 id="h-wait" style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: #171717">Recommended Pay, not released yet <span class="mono" style="font-size: 13px; color: #525252">{{waitCount}}</span></h2>
+          <p style="margin: 2px 0 0; font-size: 13px; line-height: 18px; color: #525252">All checks pass. Releasing adds them to this run and writes a line in the audit log.</p></div>
+          <div style="overflow-x: auto"><div style="min-width: 700px">
+          <sc-for list="{{waitRows}}" as="r" hint-placeholder-count="4"><div style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 110px 130px 150px; gap: 12px; align-items: center; padding: 10px 20px; border-top: 1px solid rgba(23,23,23,0.06); font-size: 13px; line-height: 18px">
+            <span style="min-width: 0"><span style="font-weight: 500; color: #171717">{{r.vendor}}</span><br><span style="color: #525252">{{r.no}} · {{r.note}}</span></span>
+            <span class="mono" style="font-size: 12px; color: #262626">{{r.iban}}</span><span>{{r.due}}</span>
+            <span class="num" style="text-align: right; font-weight: 500; color: #171717">{{r.amt}}</span>
+            <span style="text-align: right"><button class="pill-p tr" onClick="{{r.toggle}}" style="min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #171717; background: #171717; color: #FFFFFF; font-size: 12px; font-weight: 500">Release and add</button></span>
+          </div></sc-for>
+          <sc-if value="{{noWait}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 12px 20px 16px; font-size: 13px; color: #525252">Everything recommended Pay is in the run.</p></sc-if>
+          </div></div>
+        </section>
+        <section aria-labelledby="h-held" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.08); border-radius: 8px">
+          <div style="padding: 16px 20px 8px"><h2 id="h-held" style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: #171717">Held back <span class="mono" style="font-size: 13px; color: #525252">6</span></h2>
+          <p style="margin: 2px 0 0; font-size: 13px; line-height: 18px; color: #525252">These can't be added here. Each one needs a decision in its invoice first.</p></div>
+          <div style="overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums"><thead><tr><th scope="col" style="text-align: left; padding: 8px 12px; font-size: 12px; line-height: 16px; font-weight: 500; color: #525252; border-bottom: 1px solid rgba(23,23,23,0.08); white-space: nowrap">Vendor</th><th scope="col" style="text-align: right; padding: 8px 12px; font-size: 12px; line-height: 16px; font-weight: 500; color: #525252; border-bottom: 1px solid rgba(23,23,23,0.08); white-space: nowrap">Amount</th><th scope="col" style="text-align: left; padding: 8px 12px; font-size: 12px; line-height: 16px; font-weight: 500; color: #525252; border-bottom: 1px solid rgba(23,23,23,0.08); white-space: nowrap">Why it is held</th><th scope="col" style="text-align: right; padding: 8px 12px; font-size: 12px; line-height: 16px; font-weight: 500; color: #525252; border-bottom: 1px solid rgba(23,23,23,0.08); white-space: nowrap"></th></tr></thead><tbody><tr style=""><td style="text-align: left; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">Bureau Lemaire SA · F-7781</td><td style="text-align: right; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">CHF 12'400.00</td><td style="text-align: left; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">IBAN differs from vendor record, call pending</td><td style="text-align: right; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top"><a class="lnk" href="Invoice.dc.html" style="color: #171717">Open</a></td></tr><tr style=""><td style="text-align: left; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">DataForge GmbH · DF-0042</td><td style="text-align: right; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">EUR 18'900.00</td><td style="text-align: left; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">Not in vendor master, no PO</td><td style="text-align: right; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top"><a class="lnk" href="Vendors.dc.html" style="color: #171717">Open</a></td></tr><tr style=""><td style="text-align: left; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">Imprimerie Vaudoise SA · 22871</td><td style="text-align: right; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">CHF 6'215.00</td><td style="text-align: left; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">PDF edited after issue</td><td style="text-align: right; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top"><a class="lnk" href="Evidence.dc.html" style="color: #171717">Evidence</a></td></tr><tr style=""><td style="text-align: left; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">Alpenfrisch GmbH · 2026-3307</td><td style="text-align: right; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">CHF 3'540.00</td><td style="text-align: left; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">18% over PO-88054</td><td style="text-align: right; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top"><a class="lnk" href="Compare.dc.html" style="color: #171717">Compare</a></td></tr><tr style=""><td style="text-align: left; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">Tipografia Ticino Sagl · FT 2026/118</td><td style="text-align: right; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">CHF 980.00</td><td style="text-align: left; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">Already paid 12 Nov</td><td style="text-align: right; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top"><a class="lnk" href="Compare.dc.html" style="color: #171717">Compare</a></td></tr><tr style=""><td style="text-align: left; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">Garage Rossi SA · R-559</td><td style="text-align: right; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">CHF 742.50</td><td style="text-align: left; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top">Needs review: total read at 0.79</td><td style="text-align: right; padding: 10px 12px; font-size: 13px; line-height: 18px; color: #262626; border-bottom: 1px solid rgba(23,23,23,0.06); vertical-align: top"><a class="lnk" href="Invoice.dc.html" style="color: #171717">Open</a></td></tr></tbody></table></div>
+          <div style="height: 8px"></div>
+        </section>
+      </div>
+      <aside aria-labelledby="h-sum" style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <section style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.08); border-radius: 8px; padding: 20px">
+          <h2 id="h-sum" style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: #171717">Run summary</h2>
+          <dl style="display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; margin: 12px 0 0; font-size: 13px">
+            <dt style="color: #525252">Execution date</dt><dd style="margin: 0">Fri 4 Dec 2026</dd>
+            <dt style="color: #525252">From account</dt><dd style="margin: 0">Basler Werkstoffe AG · UBS<br><span class="mono" style="font-size: 12px">CH12 0023 3233 9876 5432 1</span></dd>
+            <dt style="color: #525252">Payments</dt><dd class="num" style="margin: 0">{{inCount}}</dd>
+            <dt style="color: #525252">CHF total</dt><dd class="num" style="margin: 0; font-size: 18px; font-weight: 500; color: #171717">{{chf}}</dd>
+            <dt style="color: #525252">EUR total</dt><dd class="num" style="margin: 0; font-weight: 500; color: #171717">{{eur}}</dd>
+          </dl>
+          <div style="margin-top: 16px; padding: 12px; border-radius: 8px; background: #fafafa; font-size: 13px; line-height: 19px">
+            <b style="font-weight: 500">Four eyes.</b> {{eyes}}
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 16px">
+            <button class="pill-p tr" onClick="{{next}}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #171717; background: #171717; color: #FFFFFF; font-size: 14px; font-weight: 500; text-decoration: none; box-sizing: border-box; width: 100%">{{nextLabel}}</button>
+            <sc-if value="{{canBack}}" hint-placeholder-val="{{ false }}"><button class="pill-s tr" onClick="{{reset}}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid rgba(23,23,23,0.16); background: #FFFFFF; color: #171717; font-size: 14px; font-weight: 500; text-decoration: none; box-sizing: border-box; width: 100%">Start over</button></sc-if>
+          </div>
+        </section>
+        <sc-if value="{{exported}}" hint-placeholder-val="{{ false }}"><section class="rise" aria-label="Bank file" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.08); border-radius: 8px; padding: 20px">
+          <div style="display: flex; justify-content: space-between; gap: 8px; align-items: baseline"><h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: #171717">Bank file</h2><span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 6px; font-size: 12px; line-height: 16px; font-weight: 500; color: #166534; background: #f0fdf4; white-space: nowrap">ISO 20022</span></div>
+          <p style="margin: 6px 0 10px; font-size: 13px; color: #262626"><span class="mono">pain.001.001.09_20261204_1400.xml</span> · {{inCount}} payments · SHA-256 <span class="mono">8f3a…c21e</span>. Upload it in UBS e-banking. The run is logged and locked.</p>
+          <pre style="margin: 0; padding: 12px; background: #171717; color: #e5e5e5; border-radius: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; line-height: 16px; overflow: auto; max-height: 260px">{{xml}}</pre>
+        </section></sc-if>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1680,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { stage: 'draft', added: {}, removed: {} }; }
+  renderVals() {
+    const S = this.state;
+    const fc = (n) => n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, "'");
+    const BASE = [
+      { id: 'nordic', vendor: 'Nordic Cloud Ltd', no: 'INV-55021', note: 'released 08:05 by Saif K.', iban: 'IE29 AIBK 9311 5212 3456 78', due: '31.12.2026', cur: 'EUR', n: 2150 },
+      { id: 'hotel', vendor: 'Hotel Les Trois Rois', no: '88412', note: 'override approved by Lea M.', iban: 'CH72 0023 3233 1100 4567 0', due: '22.12.2026', cur: 'CHF', n: 3120.80 }];
+    const WAIT = [
+      { id: 'mueller', vendor: 'Müller Elektro AG', no: 'RE-2026-0412', note: '6 of 6 checks pass', iban: 'CH93 0076 2011 6238 5295 7', due: '20.12.2026', cur: 'CHF', n: 4872.35 },
+      { id: 'clean', vendor: 'CleanTeam Basel GmbH', no: 'CT-11-2026', note: '6 of 6 checks pass', iban: 'CH56 0900 0000 4012 7781 3', due: '15.12.2026', cur: 'CHF', n: 2160 },
+      { id: 'swisscom', vendor: 'Swisscom (Schweiz) AG', no: '7310-2211-48', note: '4 pages, QR-bill on page 4', iban: 'CH38 3000 0001 3001 9017 0', due: '30.12.2026', cur: 'CHF', n: 1289.40 },
+      { id: 'meier', vendor: 'Bürobedarf Meier AG', no: '4471', note: '6 of 6 checks pass', iban: 'CH17 0076 9016 1103 3402 8', due: '31.12.2026', cur: 'CHF', n: 412.30 }];
+    const locked = S.stage !== 'draft';
+    const inList = BASE.concat(WAIT.filter((w) => S.added[w.id]));
+    const waitList = WAIT.filter((w) => !S.added[w.id]);
+    const row = (r, isIn) => ({ ...r, amt: r.cur + ' ' + fc(r.n), canRemove: isIn && !!S.added[r.id] && !locked,
+      toggle: () => { if (locked) return; const a = { ...S.added }; if (a[r.id]) delete a[r.id]; else a[r.id] = true; this.setState({ added: a }); } });
+    const chf = inList.filter((r) => r.cur === 'CHF').reduce((s, r) => s + r.n, 0);
+    const eur = inList.filter((r) => r.cur === 'EUR').reduce((s, r) => s + r.n, 0);
+    const ST = { draft: 0, approved: 1, exported: 2 }[S.stage];
+    const steps = ['1 Prepare', '2 Approve', '3 Export'].map((label, i) => ({ label,
+      st: 'padding: 4px 10px; border-radius: 8px; ' + (i < ST ? 'background: #f0fdf4; color: #166534' : i === ST ? 'background: #171717; color: #FFFFFF' : 'background: #f4f4f5; color: #525252') }));
+    const xml = ['<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09">', ' <CstmrCdtTrfInitn>', '  <GrpHdr>', '   <MsgId>TPNP-20261204-1400</MsgId>',
+      '   <NbOfTxs>' + inList.length + '</NbOfTxs>', '   <CtrlSum>' + (chf + eur).toFixed(2) + '</CtrlSum>', '  </GrpHdr>']
+      .concat(inList.slice(0, 3).map((r) => '  <CdtTrfTxInf><Amt><InstdAmt Ccy="' + r.cur + '">' + r.n.toFixed(2) + '</InstdAmt></Amt><Cdtr><Nm>' + r.vendor + '</Nm></Cdtr><CdtrAcct><Id><IBAN>' + r.iban.replace(/ /g, '') + '</IBAN></Id></CdtrAcct></CdtTrfTxInf>'))
+      .concat(inList.length > 3 ? ['  …'] : []).concat([' </CstmrCdtTrfInitn>', '</Document>']).join('\n');
+    return {
+      steps, inRows: inList.map((r) => row(r, true)), waitRows: waitList.map((r) => row(r, false)), noWait: waitList.length === 0,
+      inCount: String(inList.length), waitCount: String(waitList.length), chf: 'CHF ' + fc(chf), eur: eur ? 'EUR ' + fc(eur) : 'none',
+      eyes: S.stage === 'draft' ? 'You prepared this run, so Lea M. (AP lead) has to approve it. You cannot approve your own run.' : S.stage === 'approved' ? 'Approved by Lea M. at 13:58. The list is locked; changes start a new run.' : 'Prepared by Saif K., approved by Lea M., exported by Saif K. at 14:00.',
+      nextLabel: S.stage === 'draft' ? 'Send to Lea M. for approval' : S.stage === 'approved' ? 'Export pain.001 file' : 'Exported',
+      next: () => this.setState({ stage: S.stage === 'draft' ? 'approved' : 'exported' }),
+      canBack: S.stage !== 'draft', reset: () => this.setState({ stage: 'draft' }),
+      exported: S.stage === 'exported', xml
+    };
+  }
+}
+</script>
+</body>
+</html>
