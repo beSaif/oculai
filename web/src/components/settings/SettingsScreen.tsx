@@ -17,6 +17,7 @@ import { ApprovalsSection, RulesSection } from "./RuleSections";
 import { IntegrationsSection, ModelsSection } from "./SystemSections";
 import { RetentionSection, VendorSection, type TestState } from "./DataSections";
 import { DataSetSection } from "./DataSetSection";
+import { DemoSection } from "./DemoSection";
 import { UsersSection } from "./UsersSection";
 import { PILL_P, PILL_S, TR } from "./ui";
 
@@ -247,6 +248,7 @@ export function SettingsScreen() {
             </div>
 
             {cur[0] === "dataset" && <DataSetSection />}
+            {cur[0] === "demo" && <DemoSection />}
             {cur[0] === "models" && (
               <ModelsSection
                 health={health}
@@ -303,7 +305,7 @@ export function SettingsScreen() {
               />
             )}
 
-            {cur[0] !== "dataset" && (
+            {cur[0] !== "dataset" && cur[0] !== "demo" && (
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-[rgba(23,23,23,0.10)] bg-page px-6 py-4 max-[720px]:p-4">
                 <span role="status" className={`text-sm ${dirtyColor}`}>
                   {dirtyText}
