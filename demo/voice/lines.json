@@ -1,0 +1,12 @@
+[
+  { "id": "l01", "clip": "inbox", "offset": 0.5, "text": "So this is Oscar. Every invoice Elsinore gets lands in this one inbox... four hundred of them, in four languages, each with a verdict and the reason right next to it." },
+  { "id": "l02", "clip": "open", "text": "Let's open this one from Baselbiet Food Service. It came in as a phone photo... a bit crooked, lying on someone's desk." },
+  { "id": "l03", "clip": "read", "text": "Oscar straightens it and reads it. Every yellow box is a value it took off the page... then it redraws it as one standard invoice, whatever the language or layout." },
+  { "id": "l04", "clip": "fields", "text": "Click any field and it shows you exactly where on the page it was read. Nothing is guessed. The reference isn't printed, so it stays blank." },
+  { "id": "l05", "clip": "checks", "text": "Then the checks, against Elsinore's own records. Is the vendor known, is it blacklisted, was it paid before, do the numbers add up? Here one fails... the IBAN isn't the one on file." },
+  { "id": "l06", "clip": "ask", "text": "And if you want it in plain words, just ask. A changed bank account is classic payment fraud, so Oscar says block it until the vendor confirms." },
+  { "id": "l07", "clip": "block", "text": "So I'll block it. One click, and it's flagged and logged." },
+  { "id": "l08", "clip": "payplan", "text": "Everything that passes goes to the pay plan, scheduled by due date and kept inside the weekly budget you set." },
+  { "id": "l09", "clip": "audit", "text": "And every decision lands in the audit log, including the block I just made." },
+  { "id": "l10", "clip": "audit", "after": "l09", "gap": 0.6, "text": "All of this runs on Apertus, on Elsinore's own machines, so no invoice ever leaves the building." }
+]

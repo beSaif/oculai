@@ -1,0 +1,56 @@
+[
+  {
+    "name": "inbox",
+    "who": "",
+    "from": 0,
+    "until": 13.167
+  },
+  {
+    "name": "open",
+    "who": "",
+    "from": 13.167,
+    "until": 22.1
+  },
+  {
+    "name": "read",
+    "who": "",
+    "from": 22.1,
+    "until": 34.433
+  },
+  {
+    "name": "fields",
+    "who": "",
+    "from": 34.433,
+    "until": 44
+  },
+  {
+    "name": "checks",
+    "who": "",
+    "from": 44,
+    "until": 58.567
+  },
+  {
+    "name": "ask",
+    "who": "",
+    "from": 58.567,
+    "until": 70.167
+  },
+  {
+    "name": "block",
+    "who": "",
+    "from": 70.167,
+    "until": 74.733
+  },
+  {
+    "name": "payplan",
+    "who": "",
+    "from": 74.733,
+    "until": 81.933
+  },
+  {
+    "name": "audit",
+    "who": "",
+    "from": 81.933,
+    "until": 87.533
+  }
+]

@@ -1,0 +1,42 @@
+{
+  "l01": {
+    "seconds": 12.24,
+    "hash": "c354fe9f76f5"
+  },
+  "l02": {
+    "seconds": 8.08,
+    "hash": "11ccd89db681"
+  },
+  "l03": {
+    "seconds": 11.6,
+    "hash": "e0183bd5ca07"
+  },
+  "l04": {
+    "seconds": 8.88,
+    "hash": "38571c6c4209"
+  },
+  "l05": {
+    "seconds": 13.84,
+    "hash": "00e733c4c46f"
+  },
+  "l06": {
+    "seconds": 10.88,
+    "hash": "1e375bcfb1fa"
+  },
+  "l07": {
+    "seconds": 3.84,
+    "hash": "a893f3a29636"
+  },
+  "l08": {
+    "seconds": 6.48,
+    "hash": "a73d06009610"
+  },
+  "l09": {
+    "seconds": 4.88,
+    "hash": "4ec57cf36c60"
+  },
+  "l10": {
+    "seconds": 6.16,
+    "hash": "4efd0d359c64"
+  }
+}
