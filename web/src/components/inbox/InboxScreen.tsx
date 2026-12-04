@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { INVOICES } from "@/data/invoices";
 import { AP_LEAD, CSV_FILE, INBOX_TABS, TAB_EMPTY, type InboxTab } from "@/data/inbox";
+import { docsOf, rowOf, SOURCES, viewOf } from "@/lib/dataset";
+import { datasetActions, useDataset } from "@/lib/dataset-store";
 import { chf, days, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
-import type { InvoiceStatus } from "@/lib/types";
 import { Check, DbOff, Download, InboxTray, Retry, Search, Send, Upload } from "./icons";
+import { useAssistantScreen } from "@/components/assistant/screen";
+import { liveStatus } from "@/components/assistant/status";
+import { actions, getDetailState, useDetailState } from "@/components/invoice/store";
 import { useOpenUpload } from "@/components/upload/UploadContext";
 import { RISE, ReleaseDialog, Toast, type ToastState } from "./InboxOverlays";
 import { InvoiceTable, type InboxRow, type Sort, type SortKey } from "./InvoiceTable";
@@ -21,6 +25,7 @@ const IN_TAB: Record<InboxTab, (x: InboxRow) => boolean> = {
   pay: (x) => x.decision === "pay",
   dontpay: (x) => x.decision === "not_pay",
   review: (x) => x.decision === "review",
+  wrong: (x) => !!x.ds?.modelSaid,
 };
 
 const BTN_S_SM =
@@ -40,8 +45,11 @@ export function InboxScreen() {
   const [tab, setTab] = useState<InboxTab>(rawTab && rawTab in IN_TAB ? rawTab : "all");
   const [q, setQ] = useState("");
   const [sort, setSortState] = useState<Sort>(null);
+  const [grouped, setGrouped] = useState(params.get("group") === "vendor");
   const [sel, setSel] = useState<Record<string, boolean>>({});
-  const [statuses, setStatuses] = useState<Record<string, InvoiceStatus>>({});
+  // Decisions live in the invoice store, so a release here, on the invoice page or
+  // through the assistant shows up everywhere.
+  const S = useDetailState();
   const [confirm, setConfirm] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [retry, setRetry] = useState<"loading" | "done" | null>(null);
@@ -64,18 +72,42 @@ export function InboxScreen() {
   if (view === "error" && retry === "done") view = "normal";
   const loading = view === "loading";
 
-  const all: InboxRow[] = (view === "empty" ? [] : INVOICES).map((x) => ({
-    ...x,
-    status: statuses[x.id] ?? x.status,
-    dueDays: days(x.due),
-    chf: chf(x),
-  }));
+  // The data set chosen in Settings: the real train or test invoices, or the 12 hand-made ones.
+  const ds = useDataset();
+  const source = ds.source;
+  const src = SOURCES.find((s) => s.key === source) ?? SOURCES[0];
+  const real: InboxRow[] | null = useMemo(
+    () =>
+      source === "sample"
+        ? null
+        : docsOf(source).map((rec) => {
+            const d = ds.dec[rec.id];
+            return rowOf(viewOf(rec, source, ds.edits[rec.id]), d ?? "open");
+          }),
+    [source, ds.edits, ds.dec],
+  );
+  const all: InboxRow[] =
+    view === "empty"
+      ? []
+      : (real ??
+        INVOICES.map((x) => ({
+          ...x,
+          status: liveStatus(S, x.id),
+          dueDays: days(x.due),
+          chf: chf(x),
+        })));
+  // Real invoices are pay or don't pay, never "needs review"; the train set adds the model's wrong calls.
+  const tabs =
+    source === "sample"
+      ? INBOX_TABS
+      : [...INBOX_TABS.filter(([k]) => k !== "review"), ...(source === "train" ? [["wrong", "Model wrong"] as const] : [])];
+  const tabNow: InboxTab = tabs.some(([k]) => k === tab) ? tab : "all";
 
   // Search
   const query = q.trim().toLowerCase();
   const qNum = query.replace(/['\s]/g, "").replace(",", ".");
   const filtersActive = !!query;
-  let list = all.filter(IN_TAB[tab]).filter((x) => {
+  let list = all.filter(IN_TAB[tabNow]).filter((x) => {
     if (!query) return true;
     const hay = [x.vendor, x.number, fmt(x.total), x.total.toFixed(2), `${x.cur} ${fmt(x.total)}`].join(" | ").toLowerCase();
     return hay.includes(query) || (!!qNum && /^[0-9.]+$/.test(qNum) && x.total.toFixed(2).includes(qNum));
@@ -111,24 +143,24 @@ export function InboxScreen() {
   const relTotal = releasable.reduce((s, x) => s + x.chf, 0);
 
   const doRelease = () => {
-    const prev = { ...statuses };
-    const next = { ...prev };
-    releasable.forEach((x) => {
-      next[x.id] = "released";
-    });
+    const prev = getDetailState().dec;
     const n = releasable.length;
-    setStatuses(next);
+    actions.bulkRelease(INVOICES.filter((x) => releasable.some((r) => r.id === x.id)));
+    // Real train / test invoices keep their decisions in the data-set store.
+    const realIds = releasable.filter((x) => x.ds).map((x) => x.id);
+    realIds.forEach((id) => datasetActions.decide(id, "released"));
     setSel({});
     setConfirm(false);
     showToast(`Released ${plural(n, "payment", "payments")} · CHF ${fmt(relTotal)} · stamped 10:42 by Saif K.`, () => {
-      setStatuses(prev);
+      actions.restoreDec(prev);
+      realIds.forEach((id) => datasetActions.decide(id, null));
       setToast(null);
     });
   };
 
   const exportCsv = () => {
     const lines = selected.map((x) =>
-      [x.vendor, x.number, x.lang, x.source, x.due, x.cur, x.total.toFixed(2), x.decision, x.status, x.failed || ""]
+      [x.vendor, x.number, x.ds ? "" : x.lang, x.ds ? "" : x.source, x.ds ? (x.ds.due ?? "") : x.due, x.cur, x.total.toFixed(2), x.decision, x.status, x.failed || ""]
         .map((v) => `"${String(v).replace(/"/g, '""')}"`)
         .join(","),
     );
@@ -147,6 +179,30 @@ export function InboxScreen() {
   };
 
 
+  // What the assistant sees of this screen, and what it may change on it.
+  useAssistantScreen({
+    id: "inbox",
+    label: `Inbox · ${tabs.find(([k]) => k === tabNow)?.[1] ?? "All"}${query ? ` · “${q.trim()}”` : ""} · ${plural(list.length, "row", "rows")}`,
+    snapshot: () => ({
+      view,
+      data_set: source,
+      tab: tabNow,
+      search: q.trim() || null,
+      sort: sort ? `${sort.key} ${sort.dir}` : "newest first",
+      grouped_by_vendor: grouped,
+      rows_shown_in_order: list.map((x) => x.id),
+      selected: selected.map((x) => x.id),
+    }),
+    handle: (cmd) => {
+      if (typeof cmd.tab === "string" && cmd.tab in IN_TAB) {
+        setTab(cmd.tab as InboxTab);
+        setSel({});
+      }
+      if (typeof cmd.query === "string") setQ(cmd.query);
+      if (typeof cmd.grouped === "boolean") setGrouped(cmd.grouped);
+    },
+  });
+
   const showTable = view === "normal" || loading;
   const rows = loading ? [] : list;
   const anySelected = selCount > 0 && showTable && !loading;
@@ -157,6 +213,12 @@ export function InboxScreen() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Inbox</h1>
+            <p className="m-0 mt-1 text-[13px] leading-5 text-muted">
+              {src.label} · {src.n} invoices · {source === "train" ? "answers known" : source === "test" ? "model answers only" : "hand-made"} ·{" "}
+              <Link href={routes.settings} className="lnk">
+                Change in Settings
+              </Link>
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -173,8 +235,8 @@ export function InboxScreen() {
         <section aria-label="Invoices" className="rounded-lg border border-[rgba(23,23,23,0.10)] bg-surface">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[rgba(23,23,23,0.10)] px-3 max-[720px]:pb-3">
           <div role="group" aria-label="Saved views" className="flex flex-wrap gap-x-1">
-            {INBOX_TABS.map(([key, label]) => {
-              const on = tab === key;
+            {tabs.map(([key, label]) => {
+              const on = tabNow === key;
               return (
                 <button
                   key={key}
@@ -200,7 +262,17 @@ export function InboxScreen() {
               );
             })}
           </div>
-            <div className="relative ml-auto w-[300px] max-w-full">
+            <button
+              type="button"
+              aria-pressed={grouped}
+              onClick={() => setGrouped((g) => !g)}
+              className={`ml-auto inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium ${
+                grouped ? "border-ink bg-ink text-white" : "btn-s border-[#d4d4d4] bg-surface text-body"
+              }`}
+            >
+              Group by vendor
+            </button>
+            <div className="relative w-[300px] max-w-full">
               <label htmlFor="q" className="absolute size-px overflow-hidden [clip:rect(0_0_0_0)]">
                 Search
               </label>
@@ -326,12 +398,12 @@ export function InboxScreen() {
 
           {showTable && (
             <>
-              <InvoiceTable rows={rows} loading={loading} sort={sort} onSort={onSort} selected={sel} />
+              <InvoiceTable rows={rows} loading={loading} sort={sort} onSort={onSort} selected={sel} grouped={grouped} />
 
               {view === "normal" && rows.length === 0 && (
                 <div role="status" className="border-t border-[rgba(23,23,23,0.06)] px-6 py-12 text-center">
                   <p className="m-0 text-base leading-6 font-medium text-ink">
-                    {filtersActive ? "No invoices match." : TAB_EMPTY[tab]}
+                    {filtersActive ? "No invoices match." : TAB_EMPTY[tabNow]}
                   </p>
                   <p className="m-0 mt-1 text-sm leading-5 text-muted">
                     {filtersActive ? "Try a shorter search." : "Switch views or upload new invoices."}

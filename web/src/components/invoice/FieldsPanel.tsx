@@ -1,22 +1,24 @@
 "use client";
 
 import type { Ctx } from "./derive";
+import { Conf, FieldEditor, isLow, MONO_FIELDS, Pencil } from "./FieldEdit";
 import { challengeJson } from "./logic";
 import { actions } from "./store";
 import { BS } from "./ui";
-
-const MONO_FIELDS = ["iban", "invoice_number", "vat_id", "po_number"];
 
 export function FieldsPanel({ c }: { c: Ctx }) {
   const { S, fields, isLoading } = c;
   const isJson = S.tab === "json";
   const nLow = fields.filter((f) => f.c < 0.85 && !f.human).length;
+  const nEdited = fields.filter((f) => f.orig != null).length;
   const note = isLoading
     ? "Waiting for OCR"
     : nLow
       ? `${nLow} below 0.85, compare with the paper`
-      : "11 fields · all at 0.85 or above";
-  const json = challengeJson(c.inv, fields, c.checks, c.conf);
+      : nEdited
+        ? `11 fields · ${nEdited} corrected by you`
+        : "11 fields · all at 0.85 or above";
+  const json = challengeJson(c.inv, fields, c.checks, c.conf, c.edits, c.ed);
   const tab = (on: boolean) =>
     `min-h-8 rounded-lg border-0 px-3.5 text-[13px] font-medium ${on ? "bg-ink text-white" : "bg-transparent text-body"}`;
 
@@ -45,29 +47,51 @@ export function FieldsPanel({ c }: { c: Ctx }) {
             {isLoading && <p className="my-2 text-[13px] text-muted">Fields appear when reading finishes.</p>}
             {!isLoading &&
               fields.map((f) => {
-                const low = f.c < 0.85 && !f.human;
+                const low = isLow(f);
                 const fail = f.k === c.ff;
                 const on = S.hl === f.k;
                 const mono = MONO_FIELDS.includes(f.k);
+                if (S.fieldEdit?.k === f.k && S.fieldEdit.at === "panel")
+                  return (
+                    <div key={f.k} className="border-t border-solid border-t-[rgba(23,23,23,0.06)] bg-page p-2">
+                      <FieldEditor c={c} f={f} />
+                    </div>
+                  );
                 return (
-                  <button
+                  <div
                     key={f.k}
-                    onClick={() => actions.toggleHl(f.k)}
-                    aria-pressed={on}
-                    className={`m-0 box-border grid min-h-9 w-full grid-cols-[96px_minmax(0,1fr)_40px] items-baseline gap-2 border-0 border-t border-solid border-t-[rgba(23,23,23,0.06)] p-2 text-left hover:!bg-hover ${on ? "bg-[rgba(23,23,23,0.10)]" : "bg-white"}`}
+                    className={`group/row flex items-stretch border-t border-solid border-t-[rgba(23,23,23,0.06)] hover:!bg-hover ${on ? "bg-[rgba(23,23,23,0.10)]" : "bg-white"}`}
                   >
-                    <span className="text-left text-[12px] text-muted">{f.label}</span>
-                    <span
-                      className={`text-left leading-[18px] [overflow-wrap:anywhere] ${mono ? "font-mono text-[12px]" : "num text-[13px]"} ${fail ? "font-medium text-[#b42318]" : "text-ink"} ${low ? "underline decoration-[#9a3412] decoration-dashed underline-offset-[3px]" : ""}`}
+                    <button
+                      onClick={() => actions.toggleHl(f.k)}
+                      aria-pressed={on}
+                      className="m-0 box-border grid min-h-9 min-w-0 flex-1 grid-cols-[96px_minmax(0,1fr)_40px] items-baseline gap-2 border-0 bg-transparent p-2 text-left"
                     >
-                      {f.v}
-                    </span>
-                    <span
-                      className={`num text-right text-[12px] ${low ? "font-semibold text-[#9a3412]" : f.human ? "font-medium text-pay" : "text-muted"}`}
+                      <span className="text-left text-[12px] text-muted">{f.label}</span>
+                      <span className="min-w-0">
+                        <span
+                          className={`block text-left leading-[18px] [overflow-wrap:anywhere] ${mono ? "font-mono text-[12px]" : "num text-[13px]"} ${fail ? "font-medium text-[#b42318]" : "text-ink"} ${low ? "underline decoration-[#9a3412] decoration-dashed underline-offset-[3px]" : ""}`}
+                        >
+                          {f.v}
+                        </span>
+                        {f.orig != null && (
+                          <span className="block text-[11px] leading-4 text-muted">
+                            first read as <span className="line-through">{f.orig}</span>
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-right">
+                        <Conf f={f} />
+                      </span>
+                    </button>
+                    <button
+                      onClick={() => actions.openFieldEdit(f, "panel")}
+                      aria-label={`Correct ${f.label}`}
+                      className="m-0 flex w-9 flex-none items-center justify-center border-0 bg-transparent p-0 text-muted hover:text-ink"
                     >
-                      {f.human ? "you" : f.c.toFixed(2)}
-                    </span>
-                  </button>
+                      <Pencil />
+                    </button>
+                  </div>
                 );
               })}
           </div>

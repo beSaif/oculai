@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { PAST_DECISIONS } from "@/data/invoice-detail";
 import { chf, dmy, fmt } from "@/lib/format";
 import type { Invoice } from "@/lib/types";
-import { answer, classify, clockText, detailOf, r2, type AskKind, type Confirmed } from "./logic";
+import { answer, classify, clockText, detailOf, r2, validateField, type AskKind, type Confirmed, type Edits, type Field, type FieldKey } from "./logic";
 
 /**
  * Session state of the invoice detail screen (the design's component state). It lives
@@ -45,6 +45,14 @@ export interface OverrideState {
   err: string;
 }
 export type SideTab = "record" | "file";
+export type DocMode = "original" | "parsed";
+/** The field being corrected, and where its editor is open. */
+export interface FieldEdit {
+  k: FieldKey;
+  v: string;
+  err: string;
+  at: "doc" | "panel";
+}
 export type View = "normal" | "loading" | "error";
 
 export interface DetailState {
@@ -69,6 +77,9 @@ export interface DetailState {
   copied: string | null;
   wrong: Record<string, boolean>;
   tabSel: Record<string, SideTab>;
+  docMode: DocMode;
+  fieldEdit: FieldEdit | null;
+  edits: Record<string, Edits>;
 }
 
 const INITIAL: DetailState = {
@@ -97,6 +108,9 @@ const INITIAL: DetailState = {
   copied: null,
   wrong: {},
   tabSel: {},
+  docMode: "original",
+  fieldEdit: null,
+  edits: {},
 };
 
 let state = INITIAL;
@@ -111,6 +125,11 @@ function set(patch: Partial<DetailState> | ((s: DetailState) => Partial<DetailSt
 function subscribe(l: () => void) {
   listeners.add(l);
   return () => listeners.delete(l);
+}
+
+/** The current state, for code outside React (the assistant's tools). */
+export function getDetailState(): DetailState {
+  return state;
 }
 
 export function useDetailState(): DetailState {
@@ -154,7 +173,7 @@ function addLog(id: string, what: string, sub: string) {
 export const actions = {
   /** Called when another invoice is opened. */
   select() {
-    set({ hl: null, editing: null, editErr: "", ask: "", ov: null });
+    set({ hl: null, editing: null, editErr: "", ask: "", ov: null, fieldEdit: null });
   },
 
   setZoom(zoom: DetailState["zoom"]) {
@@ -166,11 +185,74 @@ export const actions = {
   toggleHl(k: string) {
     set((s) => ({ hl: s.hl === k ? null : k }));
   },
+  setHl(hl: string | null) {
+    set({ hl });
+  },
+  setDocMode(docMode: DocMode) {
+    set({ docMode, fieldEdit: null });
+  },
+
+  /* correct one extracted field, from the document or the fields panel */
+  openFieldEdit(f: Field, at: FieldEdit["at"]) {
+    set({ fieldEdit: { k: f.k, v: f.v, err: "", at }, hl: f.k });
+  },
+  setFieldEdit(v: string) {
+    set((s) => (s.fieldEdit ? { fieldEdit: { ...s.fieldEdit, v, err: "" } } : {}));
+  },
+  cancelFieldEdit() {
+    set({ fieldEdit: null });
+  },
+  saveFieldEdit(inv: Invoice, f: Field) {
+    const fe = state.fieldEdit;
+    if (!fe) return;
+    const res = validateField(fe.k, fe.v);
+    if ("err" in res) {
+      set({ fieldEdit: { ...fe, err: res.err } });
+      return;
+    }
+    const first = f.orig ?? f.v;
+    if (res.v === f.v) {
+      set({ fieldEdit: null });
+      return;
+    }
+    const cur = { ...(state.edits[inv.id] || {}) };
+    // Typing the first reading back removes the correction.
+    if (res.v === first) delete cur[fe.k];
+    else cur[fe.k] = res.v;
+    const log = addLog(inv.id, `${f.label} corrected by Saif K.`, `${f.v} → ${res.v} · checks re-run`);
+    set({ edits: { ...state.edits, [inv.id]: cur }, log, fieldEdit: null, clock: state.clock + 1 });
+  },
+  /** Correct a field to an already validated value, without the editor (the assistant, after the user approved). */
+  applyFieldEdit(inv: Invoice, f: Field, v: string, via = "") {
+    if (v === f.v) return;
+    const first = f.orig ?? f.v;
+    const cur = { ...(state.edits[inv.id] || {}) };
+    if (v === first) delete cur[f.k];
+    else cur[f.k] = v;
+    const log = addLog(inv.id, `${f.label} corrected by Saif K.`, `${f.v} → ${v} · checks re-run` + (via ? ` · via ${via}` : ""));
+    set({ edits: { ...state.edits, [inv.id]: cur }, log, fieldEdit: null, hl: f.k, clock: state.clock + 1 });
+  },
+  /** Confirm the low-confidence total and due date exactly as they were read. */
+  confirmAsRead(inv: Invoice, via = "") {
+    const t = clockText(state.clock);
+    const confirmed = { ...state.confirmed, [inv.id]: { total: inv.total, due: dmy(inv.due), dueIso: inv.due, t } };
+    const log = addLog(inv.id, "Fields confirmed by Saif K.", "Total and due date confirmed as read" + (via ? ` · via ${via}` : ""));
+    set({ confirmed, log, editing: null, editErr: "", clock: state.clock + 1 });
+  },
+  revertField(inv: Invoice, f: Field) {
+    if (f.orig == null) return;
+    const cur = { ...(state.edits[inv.id] || {}) };
+    delete cur[f.k];
+    const log = addLog(inv.id, `${f.label} correction removed by Saif K.`, `Back to ${f.orig} · checks re-run`);
+    set({ edits: { ...state.edits, [inv.id]: cur }, log, fieldEdit: null, clock: state.clock + 1 });
+  },
+
   setSideTab(id: string, tab: SideTab) {
     set((s) => ({ tabSel: { ...s.tabSel, [id]: tab } }));
   },
 
-  decide(inv: Invoice, action: "released" | "blocked", override: boolean, reason = "") {
+  /** `via` names the channel when it was not a button on the invoice page ("assistant"). */
+  decide(inv: Invoice, action: "released" | "blocked", override: boolean, reason = "", via = "") {
     const lead = override && chf(inv) > 10000;
     const t = clockText(state.clock);
     const dec = { ...state.dec };
@@ -178,9 +260,27 @@ export const actions = {
     const what = lead
       ? "Sent to AP lead for approval by Saif K."
       : (action === "released" ? "Released for payment by Saif K." : "Blocked & flagged by Saif K.") + (override ? " (override)" : "");
-    const log = addLog(inv.id, what, override ? "Reason: " + reason : "Followed the recommendation");
+    const log = addLog(inv.id, what, (override ? "Reason: " + reason : "Followed the recommendation") + (via ? ` · via ${via}` : ""));
     set({ dec, log, undo: { id: inv.id, left: 5 }, ov: null, clock: state.clock + 1 });
     ensureTimer();
+  },
+  /** Release several invoices that follow the recommendation (inbox bulk release, assistant). */
+  bulkRelease(invs: Invoice[], via = "") {
+    if (!invs.length) return;
+    const t = clockText(state.clock);
+    const dec = { ...state.dec };
+    let log = state.log;
+    invs.forEach((inv) => {
+      dec[inv.id] = { action: "released", by: "Saif K.", t, day: "4 Dec", override: false, reason: "", fresh: true };
+      const entry = { t, what: "Released for payment by Saif K.", sub: "Followed the recommendation" + (via ? ` · via ${via}` : "") };
+      log = { ...log, [inv.id]: (log[inv.id] || []).concat([entry]) };
+    });
+    clearInterval(iv);
+    set({ dec, log, undo: null, clock: state.clock + 1 });
+  },
+  /** Undo of a bulk release: put the decisions back as they were. */
+  restoreDec(dec: DetailState["dec"]) {
+    set({ dec });
   },
   undoDec(id: string) {
     const dec = { ...state.dec };

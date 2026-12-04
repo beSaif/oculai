@@ -1,43 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
 import { routes } from "@/lib/routes";
 import type { Ctx } from "./derive";
-import { daysBetween, failNote, fe, pd, type FieldKey } from "./logic";
-import { fmt } from "@/lib/format";
-import { actions } from "./store";
-import { BP, BS, ChevLeft, ChevRight, PULSE, STAMP, Svg } from "./ui";
+import { Paper } from "./Paper";
+import { ParsedView } from "./ParsedView";
+import { actions, type DocMode } from "./store";
+import { BP, BS, ChevLeft, ChevRight, PULSE, Svg } from "./ui";
 
 const ZOOMS = [100, 125, 150] as const;
 
-interface MarkData {
-  v: string;
-  cls: string;
-  low: boolean;
-  fail: boolean;
-  c: string;
-  note: string;
-}
-
-/** A value on the paper, highlighted as read by OCR (amber when low, ringed when a check failed). */
-function Mark({ p }: { p: MarkData | undefined }) {
-  if (!p) return null;
-  return (
-    <>
-      <span className={p.cls}>{p.v}</span>
-      {p.low && <sup className="ml-[3px] font-mono text-[10px] leading-[10px] text-[#9a3412]">{p.c}</sup>}
-      {p.fail && (
-        <span
-          lang="en"
-          className="ml-3.5 inline-block -rotate-[1.5deg] font-sans text-[12px] leading-4 font-medium whitespace-nowrap text-[#b42318] italic"
-        >
-          ← {p.note}
-        </span>
-      )}
-    </>
-  );
-}
+const MODES: ReadonlyArray<readonly [DocMode, string]> = [
+  ["original", "Original"],
+  ["parsed", "Parsed"],
+];
 
 export function DocumentPanel({
   c,
@@ -52,80 +28,14 @@ export function DocumentPanel({
   onSelect: (id: string) => void;
   onRetry: () => void;
 }) {
-  const { inv, d, l, am, S } = c;
+  const { inv, S } = c;
   const zoom = S.zoom;
-
-  // ----- paper marks -----
-  const pn = (n: number) => (inv.lang === "EN" && inv.cur === "EUR" ? fe(n) : fmt(n));
-  const paperVal: Partial<Record<FieldKey, string>> = {
-    vendor_name: inv.vendor,
-    vat_id: d.vat,
-    invoice_number: inv.number,
-    invoice_date: pd(inv.date, inv.lang),
-    due_date: pd(inv.due, inv.lang),
-    po_number: inv.po,
-    iban: d.iban,
-    net_amount: pn(am.net),
-    vat_amount: pn(am.vat),
-    total_amount: pn(inv.total),
-  };
-  const P: Partial<Record<FieldKey, MarkData>> = {};
-  c.fields.forEach((f) => {
-    const v = paperVal[f.k];
-    if (v == null) return;
-    const low = f.c < 0.85 && !f.human;
-    const fail = f.k === c.ff;
-    let cls = "px-px [-webkit-box-decoration-break:clone] [box-decoration-break:clone] ";
-    if (fail) cls += "mx-[-3px] rounded-[12px_9px_14px_10px] border-[1.5px] border-solid border-[#b42318] bg-[#fde68a] px-[7px] py-px ";
-    else if (low) cls += "rounded-[2px] bg-[#fed7aa] shadow-[inset_0_-2px_0_#c2410c] ";
-    else cls += "rounded-[2px] bg-[#fde68a] ";
-    if (S.hl === f.k) cls += "outline-2 outline-offset-2 outline-ink outline-solid";
-    P[f.k] = { v, cls, low, fail, c: f.c.toFixed(2), note: fail ? failNote(inv, d, am) : "" };
-  });
-
-  const paperBg = inv.source === "Photo" ? "#f7f3ea" : inv.source === "Scan" ? "#f8f7f3" : "#fdfbf7";
-  const paperFont =
-    inv.lang === "FR"
-      ? "Georgia, 'Times New Roman', serif"
-      : inv.lang === "IT"
-        ? "'Palatino Linotype', Palatino, Georgia, serif"
-        : "'Helvetica Neue', Helvetica, Arial, sans-serif";
-  const paperStyle: CSSProperties = {
-    fontFamily: paperFont,
-    background: paperBg,
-    transform: inv.source === "Photo" ? "rotate(-0.6deg)" : undefined,
-    ...(zoom === 100 ? { width: "100%", maxWidth: 640 } : { width: 600, zoom: zoom / 100 }),
-  };
-  const vatLabel = d.rate ? l.vatL : inv.lang === "EN" ? "VAT, reverse charge (0 %)" : l.vatL;
-  const terms = l.terms.replace("{n}", String(daysBetween(inv.date, inv.due)));
-
-  // ----- stamp -----
-  const dc = c.dc;
-  let stamp: ReactNode = null;
-  if (dc) {
-    const sInk = dc.action === "released" ? "#166534" : dc.action === "lead" ? "#000000" : "#b42318";
-    const word = dc.action === "released" ? "Released" : dc.action === "lead" ? "Sent to AP lead" : "Blocked";
-    const meta = (dc.hist ? dc.day + ", " : "") + dc.t + " · " + dc.by;
-    const sub = dc.override ? (dc.hist ? "Override by AP lead" : "Override, reason on file") : "";
-    stamp = (
-      <div
-        role="img"
-        aria-label={`Stamp: ${word}, ${meta}`}
-        className={`pointer-events-none absolute top-[46%] right-12 -rotate-6 rounded-md border-[3px] border-double bg-transparent px-4 py-2 text-center font-sans opacity-[0.92] mix-blend-multiply ${dc.fresh ? STAMP : ""}`}
-        style={{ borderColor: sInk, color: sInk }}
-      >
-        <div className="text-[22px] leading-7 font-semibold">{word}</div>
-        <div className="text-[12px] leading-4 font-medium">{meta}</div>
-        {sub && <div className="text-[11px] leading-[14px]">{sub}</div>}
-      </div>
-    );
-  }
+  const parsed = S.docMode === "parsed";
 
   const tb =
     "inline-flex min-h-9 items-center gap-1 rounded-lg border border-solid bg-white text-[13px] font-medium disabled:cursor-not-allowed " + BS;
   const tbOn = "border-line-strong text-body";
   const tbOff = "border-[#e5e5e5] text-[#d4d4d4]";
-  const labelCol = "text-[#6d6a63]";
 
   return (
     <section aria-label="Original document" className="flex min-w-0 flex-1 flex-col gap-3">
@@ -155,6 +65,18 @@ export function DocumentPanel({
           </button>
         </div>
         <div className="flex items-center gap-2">
+          <div role="group" aria-label="Show" className="flex gap-0.5 rounded-lg border border-line-strong p-0.5">
+            {MODES.map(([m, label]) => (
+              <button
+                key={m}
+                onClick={() => actions.setDocMode(m)}
+                aria-pressed={S.docMode === m}
+                className={`min-h-8 rounded-md border-0 px-3 text-[13px] font-medium ${S.docMode === m ? "bg-ink text-white" : "bg-transparent text-body"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div className="flex items-center">
             <button
               disabled
@@ -178,7 +100,8 @@ export function DocumentPanel({
                 key={z}
                 onClick={() => actions.setZoom(z)}
                 aria-pressed={zoom === z}
-                className={`num min-h-8 min-w-11 rounded-md border-0 px-2 text-[13px] font-medium ${zoom === z ? "bg-ink text-white" : "bg-transparent text-body"}`}
+                disabled={parsed}
+                className={`num min-h-8 min-w-11 rounded-md border-0 px-2 text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-40 ${zoom === z ? "bg-ink text-white" : "bg-transparent text-body"}`}
               >
                 {z}%
               </button>
@@ -187,6 +110,9 @@ export function DocumentPanel({
         </div>
       </div>
 
+      {parsed ? (
+        <p className="m-0 px-1 text-[12px] leading-4 text-muted">The extraction, without the paper. Switch to Original to compare a value with what is printed.</p>
+      ) : (
       <div aria-label="Legend" className="flex flex-wrap px-1 gap-x-5 gap-y-2 text-[12px] leading-4 text-muted">
         <span className="flex items-center gap-2">
           <span aria-hidden="true" className="h-2.5 w-[18px] rounded-[2px] bg-[#fde68a]" />
@@ -203,103 +129,13 @@ export function DocumentPanel({
           />
           A check failed here
         </span>
+        <span>Hover a value to see what was read, click to correct it</span>
       </div>
+      )}
 
       <div className="box-border flex-1 overflow-auto rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover px-5 py-6">
-        {c.isNormal && (
-          <article
-            lang={l.code}
-            aria-label="Original invoice, page 1"
-            className="relative mx-auto box-border px-11 pt-10 pb-12 text-[13px] leading-[19px] text-[#2a2926] shadow-[0_1px_2px_rgba(23,23,23,0.08),0_8px_24px_rgba(23,23,23,0.10)] max-[640px]:px-5 max-[640px]:pt-6 max-[640px]:pb-6"
-            style={paperStyle}
-          >
-            <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
-              <div className="min-w-0">
-                <div className="text-[19px] leading-[26px] font-bold text-[#141414]">
-                  <Mark p={P.vendor_name} />
-                </div>
-                <div className="mt-1 text-[#4b4a46]">{d.addr}</div>
-                <div className="text-[#4b4a46]">
-                  {l.tel} {d.invPhone || d.phone}
-                </div>
-                <div className="text-[#4b4a46]">
-                  {l.vat} <Mark p={P.vat_id} />
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="text-[26px] leading-8 tracking-[0.01em] text-[#141414]">{l.title}</div>
-                <div className="mt-1.5">
-                  {l.no} <Mark p={P.invoice_number} />
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-7 mb-6 flex flex-wrap justify-between gap-x-8 gap-y-4">
-              <div className="whitespace-pre-line text-[#2a2926]">
-                <span className={`mb-0.5 block text-[11px] ${labelCol}`}>{l.to}</span>
-                {"Basler Werkstoffe AG\nKreditorenbuchhaltung\nSteinentorstrasse 11\n4051 Basel"}
-              </div>
-              <div className="grid grid-cols-[auto_auto] content-start gap-x-4 gap-y-1">
-                <span className={labelCol}>{l.date}</span>
-                <span>
-                  <Mark p={P.invoice_date} />
-                </span>
-                <span className={labelCol}>{l.due}</span>
-                <span>
-                  <Mark p={P.due_date} />
-                </span>
-                <span className={labelCol}>{l.po}</span>
-                <span>
-                  <Mark p={P.po_number} />
-                </span>
-              </div>
-            </div>
-
-            <div
-              className={`flex justify-between gap-4 border-t-[1.5px] border-b border-solid border-t-[#2a2926] border-b-[#d9d4ca] py-2 text-[11px] ${labelCol}`}
-            >
-              <span>{l.desc}</span>
-              <span>
-                {l.amt} {inv.cur}
-              </span>
-            </div>
-            {am.lines.map((ln, i) => (
-              <div key={i} className="flex justify-between gap-4 border-b border-[#ebe7df] py-2.5">
-                <span className="min-w-0">{ln.d}</span>
-                <span className="num flex-none">{pn(ln.n)}</span>
-              </div>
-            ))}
-            <div className="num mt-3 grid grid-cols-[auto_auto] justify-end gap-x-8 gap-y-1.5 text-right">
-              <span className="text-[#4b4a46]">{l.sub}</span>
-              <span>
-                <Mark p={P.net_amount} />
-              </span>
-              <span className="text-[#4b4a46]">{vatLabel}</span>
-              <span>
-                <Mark p={P.vat_amount} />
-              </span>
-              <span className="border-t-[1.5px] border-[#2a2926] pt-2 text-[16px] leading-6 font-bold text-[#141414]">
-                {l.total} {inv.cur}
-              </span>
-              <span className="border-t-[1.5px] border-[#2a2926] pt-2 text-[16px] leading-6 font-bold text-[#141414]">
-                <Mark p={P.total_amount} />
-              </span>
-            </div>
-
-            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-1 border-t border-[#d9d4ca] pt-3 text-[#4b4a46]">
-              <span>
-                {l.pay}: {inv.vendor}
-              </span>
-              <span>
-                IBAN <Mark p={P.iban} />
-              </span>
-              <span>{d.bank}</span>
-            </div>
-            <div className={`mt-4 text-[11px] leading-4 ${labelCol}`}>{terms}</div>
-
-            {stamp}
-          </article>
-        )}
+        {c.isNormal && parsed && <ParsedView c={c} />}
+        {c.isNormal && !parsed && <Paper c={c} />}
 
         {c.isLoading && (
           <div

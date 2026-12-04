@@ -3,11 +3,15 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
+import { DatasetDetail } from "@/components/dataset/DatasetDetail";
 import { getInvoice } from "@/data/invoices";
+import { isDocId } from "@/lib/dataset";
 import { dayMonth } from "@/lib/format";
 import { routes } from "@/lib/routes";
+import { useAssistantScreen } from "@/components/assistant/screen";
 import { DecisionPanel } from "./DecisionPanel";
-import { derive } from "./derive";
+import { derive, type Ctx } from "./derive";
+import { money } from "./logic";
 import { DocumentPanel } from "./DocumentPanel";
 import { FieldsPanel } from "./FieldsPanel";
 import { Inspector } from "./Inspector";
@@ -23,6 +27,8 @@ function parseView(v: string | null): View {
 /** Reads `?view=` (normal, loading, error). Render inside <Suspense>. */
 export function InvoiceDetailFromParams({ id }: { id: string }) {
   const params = useSearchParams();
+  // Real train / test invoices have their own screen: a PDF and the challenge schema, not the drawn sample.
+  if (isDocId(id)) return <DatasetDetail id={id} />;
   return <InvoiceDetail id={id} view={parseView(params.get("view"))} />;
 }
 
@@ -94,6 +100,34 @@ export function InvoiceDetail({ id, view: baseView }: { id: string; view: View }
       />
 
       <OverrideDialog c={c} />
+      <AssistantScreen c={c} />
     </main>
   );
+}
+
+/** Tells the assistant which invoice is open and what state the page is in. */
+function AssistantScreen({ c }: { c: Ctx }) {
+  const { inv, S } = c;
+  useAssistantScreen({
+    id: `invoice:${inv.id}`,
+    label: `${inv.vendor} · ${inv.number}`,
+    snapshot: () => ({
+      invoice_id: inv.id,
+      vendor: inv.vendor,
+      number: inv.number,
+      amount: money(inv, c.total),
+      recommendation: c.ed,
+      status: c.status === "lead" ? "with_ap_lead" : c.status,
+      failed_checks: c.checks.filter((x) => x.st === "fail").map((x) => x.label),
+      low_confidence_fields: c.fields.filter((f) => !f.human && f.c < 0.85).map((f) => f.label),
+      corrected_fields: c.fields.filter((f) => f.orig != null).map((f) => f.label),
+      highlighted_field: S.hl,
+      document_view: S.docMode,
+      checks_tab: S.tabSel[inv.id] || "record",
+      field_being_edited: S.fieldEdit?.k ?? null,
+      override_dialog_open: !!S.ov,
+      page_view: c.view,
+    }),
+  });
+  return null;
 }

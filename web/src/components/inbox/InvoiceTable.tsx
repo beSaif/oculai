@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { ISSUE_NONE, ISSUE_REVIEW, ISSUE_TEXT } from "@/data/inbox";
 import { DECISION_STYLE } from "@/lib/constants";
+import type { DocRowInfo } from "@/lib/dataset";
 import { dmy, dueText, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import type { Invoice } from "@/lib/types";
 import { ArrowDown, Ban, Check, Warning } from "./icons";
 
-export type InboxRow = Invoice & { dueDays: number; chf: number };
+/** `ds` is set for real train / test invoices: their issue text, dates and the model's wrong call. */
+export type InboxRow = Invoice & { dueDays: number; chf: number; ds?: DocRowInfo };
 export type SortKey = "due" | "amount";
 export type Sort = { key: SortKey; dir: "asc" | "desc" } | null;
 
@@ -23,10 +25,12 @@ type Props = {
   sort: Sort;
   onSort: (k: SortKey) => void;
   selected: Record<string, boolean>;
+  /** Cluster the rows under one header per vendor. */
+  grouped?: boolean;
 };
 
 /** The invoice table of the inbox (Queue.dc.html), with sortable Due and Amount. */
-export function InvoiceTable({ rows, loading, sort, onSort, selected }: Props) {
+export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = false }: Props) {
   const body = useRef<HTMLTableSectionElement>(null);
 
   // J / K move between rows, Enter opens the focused one (the row link).
@@ -115,19 +119,65 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected }: Props) {
                 </td>
               </tr>
             ))}
-          {!loading && rows.map((x) => <Row key={x.id} x={x} selected={!!selected[x.id]} />)}
+          {!loading && !grouped && rows.map((x) => <Row key={x.id} x={x} selected={!!selected[x.id]} />)}
+          {!loading &&
+            grouped &&
+            groupByVendor(rows).map((g) => (
+              <Fragment key={g.vendor}>
+                <tr className="h-9 border-b border-[rgba(23,23,23,0.10)] bg-page">
+                  <th scope="colgroup" colSpan={5} className="pr-3 pl-4 text-left text-[13px] font-medium text-ink">
+                    {g.vendor}
+                    <span className="num ml-2 font-normal text-muted">
+                      {g.rows.length} {g.rows.length === 1 ? "invoice" : "invoices"} · CHF {fmt(g.total)}
+                      {g.open < g.rows.length ? ` · ${g.open} open` : ""}
+                    </span>
+                  </th>
+                </tr>
+                {g.rows.map((x) => (
+                  <Row key={x.id} x={x} selected={!!selected[x.id]} />
+                ))}
+              </Fragment>
+            ))}
         </tbody>
       </table>
     </div>
   );
 }
 
+interface VendorGroup {
+  vendor: string;
+  rows: InboxRow[];
+  /** Sum in CHF. */
+  total: number;
+  open: number;
+}
+
+/** One group per vendor, in the order the vendors first appear, so the current sort still decides what comes first. */
+export function groupByVendor(rows: InboxRow[]): VendorGroup[] {
+  const by = new Map<string, VendorGroup>();
+  rows.forEach((x) => {
+    // By name: on real invoices the same vendor shows up with and without a known UID.
+    const key = x.vendor;
+    let g = by.get(key);
+    if (!g) by.set(key, (g = { vendor: x.vendor, rows: [], total: 0, open: 0 }));
+    g.rows.push(x);
+    g.total += x.chf;
+    if (x.status === "open") g.open++;
+  });
+  return [...by.values()];
+}
+
 function Row({ x, selected }: { x: InboxRow; selected: boolean }) {
   const fi = x.failed;
-  const overdue = x.dueDays < 0 && x.status !== "released";
-  const issue = fi ? ISSUE_TEXT[fi] : x.decision === "review" ? ISSUE_REVIEW : ISSUE_NONE;
-  const issueCls =
-    fi && x.status !== "overridden"
+  const ds = x.ds;
+  // Real invoices are dated 2024 to 2026, so "overdue" against the demo's today would mark nearly all of them.
+  const overdue = !ds && x.dueDays < 0 && x.status !== "released";
+  const issue = ds ? ds.issue : fi ? ISSUE_TEXT[fi] : x.decision === "review" ? ISSUE_REVIEW : ISSUE_NONE;
+  const issueCls = ds
+    ? x.decision === "not_pay"
+      ? "font-medium text-stop"
+      : "text-muted"
+    : fi && x.status !== "overridden"
       ? "font-medium text-stop"
       : x.decision === "review"
         ? "font-medium text-review"
@@ -160,11 +210,19 @@ function Row({ x, selected }: { x: InboxRow; selected: boolean }) {
         <div className="mono text-xs leading-4 text-muted">{x.number}</div>
       </td>
       <td className="px-3 py-1.5 whitespace-nowrap">
-        <div className={`num font-medium ${overdue ? "text-stop" : "text-ink"}`}>{dmy(x.due)}</div>
-        <div className={`text-xs leading-4 ${overdue ? "text-stop" : "text-muted"}`}>{dueText(x.due)}</div>
+        <div className={`num font-medium ${overdue ? "text-stop" : "text-ink"}`}>{ds ? (ds.due ? dmy(ds.due) : "—") : dmy(x.due)}</div>
+        <div className={`text-xs leading-4 ${overdue ? "text-stop" : "text-muted"}`}>
+          {ds ? (ds.issued ? `issued ${dmy(ds.issued)}` : "no invoice date") : dueText(x.due)}
+        </div>
       </td>
       <td className="num px-3 pr-8 text-right font-medium whitespace-nowrap text-ink">
-        <span className="font-normal text-muted">{x.cur}</span> {fmt(x.total)}
+        {ds?.noTotal ? (
+          <span className="font-normal text-muted">No total</span>
+        ) : (
+          <>
+            <span className="font-normal text-muted">{x.cur}</span> {fmt(x.total)}
+          </>
+        )}
       </td>
       <td className="px-3">
         <span className={`text-[13px] leading-[18px] ${issueCls}`}>{issue}</span>
@@ -179,6 +237,10 @@ function Row({ x, selected }: { x: InboxRow; selected: boolean }) {
           {x.decision === "not_pay" && <Ban size={14} width={2} />}
           {label}
         </span>
+        {ds?.modelSaid && (
+          <span className="ml-2 text-xs font-medium text-stop">model said {DECISION_STYLE[ds.modelSaid][0]}</span>
+        )}
+        {ds && x.status !== "open" && <span className="ml-2 text-xs text-muted">{x.status === "released" ? "released" : "blocked"}</span>}
       </td>
     </tr>
   );
