@@ -28,7 +28,8 @@ build/
 .vscode/
 
 # The data of the competition, downloaded from Kaggle
-/data/
+/data/*
+!/data/train.csv
 
 # Local OCR caches, downloaded ONNX models, and submissions
 /cache/*
