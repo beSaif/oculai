@@ -15,7 +15,7 @@ type View = "normal" | "empty" | "loading";
 
 const CARD = "rounded-lg border border-[rgba(23,23,23,0.10)] bg-surface";
 const HEAD = "flex flex-wrap items-baseline justify-between gap-2 border-b border-[rgba(23,23,23,0.10)] px-5 pt-4 pb-3";
-const DUE_COLS = "grid grid-cols-[96px_124px_minmax(0,1fr)_136px_140px_16px] items-center gap-3 px-5";
+const DUE_COLS = "grid grid-cols-[88px_108px_minmax(0,1fr)_112px_128px_16px] items-center gap-3 px-5";
 
 /** Badge label, text colour, background (Main.dc.html uses a plain apostrophe here). */
 const BADGE: Record<Decision, readonly [string, string, string]> = {
@@ -27,7 +27,8 @@ const BADGE: Record<Decision, readonly [string, string, string]> = {
 const open = INVOICES.filter((x) => x.status === "open");
 const need = open.filter((x) => x.decision !== "pay");
 const ready = open.filter((x) => x.decision === "pay");
-const lowConf = open.filter((x) => x.minConf < 0.85);
+// Same rule as the inbox tab this tile opens, so the two numbers agree.
+const lowConf = open.filter((x) => x.decision === "review");
 const openNot = open.filter((x) => x.decision === "not_pay");
 const blocked = INVOICES.filter((x) => x.status === "blocked");
 const released = INVOICES.filter((x) => x.status === "released" && x.received.slice(0, 10) === "2026-12-04");

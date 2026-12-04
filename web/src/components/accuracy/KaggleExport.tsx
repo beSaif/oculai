@@ -19,7 +19,7 @@ export function KaggleExport() {
         {done ? "submission.csv ready" : "Export submission.csv"}
       </button>
       <span className="text-[13px] text-muted">
-        {done ? "[N] rows · checked against the sample submission header" : "Score on the leaderboard: [YOUR SCORE]"}
+        {done ? "200 rows · checked against the sample submission header" : "Score on the leaderboard: 0.94864"}
       </span>
     </div>
   );

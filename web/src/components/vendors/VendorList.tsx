@@ -98,7 +98,7 @@ export function VendorList({ S, set, all, shown, qVal, q, reqOpen, listEmpty }: 
         </div>
       )}
 
-      <ul className="m-0 flex list-none flex-col gap-3 p-4">
+      <ul className="m-0 flex list-none flex-col p-0">
         {shown.map((e) => {
           const key = selKey(e);
           const on = S.sel === key;
@@ -114,14 +114,14 @@ export function VendorList({ S, set, all, shown, qVal, q, reqOpen, listEmpty }: 
             e.m.city +
             (e.flags.length ? ", flagged: " + e.flags.map((f) => f.label).join(", ") : "");
           return (
-            <li key={key} className="overflow-hidden rounded-[8px] border border-[rgba(23,23,23,0.10)] bg-white">
+            <li key={key} className="border-b border-[rgba(23,23,23,0.08)] bg-white">
               <button
                 type="button"
                 onClick={() => set({ sel: key, mode: null, err: "", triedSubmit: false })}
                 aria-pressed={on}
                 aria-label={aria}
-                className={`flex w-full items-center gap-4 border-0 px-5 py-[18px] text-left hover:bg-hover! ${
-                  on ? "rounded-[8px] bg-hover shadow-[inset_0_0_0_1.5px_#171717]" : "bg-white"
+                className={`flex w-full items-center gap-4 border-0 px-4 py-3.5 text-left hover:bg-hover! active:bg-hover! ${
+                  on ? "bg-hover shadow-[inset_0_0_0_1.5px_#171717]" : "bg-white"
                 }`}
               >
                 <span className="flex min-w-0 flex-auto flex-col gap-1.5">
@@ -148,7 +148,7 @@ export function VendorList({ S, set, all, shown, qVal, q, reqOpen, listEmpty }: 
                 </svg>
               </button>
               {unknown && (
-                <div className="flex flex-wrap items-center gap-2 px-5 pb-[18px]">
+                <div className="flex flex-wrap items-center gap-2 px-4 pt-1 pb-3.5">
                   {!S.onboarding && (
                     <button
                       type="button"
