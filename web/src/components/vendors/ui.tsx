@@ -1,4 +1,9 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { reasonOf, showField, type DocView } from "@/lib/dataset";
+import { statusOf, type DatasetState } from "@/lib/dataset-store";
+import { fmt } from "@/lib/format";
+import { routes } from "@/lib/routes";
 
 export type Tone = "green" | "amber" | "red" | "grey";
 
@@ -44,13 +49,6 @@ export const IconWarn = () =>
       <path d="M12 10v4M12 17.5v.5" />
     </>,
   );
-export const IconClock = () =>
-  small(
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" />
-    </>,
-  );
 export const IconOk = () =>
   small(
     <>
@@ -65,28 +63,8 @@ export const IconNo = () =>
       <path d="M6 18L18 6" />
     </>,
   );
-export const IconExcl = () =>
-  small(
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v6M12 16.5v.5" />
-    </>,
-  );
 
-export function ErrIcon() {
-  return (
-    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v6M12 16.5v.5" />
-    </svg>
-  );
-}
-
-/** Button looks from the design (.b-blue, .b-red, .b-ghost). */
-export const BTN_DARK =
-  "rounded-[8px] border border-ink bg-ink font-medium text-white hover:border-[#2a2a2a] hover:bg-[#2a2a2a] active:bg-black";
-export const BTN_RED =
-  "rounded-[8px] border border-stop bg-stop font-medium text-white hover:border-[#912018] hover:bg-[#912018]";
+/** Button look from the design (.b-ghost). */
 export const BTN_GHOST =
   "rounded-[8px] border border-line-strong bg-white font-medium text-body hover:border-muted hover:bg-hover";
 
@@ -95,6 +73,73 @@ export const FADE = "motion-safe:animate-[vfade_150ms_cubic-bezier(0.22,1,0.36,1
 export const FADE_KEYFRAMES =
   "@keyframes vfade{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}";
 
-/** Pass `true` for the selected/checked etc. aria strings. */
 export const H3 = "m-0 text-[15px] font-medium text-ink";
-export const CARD_LINE = "border border-[rgba(23,23,23,0.10)]";
+
+export const TH = "px-3 text-left text-[13px] font-medium text-body";
+
+const STATUS = { open: "Open", released: "Released", blocked: "Blocked" } as const;
+
+/**
+ * The current data set's invoices, each linking to its page. With `ibanOnFile`, an invoice
+ * whose IBAN differs from it is flagged.
+ */
+export function DocTable({ docs, S, ibanOnFile }: { docs: readonly DocView[]; S: DatasetState; ibanOnFile?: string | null }) {
+  return (
+    <div className="overflow-x-auto rounded-[8px] border border-[rgba(23,23,23,0.10)]">
+      <table className="w-full min-w-[640px] border-collapse text-[14px]">
+        <thead>
+          <tr className="h-9 bg-hover">
+            <th scope="col" className={TH}>Invoice</th>
+            <th scope="col" className={TH}>Date</th>
+            <th scope="col" className={`${TH} text-right!`}>Total</th>
+            <th scope="col" className={TH}>Decision</th>
+            <th scope="col" className={TH}>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {docs.map((d) => {
+            const f = d.flat;
+            const pay = d.decision === "pay";
+            const ibanDiff = !!ibanOnFile && !!f.iban && f.iban !== ibanOnFile;
+            const status = statusOf(S, d.rec.id);
+            return (
+              <tr key={d.rec.id} className="border-t border-[rgba(23,23,23,0.08)] align-top hover:bg-page!">
+                <td className="px-3 py-2.5">
+                  <Link href={routes.invoice(d.rec.id)} className="lnk mono text-[13px] text-ink">
+                    {f.number ?? "No number"}
+                  </Link>
+                  {ibanDiff && (
+                    <span className="mt-1 block">
+                      <Pill tone="red" icon={<IconWarn />}>
+                        IBAN differs: {showField("iban", f.iban)}
+                      </Pill>
+                    </span>
+                  )}
+                </td>
+                <td className="num px-3 py-2.5 whitespace-nowrap text-body">{showField("issued_on", f.issued_on)}</td>
+                <td className="num px-3 py-2.5 text-right whitespace-nowrap text-ink">
+                  {f.total == null ? (
+                    <span className="text-muted">—</span>
+                  ) : (
+                    <>
+                      <span className="text-muted">{f.currency ?? ""}</span> {fmt(Number(f.total))}
+                    </>
+                  )}
+                </td>
+                <td className="px-3 py-2.5">
+                  <Pill tone={pay ? "green" : "red"} icon={pay ? <IconOk /> : <IconNo />}>
+                    {pay ? "Pay" : "Don't pay"}
+                  </Pill>
+                </td>
+                <td className="px-3 py-2.5 text-body">
+                  {STATUS[status]}
+                  {!pay && <span className="block text-[13px] text-muted">{reasonOf(d)}</span>}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

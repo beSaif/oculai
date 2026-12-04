@@ -6,13 +6,8 @@ export const routes = {
   overview: "/", // Main.dc.html
   inbox: "/inbox", // Queue.dc.html
   invoice: (id: string) => `/invoices/${id}`, // Invoice.dc.html
-  evidence: (id: string) => `/invoices/${id}/evidence`, // Evidence.dc.html
-  compare: (id: string) => `/invoices/${id}/compare`, // Compare.dc.html
   vendors: "/vendors", // Vendors.dc.html
   audit: "/audit", // Audit.dc.html
   accuracy: "/accuracy", // Evaluation.dc.html
   settings: "/settings", // Settings.dc.html
-  documents: "/documents", // OtherDocs.dc.html
-  approve: "/approve", // Mobile.dc.html (phone, no sidebar)
-  demo: "/demo", // Demo.dc.html
 } as const;

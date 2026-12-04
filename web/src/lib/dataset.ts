@@ -8,14 +8,14 @@
 import dbJson from "@/data/generated/db.json";
 import testJson from "@/data/generated/test.json";
 import trainJson from "@/data/generated/train.json";
-import { FX_EUR_CHF, TODAY } from "./constants";
+import { FX_EUR_CHF } from "./constants";
 import { days, dmy, fmt } from "./format";
-import type { CheckKey, Currency, Invoice } from "./types";
+import type { Currency } from "./types";
 
 /* ---------- shapes ---------- */
 
-export type DataSource = "train" | "test" | "sample";
 export type Split = "train" | "test";
+export type DataSource = Split;
 export type Disposition = "pay" | "not_pay";
 
 /** The extraction schema of the challenge (data/extraction.schema.json). */
@@ -44,13 +44,13 @@ export interface DocRecord {
   truthDisp?: Disposition;
 }
 
-interface Vendor {
+export interface Vendor {
   vendor_key: number;
   uid: string;
   name: string | null;
   iban: string | null;
 }
-interface Paid {
+export interface Paid {
   vendor_key: number;
   invoice_number: string;
   issued_on: string;
@@ -58,7 +58,7 @@ interface Paid {
   currency: string;
   paid_on: string;
 }
-interface Blacklisted {
+export interface Blacklisted {
   name: string;
   uid: string;
   iban: string;
@@ -68,11 +68,12 @@ interface Blacklisted {
 const TRAIN = trainJson as unknown as DocRecord[];
 const TEST = testJson as unknown as DocRecord[];
 const DB = dbJson as unknown as { vendors: Vendor[]; blacklist: Blacklisted[]; paid: Paid[] };
+/** The company database the checks run against: vendor master, blacklist, past payments. */
+export const COMPANY_DB: { readonly vendors: readonly Vendor[]; readonly blacklist: readonly Blacklisted[]; readonly paid: readonly Paid[] } = DB;
 
 export const SOURCES: ReadonlyArray<{ key: DataSource; label: string; n: number; note: string }> = [
   { key: "train", label: "Train set", n: TRAIN.length, note: "The right answer is known for every invoice. The model's answer is shown beside it, so wrong calls stand out." },
   { key: "test", label: "Test set", n: TEST.length, note: "No answers. Every value and every decision is the model's." },
-  { key: "sample", label: "Sample", n: 12, note: "The 12 hand-made invoices the screens were designed with." },
 ];
 export const sourceLabel = (s: DataSource) => SOURCES.find((x) => x.key === s)?.label ?? s;
 
@@ -345,7 +346,7 @@ export function reasonOf(v: DocView): string {
 
 /* ---------- as rows of the inbox ---------- */
 
-/** What the inbox needs beyond `Invoice` for a real invoice. */
+/** What the inbox shows beyond the basics. */
 export interface DocRowInfo {
   issue: string;
   /** Train only: what the model decided, when that is not the right answer. */
@@ -354,18 +355,27 @@ export interface DocRowInfo {
   due: string | null;
   issued: string | null;
 }
-export type DocRow = Invoice & { dueDays: number; chf: number; ds: DocRowInfo };
 
-const CHECK_KEY: Record<DocCheckKey, CheckKey> = {
-  vendor: "vendor",
-  blacklist: "vendor",
-  iban: "iban",
-  duplicate: "duplicate",
-  complete: "totals",
-  amounts: "totals",
-};
+/** One invoice as a row of the inbox and the other lists. */
+export interface DocRow {
+  id: string;
+  vendor: string;
+  /** Vendor id in the company database; null when the vendor is unknown. */
+  vid: string | null;
+  number: string;
+  cur: Currency;
+  total: number;
+  decision: Disposition;
+  status: "open" | "released" | "blocked";
+  /** The first check that failed, if any. */
+  failed: DocCheckKey | null;
+  /** Days until due; very large when there is no due date. */
+  dueDays: number;
+  chf: number;
+  ds: DocRowInfo;
+}
 
-export function rowOf(v: DocView, status: Invoice["status"] = "open"): DocRow {
+export function rowOf(v: DocView, status: DocRow["status"] = "open"): DocRow {
   const f = v.flat;
   const total = f.total == null ? 0 : Number(f.total);
   const cur: Currency = f.currency === "EUR" ? "EUR" : "CHF";
@@ -373,23 +383,12 @@ export function rowOf(v: DocView, status: Invoice["status"] = "open"): DocRow {
     id: v.rec.id,
     vendor: f.name ?? "No vendor name",
     vid: v.vendor ? vendorId(v.vendor.vendor_key) : null,
-    // Language and source are not in the data; the inbox does not show them for these rows.
-    lang: "EN",
-    source: "Scan",
-    file: `${v.rec.id}.pdf`,
     number: f.number ?? "—",
-    date: f.issued_on ?? TODAY,
-    due: f.due_on ?? f.issued_on ?? TODAY,
-    po: "—",
     cur,
     total,
     decision: v.decision,
     status,
-    ocr: 1,
-    minConf: 1,
-    failed: v.failing.length ? CHECK_KEY[v.failing[0].key] : null,
-    reason: reasonOf(v),
-    received: `${f.issued_on ?? TODAY}T09:00`,
+    failed: v.failing.length ? v.failing[0].key : null,
     dueDays: f.due_on ? days(f.due_on) : Number.MAX_SAFE_INTEGER,
     chf: cur === "EUR" ? total * FX_EUR_CHF : total,
     ds: {

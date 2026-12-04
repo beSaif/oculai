@@ -1,17 +1,17 @@
 const CARD = "rounded-lg border border-[rgba(23,23,23,0.10)] bg-surface";
-const SK_BARS = [30, 8, 110, 96, 124, 104, 48];
+const SK_BARS = [40, 72, 96, 120, 88, 132, 110, 124, 100, 64];
 
-/** Skeleton shown while the overview loads (`?view=loading`). */
+/** Skeleton shown while the overview loads (route Suspense fallback, or `?view=loading`). */
 export function OverviewLoading() {
   return (
     <div role="status" aria-live="polite" aria-label="Loading overview" className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-[1_1_320px] flex-col gap-2.5">
-          <div className="sk h-[28px] w-[260px]" />
+          <div className="sk h-[28px] w-[200px]" />
+          <div className="sk h-3 w-[320px] max-w-full" />
         </div>
         <div className="flex gap-3">
           <div className="sk h-11 w-[190px] rounded-lg" />
-          <div className="sk h-11 w-[160px] rounded-lg" />
         </div>
       </div>
       <div className="grid grid-cols-4 gap-4 max-[960px]:grid-cols-2 max-[520px]:grid-cols-1">
@@ -47,7 +47,7 @@ export function OverviewLoading() {
           <div className="sk h-3 w-[70%]" />
         </div>
       </div>
-      <span className="absolute size-px overflow-hidden [clip:rect(0_0_0_0)]">Loading today&apos;s invoices</span>
+      <span className="absolute size-px overflow-hidden [clip:rect(0_0_0_0)]">Loading the overview</span>
     </div>
   );
 }

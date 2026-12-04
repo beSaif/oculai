@@ -1,6 +1,9 @@
-import { INVOICES } from "@/data/invoices";
+import { useMemo } from "react";
 import { RULE_CHECKS, type SettingKey, type SettingsValues } from "@/data/settings";
-import { chf, fmt } from "@/lib/format";
+import { FX_EUR_CHF } from "@/lib/constants";
+import { docsOf, sourceLabel, viewOf } from "@/lib/dataset";
+import { useDataset, useRows } from "@/lib/dataset-store";
+import { fmt } from "@/lib/format";
 import type { SettingsErrors } from "./model";
 import { SELECT, SR, Switch, fmtN, numInputClass, parseNum } from "./ui";
 
@@ -13,24 +16,24 @@ export interface SectionProps {
 const ROW_DIVIDER = "border-t border-[rgba(23,23,23,0.10)]";
 export const PAD = "px-6 py-5 max-[720px]:p-4";
 
-export function RulesSection({ v, set, err }: SectionProps) {
-  const thr = parseNum(v.threshold);
-  const below = isNaN(thr) ? [] : INVOICES.filter((x) => x.minConf < thr);
-  const am = parseNum(v.autoMax);
-  const autoCount = INVOICES.filter(
-    (x) => x.decision === "pay" && !x.failed && x.minConf >= (isNaN(thr) ? 0.85 : thr) && chf(x) < am,
-  ).length;
+/** "the 400 invoices of the train set": the data set the previews are counted on. */
+const ofSet = (n: number, source: Parameters<typeof sourceLabel>[0]) =>
+  `the ${fmtN(n, 0)} invoices of the ${sourceLabel(source).toLowerCase()}`;
 
-  const thrImpact = isNaN(thr)
-    ? ""
-    : "At " +
-      thr.toFixed(2) +
-      ", " +
-      below.length +
-      " of the current " +
-      INVOICES.length +
-      " invoices would go to Needs review" +
-      (below.length ? " (" + below.map((x) => x.vendor).join(", ") + ")." : ".");
+export function RulesSection({ v, set, err }: SectionProps) {
+  const S = useDataset();
+  const rows = useRows();
+  const thr = parseNum(v.threshold);
+  const am = parseNum(v.autoMax);
+  // The real invoices carry no per-field confidence, so the threshold has no preview; the rest is counted on them.
+  const autoCount = rows.filter((x) => x.decision === "pay" && !x.failed && x.chf < am).length;
+  const ibanStops = useMemo(
+    () =>
+      docsOf(S.source).filter((rec) =>
+        viewOf(rec, S.source, S.edits[rec.id]).failing.some((c) => c.key === "iban"),
+      ).length,
+    [S.source, S.edits],
+  );
 
   return (
     <div className={`${PAD} flex flex-col gap-6`}>
@@ -58,7 +61,6 @@ export function RulesSection({ v, set, err }: SectionProps) {
             step="0.01"
             value={v.threshold}
             onChange={(e) => set("threshold", e.target.value)}
-            aria-describedby="thr-impact"
             className="max-w-[480px] min-w-0 flex-[1_1_260px] accent-ink"
           />
           <span className="num text-xs text-muted" aria-hidden="true">
@@ -78,9 +80,6 @@ export function RulesSection({ v, set, err }: SectionProps) {
             className={`${numInputClass(err.threshold)} w-[84px]`}
           />
         </div>
-        <p id="thr-impact" role="status" className="num mt-2.5 mb-0 text-[13px] text-muted">
-          {thrImpact}
-        </p>
         {err.threshold && <p className="mt-1.5 mb-0 text-[13px] text-stop">Enter a value between 0.50 and 0.99.</p>}
       </div>
 
@@ -108,8 +107,8 @@ export function RulesSection({ v, set, err }: SectionProps) {
                     <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
                   </svg>
                   <span>
-                    This is the main protection against changed bank details. Today it stopped Bureau Lemaire SA, CHF
-                    12&apos;400.00.
+                    This is the main protection against changed bank details. It stops {fmtN(ibanStops, 0)} of{" "}
+                    {ofSet(rows.length, S.source)}.
                   </span>
                 </p>
               )}
@@ -176,7 +175,9 @@ export function RulesSection({ v, set, err }: SectionProps) {
             className={`${numInputClass(err.autoMax, !v.autoRelease)} w-[120px]`}
           />
           <span className="num text-[13px] text-muted">
-            {v.autoRelease && !isNaN(am) ? autoCount + " of today's invoices would have been released automatically." : "Off"}
+            {v.autoRelease && !isNaN(am)
+              ? `${fmtN(autoCount, 0)} of ${ofSet(rows.length, S.source)} would be released automatically.`
+              : "Off"}
           </span>
           {err.autoMax && <span className="text-[13px] text-stop">Enter an amount above 0, below the approval limit.</span>}
         </div>
@@ -186,16 +187,23 @@ export function RulesSection({ v, set, err }: SectionProps) {
 }
 
 export function ApprovalsSection({ v, set, err }: SectionProps) {
+  const { source } = useDataset();
+  const rows = useRows();
   const ap = parseNum(v.approveAbove);
   const apText = isNaN(ap) ? "—" : "CHF " + fmtN(ap, 0);
-  const overAp = INVOICES.filter((x) => chf(x) > ap);
+  const overAp = rows.filter((x) => x.chf > ap).sort((a, b) => b.chf - a.chf);
+  const top = overAp.slice(0, 3).map((x) => x.vendor + " " + x.cur + " " + fmt(x.total));
   const impact = isNaN(ap)
     ? ""
-    : overAp.length +
-      " of the current invoices are above " +
+    : fmtN(overAp.length, 0) +
+      " of " +
+      ofSet(rows.length, source) +
+      " are above " +
       apText +
-      (overAp.length ? ": " + overAp.map((x) => x.vendor + " " + x.cur + " " + fmt(x.total)).join(", ") + "." : ".") +
-      " EUR converted at 0.94.";
+      (top.length ? ", the largest " + top.join(", ") + "." : ".") +
+      " EUR converted at " +
+      FX_EUR_CHF +
+      ".";
 
   return (
     <div className={`${PAD} flex flex-col gap-0`}>

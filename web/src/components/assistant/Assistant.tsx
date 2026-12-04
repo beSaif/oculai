@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { useOpenUpload } from "@/components/upload/UploadContext";
-import { INVOICES } from "@/data/invoices";
+import { findDoc } from "@/lib/dataset";
 import { routes } from "@/lib/routes";
 import { chat, setToolEnv, useChat, type Item } from "./chat";
 import { currentScreen, screenLabel, subscribeScreen } from "./screen";
-import type { InvoiceRow, MailDraft, Proposal } from "./tools";
+import type { InvoiceRow, Proposal } from "./tools";
 
 /**
  * The assistant: a launcher in the corner and a panel docked to the right edge. The
@@ -66,10 +65,10 @@ const useOpen = () =>
 
 /** **bold**, `code` and invoice ids as links. Everything else is plain text. */
 function inline(text: string): ReactNode[] {
-  return text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`|\binv-\d{3}\b)/g).map((part, i) => {
+  return text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`|\bdoc-[0-9a-f]{12}\b)/g).map((part, i) => {
     if (/^\*\*.+\*\*$/.test(part)) return <strong key={i} className="font-medium text-ink">{part.slice(2, -2)}</strong>;
     if (/^`.+`$/.test(part)) return <code key={i} className="mono rounded bg-hover px-1 text-[12px]">{part.slice(1, -1)}</code>;
-    if (/^inv-\d{3}$/.test(part) && INVOICES.some((x) => x.id === part))
+    if (/^doc-[0-9a-f]{12}$/.test(part) && findDoc(part))
       return (
         <Link key={i} href={routes.invoice(part)} className="mono text-[12px] text-ink underline decoration-[rgba(23,23,23,0.25)] underline-offset-[3px] hover:decoration-ink">
           {part}
@@ -124,7 +123,6 @@ const TONE = { pay: "text-pay", stop: "text-stop", review: "text-review" } as co
 
 function ProposalCard({ item }: { item: Extract<Item, { kind: "proposal" }> }) {
   const p: Proposal = item.proposal;
-  const [reason, setReason] = useState(p.reason);
   const pending = item.state === "pending";
   return (
     <section aria-label={p.title} className={`${RISE} rounded-lg border border-[rgba(23,23,23,0.16)] bg-surface`}>
@@ -146,21 +144,6 @@ function ProposalCard({ item }: { item: Extract<Item, { kind: "proposal" }> }) {
             ))}
           </ul>
         )}
-        {p.needsReason && pending && (
-          <div className="mt-3 flex flex-col gap-1">
-            <label htmlFor={`as-reason-${item.id}`} className="text-[12px] text-body">
-              Your reason (recorded in the audit log)
-            </label>
-            <textarea
-              id={`as-reason-${item.id}`}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              rows={2}
-              aria-invalid={!!item.err}
-              className="box-border w-full resize-none rounded-lg border border-line-strong bg-surface px-3 py-2 text-[14px] leading-5 text-ink"
-            />
-          </div>
-        )}
         {item.err && (
           <div role="alert" className="mt-2 text-[13px] leading-5 text-stop">
             {item.err}
@@ -171,7 +154,7 @@ function ProposalCard({ item }: { item: Extract<Item, { kind: "proposal" }> }) {
         <div className="flex gap-2 border-t border-line px-4 py-3">
           <button
             type="button"
-            onClick={() => chat.approve(reason)}
+            onClick={() => chat.approve()}
             className={`inline-flex min-h-9 flex-1 items-center justify-center rounded-lg border px-4 text-[13px] font-medium text-white ${
               p.danger ? "border-[#b42318] bg-[#b42318] hover:border-[#912018] hover:bg-[#912018]" : "border-ink bg-ink hover:bg-[#2a2a2a]"
             }`}
@@ -191,37 +174,7 @@ function ProposalCard({ item }: { item: Extract<Item, { kind: "proposal" }> }) {
   );
 }
 
-function MailCard({ mail }: { mail: MailDraft }) {
-  const [copied, setCopied] = useState(false);
-  const copy = () => {
-    try {
-      void navigator.clipboard?.writeText(mail.text);
-    } catch {
-      /* clipboard blocked */
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
-  };
-  return (
-    <section aria-label="Email draft" className={`${RISE} rounded-lg border border-[rgba(23,23,23,0.16)] bg-surface`}>
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
-        <div className="min-w-0 text-[13px] leading-5">
-          <span className="font-medium text-ink">Draft, not sent</span>
-          <span className="text-muted">
-            {" "}
-            · {mail.language} · to {mail.to}
-          </span>
-        </div>
-        <button type="button" onClick={copy} className="btn-s inline-flex min-h-8 flex-none items-center rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-medium text-body">
-          {copied ? "Copied" : "Copy"}
-        </button>
-      </div>
-      <pre className="m-0 max-h-[260px] overflow-auto px-4 py-3 font-sans text-[13px] leading-5 whitespace-pre-wrap text-body">{mail.text}</pre>
-    </section>
-  );
-}
-
-const REC = { pay: ["Pay", "text-pay"], not_pay: ["Don’t pay", "text-stop"], review: ["Needs review", "text-review"] } as const;
+const REC = { pay: ["Pay", "text-pay"], not_pay: ["Don’t pay", "text-stop"] } as const;
 
 /** Invoices a search found: the facts as the app has them, each row opens the invoice. */
 function InvoiceList({ rows }: { rows: InvoiceRow[] }) {
@@ -292,8 +245,6 @@ function Row({ item }: { item: Item }) {
           <span>{item.label}</span>
         </div>
       );
-    case "mail":
-      return <MailCard mail={item.mail} />;
     case "list":
       return <InvoiceList rows={item.rows} />;
     case "proposal":
@@ -317,9 +268,9 @@ function Row({ item }: { item: Item }) {
 /* ---------- starters ---------- */
 
 function starters(path: string): string[] {
-  if (/^\/invoices\/[^/]+$/.test(path)) return ["Should I pay this?", "Who do I call to verify it?", "Where is the IBAN on the document?", "Draft an email to the supplier"];
-  if (path.startsWith("/inbox")) return ["What needs me today?", "Show the Don’t pay invoices", "Release everything that is ready"];
-  return ["What needs me today?", "Why not pay Bureau Lemaire?", "Open the audit log"];
+  if (/^\/invoices\/[^/]+$/.test(path)) return ["Should I pay this?", "Which checks fail?", "Where is the IBAN on the page?"];
+  if (path.startsWith("/inbox")) return ["What is open?", "Show the Don’t pay invoices", "Release everything that is ready"];
+  return ["What is open?", "Which invoices did the model get wrong?", "Open the audit log"];
 }
 
 /* ---------- the panel ---------- */
@@ -328,7 +279,6 @@ export function Assistant() {
   const open = useOpen();
   const S = useChat();
   const router = useRouter();
-  const openUpload = useOpenUpload();
   const pathname = usePathname();
   // Re-render when a screen registers, so the "Sees" line is current.
   useSyncExternalStore(subscribeScreen, currentScreen, () => null);
@@ -338,8 +288,8 @@ export function Assistant() {
   const log = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setToolEnv({ push: (href) => router.push(href), openUpload });
-  }, [router, openUpload]);
+    setToolEnv({ push: (href) => router.push(href) });
+  }, [router]);
 
   // Restore the open state of this session, after hydration.
   useEffect(() => {
@@ -455,8 +405,8 @@ export function Assistant() {
             {S.items.length === 0 ? (
               <div className="flex flex-col gap-4">
                 <p className="m-0 text-[14px] leading-[22px] text-body">
-                  Ask about an invoice, the queue or this page. I can look things up, show you where they are, and prepare a release, a block or a
-                  correction for you to approve.
+                  Ask about an invoice, the queue or this page. I can look things up, show you where they are, and prepare a release, a block, a
+                  reopen or a correction for you to approve.
                 </p>
                 <div className="flex flex-col gap-1.5">
                   {starters(pathname).map((s) => (

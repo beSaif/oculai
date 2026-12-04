@@ -8,6 +8,7 @@
  *   ask   – shows a question with quick replies and waits for the user
  *   write – shows a confirm card; nothing changes until the user approves it
  */
+import type { DocField } from "@/lib/dataset";
 
 export type ToolClass = "read" | "ui" | "ask" | "write";
 
@@ -22,70 +23,73 @@ export interface ToolDef {
   };
 }
 
+/** The 15 extracted fields (DOC_FIELDS in lib/dataset). */
 export const FIELD_KEYS = [
-  "vendor_name",
-  "vat_id",
-  "invoice_number",
-  "invoice_date",
-  "due_date",
-  "po_number",
-  "iban",
+  "name",
+  "uid",
+  "street",
+  "house_number",
+  "zip",
+  "city",
+  "country",
+  "number",
+  "issued_on",
+  "due_on",
   "currency",
-  "net_amount",
-  "vat_amount",
-  "total_amount",
-] as const;
+  "subtotal",
+  "total",
+  "iban",
+  "reference",
+] as const satisfies readonly DocField[];
 
-export const PAGES = [
-  "overview",
-  "inbox",
-  "invoice",
-  "evidence",
-  "compare",
-  "vendors",
-  "audit",
-  "accuracy",
-  "settings",
-  "documents",
-  "demo",
-  "upload",
-] as const;
+export const PAGES = ["overview", "inbox", "invoice", "vendors", "audit", "accuracy", "settings"] as const;
 export type PageName = (typeof PAGES)[number];
 
-const INVOICE_ID = { type: "string", description: "Invoice id such as inv-002. Use ids from the invoice list in the context." };
+const INVOICE_ID = {
+  type: "string",
+  description: "Invoice id such as doc-00aa7906af32 (from find_invoices or the context). An invoice number or a vendor name also works.",
+};
+const FIELD = {
+  type: "string",
+  enum: [...FIELD_KEYS],
+  description:
+    "Extracted field: name (vendor), uid, street, house_number, zip, city, country, number (invoice number), issued_on, due_on, currency, subtotal, total, iban, reference.",
+};
 
 export const TOOLS: ToolDef[] = [
   {
     name: "get_invoice",
     cls: "read",
     description:
-      "Read everything known about one invoice: extracted fields with confidence, the six record checks, the file checks, purchase order, vendor record, earlier payments, the current decision and the activity so far. Call this before you explain or recommend anything about an invoice.",
+      "Read everything known about one invoice: the 15 extracted fields, the six checks against the company database with their details, the recommendation and why, the model's own answer (and on the train set whether it was wrong), corrections and the decision taken so far. Call this before you explain or recommend anything about an invoice.",
     parameters: { type: "object", properties: { invoice_id: INVOICE_ID }, required: ["invoice_id"] },
   },
   {
     name: "find_invoices",
     cls: "read",
     description:
-      "List invoices that match filters, with live status. Use it for questions about several invoices (what is open, what is due soon, what is risky).",
+      "List invoices of the data set shown now that match filters, with live status. Use it for questions about several invoices (what is open, what should not be paid, what did the model get wrong, all invoices of a vendor). Returns the count and the first 25 matches, largest amount first.",
     parameters: {
       type: "object",
       properties: {
-        recommendation: { type: "string", enum: ["pay", "not_pay", "review"], description: "The system's recommendation." },
-        status: { type: "string", enum: ["open", "released", "blocked", "with_ap_lead"], description: "Where the invoice is in the workflow." },
-        due_within_days: { type: "integer", description: "Only invoices due within this many days from today (overdue ones included)." },
-        query: { type: "string", description: "Text to match against vendor name or invoice number." },
+        recommendation: { type: "string", enum: ["pay", "not_pay"], description: "The recommendation shown for the invoice." },
+        status: { type: "string", enum: ["open", "released", "blocked"], description: "Open until someone releases or blocks it." },
+        failed_check: { type: "string", enum: ["vendor", "blacklist", "iban", "duplicate", "complete", "amounts"], description: "Only invoices where this check fails." },
+        model_wrong: { type: "boolean", description: "Train set only: invoices where the model's decision is not the right answer." },
+        query: { type: "string", description: "Text to match against vendor name, invoice number or id." },
       },
     },
   },
   {
     name: "search_audit_log",
     cls: "read",
-    description: "Search the audit log to answer a question about the past: who released, blocked or changed something, and when. To simply show the audit log page, use open_page instead.",
+    description:
+      "Search what was done this session: corrections, releases, blocks and reopens, newest first. To simply show the audit log page, use open_page instead.",
     parameters: {
       type: "object",
       properties: {
         invoice_id: INVOICE_ID,
-        query: { type: "string", description: "Text to match, for example a person, 'override' or 'bank'." },
+        query: { type: "string", description: "Text to match, for example 'released', 'iban' or 'against'." },
       },
     },
   },
@@ -93,15 +97,16 @@ export const TOOLS: ToolDef[] = [
     name: "open_page",
     cls: "ui",
     description:
-      "Open a page of the app for the user, or filter the inbox. Use it whenever the user says open, go to, show me or list: 'open the audit log' is page audit; 'show me the don't pay invoices' is page inbox with inbox_tab dontpay; 'open the Lemaire invoice' is page invoice with invoice_id. For 'invoice', 'evidence' and 'compare' pass invoice_id. 'upload' opens the upload dialog.",
+      "Open a page of the app for the user, filter the inbox or switch the data set. Use it whenever the user says open, go to, show me or list: 'open the audit log' is page audit; 'show me the don't pay invoices' is page inbox with inbox_tab dontpay; 'open invoice 2024-118' is page invoice with invoice_id; 'switch to the test set' is data_set test.",
     parameters: {
       type: "object",
       properties: {
         page: { type: "string", enum: [...PAGES] },
         invoice_id: INVOICE_ID,
-        inbox_tab: { type: "string", enum: ["all", "pay", "review", "dontpay"] },
+        inbox_tab: { type: "string", enum: ["all", "pay", "dontpay", "wrong"], description: "wrong: train set only, invoices the model decided wrongly." },
         inbox_query: { type: "string", description: "Search text for the inbox (vendor, number or amount)." },
         group_by_vendor: { type: "boolean" },
+        data_set: { type: "string", enum: ["train", "test"], description: "Switch the data set the app shows." },
       },
       required: ["page"],
     },
@@ -110,14 +115,14 @@ export const TOOLS: ToolDef[] = [
     name: "show_on_invoice",
     cls: "ui",
     description:
-      "Point the user at something on an invoice. Use it for 'where is the IBAN?', 'show me the total', 'highlight the due date': pass that field in `field` and it is highlighted on the document. It can also switch the document between the original and the parsed view, or the checks card between record and file checks. Opens the invoice first if needed.",
+      "Point the user at something on an invoice. Use it for 'where is the IBAN?', 'show me the total': pass that field and it is selected on the page and in the field list. It can also switch the document between the original pages and the parsed view, or the side panel between checks and extracted fields. Opens the invoice first if needed.",
     parameters: {
       type: "object",
       properties: {
         invoice_id: INVOICE_ID,
-        field: { type: "string", enum: [...FIELD_KEYS], description: "The field the user asks about, for example iban or total_amount." },
+        field: FIELD,
         document_view: { type: "string", enum: ["original", "parsed"] },
-        checks_tab: { type: "string", enum: ["record", "file"] },
+        panel: { type: "string", enum: ["checks", "fields"] },
       },
     },
   },
@@ -139,13 +144,12 @@ export const TOOLS: ToolDef[] = [
     name: "propose_decision",
     cls: "write",
     description:
-      "Propose to release (pay) or block one or more open invoices. The user sees a confirm card and must approve it; nothing changes until they do. Going against the system's recommendation needs a reason of at least 10 characters and can only be done one invoice at a time.",
+      "Propose to release (pay), block or reopen invoices. The user sees a confirm card and must approve it; nothing changes until they do. Several invoices (up to 50) at once only when every one follows its recommendation; going against a recommendation is one invoice at a time. A released or blocked invoice must be reopened before it can be decided again.",
     parameters: {
       type: "object",
       properties: {
-        invoice_ids: { type: "array", items: { type: "string" }, description: "Invoice ids, for example [\"inv-001\"]." },
-        action: { type: "string", enum: ["release", "block"] },
-        reason: { type: "string", description: "Why, in the user's words. Required when going against the recommendation." },
+        invoice_ids: { type: "array", items: { type: "string" }, description: 'Invoice ids, for example ["doc-00aa7906af32"].' },
+        action: { type: "string", enum: ["release", "block", "reopen"] },
       },
       required: ["invoice_ids", "action"],
     },
@@ -154,23 +158,16 @@ export const TOOLS: ToolDef[] = [
     name: "propose_correction",
     cls: "write",
     description:
-      "Propose a corrected value for one extracted field of an invoice. The user must approve it; the checks then run again. When the user asks to confirm the fields on a Needs review invoice, call it with field total_amount and an empty value: that confirms the low-confidence values as read. Dates are dd.mm.yyyy, amounts are plain numbers.",
+      "Propose a corrected value for one extracted field of an invoice. The user must approve it; the six checks then run again on the corrected values and the recommendation follows them. Dates are dd.mm.yyyy, amounts plain numbers, currency CHF or EUR, country two letters. An empty value means the field is not on the invoice.",
     parameters: {
       type: "object",
       properties: {
         invoice_id: INVOICE_ID,
-        field: { type: "string", enum: [...FIELD_KEYS] },
+        field: FIELD,
         value: { type: "string" },
       },
-      required: ["invoice_id", "field"],
+      required: ["invoice_id", "field", "value"],
     },
-  },
-  {
-    name: "draft_supplier_email",
-    cls: "read",
-    description:
-      "Get a draft email to the supplier about this invoice, in the language of the invoice. The user sees the draft as a card with a copy button, so do not repeat its text. Nothing is sent.",
-    parameters: { type: "object", properties: { invoice_id: INVOICE_ID }, required: ["invoice_id"] },
   },
 ];
 
