@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
+import { DatasetDetail } from "@/components/dataset/DatasetDetail";
 import { getInvoice } from "@/data/invoices";
+import { isDocId } from "@/lib/dataset";
 import { dayMonth } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { DecisionPanel } from "./DecisionPanel";
@@ -23,6 +25,8 @@ function parseView(v: string | null): View {
 /** Reads `?view=` (normal, loading, error). Render inside <Suspense>. */
 export function InvoiceDetailFromParams({ id }: { id: string }) {
   const params = useSearchParams();
+  // Real train / test invoices have their own screen: a PDF and the challenge schema, not the drawn sample.
+  if (isDocId(id)) return <DatasetDetail id={id} />;
   return <InvoiceDetail id={id} view={parseView(params.get("view"))} />;
 }
 

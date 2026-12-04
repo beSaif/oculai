@@ -16,6 +16,7 @@ import motion from "./motion.module.css";
 import { ApprovalsSection, RulesSection } from "./RuleSections";
 import { IntegrationsSection, ModelsSection } from "./SystemSections";
 import { RetentionSection, VendorSection, type TestState } from "./DataSections";
+import { DataSourceCard } from "./DataSourceCard";
 import { UsersSection } from "./UsersSection";
 import { PILL_P, PILL_S, TR } from "./ui";
 
@@ -157,6 +158,8 @@ export function SettingsScreen() {
       <div className="mb-5">
         <h1 className="m-0 text-2xl leading-8 font-medium text-ink">Settings</h1>
       </div>
+
+      <DataSourceCard />
 
       <div className="flex flex-wrap items-start gap-6">
         <nav aria-label="Settings sections" className="max-w-[260px] min-w-0 flex-[1_1_220px] max-[720px]:max-w-none max-[720px]:basis-full">

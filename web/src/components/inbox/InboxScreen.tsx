@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { INVOICES } from "@/data/invoices";
 import { AP_LEAD, CSV_FILE, INBOX_TABS, TAB_EMPTY, type InboxTab } from "@/data/inbox";
+import { docsOf, rowOf, SOURCES, viewOf } from "@/lib/dataset";
+import { useDataset } from "@/lib/dataset-store";
 import { chf, days, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import type { InvoiceStatus } from "@/lib/types";
@@ -21,6 +23,7 @@ const IN_TAB: Record<InboxTab, (x: InboxRow) => boolean> = {
   pay: (x) => x.decision === "pay",
   dontpay: (x) => x.decision === "not_pay",
   review: (x) => x.decision === "review",
+  wrong: (x) => !!x.ds?.modelSaid,
 };
 
 const BTN_S_SM =
@@ -65,18 +68,42 @@ export function InboxScreen() {
   if (view === "error" && retry === "done") view = "normal";
   const loading = view === "loading";
 
-  const all: InboxRow[] = (view === "empty" ? [] : INVOICES).map((x) => ({
-    ...x,
-    status: statuses[x.id] ?? x.status,
-    dueDays: days(x.due),
-    chf: chf(x),
-  }));
+  // The data set chosen in Settings: the real train or test invoices, or the 12 hand-made ones.
+  const ds = useDataset();
+  const source = ds.source;
+  const src = SOURCES.find((s) => s.key === source) ?? SOURCES[0];
+  const real: InboxRow[] | null = useMemo(
+    () =>
+      source === "sample"
+        ? null
+        : docsOf(source).map((rec) => {
+            const d = ds.dec[rec.id];
+            return rowOf(viewOf(rec, source, ds.edits[rec.id]), statuses[rec.id] ?? (d ?? "open"));
+          }),
+    [source, ds.edits, ds.dec, statuses],
+  );
+  const all: InboxRow[] =
+    view === "empty"
+      ? []
+      : (real ??
+        INVOICES.map((x) => ({
+          ...x,
+          status: statuses[x.id] ?? x.status,
+          dueDays: days(x.due),
+          chf: chf(x),
+        })));
+  // Real invoices are pay or don't pay, never "needs review"; the train set adds the model's wrong calls.
+  const tabs =
+    source === "sample"
+      ? INBOX_TABS
+      : [...INBOX_TABS.filter(([k]) => k !== "review"), ...(source === "train" ? [["wrong", "Model wrong"] as const] : [])];
+  const tabNow: InboxTab = tabs.some(([k]) => k === tab) ? tab : "all";
 
   // Search
   const query = q.trim().toLowerCase();
   const qNum = query.replace(/['\s]/g, "").replace(",", ".");
   const filtersActive = !!query;
-  let list = all.filter(IN_TAB[tab]).filter((x) => {
+  let list = all.filter(IN_TAB[tabNow]).filter((x) => {
     if (!query) return true;
     const hay = [x.vendor, x.number, fmt(x.total), x.total.toFixed(2), `${x.cur} ${fmt(x.total)}`].join(" | ").toLowerCase();
     return hay.includes(query) || (!!qNum && /^[0-9.]+$/.test(qNum) && x.total.toFixed(2).includes(qNum));
@@ -129,7 +156,7 @@ export function InboxScreen() {
 
   const exportCsv = () => {
     const lines = selected.map((x) =>
-      [x.vendor, x.number, x.lang, x.source, x.due, x.cur, x.total.toFixed(2), x.decision, x.status, x.failed || ""]
+      [x.vendor, x.number, x.ds ? "" : x.lang, x.ds ? "" : x.source, x.ds ? (x.ds.due ?? "") : x.due, x.cur, x.total.toFixed(2), x.decision, x.status, x.failed || ""]
         .map((v) => `"${String(v).replace(/"/g, '""')}"`)
         .join(","),
     );
@@ -158,6 +185,12 @@ export function InboxScreen() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Inbox</h1>
+            <p className="m-0 mt-1 text-[13px] leading-5 text-muted">
+              {src.label} · {src.n} invoices · {source === "train" ? "answers known" : source === "test" ? "model answers only" : "hand-made"} ·{" "}
+              <Link href={routes.settings} className="lnk">
+                Change in Settings
+              </Link>
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -174,8 +207,8 @@ export function InboxScreen() {
         <section aria-label="Invoices" className="rounded-lg border border-[rgba(23,23,23,0.10)] bg-surface">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[rgba(23,23,23,0.10)] px-3 max-[720px]:pb-3">
           <div role="group" aria-label="Saved views" className="flex flex-wrap gap-x-1">
-            {INBOX_TABS.map(([key, label]) => {
-              const on = tab === key;
+            {tabs.map(([key, label]) => {
+              const on = tabNow === key;
               return (
                 <button
                   key={key}
@@ -342,7 +375,7 @@ export function InboxScreen() {
               {view === "normal" && rows.length === 0 && (
                 <div role="status" className="border-t border-[rgba(23,23,23,0.06)] px-6 py-12 text-center">
                   <p className="m-0 text-base leading-6 font-medium text-ink">
-                    {filtersActive ? "No invoices match." : TAB_EMPTY[tab]}
+                    {filtersActive ? "No invoices match." : TAB_EMPTY[tabNow]}
                   </p>
                   <p className="m-0 mt-1 text-sm leading-5 text-muted">
                     {filtersActive ? "Try a shorter search." : "Switch views or upload new invoices."}

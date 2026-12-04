@@ -1,4 +1,4 @@
-.PHONY: help uv install download-data lint format test score
+.PHONY: help uv install download-data lint format test score web-data
 export PATH := $(HOME)/.local/bin:$(PATH)
 COMPETITION ?= hackapertus-artificialy
 GROUND_TRUTHS ?= data/train.csv
@@ -30,3 +30,6 @@ test: # run the tests of utils/, and yours if you add them to tests/
 
 score: # score your train PREDICTIONS, against train's GROUND_TRUTHS; ONLY_SUBMITTED=true leaves out the invoices you did not predict
 	uv run python -m utils.score "$(PREDICTIONS)" "$(GROUND_TRUTHS)" $(if $(filter true,$(ONLY_SUBMITTED)),--only-submitted)
+
+web-data: # build the JSON the web app reads from the CSVs and the company database
+	uv run python scripts/build_web_data.py
