@@ -26,7 +26,7 @@ const WORD = { pay: ["Pay", "#166534"], not_pay: ["Don’t pay", "#b42318"] } as
 export function DatasetDetail({ id }: { id: string }) {
   const S = useDataset();
   const router = useRouter();
-  const [tab, setTab] = useState<"checks" | "fields">("checks");
+  const [tab, setTab] = useState<"checks" | "fields">("fields");
   const [photo, setPhoto] = useState(false);
   const [zoom, setZoom] = useState(100);
   // Kept with the invoice they belong to, so Previous / Next start clean.
@@ -179,8 +179,8 @@ export function DatasetDetail({ id }: { id: string }) {
           <div role="tablist" aria-label="Invoice details" className="flex gap-1 rounded-[10px] bg-hover p-1">
             {(
               [
-                ["checks", `Checks ${v.checks.filter((c) => c.st === "pass").length}/${v.checks.length}`],
                 ["fields", "Extracted fields"],
+                ["checks", `Checks ${v.checks.filter((c) => c.st === "pass").length}/${v.checks.length}`],
               ] as const
             ).map(([key, label]) => (
               <button
