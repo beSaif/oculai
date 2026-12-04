@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { INVOICES } from "@/data/invoices";
 import { routes } from "@/lib/routes";
+import { UploadProvider } from "./upload/UploadContext";
 
 type NavItem = { href: string; label: string; icon: ReactNode; count?: number; match?: (p: string) => boolean };
 
@@ -50,28 +51,6 @@ const NAV: NavItem[] = [
       <>
         <path d="M22 12h-6l-2 3h-4l-2-3H2" />
         <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
-      </>,
-    ),
-  },
-  {
-    href: routes.upload,
-    label: "Upload",
-    icon: svg(
-      <>
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-        <path d="M17 8l-5-5-5 5" />
-        <path d="M12 3v12" />
-      </>,
-    ),
-  },
-  {
-    href: routes.paymentRun,
-    label: "Payment run",
-    icon: svg(
-      <>
-        <rect x="2" y="6" width="20" height="13" rx="2" />
-        <path d="M2 10h20" />
-        <path d="M6 15h4" />
       </>,
     ),
   },
@@ -129,6 +108,14 @@ const NAV: NavItem[] = [
 
 /** Sidebar + page frame shared by every desktop screen (see `header.sb` in the design). */
 export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <UploadProvider>
+      <Shell>{children}</Shell>
+    </UploadProvider>
+  );
+}
+
+function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   return (
@@ -152,6 +139,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <nav aria-label="Main" className="flex flex-wrap gap-0.5 min-[901px]:flex-none min-[901px]:flex-col min-[901px]:flex-nowrap">
             <span className="hidden px-3 pt-1 pb-1.5 text-xs leading-4 text-subtle min-[901px]:block">Workspace</span>
             {NAV.map((item) => {
+              const cls =
+                "flex min-h-[38px] items-center gap-2.5 rounded-lg px-3 text-sm no-underline hover:bg-hover hover:text-ink ";
               const active = item.match ? item.match(pathname) : pathname.startsWith(item.href);
               return (
                 <Link
@@ -159,7 +148,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={
-                    "flex min-h-[38px] items-center gap-2.5 rounded-lg px-3 text-sm no-underline hover:bg-hover hover:text-ink " +
+                    cls +
                     (active ? "bg-hover font-medium text-ink shadow-[inset_0_0_0_1px_rgba(23,23,23,0.06)]" : "text-muted")
                   }
                 >

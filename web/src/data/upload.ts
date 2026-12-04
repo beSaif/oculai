@@ -26,8 +26,6 @@ export const SAMPLE_FILES: SampleFile[] = [
   { key: "f4", inv: "inv-009", name: "scan_0101.pdf", kind: "Scan", size: "1.8 MB", pages: 2, at: 6, failAt: 1 },
 ];
 
-/** Tick of the frozen "processing" view. */
-export const FROZEN_TICK = 11;
 
 /** Milliseconds per processing tick. */
 export const TICK_MS = 450;

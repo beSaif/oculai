@@ -20,9 +20,9 @@ export const DEMO_STEPS: DemoStep[] = [
   {
     time: "0:20",
     title: "2. Upload",
-    todo: "Do: Click \"Try with 4 sample invoices\" and let the steps run.",
+    todo: "Do: Click \"Upload invoices\", then \"Try with 4 sample invoices\" and let the steps run.",
     say: "\"Each file is read, checked against the company database and decided, in under a minute, on our own server.\"",
-    href: routes.upload,
+    href: routes.inbox,
   },
   {
     time: "0:50",
@@ -47,10 +47,10 @@ export const DEMO_STEPS: DemoStep[] = [
   },
   {
     time: "2:25",
-    title: "6. Payment run and audit log",
-    todo: "Do: Send for approval, export the pain.001 file.",
-    say: "\"Only released invoices reach the bank, a second person approves, and every override carries a reason in the audit log.\"",
-    href: routes.paymentRun,
+    title: "6. Audit log",
+    todo: "Do: Open the audit log and show a release and an override with its reason.",
+    say: "\"Every release, block and override is written here, hashed and chained, and every override carries a reason.\"",
+    href: routes.audit,
   },
   {
     time: "2:45",

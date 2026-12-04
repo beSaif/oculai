@@ -7,7 +7,7 @@ import { RISK_REASON } from "@/data/overview";
 import { chf, days, dayMonth, dmy, dueText, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import type { Decision } from "@/lib/types";
-import { AlertCircle, ArrowRight, CheckCircle, Chevron, UploadIcon, XCircle } from "./icons";
+import { AlertCircle, ArrowRight, CheckCircle, Chevron, XCircle } from "./icons";
 import { OverviewLoading } from "./OverviewLoading";
 import { WeekChart } from "./WeekChart";
 
@@ -15,7 +15,7 @@ type View = "normal" | "empty" | "loading";
 
 const CARD = "rounded-lg border border-[rgba(23,23,23,0.10)] bg-surface";
 const HEAD = "flex flex-wrap items-baseline justify-between gap-2 border-b border-[rgba(23,23,23,0.10)] px-5 pt-4 pb-3";
-const DUE_COLS = "grid grid-cols-[96px_124px_minmax(0,1fr)_136px_140px_16px] items-center gap-3 px-5";
+const DUE_COLS = "grid grid-cols-[88px_108px_minmax(0,1fr)_112px_128px_16px] items-center gap-3 px-5";
 
 /** Badge label, text colour, background (Main.dc.html uses a plain apostrophe here). */
 const BADGE: Record<Decision, readonly [string, string, string]> = {
@@ -27,7 +27,8 @@ const BADGE: Record<Decision, readonly [string, string, string]> = {
 const open = INVOICES.filter((x) => x.status === "open");
 const need = open.filter((x) => x.decision !== "pay");
 const ready = open.filter((x) => x.decision === "pay");
-const lowConf = open.filter((x) => x.minConf < 0.85);
+// Same rule as the inbox tab this tile opens, so the two numbers agree.
+const lowConf = open.filter((x) => x.decision === "review");
 const openNot = open.filter((x) => x.decision === "not_pay");
 const blocked = INVOICES.filter((x) => x.status === "blocked");
 const released = INVOICES.filter((x) => x.status === "released" && x.received.slice(0, 10) === "2026-12-04");
@@ -71,21 +72,21 @@ function Ready({ isEmpty }: { isEmpty: boolean }) {
       label: "Needs review",
       value: isEmpty ? 0 : lowConf.length,
       sub: isEmpty ? "All fields clear" : "Low-confidence field",
-      href: routes.inbox,
+      href: `${routes.inbox}?tab=review`,
       tone: "amber",
     },
     {
       label: "Don't pay",
       value: isEmpty ? 0 : openNot.length,
       sub: isEmpty ? "4 blocked today" : `+${blocked.length} blocked`,
-      href: routes.inbox,
+      href: `${routes.inbox}?tab=dontpay`,
       tone: "red",
     },
     {
       label: "Released today",
       value: isEmpty ? 5 : released.length,
       sub: isEmpty ? "CHF 10'734.05 · 14:00 run" : "EUR 2'150.00 · 14:00 run",
-      href: routes.paymentRun,
+      href: routes.audit,
       tone: "green",
     },
   ];
@@ -109,13 +110,6 @@ function Ready({ isEmpty }: { isEmpty: boolean }) {
               <ArrowRight />
             </Link>
           )}
-          <Link
-            href={routes.upload}
-            className="btn-s box-border inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#d4d4d4] bg-surface px-5 text-[15px] font-medium whitespace-nowrap text-body no-underline"
-          >
-            <UploadIcon />
-            Upload invoices
-          </Link>
         </div>
       </div>
 

@@ -68,9 +68,3 @@ export const ArrowRight = (p: IconProps) => (
   </Svg>
 );
 
-export const UploadIcon = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M12 16V4M7 9l5-5 5 5" />
-    <path d="M4 16v4h16v-4" />
-  </Svg>
-);

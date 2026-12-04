@@ -1,6 +1,5 @@
-import Link from "next/link";
+import { UploadButton } from "@/components/upload/UploadContext";
 import { EXPORT_FORMATS, MODEL_ROWS, type SettingsValues } from "@/data/settings";
-import { routes } from "@/lib/routes";
 import { PAD, type SectionProps } from "./RuleSections";
 import { PILL_S, SELECT, TEXT_INPUT } from "./ui";
 
@@ -196,9 +195,7 @@ export function IntegrationsSection({
           </li>
           <li className={`${DIVIDER} flex flex-wrap justify-between gap-2 py-2.5`}>
             <span>Scanner folder</span>
-            <Link href={routes.upload} className="lnk font-medium">
-              Set up on Upload
-            </Link>
+            <UploadButton className="lnk border-0 bg-transparent p-0 text-sm font-medium">Set up in Upload</UploadButton>
           </li>
         </ul>
       </div>
