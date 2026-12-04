@@ -30,13 +30,6 @@ function Icon({ size = 16, children }: { size?: number; children: ReactNode }) {
     </svg>
   );
 }
-const ChatIcon = ({ size = 18 }: { size?: number }) => (
-  <Icon size={size}>
-    <path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12Z" />
-    <path d="M8.5 10.5h7" />
-    <path d="M8.5 14h4.5" />
-  </Icon>
-);
 
 /* ---------- open state: remembered for the session, read after hydration ---------- */
 
@@ -348,32 +341,45 @@ export function Assistant() {
     <>
       <style>{`@keyframes as-rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@keyframes as-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}`}</style>
 
+      {/* The mascot: a die-cut sticker in the corner with a speech bubble; a click opens the panel. */}
       {!open && (
-        <button
-          type="button"
-          data-assistant
-          onClick={() => setOpen(true)}
-          aria-keyshortcuts="Meta+K Control+K"
-          className="btn-p fixed right-5 bottom-5 z-40 inline-flex min-h-11 items-center gap-2 rounded-lg border-0 bg-ink pr-3 pl-3.5 text-sm font-medium text-white shadow-[0_4px_16px_rgba(23,23,23,0.18)] active:scale-[0.97]"
-        >
-          <ChatIcon />
-          Ask
-          <kbd className="mono rounded border border-[rgba(255,255,255,0.24)] px-1 text-[11px] leading-4 font-normal text-[#d4d4d4] max-[640px]:hidden">⌘K</kbd>
-        </button>
+        <div className="pointer-events-none fixed right-4 bottom-3 z-40 flex items-end gap-1">
+          <div className={`${RISE} relative mr-1 mb-20 rounded-[16px_14px_16px_12px] border-[1.5px] border-ink bg-surface px-3 py-2 text-[13px] leading-5 font-medium text-ink shadow-[0_2px_8px_rgba(23,23,23,0.08)] max-[640px]:hidden`}>
+            Actually… let me check that.
+            <kbd className="mono ml-1.5 rounded border border-line-strong px-1 text-[11px] leading-4 font-normal text-muted">⌘K</kbd>
+            <svg aria-hidden="true" className="absolute -right-[14px] bottom-2" width="17" height="15" viewBox="0 0 18 16">
+              <path d="M1 2 C 7 4, 12 8, 17 15 C 11 12, 6 11, 1 11" fill="#ffffff" stroke="#171717" strokeWidth="1.5" strokeLinejoin="round" />
+            </svg>
+          </div>
+          <button
+            type="button"
+            data-assistant
+            onClick={() => setOpen(true)}
+            aria-label="Ask Oscar"
+            title="Ask Oscar (⌘K)"
+            aria-keyshortcuts="Meta+K Control+K"
+            className="pointer-events-auto block rotate-2 border-0 bg-transparent p-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-rotate-3 hover:scale-105 active:scale-[0.97] motion-reduce:transition-none"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/oscar-sticker.png" alt="" draggable={false} className="h-[136px] w-auto select-none drop-shadow-[0_3px_6px_rgba(23,23,23,0.22)] max-[640px]:h-[96px]" />
+          </button>
+        </div>
       )}
 
       {open && (
         <aside
           data-assistant
-          aria-label="Assistant"
+          aria-label="Oscar"
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);
           }}
           className="fixed inset-y-0 right-0 z-40 flex w-[400px] max-w-full animate-[as-in_220ms_cubic-bezier(0.22,1,0.36,1)_both] flex-col border-l border-[rgba(23,23,23,0.10)] bg-surface motion-reduce:animate-none max-[1179px]:shadow-[-12px_0_32px_rgba(23,23,23,0.10)] max-[640px]:w-full"
         >
-          <header className="flex flex-none items-center gap-2 border-b border-line py-3 pr-3 pl-5">
+          <header className="flex flex-none items-center gap-2 border-b border-line py-3 pr-3 pl-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/oscar-sticker.png" alt="" draggable={false} className="-my-1.5 h-11 w-auto flex-none select-none" />
             <div className="min-w-0 flex-1">
-              <h2 className="m-0 text-[15px] leading-6 font-medium text-ink">Assistant</h2>
+              <h2 className="m-0 text-[15px] leading-6 font-medium text-ink">Oscar</h2>
               <div className="flex items-center gap-1.5 text-[12px] leading-4 text-muted">
                 {S.meta ? (
                   <>
@@ -393,7 +399,7 @@ export function Assistant() {
                 </Icon>
               </button>
             )}
-            <button type="button" onClick={() => setOpen(false)} className={ICON_BTN} aria-label="Close assistant" title="Close (Esc)">
+            <button type="button" onClick={() => setOpen(false)} className={ICON_BTN} aria-label="Close Oscar" title="Close (Esc)">
               <Icon>
                 <path d="M18 6 6 18" />
                 <path d="m6 6 12 12" />
