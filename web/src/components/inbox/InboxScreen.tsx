@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { INVOICES } from "@/data/invoices";
 import { AP_LEAD, CSV_FILE, INBOX_TABS, TAB_EMPTY, type InboxTab } from "@/data/inbox";
+import { confidenceOf, ruleScope } from "@/lib/confidence";
 import { docsOf, rowOf, SOURCES, viewOf } from "@/lib/dataset";
 import { datasetActions, useDataset } from "@/lib/dataset-store";
 import { chf, days, fmt } from "@/lib/format";
@@ -82,9 +83,15 @@ export function InboxScreen() {
         ? null
         : docsOf(source).map((rec) => {
             const d = ds.dec[rec.id];
-            return rowOf(viewOf(rec, source, ds.edits[rec.id]), d ?? "open");
+            const v = viewOf(rec, source, ds.edits[rec.id]);
+            const row = rowOf(v, d ?? "open");
+            // The dial gives the answer. When a person, or what was learned from them, switched it, say so.
+            const c = confidenceOf(v, ds.conf, ds.rules);
+            if (!c.flipped) return row;
+            const issue = c.mine != null ? "Changed by you" : `Learned: ${ruleScope(c.learned!.rules[0])}`;
+            return { ...row, decision: c.decision, failed: c.decision === "pay" ? null : row.failed, reason: issue, ds: { ...row.ds, issue } };
           }),
-    [source, ds.edits, ds.dec],
+    [source, ds.edits, ds.dec, ds.conf, ds.rules],
   );
   const all: InboxRow[] =
     view === "empty"

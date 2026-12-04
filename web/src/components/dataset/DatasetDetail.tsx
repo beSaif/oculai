@@ -8,6 +8,8 @@ import { findDoc, reasonOf, reviewOrder, sourceLabel, vendorId, viewOf, type Doc
 import { datasetActions, useDataset } from "@/lib/dataset-store";
 import { dmy, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
+import { confidenceOf, ruleScope } from "@/lib/confidence";
+import { ConfidenceGauge, ConfidenceNote } from "./ConfidenceCard";
 import { DocFields } from "./DocFields";
 
 const CARD = "rounded-lg border border-[rgba(23,23,23,0.10)] bg-white px-5 py-4";
@@ -38,7 +40,11 @@ export function DatasetDetail({ id }: { id: string }) {
   const dec = S.dec[id];
   const train = v.split === "train";
   const cur = f.currency ?? "";
-  const [word, ink] = WORD[v.decision];
+  // The dial gives the answer: Pay or Don't pay. A person moving it, or what was learned from earlier moves, can switch it.
+  const conf = confidenceOf(v, S.conf, S.rules);
+  const answer = conf.decision;
+  const [word, ink] = WORD[answer];
+  const why = conf.mine != null && conf.flipped ? "Changed by you" : conf.learned && conf.flipped ? `Learned: ${ruleScope(conf.learned.rules[0])}` : reasonOf(v);
 
   const tb = `inline-flex min-h-9 items-center gap-1 rounded-lg border border-solid bg-white text-[13px] font-medium disabled:cursor-not-allowed ${BS}`;
   const tbOn = "border-line-strong text-body";
@@ -179,7 +185,9 @@ export function DatasetDetail({ id }: { id: string }) {
                 <div className="text-[22px] leading-8 font-medium" style={{ color: dec === "released" ? "#166534" : "#b42318" }}>
                   {dec === "released" ? "Released" : "Blocked"}
                 </div>
-                <div className="text-[13px] leading-5 text-muted">by you{dec !== (v.decision === "pay" ? "released" : "blocked") ? " · against the recommendation" : ""}</div>
+                <div className="text-[13px] leading-5 text-muted">
+                  by you{dec !== (answer === "pay" ? "released" : "blocked") ? " · against the recommendation" : ""}
+                </div>
                 {nextId && (
                   <button className={`${MAIN} mt-4 border border-ink bg-ink text-white ${BP}`} onClick={() => go(nextId)}>
                     Next invoice
@@ -194,18 +202,20 @@ export function DatasetDetail({ id }: { id: string }) {
               </div>
             ) : (
               <>
-                <div className="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+                <div className="mt-2 flex items-center justify-between gap-4">
                   <div className="min-w-0">
                     <div className="text-[22px] leading-8 font-medium" style={{ color: ink }}>
                       {word}
                     </div>
-                    <div className={`text-[13px] leading-5 ${v.decision === "not_pay" ? "text-[#b42318]" : "text-muted"}`}>{reasonOf(v)}</div>
-                  </div>
-                  <div className="text-right">
-                    <div className="num text-[17px] leading-6 font-medium whitespace-nowrap text-ink">{f.total == null ? "No total" : `${cur} ${fmt(Number(f.total))}`}</div>
+                    <div className={`text-[13px] leading-5 ${answer === "not_pay" ? "text-[#b42318]" : "text-muted"}`}>
+                      {why}
+                    </div>
+                    <div className="num mt-2 text-[17px] leading-6 font-medium whitespace-nowrap text-ink">{f.total == null ? "No total" : `${cur} ${fmt(Number(f.total))}`}</div>
                     <div className="num text-[13px] leading-5 whitespace-nowrap text-muted">{f.due_on ? `due ${dmy(f.due_on)}` : "no due date"}</div>
                   </div>
+                  <ConfidenceGauge v={v} />
                 </div>
+                <ConfidenceNote v={v} />
                 {train && !v.rechecked && (
                   <p className={`m-0 mt-2 text-[13px] leading-5 ${v.modelWrong ? "font-medium text-[#b42318]" : "text-muted"}`}>
                     {v.modelWrong
@@ -213,22 +223,22 @@ export function DatasetDetail({ id }: { id: string }) {
                       : `The model also said ${WORD[v.rec.modelDisp][0]}.`}
                   </p>
                 )}
-                {v.decision === "pay" ? (
-                  <button className={`${MAIN} mt-4 border border-ink bg-ink text-white ${BP}`} onClick={() => datasetActions.decide(id, "released")}>
-                    <ArrowRight size={16} />
-                    Release payment
-                  </button>
-                ) : (
-                  <button className={`${MAIN} mt-4 border border-[#b42318] bg-[#b42318] text-white ${BD}`} onClick={() => datasetActions.decide(id, "blocked")}>
-                    <Ban size={16} />
-                    Block &amp; flag
-                  </button>
-                )}
-                <div className="mt-2 flex justify-center">
-                  <button className={QUIET} onClick={() => datasetActions.decide(id, v.decision === "pay" ? "blocked" : "released")}>
-                    {v.decision === "pay" ? "Block instead" : "Release anyway"}
-                  </button>
-                </div>
+                {answer === "pay" ? (
+                      <button className={`${MAIN} mt-4 border border-ink bg-ink text-white ${BP}`} onClick={() => datasetActions.decide(id, "released")}>
+                        <ArrowRight size={16} />
+                        Release payment
+                      </button>
+                    ) : (
+                      <button className={`${MAIN} mt-4 border border-[#b42318] bg-[#b42318] text-white ${BD}`} onClick={() => datasetActions.decide(id, "blocked")}>
+                        <Ban size={16} />
+                        Block &amp; flag
+                      </button>
+                    )}
+                    <div className="mt-2 flex justify-center">
+                      <button className={QUIET} onClick={() => datasetActions.decide(id, answer === "pay" ? "blocked" : "released")}>
+                        {answer === "pay" ? "Block instead" : "Release anyway"}
+                      </button>
+                    </div>
               </>
             )}
           </section>
