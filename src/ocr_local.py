@@ -1,4 +1,5 @@
 """Standalone local CPU pipeline: download pinned PP-OCRv6 ONNX models, prepare PDFs, and run OCR."""
+
 from __future__ import annotations
 
 import argparse
@@ -51,7 +52,9 @@ def ensure_models(models_dir: Path) -> Path:
     return models_dir
 
 
-def _worker_init(models_dir_str: str, cache_dir_str: str, det_limit_side: int, intra_op_threads: int) -> None:
+def _worker_init(
+    models_dir_str: str, cache_dir_str: str, det_limit_side: int, intra_op_threads: int
+) -> None:
     global _WORKER_ENGINE, _CACHE_DIR
     _CACHE_DIR = Path(cache_dir_str)
     _WORKER_ENGINE = PPOCRv6InvoiceEngine(
@@ -76,11 +79,13 @@ def _process_one_doc(rec: dict[str, Any]) -> dict[str, Any]:
         lines = _WORKER_ENGINE.recognize_image(img)
         pages_out.append(layout_lines_to_text(lines, min_conf=0.45))
         page_boxes.append(lines_to_boxes(lines, min_conf=0.45))
-        page_meta.append({
-            "lines": len(lines),
-            "rot180_lines": sum(1 for ln in lines if ln.rotated_180),
-            "latency_s": round(time.perf_counter() - pt0, 3),
-        })
+        page_meta.append(
+            {
+                "lines": len(lines),
+                "rot180_lines": sum(1 for ln in lines if ln.rotated_180),
+                "latency_s": round(time.perf_counter() - pt0, 3),
+            }
+        )
     return {
         "id": rec["id"],
         "split": rec["split"],
@@ -110,7 +115,9 @@ def run_local_ocr(
         prep_stats = prepare_dataset(data_dir, cache_dir)
         print(json.dumps(prep_stats, indent=2), flush=True)
 
-    manifest = [json.loads(l) for l in manifest_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    manifest = [
+        json.loads(l) for l in manifest_path.read_text(encoding="utf-8").splitlines() if l.strip()
+    ]
     if limit is not None:
         manifest = manifest[:limit]
 
@@ -167,7 +174,9 @@ def run_local_ocr(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run local PP-OCRv6 + pymupdf pipeline across train & test PDFs.")
+    parser = argparse.ArgumentParser(
+        description="Run local PP-OCRv6 + pymupdf pipeline across train & test PDFs."
+    )
     parser.add_argument("--data-dir", type=Path, default=Path("data"))
     parser.add_argument("--cache-dir", type=Path, default=Path("cache"))
     parser.add_argument("--models-dir", type=Path, default=Path("models/ppocr"))
@@ -175,7 +184,12 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=max(1, min(6, (os.cpu_count() or 4) // 2)))
     parser.add_argument("--det-limit-side", type=int, default=1280)
     parser.add_argument("--force-prep", action="store_true")
-    parser.add_argument("--limit", type=int, default=None, help="Optional cap on number of docs for quick smoke tests.")
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Optional cap on number of docs for quick smoke tests.",
+    )
     args = parser.parse_args()
 
     summary = run_local_ocr(

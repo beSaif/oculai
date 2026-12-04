@@ -1,4 +1,5 @@
 """Unit tests for PDF/desk-photo prep and PP-OCRv6 layout helpers."""
+
 from __future__ import annotations
 
 import numpy as np

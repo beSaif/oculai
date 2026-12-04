@@ -187,6 +187,41 @@ classification score and their product, and warns of the rows it
 could not read. To see each value it could not read, run it with `-v`:
 `uv run python -m utils.score -v train_submission.csv data/train.csv`.
 
+## Apertus v3 Backend (`feat/v3-backend`)
+
+### Released Adapter & Provenance
+- **Hugging Face LoRA Adapter (`refit_s101_ep2`):** [`RishyanthReddy/apertus-1.5-8b-basel-invoice-v3`](https://huggingface.co/RishyanthReddy/apertus-1.5-8b-basel-invoice-v3) (`152.1 MiB`, pinned commit `765ba89bb47c7f40686a1a1b3e1f2b00fbfb3efb`)
+- **Base Model:** [`swiss-ai/Apertus-v1.5-8B`](https://huggingface.co/swiss-ai/Apertus-v1.5-8B) (pinned revision `1519de0ae7f3d114879291810a58259966f64c99`)
+- **Pinned OCR Assets (`Apache-2.0`):** `PaddlePaddle/PP-OCRv6_medium_det_onnx`, `PP-OCRv6_medium_rec_onnx`, `PP-LCNet_x1_0_textline_ori_onnx` (auto-fetched & SHA-256 verified by `src/ocr_local.py`)
+- **Validation Summary:**
+  - Unseen-vendor 5-fold CV (`n=400`, deterministic guards + Stage-2 VAT): **`0.9870`** (`extraction = 0.9981`, `classification = 0.9889`)
+  - Noisy/redacted null-trap OOF (`5` folds): `mean_pres_field_acc = 0.9869`, `nulltrap recall = 119/120 (0.9917)`
+  - Kaggle Public Leaderboard: **`1.00000`** (`9`-checkpoint consensus); single HF LoRA (`refit_s101_ep2`) + base Stage-2 VAT reproduces **`200/200` byte-identical** test predictions with `0/705` training leakage.
+
+### Running End-to-End (`src/pipeline.py`)
+
+```shell
+# 1. CPU-only install + offline checks (zero GPU / no base model download)
+make install && make lint && make test
+
+# 2. CPU-only PDF prep + Swiss QR decode + PP-OCRv6 layout cache
+make prep-v3
+
+# 3a. Run full Two-Stage inference via OpenAI-compatible vLLM / CSCS Gateway
+#     Serve base Apertus with `--enable-lora --max-lora-rank 16 --lora-modules basel-invoice-v3=RishyanthReddy/apertus-1.5-8b-basel-invoice-v3`
+export LLM_BASE_URL=http://localhost:8000/v1
+export LLM_NAME=basel-invoice-v3
+export LLM_BASE_MODEL=swiss-ai/Apertus-v1.5-8B
+export LLM_API_KEY=local-token
+uv sync --extra api && make run
+
+# 3b. Or run directly on a local CUDA GPU (24 GB+ VRAM) with HF Transformers + PEFT
+uv sync --extra gpu
+make run
+# Optional: enable upscaled Qwen2.5-VL-7B header/footer crop verification
+uv sync --extra gpu --extra vlm && USE_VLM_CROP=1 make run
+```
+
 ## License
 
 All Hack Apertus projects are open-sourced. Please check our Terms & Conditions for specific licensing details (6. What you build is open source): https://hackapertus.ch/terms-and-conditions

@@ -1,4 +1,4 @@
-.PHONY: help uv install download-data lint format test score web-data web-layout
+.PHONY: help uv install download-data lint format test score web-data web-layout prep-v3 run
 export PATH := $(HOME)/.local/bin:$(PATH)
 COMPETITION ?= hackapertus-artificialy
 GROUND_TRUTHS ?= data/train.csv
@@ -37,3 +37,9 @@ web-data: # build the JSON the web app reads from the CSVs and the company datab
 web-layout: # page images and where each value is printed on them, for the invoice screen (runs OCR: about 30 min the first time)
 	uv run python scripts/build_doc_layout.py
 	uv run python scripts/build_field_boxes.py
+
+prep-v3: # run CPU PDF prep + Swiss QR + PP-OCRv6 layout reconstruction (no GPU needed)
+	uv run python -m src.pipeline --split test --prep-only
+
+run: # run full Apertus v3 backend pipeline (supports LLM_BASE_URL or local GPU HF PEFT) -> submission.csv
+	uv run python -m src.pipeline --split test --out submission.csv
