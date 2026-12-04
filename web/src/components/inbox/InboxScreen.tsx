@@ -40,6 +40,7 @@ export function InboxScreen() {
   const [tab, setTab] = useState<InboxTab>(rawTab && rawTab in IN_TAB ? rawTab : "all");
   const [q, setQ] = useState("");
   const [sort, setSortState] = useState<Sort>(null);
+  const [grouped, setGrouped] = useState(params.get("group") === "vendor");
   const [sel, setSel] = useState<Record<string, boolean>>({});
   const [statuses, setStatuses] = useState<Record<string, InvoiceStatus>>({});
   const [confirm, setConfirm] = useState(false);
@@ -200,7 +201,17 @@ export function InboxScreen() {
               );
             })}
           </div>
-            <div className="relative ml-auto w-[300px] max-w-full">
+            <button
+              type="button"
+              aria-pressed={grouped}
+              onClick={() => setGrouped((g) => !g)}
+              className={`ml-auto inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium ${
+                grouped ? "border-ink bg-ink text-white" : "btn-s border-[#d4d4d4] bg-surface text-body"
+              }`}
+            >
+              Group by vendor
+            </button>
+            <div className="relative w-[300px] max-w-full">
               <label htmlFor="q" className="absolute size-px overflow-hidden [clip:rect(0_0_0_0)]">
                 Search
               </label>
@@ -326,7 +337,7 @@ export function InboxScreen() {
 
           {showTable && (
             <>
-              <InvoiceTable rows={rows} loading={loading} sort={sort} onSort={onSort} selected={sel} />
+              <InvoiceTable rows={rows} loading={loading} sort={sort} onSort={onSort} selected={sel} grouped={grouped} />
 
               {view === "normal" && rows.length === 0 && (
                 <div role="status" className="border-t border-[rgba(23,23,23,0.06)] px-6 py-12 text-center">

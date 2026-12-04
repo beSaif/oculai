@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { PAST_DECISIONS } from "@/data/invoice-detail";
 import { chf, dmy, fmt } from "@/lib/format";
 import type { Invoice } from "@/lib/types";
-import { answer, classify, clockText, detailOf, r2, type AskKind, type Confirmed } from "./logic";
+import { answer, classify, clockText, detailOf, r2, validateField, type AskKind, type Confirmed, type Edits, type Field, type FieldKey } from "./logic";
 
 /**
  * Session state of the invoice detail screen (the design's component state). It lives
@@ -45,6 +45,14 @@ export interface OverrideState {
   err: string;
 }
 export type SideTab = "record" | "file";
+export type DocMode = "original" | "parsed";
+/** The field being corrected, and where its editor is open. */
+export interface FieldEdit {
+  k: FieldKey;
+  v: string;
+  err: string;
+  at: "doc" | "panel";
+}
 export type View = "normal" | "loading" | "error";
 
 export interface DetailState {
@@ -69,6 +77,9 @@ export interface DetailState {
   copied: string | null;
   wrong: Record<string, boolean>;
   tabSel: Record<string, SideTab>;
+  docMode: DocMode;
+  fieldEdit: FieldEdit | null;
+  edits: Record<string, Edits>;
 }
 
 const INITIAL: DetailState = {
@@ -97,6 +108,9 @@ const INITIAL: DetailState = {
   copied: null,
   wrong: {},
   tabSel: {},
+  docMode: "original",
+  fieldEdit: null,
+  edits: {},
 };
 
 let state = INITIAL;
@@ -154,7 +168,7 @@ function addLog(id: string, what: string, sub: string) {
 export const actions = {
   /** Called when another invoice is opened. */
   select() {
-    set({ hl: null, editing: null, editErr: "", ask: "", ov: null });
+    set({ hl: null, editing: null, editErr: "", ask: "", ov: null, fieldEdit: null });
   },
 
   setZoom(zoom: DetailState["zoom"]) {
@@ -166,6 +180,48 @@ export const actions = {
   toggleHl(k: string) {
     set((s) => ({ hl: s.hl === k ? null : k }));
   },
+  setDocMode(docMode: DocMode) {
+    set({ docMode, fieldEdit: null });
+  },
+
+  /* correct one extracted field, from the document or the fields panel */
+  openFieldEdit(f: Field, at: FieldEdit["at"]) {
+    set({ fieldEdit: { k: f.k, v: f.v, err: "", at }, hl: f.k });
+  },
+  setFieldEdit(v: string) {
+    set((s) => (s.fieldEdit ? { fieldEdit: { ...s.fieldEdit, v, err: "" } } : {}));
+  },
+  cancelFieldEdit() {
+    set({ fieldEdit: null });
+  },
+  saveFieldEdit(inv: Invoice, f: Field) {
+    const fe = state.fieldEdit;
+    if (!fe) return;
+    const res = validateField(fe.k, fe.v);
+    if ("err" in res) {
+      set({ fieldEdit: { ...fe, err: res.err } });
+      return;
+    }
+    const first = f.orig ?? f.v;
+    if (res.v === f.v) {
+      set({ fieldEdit: null });
+      return;
+    }
+    const cur = { ...(state.edits[inv.id] || {}) };
+    // Typing the first reading back removes the correction.
+    if (res.v === first) delete cur[fe.k];
+    else cur[fe.k] = res.v;
+    const log = addLog(inv.id, `${f.label} corrected by Saif K.`, `${f.v} → ${res.v} · checks re-run`);
+    set({ edits: { ...state.edits, [inv.id]: cur }, log, fieldEdit: null, clock: state.clock + 1 });
+  },
+  revertField(inv: Invoice, f: Field) {
+    if (f.orig == null) return;
+    const cur = { ...(state.edits[inv.id] || {}) };
+    delete cur[f.k];
+    const log = addLog(inv.id, `${f.label} correction removed by Saif K.`, `Back to ${f.orig} · checks re-run`);
+    set({ edits: { ...state.edits, [inv.id]: cur }, log, fieldEdit: null, clock: state.clock + 1 });
+  },
+
   setSideTab(id: string, tab: SideTab) {
     set((s) => ({ tabSel: { ...s.tabSel, [id]: tab } }));
   },
