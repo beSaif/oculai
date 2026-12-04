@@ -75,7 +75,7 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = 
         <thead>
           <tr className="bg-page text-left">
             <th scope="col" className={`${TH} pr-3 pl-4`}>
-              Vendor
+              {grouped ? "Invoice" : "Vendor"}
             </th>
             <th scope="col" aria-sort={sortAria("due")} className={`${TH} px-3`}>
               <button type="button" onClick={() => onSort("due")} className={headBtn("due")}>
@@ -119,7 +119,7 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = 
                 </td>
               </tr>
             ))}
-          {!loading && !grouped && rows.map((x) => <Row key={x.id} x={x} selected={!!selected[x.id]} />)}
+          {!loading && !grouped && rows.map((x) => <Row key={x.id} x={x} selected={!!selected[x.id]} grouped={false} />)}
           {!loading &&
             grouped &&
             groupByVendor(rows).map((g) => (
@@ -134,7 +134,7 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = 
                   </th>
                 </tr>
                 {g.rows.map((x) => (
-                  <Row key={x.id} x={x} selected={!!selected[x.id]} />
+                  <Row key={x.id} x={x} selected={!!selected[x.id]} grouped />
                 ))}
               </Fragment>
             ))}
@@ -167,7 +167,11 @@ export function groupByVendor(rows: InboxRow[]): VendorGroup[] {
   return [...by.values()];
 }
 
-function Row({ x, selected }: { x: InboxRow; selected: boolean }) {
+/**
+ * `grouped`: the vendor is already in the group header, so the row leads with the invoice number
+ * and shows the PO under it (only when there is one).
+ */
+function Row({ x, selected, grouped }: { x: InboxRow; selected: boolean; grouped: boolean }) {
   const fi = x.failed;
   const ds = x.ds;
   // Real invoices are dated 2024 to 2026, so "overdue" against the demo's today would mark nearly all of them.
@@ -203,11 +207,15 @@ function Row({ x, selected }: { x: InboxRow; selected: boolean }) {
           href={routes.invoice(x.id)}
           data-row=""
           aria-label={`Open invoice ${x.number} from ${x.vendor}`}
-          className="font-medium text-ink no-underline underline-offset-[3px] group-hover:underline"
+          className={`font-medium text-ink no-underline underline-offset-[3px] group-hover:underline ${grouped ? "mono" : ""}`}
         >
-          {x.vendor}
+          {grouped ? x.number : x.vendor}
         </Link>
-        <div className="mono text-xs leading-4 text-muted">{x.number}</div>
+        {grouped ? (
+          x.po !== "—" && <div className="mono text-xs leading-4 text-muted">PO {x.po}</div>
+        ) : (
+          <div className="mono text-xs leading-4 text-muted">{x.number}</div>
+        )}
       </td>
       <td className="px-3 py-1.5 whitespace-nowrap">
         <div className={`num font-medium ${overdue ? "text-stop" : "text-ink"}`}>{ds ? (ds.due ? dmy(ds.due) : "—") : dmy(x.due)}</div>
