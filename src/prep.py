@@ -4,7 +4,6 @@ Produces:
 - cache/manifest.jsonl: one JSON record per document across train and test
 - cache/pages/<split>/<doc_id>/p<idx>.jpg: prepared page images for image-only PDFs
 """
-
 from __future__ import annotations
 
 import argparse
@@ -97,13 +96,9 @@ def desk_quad_warp(img_bgr: np.ndarray) -> tuple[np.ndarray, np.ndarray | None]:
     if dst_w < 300 or dst_h < 300 or dst_w > dst_h * 1.25:
         return img_bgr, None
 
-    dst = np.array(
-        [[0, 0], [dst_w - 1, 0], [dst_w - 1, dst_h - 1], [0, dst_h - 1]], dtype=np.float32
-    )
+    dst = np.array([[0, 0], [dst_w - 1, 0], [dst_w - 1, dst_h - 1], [0, dst_h - 1]], dtype=np.float32)
     M = cv2.getPerspectiveTransform(quad, dst)
-    warped = cv2.warpPerspective(
-        img_bgr, M, (dst_w, dst_h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE
-    )
+    warped = cv2.warpPerspective(img_bgr, M, (dst_w, dst_h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     return warped, M
 
 
@@ -154,16 +149,14 @@ def prepare_dataset(data_dir: Path, cache_dir: Path) -> dict[str, Any]:
 
             if total_chars >= MIN_TEXT_CHARS and not has_images:
                 stats["text_docs"] += 1
-                records.append(
-                    {
-                        "id": doc_id,
-                        "split": split,
-                        "kind": "text",
-                        "num_pages": len(doc),
-                        "pages_text": raw_pages,
-                        "image_relpaths": [],
-                    }
-                )
+                records.append({
+                    "id": doc_id,
+                    "split": split,
+                    "kind": "text",
+                    "num_pages": len(doc),
+                    "pages_text": raw_pages,
+                    "image_relpaths": [],
+                })
                 continue
 
             stats["image_docs"] += 1
@@ -183,17 +176,15 @@ def prepare_dataset(data_dir: Path, cache_dir: Path) -> dict[str, Any]:
                 if did_warp:
                     stats["warped_pages"] += 1
 
-            records.append(
-                {
-                    "id": doc_id,
-                    "split": split,
-                    "kind": "image",
-                    "num_pages": len(doc),
-                    "pages_text": [],
-                    "image_relpaths": relpaths,
-                    "warped_flags": warped_flags,
-                }
-            )
+            records.append({
+                "id": doc_id,
+                "split": split,
+                "kind": "image",
+                "num_pages": len(doc),
+                "pages_text": [],
+                "image_relpaths": relpaths,
+                "warped_flags": warped_flags,
+            })
 
     with manifest_path.open("w", encoding="utf-8") as f:
         for rec in records:

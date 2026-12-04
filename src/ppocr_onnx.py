@@ -1,5 +1,4 @@
 """Self-contained offline PP-OCRv6 ONNX engine (det + textline_ori + rec) for invoice OCR."""
-
 from __future__ import annotations
 
 import hashlib
@@ -131,29 +130,15 @@ class PPOCRv6InvoiceEngine:
         self.det_max_candidates = int(post_det.get("max_candidates", 3000))
         self.vocab = build_ctc_vocab(rec_cfg["PostProcess"]["character_dict"])
         self.ori_labels = list(
-            ori_cfg.get("PostProcess", {})
-            .get("Topk", {})
-            .get("label_list", ["0_degree", "180_degree"])
+            ori_cfg.get("PostProcess", {}).get("Topk", {}).get("label_list", ["0_degree", "180_degree"])
         )
 
         opts = ort.SessionOptions()
         opts.log_severity_level = 3
         opts.intra_op_num_threads = int(intra_op_threads)
-        self.det_sess = ort.InferenceSession(
-            str(self.det_dir / "inference.onnx"),
-            sess_options=opts,
-            providers=["CPUExecutionProvider"],
-        )
-        self.rec_sess = ort.InferenceSession(
-            str(self.rec_dir / "inference.onnx"),
-            sess_options=opts,
-            providers=["CPUExecutionProvider"],
-        )
-        self.ori_sess = ort.InferenceSession(
-            str(self.ori_dir / "inference.onnx"),
-            sess_options=opts,
-            providers=["CPUExecutionProvider"],
-        )
+        self.det_sess = ort.InferenceSession(str(self.det_dir / "inference.onnx"), sess_options=opts, providers=["CPUExecutionProvider"])
+        self.rec_sess = ort.InferenceSession(str(self.rec_dir / "inference.onnx"), sess_options=opts, providers=["CPUExecutionProvider"])
+        self.ori_sess = ort.InferenceSession(str(self.ori_dir / "inference.onnx"), sess_options=opts, providers=["CPUExecutionProvider"])
 
     def detect_boxes(self, image_bgr: np.ndarray) -> list[tuple[np.ndarray, np.ndarray, float]]:
         h, w = image_bgr.shape[:2]
@@ -200,25 +185,14 @@ class PPOCRv6InvoiceEngine:
                 ordered = order_quad_cyclic(box)
             except ValueError:
                 continue
-            bw = int(
-                max(
-                    np.linalg.norm(ordered[1] - ordered[0]), np.linalg.norm(ordered[2] - ordered[3])
-                )
-            )
-            bh = int(
-                max(
-                    np.linalg.norm(ordered[3] - ordered[0]), np.linalg.norm(ordered[2] - ordered[1])
-                )
-            )
+            bw = int(max(np.linalg.norm(ordered[1] - ordered[0]), np.linalg.norm(ordered[2] - ordered[3])))
+            bh = int(max(np.linalg.norm(ordered[3] - ordered[0]), np.linalg.norm(ordered[2] - ordered[1])))
             if bw < 6 or bh < 6:
                 continue
             dst = np.array([[0, 0], [bw, 0], [bw, bh], [0, bh]], dtype=np.float32)
             crop = cv2.warpPerspective(
-                image_bgr,
-                cv2.getPerspectiveTransform(ordered, dst),
-                (bw, bh),
-                flags=cv2.INTER_CUBIC,
-                borderMode=cv2.BORDER_REPLICATE,
+                image_bgr, cv2.getPerspectiveTransform(ordered, dst), (bw, bh),
+                flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE,
             )
             if bh > bw * 1.5:
                 crop = cv2.rotate(crop, cv2.ROTATE_90_COUNTERCLOCKWISE)
@@ -234,9 +208,7 @@ class PPOCRv6InvoiceEngine:
         x = ((rsz - mean) / std).transpose(2, 0, 1)[None, ...]
         in_name = self.ori_sess.get_inputs()[0].name
         logits = self.ori_sess.run(None, {in_name: x})[0][0]
-        probs = (
-            _softmax(logits, axis=-1) if np.max(logits) > 1.0 or np.min(logits) < 0.0 else logits
-        )
+        probs = _softmax(logits, axis=-1) if np.max(logits) > 1.0 or np.min(logits) < 0.0 else logits
         idx = int(np.argmax(probs))
         return self.ori_labels[idx], float(probs[idx])
 
@@ -256,18 +228,9 @@ class PPOCRv6InvoiceEngine:
         in_name = self.rec_sess.get_inputs()[0].name
         raw_out = self.rec_sess.run(None, {in_name: x})[0][0]
         row_sums = raw_out.sum(axis=-1)
-        probs = (
-            raw_out
-            if (np.all(raw_out >= 0.0) and np.allclose(row_sums, 1.0, atol=1e-2))
-            else _softmax(raw_out, axis=-1)
-        )
+        probs = raw_out if (np.all(raw_out >= 0.0) and np.allclose(row_sums, 1.0, atol=1e-2)) else _softmax(raw_out, axis=-1)
         txt, mean_c, min_c = decode_ctc_with_stats(probs, self.vocab)
-        return {
-            "rotated_180": rotated_180,
-            "text": txt,
-            "conf": round(mean_c, 4),
-            "min_char_conf": round(min_c, 4),
-        }
+        return {"rotated_180": rotated_180, "text": txt, "conf": round(mean_c, 4), "min_char_conf": round(min_c, 4)}
 
     def recognize_image(self, image_bgr: np.ndarray) -> list[LineRecognition]:
         h, w = image_bgr.shape[:2]
@@ -278,16 +241,14 @@ class PPOCRv6InvoiceEngine:
             y1 = float(np.clip(quad_px[:, 1].min() / max(h, 1), 0.0, 1.0))
             x2 = float(np.clip(quad_px[:, 0].max() / max(w, 1), 0.0, 1.0))
             y2 = float(np.clip(quad_px[:, 1].max() / max(h, 1), 0.0, 1.0))
-            out.append(
-                LineRecognition(
-                    bbox_norm=(x1, y1, x2, y2),
-                    det_score=round(det_score, 4),
-                    rotated_180=r["rotated_180"],
-                    text=r["text"],
-                    conf=r["conf"],
-                    min_char_conf=r["min_char_conf"],
-                )
-            )
+            out.append(LineRecognition(
+                bbox_norm=(x1, y1, x2, y2),
+                det_score=round(det_score, 4),
+                rotated_180=r["rotated_180"],
+                text=r["text"],
+                conf=r["conf"],
+                min_char_conf=r["min_char_conf"],
+            ))
         return out
 
 

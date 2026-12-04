@@ -1,5 +1,4 @@
 """Parallel Modal CPU PP-OCRv6 runner across all 540 image PDFs (1,092 pages)."""
-
 from __future__ import annotations
 
 import json
@@ -37,7 +36,6 @@ class PPOCRCPUWorker:
     @modal.enter()
     def load(self) -> None:
         import sys
-
         sys.path.insert(0, "/root")
         from src.ppocr_onnx import PPOCRv6InvoiceEngine
 
@@ -49,11 +47,8 @@ class PPOCRCPUWorker:
         )
 
     @modal.method()
-    def process_shard(
-        self, shard_id: str, docs: list[dict[str, Any]], overwrite: bool = False
-    ) -> dict[str, Any]:
+    def process_shard(self, shard_id: str, docs: list[dict[str, Any]], overwrite: bool = False) -> dict[str, Any]:
         import sys
-
         sys.path.insert(0, "/root")
         import cv2
 
@@ -64,18 +59,9 @@ class PPOCRCPUWorker:
         out_dir.mkdir(parents=True, exist_ok=True)
         out_file = out_dir / f"{shard_id}.jsonl"
         if out_file.is_file() and not overwrite:
-            existing = [
-                json.loads(l)
-                for l in out_file.read_text(encoding="utf-8").splitlines()
-                if l.strip()
-            ]
+            existing = [json.loads(l) for l in out_file.read_text(encoding="utf-8").splitlines() if l.strip()]
             if len(existing) == len(docs):
-                return {
-                    "shard_id": shard_id,
-                    "cached": True,
-                    "docs": len(existing),
-                    "results": existing,
-                }
+                return {"shard_id": shard_id, "cached": True, "docs": len(existing), "results": existing}
 
         pages_root = Path("/vol/kaggle_art")
         results: list[dict[str, Any]] = []
@@ -95,24 +81,20 @@ class PPOCRCPUWorker:
                 pages_out.append(text)
                 page_boxes.append(lines_to_boxes(lines, min_conf=0.45))
                 total_pages += 1
-                page_meta.append(
-                    {
-                        "lines": len(lines),
-                        "rot180_lines": rot180_cnt,
-                        "latency_s": round(time.perf_counter() - pt0, 3),
-                    }
-                )
-            results.append(
-                {
-                    "id": doc["id"],
-                    "split": doc["split"],
-                    "kind": "ocr_ppocr_v6",
-                    "num_pages": doc["num_pages"],
-                    "pages_text": pages_out,
-                    "page_meta": page_meta,
-                    "page_boxes": page_boxes,
-                }
-            )
+                page_meta.append({
+                    "lines": len(lines),
+                    "rot180_lines": rot180_cnt,
+                    "latency_s": round(time.perf_counter() - pt0, 3),
+                })
+            results.append({
+                "id": doc["id"],
+                "split": doc["split"],
+                "kind": "ocr_ppocr_v6",
+                "num_pages": doc["num_pages"],
+                "pages_text": pages_out,
+                "page_meta": page_meta,
+                "page_boxes": page_boxes,
+            })
 
         total_s = round(time.perf_counter() - t0, 2)
         with out_file.open("w", encoding="utf-8") as f:
@@ -133,11 +115,7 @@ class PPOCRCPUWorker:
 @APP.local_entrypoint()
 def main(shard_size: int = 27) -> None:
     cache_dir = Path("cache")
-    manifest = [
-        json.loads(l)
-        for l in (cache_dir / "manifest.jsonl").read_text(encoding="utf-8").splitlines()
-        if l.strip()
-    ]
+    manifest = [json.loads(l) for l in (cache_dir / "manifest.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
     text_docs = [r for r in manifest if r["kind"] == "text"]
     img_docs = [r for r in manifest if r["kind"] == "image"]
 
@@ -173,16 +151,11 @@ def main(shard_size: int = 27) -> None:
                 out_rec = ocr_by_id[rec["id"]]
             f.write(json.dumps(out_rec, ensure_ascii=False) + "\n")
 
-    print(
-        json.dumps(
-            {
-                "wall_s": round(time.perf_counter() - t0, 2),
-                "merged_docs": len(manifest),
-                "text_docs": len(text_docs),
-                "ocr_docs": len(ocr_by_id),
-                "shards": len(shards),
-                "sample_shards": stats_rows[:5],
-            },
-            indent=2,
-        )
-    )
+    print(json.dumps({
+        "wall_s": round(time.perf_counter() - t0, 2),
+        "merged_docs": len(manifest),
+        "text_docs": len(text_docs),
+        "ocr_docs": len(ocr_by_id),
+        "shards": len(shards),
+        "sample_shards": stats_rows[:5],
+    }, indent=2))

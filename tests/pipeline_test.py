@@ -116,3 +116,15 @@ def test_run_pipeline_offline_pdf_to_validated_csv(tmp_path: Path) -> None:
         )["total"]
         == 1081.0
     )
+
+
+def test_vlm_crop_windows_match_training_spec() -> None:
+    from PIL import Image
+
+    from src.vlm_crop import _crop_and_upscale
+
+    img = Image.new("RGB", (1000, 2000), color="white")
+    assert _crop_and_upscale(img, 0.0, 0.58, upscale=1.5).size == (1500, 1740)
+    assert _crop_and_upscale(img, 0.0, 0.56, upscale=1.5).size == (1500, 1680)
+    assert _crop_and_upscale(img, 0.86, 1.0, upscale=1.8).size == (1800, 504)
+    assert _crop_and_upscale(img, 0.35, 1.0, upscale=1.5).size == (1500, 1950)
