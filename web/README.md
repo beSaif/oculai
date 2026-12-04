@@ -49,7 +49,9 @@ make download-data   # PDFs, elsinore.sqlite and the CSVs into data/
 ```
 
 Then build the page images. You can skip this step if a teammate sends you a zip of their
-`cache/web-pages/` and `cache/layout/` folders: unzip them into `cache/`.
+`cache/web-pages/` folder: unzip it into `cache/`. The OCR layout in `cache/layout/` is
+committed, so the field boxes rebuild (`uv run python scripts/build_field_boxes.py`) without
+running OCR.
 
 ```bash
 make web-layout      # runs OCR: about 30 min the first time, downloads ~139 MB of ONNX models
