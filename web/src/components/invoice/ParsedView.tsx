@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { fmt } from "@/lib/format";
 import type { Ctx } from "./derive";
 import { Conf, FieldEditor, isLow, MONO_FIELDS, Pencil } from "./FieldEdit";
 import type { FieldKey } from "./logic";
+import { CROP_CARD_H, CROP_W, PaperCrop } from "./PaperCrop";
 import { actions } from "./store";
 
 const GROUPS: ReadonlyArray<readonly [string, readonly FieldKey[]]> = [
@@ -13,11 +15,35 @@ const GROUPS: ReadonlyArray<readonly [string, readonly FieldKey[]]> = [
   ["Payment", ["iban"]],
 ];
 
-/** The parsed invoice: what the system read, laid out by section. Every value can be corrected here. */
+/** Fields that are printed on the page as such, so a cut-out exists for them. */
+const PRINTED: FieldKey[] = ["vendor_name", "vat_id", "invoice_number", "invoice_date", "due_date", "po_number", "iban", "net_amount", "vat_amount", "total_amount"];
+
+/**
+ * The parsed invoice: what the system read, laid out by section. Every value can be corrected here.
+ * Pointing at a row floats a cut-out of the original page above it, to compare with what is printed.
+ */
 export function ParsedView({ c }: { c: Ctx }) {
   const { inv, am, S } = c;
   const byKey = Object.fromEntries(c.fields.map((f) => [f.k, f]));
   const nEdited = c.fields.filter((f) => f.orig != null).length;
+
+  const [crop, setCrop] = useState<{ k: FieldKey; left: number; top: number } | null>(null);
+  const show = (k: FieldKey, el: HTMLElement) => {
+    if (!PRINTED.includes(k)) return setCrop(null);
+    const r = el.getBoundingClientRect();
+    const left = Math.max(8, Math.min(r.left + 112, window.innerWidth - CROP_W - 22));
+    // Above the row; below it when there is no room above.
+    const top = r.top - CROP_CARD_H - 6 >= 8 ? r.top - CROP_CARD_H - 6 : r.bottom + 6;
+    setCrop({ k, left, top });
+  };
+  const hide = () => setCrop(null);
+  // The cut-out is placed on screen, so it goes away when anything scrolls.
+  useEffect(() => {
+    if (!crop) return;
+    window.addEventListener("scroll", hide, true);
+    return () => window.removeEventListener("scroll", hide, true);
+  }, [crop]);
+  const cropField = crop && !S.fieldEdit ? byKey[crop.k] : null;
 
   return (
     <article
@@ -26,7 +52,7 @@ export function ParsedView({ c }: { c: Ctx }) {
     >
       <h2 className="m-0 text-[17px] leading-6 font-medium text-ink">Parsed invoice</h2>
       <p className="m-0 mt-0.5 text-[12px] leading-4 text-muted">
-        What was read from <span className="font-mono">{inv.file}</span>. Click a value to correct it.
+        What was read from <span className="font-mono">{inv.file}</span>. Point at a value to see it on the original, click to correct it.
         {nEdited > 0 && ` ${nEdited} corrected by you.`}
       </p>
 
@@ -48,6 +74,10 @@ export function ParsedView({ c }: { c: Ctx }) {
             return (
               <div
                 key={k}
+                onMouseEnter={(e) => show(k, e.currentTarget)}
+                onMouseLeave={hide}
+                onFocus={(e) => show(k, e.currentTarget)}
+                onBlur={hide}
                 className={`grid min-h-10 grid-cols-[120px_minmax(0,1fr)_40px] items-center gap-2 border-b border-[rgba(23,23,23,0.06)] ${S.hl === k ? "bg-[rgba(23,23,23,0.06)]" : ""}`}
               >
                 <span className="pl-2 text-[12px] text-muted">{f.label}</span>
@@ -93,6 +123,8 @@ export function ParsedView({ c }: { c: Ctx }) {
           </div>
         ))}
       </section>
+
+      {crop && cropField && <PaperCrop c={c} f={cropField} left={crop.left} top={crop.top} />}
     </article>
   );
 }
