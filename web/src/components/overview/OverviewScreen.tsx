@@ -2,108 +2,99 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { INVOICES } from "@/data/invoices";
-import { RISK_REASON } from "@/data/overview";
-import { chf, days, dayMonth, dmy, dueText, fmt } from "@/lib/format";
+import { useMemo } from "react";
+import { FX_EUR_CHF } from "@/lib/constants";
+import { SOURCES } from "@/lib/dataset";
+import { useDataset } from "@/lib/dataset-store";
+import { fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
-import type { Decision } from "@/lib/types";
 import { AlertCircle, ArrowRight, CheckCircle, Chevron, XCircle } from "./icons";
+import { overviewOf, reasonKey, reasonLabel, type Money, type Overview } from "./model";
 import { OverviewLoading } from "./OverviewLoading";
-import { WeekChart } from "./WeekChart";
-
-type View = "normal" | "empty" | "loading";
+import { QuarterChart } from "./QuarterChart";
 
 const CARD = "rounded-lg border border-[rgba(23,23,23,0.10)] bg-surface";
 const HEAD = "flex flex-wrap items-baseline justify-between gap-2 border-b border-[rgba(23,23,23,0.10)] px-5 pt-4 pb-3";
-const DUE_COLS = "grid grid-cols-[88px_108px_minmax(0,1fr)_112px_128px_16px] items-center gap-3 px-5";
+const LARGEST = 6;
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** Badge label, text colour, background (Main.dc.html uses a plain apostrophe here). */
-const BADGE: Record<Decision, readonly [string, string, string]> = {
-  pay: ["Pay", "#166534", "#f0fdf4"],
-  not_pay: ["Don't pay", "#b42318", "#fef3f2"],
-  review: ["Needs review", "#9a3412", "#fff7ed"],
-};
-
-const open = INVOICES.filter((x) => x.status === "open");
-const need = open.filter((x) => x.decision !== "pay");
-const ready = open.filter((x) => x.decision === "pay");
-// Same rule as the inbox tab this tile opens, so the two numbers agree.
-const lowConf = open.filter((x) => x.decision === "review");
-const openNot = open.filter((x) => x.decision === "not_pay");
-const blocked = INVOICES.filter((x) => x.status === "blocked");
-const released = INVOICES.filter((x) => x.status === "released" && x.received.slice(0, 10) === "2026-12-04");
-const atRiskFmt = fmt(openNot.reduce((s, x) => s + chf(x), 0));
-
-const riskSrc = INVOICES.filter((x) => x.decision === "not_pay" && (x.status === "open" || x.status === "blocked"));
-const maxRisk = Math.max(...riskSrc.map(chf));
-const riskRows = [...riskSrc].sort(
-  (a, b) => Number(a.status === "blocked") - Number(b.status === "blocked") || chf(b) - chf(a),
-);
-
-const dueRows = open
-  .map((x) => ({ x, left: days(x.due) }))
-  .filter((r) => r.left <= 7)
-  .sort((a, b) => a.left - b.left);
-
-/** The overview of today's batch (Main.dc.html). */
+/** The overview of the data set chosen in Settings (Main.dc.html). */
 export function OverviewScreen() {
   const params = useSearchParams();
-  const raw = params.get("view");
-  const view: View = raw === "empty" || raw === "loading" ? raw : "normal";
+  const loading = params.get("view") === "loading";
+  const S = useDataset();
+  const o = useMemo(() => overviewOf(S), [S]);
 
   return (
     <main className="mx-auto box-border flex max-w-[1520px] flex-col gap-6 px-8 pt-6 pb-12 max-[960px]:p-4">
-      {view === "loading" ? <OverviewLoading /> : <Ready isEmpty={view === "empty"} />}
+      {loading ? <OverviewLoading /> : <Ready o={o} source={S.source} />}
     </main>
   );
 }
 
-function Ready({ isEmpty }: { isEmpty: boolean }) {
-  const nextId = need[0]?.id ?? "inv-001";
+function Ready({ o, source }: { o: Overview; source: "train" | "test" }) {
+  const src = SOURCES.find((s) => s.key === source) ?? SOURCES[0];
+  const done = o.open.length === 0;
+  const decided = o.released.length + o.blocked.length;
+
   const tiles = [
     {
-      label: "Waiting for you",
-      value: isEmpty ? 0 : open.length,
-      sub: isEmpty ? "Inbox zero" : `${ready.length} ready · ${need.length} to check`,
+      label: "Open",
+      value: o.open.length,
+      sub: decided
+        ? `${o.released.length} released · ${o.blocked.length} blocked by you`
+        : `of ${o.total} · none decided yet`,
       href: routes.inbox,
       tone: "",
     },
     {
-      label: "Needs review",
-      value: isEmpty ? 0 : lowConf.length,
-      sub: isEmpty ? "All fields clear" : "Low-confidence field",
-      href: `${routes.inbox}?tab=review`,
-      tone: "amber",
+      label: "Pay",
+      value: o.openPay.n,
+      sub: `CHF ${fmt(o.openPay.chf)} open`,
+      href: `${routes.inbox}?tab=pay`,
+      tone: "green",
     },
     {
       label: "Don't pay",
-      value: isEmpty ? 0 : openNot.length,
-      sub: isEmpty ? "4 blocked today" : `+${blocked.length} blocked`,
+      value: o.openNot.n,
+      sub: `CHF ${fmt(o.openNot.chf)} held back`,
       href: `${routes.inbox}?tab=dontpay`,
       tone: "red",
     },
-    {
-      label: "Released today",
-      value: isEmpty ? 5 : released.length,
-      sub: isEmpty ? "CHF 10'734.05 · 14:00 run" : "EUR 2'150.00 · 14:00 run",
-      href: routes.audit,
-      tone: "green",
-    },
+    o.model
+      ? {
+          label: "Model wrong",
+          value: o.model.wrong,
+          sub: `of ${o.total} decisions · ${o.model.misread} with a misread field`,
+          href: `${routes.inbox}?tab=wrong`,
+          tone: "amber",
+        }
+      : {
+          label: "Decided by you",
+          value: decided,
+          sub: `${o.released.length} released · ${o.blocked.length} blocked`,
+          href: routes.audit,
+          tone: "",
+        },
   ];
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Greeting + CTAs */}
+      {/* Title + CTA */}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0 flex-[1_1_420px]">
-          <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">
-            {isEmpty ? "All caught up, Saif." : "Good morning, Saif."}
-          </h1>
+          <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">{done ? "All caught up." : "Overview"}</h1>
+          <p className="m-0 mt-1 text-[13px] leading-5 text-muted">
+            {src.label} · {src.n} invoices · {source === "train" ? "answers known" : "model answers only"} ·{" "}
+            <Link href={routes.settings} className="lnk">
+              Change in Settings
+            </Link>
+          </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          {!isEmpty && (
+          {o.nextId && (
             <Link
-              href={routes.invoice(nextId)}
+              href={routes.invoice(o.nextId)}
               className="btn-p box-border inline-flex min-h-11 items-center gap-2 rounded-lg bg-ink px-[22px] text-[15px] font-medium whitespace-nowrap text-white no-underline"
             >
               Review next invoice
@@ -137,142 +128,178 @@ function Ready({ isEmpty }: { isEmpty: boolean }) {
       <div className="flex flex-wrap items-start gap-6">
         {/* Left column */}
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
-          {isEmpty ? (
-            <InboxZero />
-          ) : (
-            <>
-              <RiskSection />
-              <DueSoon />
-            </>
-          )}
+          {done ? <InboxZero o={o} /> : <LargestHeld o={o} />}
+          <Reasons o={o} />
         </div>
 
         {/* Right column */}
         <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-6">
-          <WeekChart />
+          <Amounts o={o} />
+          {o.model && <ModelCard o={o} />}
+          <QuarterChart periods={o.periods} undated={o.undated} />
         </div>
       </div>
     </div>
   );
 }
 
-function RiskSection() {
+/** The largest open Don't-pay invoices, each opening its page. */
+function LargestHeld({ o }: { o: Overview }) {
+  const rows = o.largestNot.slice(0, LARGEST);
+  const max = rows[0]?.row.chf || 1;
   return (
     <section aria-labelledby="risk-h" className={CARD}>
       <div className={HEAD}>
         <h2 id="risk-h" className="m-0 text-base font-medium text-ink">
-          Payments held back
+          Largest payments held back
         </h2>
+        <span className="num text-[13px] text-muted">
+          {rows.length} of {o.openNot.n} open
+        </span>
       </div>
-      {riskRows.map((x) => {
-        const isBlocked = x.status === "blocked";
-        const label = (x.failed && RISK_REASON[x.failed]) || x.failed || "";
+      {rows.length === 0 && <p className="m-0 px-5 py-4 text-sm text-body">No open invoice is marked Don&apos;t pay.</p>}
+      {rows.map(({ v, row: x }) => {
+        const label = v.failing[0]?.short ?? reasonLabel(reasonKey(v), v.split);
         return (
           <Link
             key={x.id}
             href={routes.invoice(x.id)}
-            aria-label={`${label}, ${x.vendor} ${x.number}, ${x.cur} ${fmt(x.total)}${isBlocked ? ", already blocked" : ""}. Open invoice.`}
+            aria-label={`${label}, ${x.vendor} ${x.number}, ${x.cur} ${fmt(x.total)}. Open invoice.`}
             className="row grid min-h-14 grid-cols-[20px_minmax(0,1fr)_auto_16px] items-center gap-3 border-b border-[rgba(23,23,23,0.10)] bg-surface px-5 py-2 text-body no-underline"
           >
-            <XCircle size={20} width={1.5} stroke={isBlocked ? "#525252" : "#b42318"} />
+            <XCircle size={20} width={1.5} stroke="#b42318" />
             <span className="flex min-w-0 flex-col gap-1">
-              <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                <span className="text-sm font-medium text-ink">{label}</span>
-                {isBlocked && (
-                  <span className="rounded-lg border border-[#d4d4d4] px-2 text-xs text-muted">Blocked 3 Dec</span>
-                )}
-              </span>
-              <span className="text-[13px] text-muted">
+              <span className="text-sm font-medium text-ink">{label}</span>
+              <span className="truncate text-[13px] text-muted">
                 {x.vendor} · <span className="mono text-xs">{x.number}</span>
               </span>
               <span aria-hidden="true" className="block h-0.5 max-w-[320px] bg-hover">
-                <span
-                  className="block h-0.5"
-                  style={{ width: `${Math.round((chf(x) / maxRisk) * 100)}%`, background: isBlocked ? "#d4d4d4" : "#b42318" }}
-                />
+                <span className="block h-0.5 bg-[#b42318]" style={{ width: `${Math.round((x.chf / max) * 100)}%` }} />
               </span>
             </span>
             <span className="num flex flex-col items-end text-right whitespace-nowrap">
-              <span
-                className={`text-sm font-medium ${isBlocked ? "text-muted line-through decoration-[#d4d4d4]" : "text-ink"}`}
-              >
+              <span className="text-sm font-medium text-ink">
                 <span className="font-normal text-muted">{x.cur}</span> {fmt(x.total)}
               </span>
-              <span className="text-xs text-muted">{x.cur === "EUR" ? `≈ CHF ${fmt(chf(x))}` : ""}</span>
+              <span className="text-xs text-muted">{x.cur === "EUR" ? `≈ CHF ${fmt(x.chf)}` : ""}</span>
             </span>
             <Chevron stroke="#525252" />
           </Link>
         );
       })}
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-3 pb-3.5">
-        <span className="text-[13px] text-muted">Total open</span>
+        <Link href={`${routes.inbox}?tab=dontpay`} className="lnk text-[13px]">
+          All {o.openNot.n} open Don&apos;t pay
+        </Link>
         <span className="num border-t-[3px] border-double border-body pt-0.5 text-base font-medium whitespace-nowrap text-ink">
-          CHF {atRiskFmt}
+          CHF {fmt(o.openNot.chf)}
         </span>
       </div>
     </section>
   );
 }
 
-function DueSoon() {
+/** Why invoices are Don't pay, most common first. */
+function Reasons({ o }: { o: Overview }) {
+  const max = o.reasons[0]?.n || 1;
   return (
-    <section aria-labelledby="due-h" className={CARD}>
+    <section aria-labelledby="why-h" className={CARD}>
       <div className={HEAD}>
-        <h2 id="due-h" className="m-0 text-base font-medium text-ink">
-          Due this week
+        <h2 id="why-h" className="m-0 text-base font-medium text-ink">
+          Why invoices are Don&apos;t pay
         </h2>
+        <span className="num text-[13px] text-muted">
+          {plural(o.not.n, "invoice", "invoices")} · first failing check
+        </span>
       </div>
-      <div className="overflow-x-auto">
-        <div className="min-w-[600px]">
-          <div
-            aria-hidden="true"
-            className={`${DUE_COLS} h-9 border-b border-[rgba(23,23,23,0.10)] bg-page text-[13px] font-medium text-muted`}
-          >
-            <span>Due</span>
-            <span>Days left</span>
-            <span>Vendor</span>
-            <span>Machine says</span>
-            <span className="text-right">Amount</span>
-            <span />
-          </div>
-          {dueRows.map(({ x, left }) => {
-            const b = BADGE[x.decision];
-            const leftLabel = dueText(x.due);
-            return (
-              <Link
-                key={x.id}
-                href={routes.invoice(x.id)}
-                aria-label={`${x.vendor}, due ${dayMonth(x.due, false)}, ${leftLabel}, machine says ${b[0]}, ${x.cur} ${fmt(x.total)}`}
-                className={`${DUE_COLS} row min-h-11 border-b border-[rgba(23,23,23,0.10)] bg-surface text-body no-underline`}
-              >
-                <span className="num text-[13px]">{dmy(x.due)}</span>
-                <span className={`text-[13px] ${left <= 1 ? "font-medium text-stop" : "text-body"}`}>{leftLabel}</span>
-                <span className="min-w-0 overflow-hidden text-sm text-ellipsis whitespace-nowrap text-ink">{x.vendor}</span>
-                <span>
-                  <span
-                    className="inline-flex items-center gap-[5px] rounded-lg py-0.5 pr-2.5 pl-2 text-xs font-medium whitespace-nowrap"
-                    style={{ color: b[1], background: b[2] }}
-                  >
-                    {x.decision === "pay" && <CheckCircle size={14} width={2} />}
-                    {x.decision === "not_pay" && <XCircle size={14} width={2} />}
-                    {x.decision === "review" && <AlertCircle size={14} width={2} />}
-                    {b[0]}
-                  </span>
-                </span>
-                <span className="num text-right text-sm font-medium whitespace-nowrap text-ink">
-                  <span className="font-normal text-muted">{x.cur}</span> {fmt(x.total)}
-                </span>
-                <Chevron stroke="#525252" />
-              </Link>
-            );
-          })}
+      {o.reasons.length === 0 && <p className="m-0 px-5 py-4 text-sm text-body">No invoice in this set is Don&apos;t pay.</p>}
+      {o.reasons.map((r) => (
+        <Link
+          key={r.key}
+          href={`${routes.inbox}?tab=dontpay`}
+          aria-label={`${r.label}: ${plural(r.n, "invoice", "invoices")}, CHF ${fmt(r.chf)}. Open Don't pay in the inbox.`}
+          className="row grid min-h-12 grid-cols-[minmax(0,1fr)_48px_auto_16px] items-center gap-3 border-b border-[rgba(23,23,23,0.10)] bg-surface px-5 py-2 text-body no-underline last:border-b-0"
+        >
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="text-sm text-ink">{r.label}</span>
+            <span aria-hidden="true" className="block h-0.5 max-w-[320px] bg-hover">
+              <span className="block h-0.5 bg-[#b42318]" style={{ width: `${Math.round((r.n / max) * 100)}%` }} />
+            </span>
+          </span>
+          <span className="num text-right text-sm font-medium text-ink">{r.n}</span>
+          <span className="num text-right text-[13px] whitespace-nowrap text-muted">CHF {fmt(r.chf)}</span>
+          <Chevron stroke="#525252" />
+        </Link>
+      ))}
+    </section>
+  );
+}
+
+/** Pay against Don't pay, for the whole set, in both currencies. */
+function Amounts({ o }: { o: Overview }) {
+  const line = (label: string, m: Money, color: string) => (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 border-b border-[rgba(23,23,23,0.10)] px-5 py-3 last:border-b-0">
+      <span className="flex items-center gap-1.5 text-sm font-medium text-ink">
+        <span aria-hidden="true" className="size-2.5" style={{ background: color }} />
+        {label} · <span className="num">{m.n}</span>
+      </span>
+      <span className="num text-right text-sm font-medium whitespace-nowrap text-ink">CHF {fmt(m.chf)}</span>
+      <span className="num col-span-2 text-[13px] text-muted">
+        CHF {fmt(m.chfOnly)} + EUR {fmt(m.eur)}
+      </span>
+    </div>
+  );
+  return (
+    <section aria-labelledby="amt-h" className={CARD}>
+      <div className={HEAD}>
+        <h2 id="amt-h" className="m-0 text-base font-medium text-ink">
+          All {o.total} invoices
+        </h2>
+        <span className="num text-[13px] text-muted">EUR at {FX_EUR_CHF.toFixed(2)} CHF</span>
+      </div>
+      {line("Pay", o.pay, "#166534")}
+      {line("Don't pay", o.not, "#b42318")}
+    </section>
+  );
+}
+
+/** Train only: how often the model's decision was not the right one. */
+function ModelCard({ o }: { o: Overview }) {
+  const m = o.model!;
+  const rows: Array<readonly [string, number]> = [
+    ["Said Pay, should not be paid", m.wouldPay],
+    ["Said Don't pay, should be paid", m.wouldBlock],
+    ["Read at least one field wrong", m.misread],
+  ];
+  return (
+    <section aria-labelledby="model-h" className={CARD}>
+      <div className={HEAD}>
+        <h2 id="model-h" className="m-0 text-base font-medium text-ink">
+          The model on the train set
+        </h2>
+        <span className="num text-[13px] text-muted">
+          {m.wrong} of {o.total} decisions wrong
+        </span>
+      </div>
+      {rows.map(([label, n]) => (
+        <div
+          key={label}
+          className="flex items-baseline justify-between gap-3 border-b border-[rgba(23,23,23,0.10)] px-5 py-2.5 text-sm text-body"
+        >
+          <span>{label}</span>
+          <span className="num font-medium text-ink">{n}</span>
         </div>
+      ))}
+      <div className="px-5 pt-3 pb-3.5">
+        <Link href={`${routes.inbox}?tab=wrong`} className="lnk text-[13px]">
+          See the {plural(m.wrong, "wrong call", "wrong calls")} in the inbox
+        </Link>
       </div>
     </section>
   );
 }
 
-function InboxZero() {
+function InboxZero({ o }: { o: Overview }) {
   return (
     <section aria-labelledby="zero-h" className={`${CARD} flex flex-col items-center gap-4 px-6 pt-12 pb-11 text-center`}>
       <div
@@ -280,20 +307,19 @@ function InboxZero() {
         className="inline-flex -rotate-6 flex-col items-center rounded-md border-2 border-[#166534] px-[18px] py-2.5 text-[#166534] opacity-90"
       >
         <span className="text-lg leading-6 font-semibold">All caught up</span>
-        <span className="num text-xs">4 Dec 2026 · 11:48</span>
       </div>
       <h2 id="zero-h" className="m-0 mt-2 text-xl font-medium text-ink">
         Inbox zero
       </h2>
-      <p className="m-0 max-w-[460px] text-sm text-body">
-        5 in the 14:00 run · 4 blocked · 1 waiting on a PO
+      <p className="num m-0 max-w-[460px] text-sm text-body">
+        {o.released.length} released · {o.blocked.length} blocked
       </p>
       <div className="mt-1 flex flex-wrap justify-center gap-3">
         <Link
           href={routes.audit}
           className="btn-s box-border inline-flex min-h-11 items-center rounded-lg border border-[#d4d4d4] bg-surface px-5 text-sm font-medium text-body no-underline"
         >
-          Today&apos;s decisions
+          Your decisions
         </Link>
         <Link href={routes.inbox} className="lnk inline-flex min-h-11 items-center text-sm font-medium">
           Open inbox

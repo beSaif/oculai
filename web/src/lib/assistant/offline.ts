@@ -1,4 +1,4 @@
-import { INVOICES } from "@/data/invoices";
+import { docsOf, flatten } from "@/lib/dataset";
 import type { ChatEvent, ToolCall, WireMessage } from "./protocol";
 import { PAGES, type PageName } from "./tool-defs";
 
@@ -6,11 +6,12 @@ import { PAGES, type PageName } from "./tool-defs";
  * Stands in for the model when no endpoint is configured (LLM_BASE_URL / LLM_NAME):
  * a small scripted engine that recognises the common requests and drives the same
  * tools through the same loop. It is not a language model, and the panel says so.
- * Facts come from tool results, never from here.
+ * Facts come from tool results, never from here. The data set shown, the corrections
+ * and the decisions live in the browser, so invoices are passed to the tools by id,
+ * number or vendor name and the browser resolves them.
  */
 
 type Obj = Record<string, unknown>;
-type Inv = (typeof INVOICES)[number];
 
 let seq = 0;
 const say = (text: string): ChatEvent[] => [{ type: "text", delta: text }];
@@ -26,51 +27,51 @@ const norm = (s: string) =>
     .replace(/[̀-ͯ]/g, "")
     .replace(/[’‘]/g, "'");
 
-const GENERIC = new Set(["bureau", "garage", "hotel", "basel", "cloud", "elektro", "schweiz", "nordic", "ticino"]);
+/* ---------- recognising an invoice in free text ---------- */
 
-function findInvoice(text: string): Inv | null {
+const ID_RE = /doc-[0-9a-f]{12}/;
+/** Words in vendor names that do not tell one vendor from another. */
+const GENERIC = new Set(["gmbh", "sarl", "s.a.", "s.p.a.", "s.n.c.", "s.r.l.", "invoice", "services", "service", "solutions", "group", "schweiz", "suisse", "svizzera", "basel", "zurich", "geneve"]);
+const ALL = [...docsOf("train"), ...docsOf("test")].map((r) => flatten(r.truth ?? r.model));
+const NAMES = [...new Set(ALL.map((f) => f.name).filter((n): n is string => !!n))].map((name) => ({
+  name,
+  words: norm(name)
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 4 && !GENERIC.has(w)),
+}));
+const NUMBERS = [...new Set(ALL.map((f) => f.number).filter((n): n is string => !!n && n.length >= 4))];
+
+/** An invoice id, invoice number or vendor name in the text, as a reference the tools understand. */
+function findRef(text: string): string | null {
   const t = norm(text);
-  const id = /inv-\d{3}/.exec(t);
-  if (id) return INVOICES.find((x) => x.id === id[0]) ?? null;
-  return (
-    INVOICES.find((x) => x.number.length >= 4 && t.includes(norm(x.number))) ??
-    INVOICES.find((x) =>
-      norm(x.vendor)
-        .split(/[^a-z0-9]+/)
-        .some((w) => w.length >= 5 && !GENERIC.has(w) && t.includes(w)),
-    ) ??
-    null
-  );
-}
-
-const nameOf = (x: Inv) => `${x.vendor} · ${x.number}`;
-const tag = (x: { vendor: unknown; number: unknown; invoice_id: unknown }) => `${x.vendor} · ${x.number} (${x.invoice_id})`;
-
-/** Open invoices as listed in the context, the ones that need a person first. */
-function openFromScreen(screen: string): Inv[] {
-  const rows = screen
-    .split("\n")
-    .map((l) => l.split(" | "))
-    .filter((c) => /^inv-\d{3}$/.test(c[0]) && c[6] === "open");
-  const rank = (rec: string) => (rec === "not_pay" ? 0 : rec === "review" ? 1 : 2);
-  return rows
-    .sort((a, b) => rank(a[5]) - rank(b[5]))
-    .map((c) => INVOICES.find((x) => x.id === c[0]))
-    .filter((x): x is Inv => !!x);
+  const id = ID_RE.exec(t)?.[0];
+  if (id) return id;
+  const num = NUMBERS.find((n) => new RegExp(`(^|[^a-z0-9])${norm(n).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z0-9])`).test(t));
+  if (num) return num;
+  let hit: { name: string; n: number } | null = null;
+  for (const v of NAMES) {
+    const n = v.words.filter((w) => new RegExp(`\\b${w}\\b`).test(t)).length;
+    if (n && (!hit || n > hit.n)) hit = { name: v.name, n };
+  }
+  return hit?.name ?? null;
 }
 
 const FIELD_WORDS: [RegExp, string, string][] = [
   [/\biban\b|bank (account|details)/, "iban", "IBAN"],
-  [/due date|\bdue\b|payable by/, "due_date", "due date"],
-  [/invoice date|issue date/, "invoice_date", "invoice date"],
-  [/invoice (number|no)|\bnumber\b/, "invoice_number", "invoice number"],
-  [/\bpo\b|purchase order/, "po_number", "PO number"],
-  [/vat (number|id|no)|\buid\b/, "vat_id", "VAT number"],
-  [/\bnet\b/, "net_amount", "net amount"],
-  [/\bvat\b|\btax\b/, "vat_amount", "VAT amount"],
-  [/\btotal\b|\bamount\b|\bsum\b/, "total_amount", "total"],
+  [/due date|\bdue\b|payable by/, "due_on", "due date"],
+  [/invoice date|issue date|\bissued\b/, "issued_on", "invoice date"],
+  [/invoice (number|no)|\bnumber\b/, "number", "invoice number"],
+  [/\buid\b|vat (number|id|no)/, "uid", "UID"],
+  [/\bsubtotal\b|\bnet\b/, "subtotal", "subtotal"],
+  [/\btotal\b|\bamount\b|\bsum\b/, "total", "total"],
   [/\bcurrency\b/, "currency", "currency"],
-  [/\bvendor\b|\bsupplier\b/, "vendor_name", "vendor"],
+  [/\breference\b/, "reference", "reference"],
+  [/house number/, "house_number", "house number"],
+  [/\bstreet\b/, "street", "street"],
+  [/\bzip\b|postcode|postal code/, "zip", "ZIP"],
+  [/\bcity\b|\btown\b/, "city", "city"],
+  [/\bcountry\b/, "country", "country"],
+  [/\bvendor( name)?\b|\bsupplier( name)?\b/, "name", "vendor name"],
 ];
 const fieldIn = (t: string) => FIELD_WORDS.find(([re]) => re.test(t));
 
@@ -79,24 +80,18 @@ const PAGE_WORDS: [RegExp, PageName][] = [
   [/\bvendors?\b|supplier (list|master)/, "vendors"],
   [/\baudit\b/, "audit"],
   [/\baccuracy\b|\bevaluation\b|\bmetrics\b/, "accuracy"],
-  [/\bsettings?\b|\bthreshold\b/, "settings"],
+  [/\bsettings?\b/, "settings"],
   [/\boverview\b|\bdashboard\b|\bhome\b/, "overview"],
-  [/other documents|\bdocuments page\b|\bdocuments\b/, "documents"],
-  [/\bdemo\b|\btour\b/, "demo"],
-  [/\bupload\b/, "upload"],
-  [/\bevidence\b/, "evidence"],
-  [/\bcompare\b|\bcomparison\b|side by side/, "compare"],
 ];
 
 const HELP = `Here is what I can do in this tool:
 
-- **Explain a recommendation**: "Why not pay Lemaire?" or, on an invoice, "Should I pay this?"
-- **Triage the queue**: "What needs me today?"
-- **Show things**: "Show the Don’t pay invoices", "Where is the IBAN?", "Open the audit log"
-- **Prepare actions for your approval**: "Release it", "Block it", "Set the total to 742.50", "Release everything that is ready"
-- **Draft an email** to the supplier in the invoice’s language
+- **Explain a recommendation**: "Why not pay doc-…?" or, on an invoice, "Should I pay this?"
+- **Look through the data set**: "What is open?", "Which invoices did the model get wrong?"
+- **Show things**: "Show the Don’t pay invoices", "Where is the IBAN?", "Switch to the test set", "Open the audit log"
+- **Prepare actions for your approval**: "Release it", "Block it", "Reopen it", "Set the total to 742.50", "Release everything that is ready"
 
-Releasing, blocking and corrections always wait for your click.`;
+Releasing, blocking, reopening and corrections always wait for your click.`;
 
 const OFFLINE_NOTE =
   "I’m running on scripted demo replies because no model endpoint is configured, so I only understand a set of common requests. " +
@@ -113,89 +108,54 @@ function parse(content: string): Obj {
   }
 }
 const arr = (v: unknown): Obj[] => (Array.isArray(v) ? (v as Obj[]) : []);
-const failedOf = (r: Obj, key: string) => arr(r[key]).filter((c) => c.result === "fail");
+const WORD: Record<string, string> = { pay: "Pay", not_pay: "Don’t pay" };
 
-function nextStep(r: Obj): string {
-  const failed = failedOf(r, "record_checks").map((c) => String(c.check));
-  const vr = (r.vendor_record || {}) as Obj;
-  const po = (r.purchase_order || {}) as Obj;
-  const prev = r.earlier_payment as Obj | null;
-  if (failed.some((c) => /Vendor in master/.test(c)))
-    return "Next step: ask the person who ordered this to onboard the vendor. Until there is a vendor record, the IBAN can’t be verified either.";
-  if (failed.some((c) => /IBAN/.test(c)))
-    return `A new bank account on an invoice is the usual pattern of payment-redirection fraud. Next step: call ${vr.contact ?? "the supplier"} on ${vr.verified_phone} (the number from the vendor record, not the one printed on the invoice) and ask whether they changed bank.`;
-  if (failed.some((c) => /Not paid before/.test(c)))
-    return prev ? `It was already paid as ${prev.payment} on ${prev.paid}. Next step: block it and tell the supplier it is settled.` : "Next step: block it as a duplicate.";
-  if (failed.some((c) => /purchase order/i.test(c)))
-    return `Next step: ask ${po.requested_by ?? "the requester"} to raise the PO, or ask the supplier for a credit note for the difference.`;
-  if (failedOf(r, "file_checks").length)
-    return "The file was changed after it was issued. Next step: block it and ask the supplier for a fresh copy straight from their billing software.";
-  if (failed.some((c) => /Totals/.test(c))) return "Next step: check the difference against the line items before anything is released.";
-  return "";
-}
+const NEXT: Record<string, string> = {
+  vendor: "Next step: check the UID against the vendor master. If the vendor is real, it has to be added before anything is paid.",
+  blacklist: "The vendor or its IBAN is on the blacklist. Block it.",
+  iban: "Next step: look for the IBAN on the page. If it is printed and was misread, correct it and the checks run again; if it is really missing or invalid, block it.",
+  iban_differs:
+    "A bank account that differs from the one on file is the usual pattern of payment-redirection fraud. Next step: compare the IBAN on the page; if it was read right, block it until the vendor confirms the change through a known channel.",
+  duplicate: "It was paid before. Block it as a duplicate.",
+  complete: "Next step: look on the page for the missing value. If it is there, correct the field and the checks run again.",
+  amounts: "Next step: compare subtotal and total with the page. If both were read right, the total does not follow from the subtotal: block it.",
+};
+
+/** The IBAN check fails for a missing, an invalid or a changed IBAN; only a changed one is a fraud pattern. */
+const nextKey = (c: Obj) => (c.check === "iban" && /on file/.test(String(c.detail)) ? "iban_differs" : String(c.check));
 
 function explain(r: Obj): string {
   if (r.error) return String(r.error);
-  const head = `${tag(r as never)}, ${r.amount}, ${String(r.due).toLowerCase()}.`;
-  const rec = r.recommendation;
-  const failed = failedOf(r, "record_checks");
-  const fileBad = failedOf(r, "file_checks");
-  const bullets = [...failed, ...fileBad].map((c) => `- **${c.check}**: ${c.detail}`).join("\n");
-  const decided = r.decided as Obj | null;
-  const status =
-    r.status !== "open" && decided
-      ? `\n\nIt is already **${String(r.status).replace(/_/g, " ")}** (${decided.by}, ${decided.at}${decided.reason ? `: “${decided.reason}”` : ""}).`
-      : "";
+  const head = `${r.vendor} · ${r.number} (${r.invoice_id}), ${r.amount}${r.due_date ? `, due ${r.due_date}` : ""}.`;
+  const failed = arr(r.checks).filter((c) => c.result === "fail");
+  const bullets = failed.map((c) => `- **${c.label}**: ${c.detail}`).join("\n");
+  const model = r.model_wrong === true ? `\n\nThe model said **${WORD[String(r.model_said)]}**, which is wrong.` : "";
+  const status = r.status !== "open" ? `\n\nIt is already **${r.status}**.` : "";
+  const source = `The recommendation comes from ${r.recommendation_source}.`;
 
-  if (rec === "not_pay") return `**Don’t pay this one.** ${head}\n\n${bullets}\n\n${nextStep(r)}${status}`;
-  if (rec === "review") {
-    const low = arr(r.fields)
-      .filter((f) => typeof f.confidence === "number" && (f.confidence as number) < 0.85)
-      .map((f) => `${String(f.field).replace(/_/g, " ")} ${f.value} (read at ${f.confidence})`);
-    return `**Not a no, but not ready to pay.** ${head}\n\nEvery record check passes. What holds it back is how well it was read: ${low.join(", ")}.\n\nNext step: compare those values with the document, then confirm them. After that I would pay it.${status}`;
+  if (r.recommendation === "not_pay") {
+    if (!failed.length)
+      return `**Don’t pay this one.** ${head}\n\nAll six checks pass, so the reason is on the page, not in the extracted fields. ${source}${model}\n\nNext step: read the document before you decide.${status}`;
+    return `**Don’t pay this one.** ${head}\n\n${bullets}\n\n${NEXT[nextKey(failed[0])] ?? ""}${model}${status}`;
   }
-  const n = arr(r.record_checks).filter((c) => c.result === "pass").length;
-  const extra = failed.length ? `\n\nOne check did fail and was overridden:\n${bullets}` : "";
-  return `**Pay.** ${head}\n\n${n} of ${arr(r.record_checks).length} record checks pass and the file shows no sign of editing. ${r.recommendation_reason}${extra}${status}`;
+  const n = arr(r.checks).filter((c) => c.result === "pass").length;
+  return `**Pay.** ${head}\n\n${n} of ${arr(r.checks).length} checks pass. ${source}${model}${status}`;
 }
 
 function queueSummary(r: Obj): string {
-  const rows = arr(r.invoices);
-  if (!rows.length) return "Nothing is open. The queue is clear.";
-  const stop = rows.filter((x) => x.recommendation === "not_pay").sort((a, b) => Number(b.amount_chf) - Number(a.amount_chf));
-  const review = rows.filter((x) => x.recommendation === "review");
-  const pay = rows.filter((x) => x.recommendation === "pay");
-  const sum = pay.reduce((s, x) => s + Number(x.amount_chf), 0);
-  const parts = [`**${rows.length} invoices are open.**`];
-  const counts = [
-    stop.length ? `${stop.length} should not be paid as they stand` : "",
-    review.length ? `${review.length} ${review.length === 1 ? "needs" : "need"} a human read` : "",
-    pay.length ? `${pay.length} are ready to release (about CHF ${Math.round(sum).toLocaleString("de-CH")}, every check passes)` : "",
-  ].filter(Boolean);
-  if (counts.length) parts.push(counts.join(", ") + ".");
-  const first = stop[0] ?? review[0];
-  if (first) parts.push(`I would start with ${first.vendor} (${first.invoice_id}): it is the largest amount at risk.`);
+  if (r.error) return String(r.error);
+  const n = Number(r.count);
+  if (!n) return "Nothing matches. No invoice is open.";
+  const parts = [`**${n} open invoices** in the ${String(r.data_set).toLowerCase()}: ${r.not_pay} should not be paid, ${r.pay} can be released.`];
+  const first = arr(r.invoices).find((x) => x.recommendation === "not_pay");
+  if (first) parts.push(`I would start with ${first.vendor} · ${first.number} (${first.invoice_id}), the largest amount not to pay: ${first.issue}.`);
   return parts.join("\n\n");
 }
 
 function afterWrite(r: Obj): string {
   if (r.error) return String(r.error);
   if (typeof r.tell_user === "string") return r.tell_user;
-  if (r.approved === false) return r.user_said ? "Okay, I left it as it is." : "Okay, nothing was changed.";
-  const done = arr(r.done);
-  if (done.length) {
-    const words = done.map((d) => {
-      const inv = INVOICES.find((x) => x.id === d.invoice_id);
-      return `${inv ? nameOf(inv) : d.invoice_id}: ${String(d.outcome).replace(/_/g, " ")}`;
-    });
-    const left = Array.isArray(r.still_open) ? r.still_open.length : null;
-    return `Done. ${words.join("; ")}.${left != null ? ` ${left} ${left === 1 ? "invoice is" : "invoices are"} still open.` : ""}`;
-  }
-  if (r.confirmed) return `Confirmed. The recommendation is now **${String(r.recommendation_now).replace("_", " ")}**.`;
-  if (r.field) {
-    const bad = Array.isArray(r.failed_checks_now) ? (r.failed_checks_now as string[]) : [];
-    return `Corrected. The checks ran again: ${bad.length ? `still failing: ${bad.join(", ")}` : "all pass"}. Recommendation: **${String(r.recommendation_now).replace("_", " ")}**.`;
-  }
+  if (r.approved === false) return "Okay, nothing was changed.";
   return "Done.";
 }
 
@@ -228,26 +188,21 @@ export function offlineReply(messages: WireMessage[], screen: string): ChatEvent
   const t = norm(said);
   const q = norm(question);
 
-  const openId = /Open invoice: (inv-\d{3})/.exec(screen)?.[1];
-  const mentioned = findInvoice(said);
+  const openId = /Open invoice: (doc-[0-9a-f]{12})/.exec(screen)?.[1];
+  const mentioned = findRef(said);
   // "it" in a follow-up: the invoice the conversation was last about.
-  let lastId: string | undefined;
+  let lastRef: string | undefined;
   messages.slice(0, start).forEach((m) => {
-    if (m.role === "user") lastId = findInvoice(m.content)?.id ?? lastId;
-    if (m.role === "assistant")
-      (m.tool_calls || []).forEach((c) => {
-        const id = /inv-\d{3}/.exec(c.function.arguments)?.[0];
-        if (id && !/find_invoices|propose_decision/.test(c.function.name)) lastId = id;
-      });
+    if (m.role === "user") lastRef = findRef(m.content) ?? lastRef;
+    if (m.role === "tool" && m.name === "get_invoice") lastRef = ID_RE.exec(m.content)?.[0] ?? lastRef;
   });
-  const inv = mentioned ?? INVOICES.find((x) => x.id === openId) ?? INVOICES.find((x) => x.id === lastId) ?? null;
+  const ref = mentioned ?? openId ?? lastRef ?? null;
 
   /** Continue with the invoice, or ask which one is meant. */
-  const need = (then: (x: Inv) => ChatEvent[]): ChatEvent[] => {
-    if (inv) return then(inv);
-    if (answers.length) return say("I couldn’t match that to an invoice. Try the vendor name or the id, for example inv-002.");
-    const options = openFromScreen(screen).slice(0, 4).map(nameOf);
-    return callTool("ask_user", { question: "Which invoice do you mean?", options });
+  const need = (then: (ref: string) => ChatEvent[]): ChatEvent[] => {
+    if (ref) return then(ref);
+    if (answers.length) return say("I couldn’t match that to an invoice. Try the vendor name, the invoice number or the id.");
+    return callTool("ask_user", { question: "Which invoice do you mean? Give the vendor name, the invoice number or the id." });
   };
 
   const wrote = resultOf("propose_decision") ?? resultOf("propose_correction");
@@ -257,22 +212,10 @@ export function offlineReply(messages: WireMessage[], screen: string): ChatEvent
   if (fix && fieldIn(fix[1])) {
     if (wrote) return say(afterWrite(wrote));
     const value = question.slice(question.length - fix[2].length).replace(/[.!?\s]+$/, "");
-    return need((x) => callTool("propose_correction", { invoice_id: x.id, field: fieldIn(fix[1])![1], value }));
+    return need((x) => callTool("propose_correction", { invoice_id: x, field: fieldIn(fix[1])![1], value }));
   }
 
-  // 2. Confirm low-confidence fields
-  if (/\bconfirm\b/.test(q) && /field|value|total|due|read|them|it\b/.test(q)) {
-    if (wrote) return say(afterWrite(wrote));
-    const r = resultOf("get_invoice");
-    if (!r) return need((x) => callTool("get_invoice", { invoice_id: x.id }));
-    const low = Array.isArray(r.low_confidence_fields) ? (r.low_confidence_fields as string[]) : [];
-    if (r.recommendation !== "review" || !low.length) return say(`Nothing on ${r.vendor} is waiting to be confirmed.`);
-    const key = low.includes("total_amount") ? "total_amount" : low[0];
-    const f = arr(r.fields).find((x) => x.field === key);
-    return callTool("propose_correction", { invoice_id: r.invoice_id, field: key, value: String(f?.value ?? "") });
-  }
-
-  // 3. Release everything that is ready
+  // 2. Release everything that is ready
   if (/\b(release|pay|approve)\b.*\b(all|every|everything|ready|safe)\b/.test(q) && !/\?|should|which|what/.test(q)) {
     if (wrote) return say(afterWrite(wrote));
     const r = resultOf("find_invoices");
@@ -282,105 +225,74 @@ export function offlineReply(messages: WireMessage[], screen: string): ChatEvent
     return callTool("propose_decision", { invoice_ids: ids, action: "release" });
   }
 
-  // 4. Release or block one invoice
-  const act = /^(?:ok(?:ay)?[, ]+|please\s+|then\s+|go ahead and\s+|yes[, ]+)*(release|pay|approve|block|reject|flag|stop)\b/.exec(q);
+  // 3. Release, block or reopen one invoice
+  const act = /^(?:ok(?:ay)?[, ]+|please\s+|then\s+|go ahead and\s+|yes[, ]+)*(release|pay|approve|block|reject|flag|stop|reopen|undo)\b/.exec(q);
   if (act && !/\?|should|why/.test(q)) {
     if (wrote) return say(afterWrite(wrote));
-    const action = /release|pay|approve/.test(act[1]) ? "release" : "block";
-    const reason = /(?:because|reason:|since)\s+(.+)$/i.exec(question)?.[1] ?? "";
-    return need((x) => callTool("propose_decision", { invoice_ids: [x.id], action, ...(reason ? { reason } : {}) }));
+    const action = /release|pay|approve/.test(act[1]) ? "release" : /reopen|undo/.test(act[1]) ? "reopen" : "block";
+    return need((x) => callTool("propose_decision", { invoice_ids: [x], action }));
   }
 
-  // 5. Email to the supplier
-  if (/e-?mail|\bdraft\b|write to|reply to/.test(q)) {
-    const r = resultOf("draft_supplier_email");
-    if (r) return say(r.error ? String(r.error) : `The draft is in ${r.language}, addressed to ${r.to}. Nothing has been sent: copy it from the card when you are happy with it.`);
-    return need((x) => callTool("draft_supplier_email", { invoice_id: x.id }));
-  }
-
-  // 6. Point at something on the invoice
+  // 4. Point at something on the invoice
   const viewWord = /\bparsed\b/.test(q) ? "parsed" : /\boriginal\b/.test(q) ? "original" : "";
-  const fileTab = /file checks?|forensic/.test(q);
-  const pointed = /\b(where|show|highlight|point|find|see)\b/.test(q) ? fieldIn(q) : undefined;
-  if (viewWord || fileTab || (pointed && !PAGE_WORDS.some(([re]) => re.test(q)))) {
+  const pointed = /\b(where|show|highlight|point|find|see|select)\b/.test(q) ? fieldIn(q) : undefined;
+  if (viewWord || (pointed && !PAGE_WORDS.some(([re]) => re.test(q)))) {
     const r = resultOf("show_on_invoice");
-    if (r)
-      return say(
-        r.error ? String(r.error) : pointed ? `I highlighted the ${pointed[2]} on the document and in the field list.` : viewWord ? `The document now shows the ${viewWord} view.` : "The checks card now shows the file checks.",
-      );
-    return need((x) =>
-      callTool("show_on_invoice", {
-        invoice_id: x.id,
-        ...(pointed ? { field: pointed[1] } : {}),
-        ...(viewWord ? { document_view: viewWord } : {}),
-        ...(fileTab ? { checks_tab: "file" } : {}),
-      }),
-    );
+    if (r) return say(r.error ? String(r.error) : pointed ? `I selected the ${pointed[2]} on the page and in the field list.` : `The document now shows the ${viewWord} view.`);
+    return need((x) => callTool("show_on_invoice", { invoice_id: x, ...(pointed ? { field: pointed[1] } : {}), ...(viewWord ? { document_view: viewWord } : {}) }));
   }
 
-  // 7. Audit trail
-  if (/\baudit\b|\bhistory\b|\blog\b|who (released|blocked|approved|changed|overrode|decided)/.test(q) && !/^(open|go to|show)\b.*\baudit( log)?\s*$/.test(q)) {
+  // 5. What was done this session
+  if (/\bhistory\b|\blog\b|what (did i|have i) (do|done|change|changed)|who (released|blocked|changed|decided)/.test(q) && !/^(open|go to|show)\b.*\baudit( log)?\s*$/.test(q)) {
     const r = resultOf("search_audit_log");
-    if (!r) return callTool("search_audit_log", mentioned ? { invoice_id: mentioned.id } : openId && /this|it\b/.test(q) ? { invoice_id: openId } : {});
+    if (!r) return callTool("search_audit_log", mentioned ? { invoice_id: mentioned } : {});
     const rows = arr(r.newest_first).slice(0, 6);
-    if (!rows.length) return say("The audit log has no entries for that.");
-    return say(`The latest ${rows.length} of ${r.count} entries:\n\n` + rows.map((e) => `- ${String(e.when).slice(5, 16)} · ${e.who}: ${e.what}`).join("\n"));
+    if (!rows.length) return say("Nothing has been done in this session yet.");
+    return say(`The latest ${rows.length} of ${r.count} entries:\n\n` + rows.map((e) => `- ${String(e.when).slice(11)} · ${e.invoice_id}: ${e.what}`).join("\n"));
   }
 
-  // 8. Go somewhere, or filter the inbox
+  // 6. Go somewhere, filter the inbox or switch the data set
   const wantsNav = /\b(open|go to|goto|show|take me|switch|filter|list|view|bring up)\b/.test(q);
-  const tab = /don'?t pay|not pay|flagged|risky|blocked|problem/.test(q) ? "dontpay" : /needs? review|to review|low confidence/.test(q) ? "review" : /ready|payable|\bpay\b/.test(q) ? "pay" : /\ball\b/.test(q) ? "all" : "";
+  const dataSet = /\btest( set)?\b/.test(q) ? "test" : /\btrain(ing)?( set)?\b/.test(q) ? "train" : "";
+  const tab = /model (got|was|is) wrong|wrong (call|decision)s?|\bwrong\b/.test(q)
+    ? "wrong"
+    : /don'?t pay|not pay|flagged|risky|problem/.test(q)
+      ? "dontpay"
+      : /ready|payable|\bpay\b/.test(q)
+        ? "pay"
+        : /\ball\b/.test(q)
+          ? "all"
+          : "";
   const group = /group/.test(q) && /vendor|supplier/.test(q);
   if (wantsNav || group) {
     const page = PAGE_WORDS.find(([re]) => re.test(q))?.[1];
     const nav = resultOf("open_page");
-    if (nav) {
-      if (nav.error) return say(String(nav.error));
-      const ids = Array.isArray((nav.state as Obj | undefined)?.rows_shown_in_order) ? ((nav.state as Obj).rows_shown_in_order as string[]) : null;
-      if (ids && (tab || group)) {
-        const names = ids.map((id) => INVOICES.find((x) => x.id === id)).filter((x): x is Inv => !!x);
-        return say(`${nav.now_showing}.${names.length && names.length <= 6 ? "\n\n" + names.map((x) => `- ${nameOf(x)} (${x.id})`).join("\n") : ""}`);
-      }
-      return say(`You are now on ${nav.now_showing}.`);
-    }
-    if (page === "evidence" || page === "compare") return need((x) => callTool("open_page", { page, invoice_id: x.id }));
-    if (page && page !== "inbox" && PAGES.includes(page)) return callTool("open_page", { page });
-    if (page === "inbox" || tab || group) return callTool("open_page", { page: "inbox", ...(tab ? { inbox_tab: tab } : {}), ...(group ? { group_by_vendor: true } : {}) });
-    if (mentioned && /\b(open|go to|show|view|bring up)\b/.test(q) && !fieldIn(q)) return callTool("open_page", { page: "invoice", invoice_id: mentioned.id });
+    if (nav) return say(nav.error ? String(nav.error) : `You are now on ${nav.now_showing} (${nav.data_set}).`);
+    const set = dataSet ? { data_set: dataSet } : {};
+    if (mentioned && !page && !fieldIn(q) && /\b(open|go to|show|view|bring up)\b/.test(q)) return callTool("open_page", { page: "invoice", invoice_id: mentioned });
+    if (page && page !== "inbox" && PAGES.includes(page)) return callTool("open_page", { page, ...set });
+    if (page === "inbox" || tab || group || dataSet)
+      return callTool("open_page", { page: "inbox", ...set, ...(tab ? { inbox_tab: tab } : {}), ...(group ? { group_by_vendor: true } : {}) });
   }
 
-  // 9. Who to call
-  if (/\bcall\b|\bphone\b|\btelephone\b|number to|\bcontact\b/.test(q)) {
+  // 7. Explain or recommend for one invoice
+  const asksWhy = /\bwhy\b|should|\bsafe\b|\brisk|fraud|explain|recommend|decide|wrong|problem|issue|can (i|we) pay|ok to pay|tell me about|what about|summar|\bcheck|\bfail/.test(q);
+  if ((!/\binvoices\b/.test(q) && asksWhy && ref && (mentioned || openId || /\b(it|this|that)\b/.test(q))) || (mentioned && !wantsNav) || (answers.length && ref)) {
     const r = resultOf("get_invoice");
-    if (!r) return need((x) => callTool("get_invoice", { invoice_id: x.id }));
-    const vr = r.vendor_record as Obj | null;
-    if (!vr) return say(`${r.vendor} has no vendor record, so there is no verified number. Don’t use a number printed on the invoice to confirm bank details.`);
-    return say(
-      `Call ${vr.contact ?? r.vendor} on **${vr.verified_phone}**. That number is from the vendor record ${r.vendor_id}, not from the invoice.` +
-        (vr.phone_printed_on_invoice_not_on_file ? ` The invoice prints ${vr.phone_printed_on_invoice_not_on_file}, which is not on file: don’t use it.` : ""),
-    );
-  }
-
-  // 10. Purchase order
-  if (/\bpo\b|purchase order|\bbudget\b|who (ordered|requested)/.test(q)) {
-    const r = resultOf("get_invoice");
-    if (!r) return need((x) => callTool("get_invoice", { invoice_id: x.id }));
-    const po = r.purchase_order as Obj;
-    if (!po.number) return say(`There is no PO on ${r.vendor} · ${r.number}. ${po.note}.`);
-    const check = arr(r.record_checks).find((c) => /purchase order/i.test(String(c.check)));
-    return say(`**${po.number}**, requested by ${po.requested_by}. Approved ${po.approved}, invoiced before ${po.invoiced_before}; this invoice is ${r.amount}.\n\n${check ? `${check.result === "pass" ? "Within the PO" : "Over the PO"}: ${check.detail}.` : ""}`);
-  }
-
-  // 11. Explain or recommend for one invoice
-  const asksWhy = /\bwhy\b|should|\bsafe\b|\brisk|fraud|explain|recommend|decide|wrong|problem|issue|can (i|we) pay|ok to pay|tell me about|what about|summar|\bcheck/.test(q);
-  if ((asksWhy && inv && (mentioned || openId || /\b(it|this|that)\b/.test(q))) || (mentioned && !wantsNav) || (answers.length && inv)) {
-    const r = resultOf("get_invoice");
-    if (!r) return callTool("get_invoice", { invoice_id: inv!.id });
+    if (!r) return callTool("get_invoice", { invoice_id: ref });
     return say(explain(r));
   }
 
-  // 12. The queue
-  if (asksWhy || /what needs|today|urgent|priorit|status|start|next|open invoices|\bdue\b|how many|queue|inbox|anything/.test(q)) {
+  // 8. The model's wrong calls (train set)
+  if (/\bwrong\b|mistake|\berrors?\b/.test(q)) {
+    const r = resultOf("find_invoices");
+    if (!r) return callTool("find_invoices", { model_wrong: true });
+    if (r.error) return say(String(r.error));
+    return say(Number(r.count) ? `The model decided ${r.count} invoices wrongly in the ${String(r.data_set).toLowerCase()}. The largest are in the list above.` : "No wrong calls to show. Answers are only known on the train set.");
+  }
+
+  // 9. The queue
+  if (asksWhy || /what needs|today|urgent|priorit|status|start|next|\bopen\b|how many|queue|inbox|anything/.test(q)) {
     const r = resultOf("find_invoices");
     if (!r) return callTool("find_invoices", { status: "open" });
     return say(queueSummary(r));

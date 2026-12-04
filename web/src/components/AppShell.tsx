@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
-import { INVOICES } from "@/data/invoices";
+import { Suspense, type ReactNode } from "react";
+import { useRows } from "@/lib/dataset-store";
 import { routes } from "@/lib/routes";
-import { UploadProvider } from "./upload/UploadContext";
 
-type NavItem = { href: string; label: string; icon: ReactNode; count?: number; match?: (p: string) => boolean };
+type NavItem = { href: string; label: string; icon: ReactNode; /** Shows the number of open invoices. */ badge?: boolean; match?: (p: string) => boolean };
 
 const svg = (children: ReactNode) => (
   <svg
@@ -26,8 +25,6 @@ const svg = (children: ReactNode) => (
   </svg>
 );
 
-const openCount = INVOICES.filter((x) => x.status === "open").length;
-
 const NAV: NavItem[] = [
   {
     href: routes.overview,
@@ -45,7 +42,7 @@ const NAV: NavItem[] = [
   {
     href: routes.inbox,
     label: "Inbox",
-    count: openCount,
+    badge: true,
     match: (p) => p.startsWith("/inbox") || p.startsWith("/invoices"),
     icon: svg(
       <>
@@ -109,16 +106,6 @@ const NAV: NavItem[] = [
 /** Sidebar + page frame shared by every desktop screen (see `header.sb` in the design). */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <UploadProvider>
-      <Shell>{children}</Shell>
-    </UploadProvider>
-  );
-}
-
-function Shell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-
-  return (
     <div className="min-h-screen bg-page text-body min-[901px]:pl-[232px]">
       <header className="border-b border-line bg-surface min-[901px]:fixed min-[901px]:inset-y-0 min-[901px]:left-0 min-[901px]:z-30 min-[901px]:w-[232px] min-[901px]:overflow-y-auto min-[901px]:border-r min-[901px]:border-b-0">
         <div className="flex flex-wrap items-center gap-0.5 px-3 py-4 min-[901px]:min-h-full min-[901px]:flex-col min-[901px]:flex-nowrap min-[901px]:items-stretch">
@@ -138,40 +125,13 @@ function Shell({ children }: { children: ReactNode }) {
 
           <nav aria-label="Main" className="flex flex-wrap gap-0.5 min-[901px]:flex-none min-[901px]:flex-col min-[901px]:flex-nowrap">
             <span className="hidden px-3 pt-1 pb-1.5 text-xs leading-4 text-subtle min-[901px]:block">Workspace</span>
-            {NAV.map((item) => {
-              const cls =
-                "flex min-h-[38px] items-center gap-2.5 rounded-lg px-3 text-sm no-underline hover:bg-hover hover:text-ink ";
-              const active = item.match ? item.match(pathname) : pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={
-                    cls +
-                    (active ? "bg-hover font-medium text-ink shadow-[inset_0_0_0_1px_rgba(23,23,23,0.06)]" : "text-muted")
-                  }
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                  {item.count !== undefined && (
-                    <span className="mono ml-auto rounded-md bg-ink px-1.5 py-px text-xs leading-4 text-white">{item.count}</span>
-                  )}
-                </Link>
-              );
-            })}
+            {/* The current page is known only at request time; until then no item is marked. */}
+            <Suspense fallback={<NavItems pathname={null} />}>
+              <CurrentNav />
+            </Suspense>
           </nav>
 
           <div className="flex flex-row items-center gap-3 p-2 min-[901px]:mt-auto min-[901px]:flex-col min-[901px]:items-start min-[901px]:border-t min-[901px]:border-line min-[901px]:px-2 min-[901px]:pt-4 min-[901px]:pb-1">
-            <Link href={routes.demo} className="flex min-h-9 items-center gap-2 text-[13px] font-medium text-ink no-underline">
-              {svg(
-                <>
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="m10 8.5 5 3.5-5 3.5z" />
-                </>,
-              )}
-              <span>Demo tour, 3 min</span>
-            </Link>
             <span className="hidden max-w-[190px] text-xs leading-4 text-subtle min-[901px]:block">
               Built for the Artificialy challenge. Runs on-prem, in the spirit of their PrivateAI Suite.
             </span>
@@ -192,5 +152,40 @@ function Shell({ children }: { children: ReactNode }) {
 
       {children}
     </div>
+  );
+}
+
+function CurrentNav() {
+  return <NavItems pathname={usePathname()} />;
+}
+
+function NavItems({ pathname }: { pathname: string | null }) {
+  // Invoices of the shown data set that nobody released or blocked yet.
+  const open = useRows().filter((x) => x.status === "open").length;
+  return (
+    <>
+      {NAV.map((item) => {
+        const cls =
+          "flex min-h-[38px] items-center gap-2.5 rounded-lg px-3 text-sm no-underline hover:bg-hover hover:text-ink ";
+        const active = pathname != null && (item.match ? item.match(pathname) : pathname.startsWith(item.href));
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            className={
+              cls +
+              (active ? "bg-hover font-medium text-ink shadow-[inset_0_0_0_1px_rgba(23,23,23,0.06)]" : "text-muted")
+            }
+          >
+            {item.icon}
+            <span>{item.label}</span>
+            {item.badge && (
+              <span className="mono ml-auto rounded-md bg-ink px-1.5 py-px text-xs leading-4 text-white">{open}</span>
+            )}
+          </Link>
+        );
+      })}
+    </>
   );
 }

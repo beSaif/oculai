@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ArrowRight, Ban, BD, BP, BS, Check, ChevLeft, ChevRight, Svg } from "@/components/invoice/ui";
-import { findDoc, reasonOf, reviewOrder, sourceLabel, vendorId, viewOf, type DocCheck, type DocField } from "@/lib/dataset";
+import { useAssistantScreen } from "@/components/assistant/screen";
+import { ArrowRight, Ban, BD, BP, BS, Check, ChevLeft, ChevRight, Svg } from "@/components/ui";
+import { DOC_FIELDS, findDoc, reasonOf, reviewOrder, sourceLabel, vendorId, viewOf, type DocCheck, type DocField } from "@/lib/dataset";
 import { boxesOf, hasPhoto } from "@/lib/doc-boxes";
 import { useReviewOrder } from "@/lib/inbox-order";
 import { datasetActions, useDataset } from "@/lib/dataset-store";
@@ -37,6 +38,21 @@ export function DatasetDetail({ id }: { id: string }) {
   // Previous / Next follow the inbox as it was last shown; opened from elsewhere, vendor then date.
   const fallback = useMemo(() => (doc ? reviewOrder(doc.split) : []), [doc]);
   const order = useReviewOrder(id, fallback);
+  // The assistant sees which invoice is open and can select a field or switch the views.
+  useAssistantScreen({
+    id: `invoice:${id}`,
+    label: `Invoice · ${doc ? (S.edits[id]?.name ?? (doc.rec.truth ?? doc.rec.model).issuer.name ?? id) : id}`,
+    snapshot: () => ({ invoice_id: id, document_view: mode, panel: tab, selected_field: selAt?.id === id ? selAt.k : null }),
+    handle: (cmd) => {
+      if (cmd.mode === "original" || cmd.mode === "parsed") setMode(cmd.mode);
+      if (cmd.panel === "checks" || cmd.panel === "fields") setTab(cmd.panel);
+      const k = DOC_FIELDS.find((x) => x.k === cmd.field)?.k;
+      if (k) {
+        setSelAt({ id, k });
+        if (cmd.panel !== "checks") setTab("fields");
+      }
+    },
+  });
   if (!doc) return null;
 
   const v = viewOf(doc.rec, doc.split, S.edits[id]);
@@ -59,6 +75,7 @@ export function DatasetDetail({ id }: { id: string }) {
   const train = v.split === "train";
   const cur = f.currency ?? "";
   const [word, ink] = WORD[v.decision];
+  const rec = v.decision === "pay" ? "released" : "blocked";
 
   const tb = `inline-flex min-h-9 items-center gap-1 rounded-lg border border-solid bg-white text-[13px] font-medium disabled:cursor-not-allowed ${BS}`;
   const tbOn = "border-line-strong text-body";
@@ -289,18 +306,18 @@ export function DatasetDetail({ id }: { id: string }) {
                   </p>
                 )}
                 {v.decision === "pay" ? (
-                  <button className={`${MAIN} mt-4 border border-ink bg-ink text-white ${BP}`} onClick={() => datasetActions.decide(id, "released")}>
+                  <button className={`${MAIN} mt-4 border border-ink bg-ink text-white ${BP}`} onClick={() => datasetActions.decide(id, "released", rec)}>
                     <ArrowRight size={16} />
                     Release payment
                   </button>
                 ) : (
-                  <button className={`${MAIN} mt-4 border border-[#b42318] bg-[#b42318] text-white ${BD}`} onClick={() => datasetActions.decide(id, "blocked")}>
+                  <button className={`${MAIN} mt-4 border border-[#b42318] bg-[#b42318] text-white ${BD}`} onClick={() => datasetActions.decide(id, "blocked", rec)}>
                     <Ban size={16} />
                     Block &amp; flag
                   </button>
                 )}
                 <div className="mt-2 flex justify-center">
-                  <button className={QUIET} onClick={() => datasetActions.decide(id, v.decision === "pay" ? "blocked" : "released")}>
+                  <button className={QUIET} onClick={() => datasetActions.decide(id, v.decision === "pay" ? "blocked" : "released", rec)}>
                     {v.decision === "pay" ? "Block instead" : "Release anyway"}
                   </button>
                 </div>

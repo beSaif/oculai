@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { getDetailState } from "@/components/invoice/store";
-import { INVOICES } from "@/data/invoices";
-import { ISSUE_TEXT } from "@/data/inbox";
-import { dueText, fmt } from "@/lib/format";
+import { findDoc, rowOf, sourceLabel, viewOf, type DocRow } from "@/lib/dataset";
+import { getDataset, rowsOf, statusOf } from "@/lib/dataset-store";
+import { dmy, fmt } from "@/lib/format";
 import { MAX_SCREEN_CHARS } from "@/lib/assistant/protocol";
-import { statusWord } from "./status";
 
 /**
  * What the assistant knows about the screen. A screen can register itself with
@@ -14,7 +12,7 @@ import { statusWord } from "./status";
  * other screen is described by its visible text.
  */
 export interface ScreenReg {
-  /** "inbox", or "invoice:inv-002". */
+  /** "inbox", or "invoice:doc-00aa7906af32". */
   id: string;
   /** Short text for the "Sees" line in the panel. */
   label: string;
@@ -76,15 +74,11 @@ export function whenScreen(id: string, ms = 4000): Promise<ScreenReg | null> {
 const PAGE_NAMES: [RegExp, string][] = [
   [/^\/$/, "Overview"],
   [/^\/inbox/, "Inbox"],
-  [/^\/invoices\/[^/]+\/evidence/, "Evidence"],
-  [/^\/invoices\/[^/]+\/compare/, "Compare"],
   [/^\/invoices\//, "Invoice"],
   [/^\/vendors/, "Vendors"],
   [/^\/audit/, "Audit log"],
   [/^\/accuracy/, "Accuracy"],
   [/^\/settings/, "Settings"],
-  [/^\/documents/, "Other documents"],
-  [/^\/demo/, "Demo tour"],
 ];
 
 export function pageName(path: string): string {
@@ -93,13 +87,7 @@ export function pageName(path: string): string {
 
 /** Short label of what is on screen, for the panel. */
 export function screenLabel(path: string): string {
-  if (current) return current.label;
-  const m = /^\/invoices\/([^/]+)\/(evidence|compare)/.exec(path);
-  if (m) {
-    const inv = INVOICES.find((x) => x.id === m[1]);
-    return `${pageName(path)}${inv ? ` · ${inv.vendor}` : ""}`;
-  }
-  return pageName(path);
+  return current?.label ?? pageName(path);
 }
 
 const squash = (s: string) => s.replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();
@@ -125,23 +113,37 @@ function selectedText(): string {
   return squash(sel.toString()).slice(0, 400);
 }
 
-/** One line per invoice, with the live status. Small enough to send with every message. */
-export function invoiceTable(): string {
-  const S = getDetailState();
-  const head = "id | vendor | number | amount | due | recommendation | status | issue";
-  const rows = INVOICES.map((x) =>
-    [
-      x.id,
-      x.vendor,
-      x.number,
-      `${x.cur} ${fmt(x.total)}`,
-      `${x.due} (${dueText(x.due)})`,
-      x.decision,
-      statusWord(S, x.id),
-      x.failed ? ISSUE_TEXT[x.failed] : x.decision === "review" ? "low-confidence fields" : "all checks pass",
-    ].join(" | "),
-  );
-  return [head, ...rows].join("\n");
+/** The row of any invoice, train or test, with corrections and decisions applied. */
+export function rowById(id: string): DocRow | null {
+  const doc = findDoc(id);
+  if (!doc) return null;
+  const S = getDataset();
+  return rowOf(viewOf(doc.rec, doc.split, S.edits[id]), statusOf(S, id));
+}
+
+/** One invoice as a line: id | vendor | number | amount | due | recommendation | status | issue. */
+export const rowLine = (x: DocRow) =>
+  [x.id, x.vendor, x.number, x.ds.noTotal ? "no total" : `${x.cur} ${fmt(x.total)}`, x.ds.due ? dmy(x.ds.due) : "no due date", x.decision, x.status, x.ds.issue].join(" | ");
+
+/** The data set in a few numbers. The rows themselves are too many to send; find_invoices reads them. */
+export function queueSummary(): string {
+  const S = getDataset();
+  const rows = rowsOf(S);
+  const open = rows.filter((x) => x.status === "open");
+  const n = (xs: DocRow[], d: DocRow["decision"]) => xs.filter((x) => x.decision === d).length;
+  const lines = [
+    `Data set: ${sourceLabel(S.source)} (${S.source === "train" ? "the right answer is known for every invoice" : "no answers, every value and decision is the model's"})`,
+    `${rows.length} invoices: ${open.length} open (${n(open, "pay")} pay, ${n(open, "not_pay")} don't pay), ${rows.filter((x) => x.status === "released").length} released, ${rows.filter((x) => x.status === "blocked").length} blocked.`,
+  ];
+  if (S.source === "train") lines.push(`The model's decision is wrong on ${rows.filter((x) => x.ds.modelSaid).length} of them.`);
+  return lines.join("\n");
+}
+
+/** Long lists in a screen snapshot (every row id of the inbox) are cut, so the context stays small. */
+function trim(v: unknown): unknown {
+  if (Array.isArray(v)) return v.length > 12 ? [...v.slice(0, 12).map(trim), `… ${v.length - 12} more`] : v.map(trim);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, trim(x)]));
+  return v;
 }
 
 /** Everything the model is told about the screen and the queue, as text. */
@@ -149,11 +151,14 @@ export function describeScreen(): string {
   const path = typeof location === "undefined" ? "/" : location.pathname;
   const lines = [`Page: ${pageName(path)}`, `Path: ${path}${typeof location === "undefined" ? "" : location.search}`];
   const m = /^\/invoices\/([^/]+)/.exec(path);
-  if (m) lines.push(`Open invoice: ${m[1]}`);
-  if (current) lines.push("Screen state: " + JSON.stringify(current.snapshot()));
+  const row = m ? rowById(decodeURIComponent(m[1])) : null;
+  if (row) {
+    lines.push(`Open invoice: ${row.id}`, "id | vendor | number | amount | due | recommendation | status | issue", rowLine(row));
+  }
+  if (current) lines.push("Screen state: " + JSON.stringify(trim(current.snapshot())));
   const sel = selectedText();
   if (sel) lines.push(`Text the user selected: "${sel}"`);
-  lines.push("", "Invoices in the queue (live):", invoiceTable());
+  lines.push("", queueSummary());
   const used = lines.join("\n").length;
   // Structured screens need less of the raw text.
   const text = visibleText(Math.max(600, Math.min(current ? 1500 : 3500, MAX_SCREEN_CHARS - used - 200)));

@@ -1,4 +1,3 @@
-import { UploadButton } from "@/components/upload/UploadContext";
 import { EXPORT_FORMATS, MODEL_ROWS, type SettingsValues } from "@/data/settings";
 import { PAD, type SectionProps } from "./RuleSections";
 import { PILL_S, SELECT, TEXT_INPUT } from "./ui";
@@ -195,7 +194,7 @@ export function IntegrationsSection({
           </li>
           <li className={`${DIVIDER} flex flex-wrap justify-between gap-2 py-2.5`}>
             <span>Scanner folder</span>
-            <UploadButton className="lnk border-0 bg-transparent p-0 text-sm font-medium">Set up in Upload</UploadButton>
+            <span className="text-muted">Not set up</span>
           </li>
         </ul>
       </div>

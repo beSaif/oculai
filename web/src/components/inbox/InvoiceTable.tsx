@@ -3,16 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef } from "react";
-import { ISSUE_NONE, ISSUE_REVIEW, ISSUE_TEXT } from "@/data/inbox";
 import { DECISION_STYLE } from "@/lib/constants";
-import type { DocRowInfo } from "@/lib/dataset";
-import { dmy, dueText, fmt } from "@/lib/format";
+import type { DocRow } from "@/lib/dataset";
+import { dmy, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
-import type { Invoice } from "@/lib/types";
-import { ArrowDown, Ban, Check, Warning } from "./icons";
+import { ArrowDown, Ban, Check } from "./icons";
 
-/** `ds` is set for real train / test invoices: their issue text, dates and the model's wrong call. */
-export type InboxRow = Invoice & { dueDays: number; chf: number; ds?: DocRowInfo };
+/** A train or test invoice as a row: `ds` has its issue text, dates and, on train, the model's wrong call. */
+export type InboxRow = DocRow;
 export type SortKey = "due" | "amount";
 export type Sort = { key: SortKey; dir: "asc" | "desc" } | null;
 
@@ -167,25 +165,10 @@ export function groupByVendor(rows: InboxRow[]): VendorGroup[] {
   return [...by.values()];
 }
 
-/**
- * `grouped`: the vendor is already in the group header, so the row leads with the invoice number
- * and shows the PO under it (only when there is one).
- */
+/** `grouped`: the vendor is already in the group header, so the row leads with the invoice number. */
 function Row({ x, selected, grouped }: { x: InboxRow; selected: boolean; grouped: boolean }) {
-  const fi = x.failed;
   const ds = x.ds;
-  // Real invoices are dated 2024 to 2026, so "overdue" against the demo's today would mark nearly all of them.
-  const overdue = !ds && x.dueDays < 0 && x.status !== "released";
-  const issue = ds ? ds.issue : fi ? ISSUE_TEXT[fi] : x.decision === "review" ? ISSUE_REVIEW : ISSUE_NONE;
-  const issueCls = ds
-    ? x.decision === "not_pay"
-      ? "font-medium text-stop"
-      : "text-muted"
-    : fi && x.status !== "overridden"
-      ? "font-medium text-stop"
-      : x.decision === "review"
-        ? "font-medium text-review"
-        : "text-muted";
+  const issueCls = x.decision === "not_pay" ? "font-medium text-stop" : "text-muted";
   const [label, color, bg, border] = DECISION_STYLE[x.decision];
   const router = useRouter();
 
@@ -211,20 +194,14 @@ function Row({ x, selected, grouped }: { x: InboxRow; selected: boolean; grouped
         >
           {grouped ? x.number : x.vendor}
         </Link>
-        {grouped ? (
-          x.po !== "—" && <div className="mono text-xs leading-4 text-muted">PO {x.po}</div>
-        ) : (
-          <div className="mono text-xs leading-4 text-muted">{x.number}</div>
-        )}
+        {!grouped && <div className="mono text-xs leading-4 text-muted">{x.number}</div>}
       </td>
       <td className="px-3 py-1.5 whitespace-nowrap">
-        <div className={`num font-medium ${overdue ? "text-stop" : "text-ink"}`}>{ds ? (ds.due ? dmy(ds.due) : "—") : dmy(x.due)}</div>
-        <div className={`text-xs leading-4 ${overdue ? "text-stop" : "text-muted"}`}>
-          {ds ? (ds.issued ? `issued ${dmy(ds.issued)}` : "no invoice date") : dueText(x.due)}
-        </div>
+        <div className="num font-medium text-ink">{ds.due ? dmy(ds.due) : "—"}</div>
+        <div className="text-xs leading-4 text-muted">{ds.issued ? `issued ${dmy(ds.issued)}` : "no invoice date"}</div>
       </td>
       <td className="num px-3 pr-8 text-right font-medium whitespace-nowrap text-ink">
-        {ds?.noTotal ? (
+        {ds.noTotal ? (
           <span className="font-normal text-muted">No total</span>
         ) : (
           <>
@@ -233,7 +210,7 @@ function Row({ x, selected, grouped }: { x: InboxRow; selected: boolean; grouped
         )}
       </td>
       <td className="px-3">
-        <span className={`text-[13px] leading-[18px] ${issueCls}`}>{issue}</span>
+        <span className={`text-[13px] leading-[18px] ${issueCls}`}>{ds.issue}</span>
       </td>
       <td className="px-3 whitespace-nowrap">
         <span
@@ -241,14 +218,13 @@ function Row({ x, selected, grouped }: { x: InboxRow; selected: boolean; grouped
           style={{ color, background: bg, borderColor: border }}
         >
           {x.decision === "pay" && <Check size={14} width={2} />}
-          {x.decision === "review" && <Warning size={14} width={2} />}
           {x.decision === "not_pay" && <Ban size={14} width={2} />}
           {label}
         </span>
-        {ds?.modelSaid && (
+        {ds.modelSaid && (
           <span className="ml-2 text-xs font-medium text-stop">model said {DECISION_STYLE[ds.modelSaid][0]}</span>
         )}
-        {ds && x.status !== "open" && <span className="ml-2 text-xs text-muted">{x.status === "released" ? "released" : "blocked"}</span>}
+        {x.status !== "open" && <span className="ml-2 text-xs text-muted">{x.status === "released" ? "released" : "blocked"}</span>}
       </td>
     </tr>
   );

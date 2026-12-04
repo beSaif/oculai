@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { ChatEvent, ChatRequest, ToolCall, WireMessage } from "@/lib/assistant/protocol";
 import { TOOL_BY_NAME } from "@/lib/assistant/tool-defs";
 import { describeScreen } from "./screen";
-import { planWrite, runTool, showForProposal, type InvoiceRow, type MailDraft, type Proposal, type ToolEnv } from "./tools";
+import { planWrite, runTool, showForProposal, type InvoiceRow, type Proposal, type ToolEnv } from "./tools";
 
 /**
  * The conversation and the loop that drives it: ask the model, run the tools it
@@ -16,7 +16,6 @@ export type Item =
   | { id: number; kind: "user"; text: string }
   | { id: number; kind: "assistant"; text: string; streaming: boolean }
   | { id: number; kind: "step"; label: string; ok: boolean; running: boolean }
-  | { id: number; kind: "mail"; mail: MailDraft }
   | { id: number; kind: "list"; rows: InvoiceRow[] }
   | { id: number; kind: "proposal"; proposal: Proposal; state: "pending" | "approved" | "cancelled" | "failed"; err: string }
   | { id: number; kind: "ask"; question: string; options: string[]; answer: string | null }
@@ -54,7 +53,7 @@ function isQuestionOnly(text: string): boolean {
 /** Goes up on "New chat", so a loop that is still winding down stops writing. */
 let epoch = 0;
 let answerAsk: ((text: string | null) => void) | null = null;
-let answerProposal: ((v: { approved: boolean; reason?: string; said?: string }) => void) | null = null;
+let answerProposal: ((v: { approved: boolean; said?: string }) => void) | null = null;
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<ChatState>) {
@@ -79,7 +78,7 @@ function patch(id: number, p: Record<string, unknown>) {
   set({ items: state.items.map((x) => (x.id === id ? ({ ...x, ...p } as Item) : x)) });
 }
 
-/** How the tools reach the router and the upload dialog. */
+/** How the tools reach the router. */
 export function setToolEnv(e: ToolEnv) {
   env = e;
 }
@@ -177,7 +176,7 @@ async function handleCall(call: ToolCall, signal: AbortSignal): Promise<string> 
     if (plan.show && env) await showForProposal(plan.show, env);
     const id = add({ kind: "proposal", proposal: plan.proposal, state: "pending", err: "" });
     set({ waiting: "proposal" });
-    const v = await new Promise<{ approved: boolean; reason?: string; said?: string }>((resolve) => (answerProposal = resolve));
+    const v = await new Promise<{ approved: boolean; said?: string }>((resolve) => (answerProposal = resolve));
     answerProposal = null;
     set({ waiting: null });
     if (!v.approved) {
@@ -188,7 +187,7 @@ async function handleCall(call: ToolCall, signal: AbortSignal): Promise<string> 
         ...(v.said ? { user_said: v.said, next: "Respond to what the user said." } : { tell_user: "Okay, nothing was changed." }),
       });
     }
-    const result = plan.apply(v.reason ?? "") as { approved?: boolean; error?: string };
+    const result = plan.apply() as { approved?: boolean; error?: string };
     patch(id, result.approved === false ? { state: "failed", err: result.error ?? "It could not be applied." } : { state: "approved", err: "" });
     return json(result);
   }
@@ -201,7 +200,6 @@ async function handleCall(call: ToolCall, signal: AbortSignal): Promise<string> 
   try {
     const out = await runTool(call, env);
     patch(id, { label: out.label, ok: out.ok, running: false });
-    if (out.mail) add({ kind: "mail", mail: out.mail });
     if (out.list?.length) add({ kind: "list", rows: out.list });
     return json(out.result);
   } catch (e) {
@@ -275,18 +273,8 @@ export const chat = {
     void run();
   },
 
-  approve(reason: string): string | null {
-    const item = state.items.find((x) => x.kind === "proposal" && x.state === "pending");
-    if (!answerProposal || !item || item.kind !== "proposal") return null;
-    if (item.proposal.needsReason && reason.trim().length < 10) {
-      const err = reason.trim()
-        ? "Add a bit more: at least 10 characters, so the AP lead and auditors can follow your reasoning."
-        : "Write a reason before you go against the recommendation.";
-      patch(item.id, { err });
-      return err;
-    }
-    answerProposal({ approved: true, reason });
-    return null;
+  approve() {
+    if (answerProposal) answerProposal({ approved: true });
   },
   decline() {
     answerProposal?.({ approved: false });

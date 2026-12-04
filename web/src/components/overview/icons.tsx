@@ -48,20 +48,6 @@ export const Chevron = (p: IconProps) => (
   </Svg>
 );
 
-export const Pencil = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M4 20h4L19 9l-4-4L4 16z" />
-    <path d="M13 7l4 4" />
-  </Svg>
-);
-
-export const Doc = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M6 3h8l4 4v14H6z" />
-    <path d="M9 12h6M9 16h4" />
-  </Svg>
-);
-
 export const ArrowRight = (p: IconProps) => (
   <Svg {...p}>
     <path d="M5 12h14M13 6l6 6-6 6" />

@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Pencil } from "@/components/invoice/FieldEdit";
-import { BP, BS } from "@/components/invoice/ui";
+import { BP, BS, Pencil } from "@/components/ui";
 import { DOC_FIELDS, hintOf, isMono, parseField, showField, type DocField, type DocView } from "@/lib/dataset";
 import { datasetActions } from "@/lib/dataset-store";
 import type { DocBoxes } from "@/lib/doc-boxes";

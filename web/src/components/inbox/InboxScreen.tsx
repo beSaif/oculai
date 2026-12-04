@@ -2,18 +2,14 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { INVOICES } from "@/data/invoices";
-import { AP_LEAD, CSV_FILE, INBOX_TABS, TAB_EMPTY, type InboxTab } from "@/data/inbox";
-import { docsOf, rowOf, SOURCES, viewOf } from "@/lib/dataset";
-import { datasetActions, useDataset } from "@/lib/dataset-store";
-import { chf, days, fmt } from "@/lib/format";
+import { useEffect, useRef, useState } from "react";
+import { CSV_FILE, INBOX_TABS, TAB_EMPTY, type InboxTab } from "@/data/inbox";
+import { SOURCES } from "@/lib/dataset";
+import { datasetActions, useDataset, useRows } from "@/lib/dataset-store";
+import { fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
-import { Check, DbOff, Download, InboxTray, Retry, Search, Send, Upload } from "./icons";
+import { Check, DbOff, Download, InboxTray, Retry, Search } from "./icons";
 import { useAssistantScreen } from "@/components/assistant/screen";
-import { liveStatus } from "@/components/assistant/status";
-import { actions, getDetailState, useDetailState } from "@/components/invoice/store";
-import { useOpenUpload } from "@/components/upload/UploadContext";
 import { RISE, ReleaseDialog, Toast, type ToastState } from "./InboxOverlays";
 import { setInboxOrder } from "@/lib/inbox-order";
 import { groupByVendor, InvoiceTable, type InboxRow, type Sort, type SortKey } from "./InvoiceTable";
@@ -25,8 +21,7 @@ const IN_TAB: Record<InboxTab, (x: InboxRow) => boolean> = {
   all: () => true,
   pay: (x) => x.decision === "pay",
   dontpay: (x) => x.decision === "not_pay",
-  review: (x) => x.decision === "review",
-  wrong: (x) => !!x.ds?.modelSaid,
+  wrong: (x) => !!x.ds.modelSaid,
 };
 
 const BTN_S_SM =
@@ -38,7 +33,6 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** The invoice inbox (Queue.dc.html). */
 export function InboxScreen() {
   const params = useSearchParams();
-  const openUpload = useOpenUpload();
   const raw = params.get("view") as View | null;
   const propView: View = raw && VIEWS.includes(raw) ? raw : "normal";
 
@@ -48,9 +42,6 @@ export function InboxScreen() {
   const [sort, setSortState] = useState<Sort>(null);
   const [grouped, setGrouped] = useState(params.get("group") === "vendor");
   const [sel, setSel] = useState<Record<string, boolean>>({});
-  // Decisions live in the invoice store, so a release here, on the invoice page or
-  // through the assistant shows up everywhere.
-  const S = useDetailState();
   const [confirm, setConfirm] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [retry, setRetry] = useState<"loading" | "done" | null>(null);
@@ -73,35 +64,15 @@ export function InboxScreen() {
   if (view === "error" && retry === "done") view = "normal";
   const loading = view === "loading";
 
-  // The data set chosen in Settings: the real train or test invoices, or the 12 hand-made ones.
+  // The data set chosen in Settings. Decisions live in the data-set store, so a release
+  // here, on the invoice page or through the assistant shows up everywhere.
   const ds = useDataset();
   const source = ds.source;
   const src = SOURCES.find((s) => s.key === source) ?? SOURCES[0];
-  const real: InboxRow[] | null = useMemo(
-    () =>
-      source === "sample"
-        ? null
-        : docsOf(source).map((rec) => {
-            const d = ds.dec[rec.id];
-            return rowOf(viewOf(rec, source, ds.edits[rec.id]), d ?? "open");
-          }),
-    [source, ds.edits, ds.dec],
-  );
-  const all: InboxRow[] =
-    view === "empty"
-      ? []
-      : (real ??
-        INVOICES.map((x) => ({
-          ...x,
-          status: liveStatus(S, x.id),
-          dueDays: days(x.due),
-          chf: chf(x),
-        })));
-  // Real invoices are pay or don't pay, never "needs review"; the train set adds the model's wrong calls.
-  const tabs =
-    source === "sample"
-      ? INBOX_TABS
-      : [...INBOX_TABS.filter(([k]) => k !== "review"), ...(source === "train" ? [["wrong", "Model wrong"] as const] : [])];
+  const real = useRows();
+  const all: InboxRow[] = view === "empty" ? [] : real;
+  // Invoices are pay or don't pay; the train set adds the model's wrong calls.
+  const tabs = [...INBOX_TABS, ...(source === "train" ? [["wrong", "Model wrong"] as const] : [])];
   const tabNow: InboxTab = tabs.some(([k]) => k === tab) ? tab : "all";
 
   // Search
@@ -118,7 +89,7 @@ export function InboxScreen() {
     const m = sort.dir === "asc" ? 1 : -1;
     list = [...list].sort((a, b) => (k(a) - k(b)) * m);
   } else {
-    list = [...list].sort((a, b) => (a.received < b.received ? 1 : -1));
+    list = [...list].sort((a, b) => ((a.ds.issued ?? "") < (b.ds.issued ?? "") ? 1 : -1));
   }
 
   const onSort = (k: SortKey) => {
@@ -144,28 +115,25 @@ export function InboxScreen() {
   const relTotal = releasable.reduce((s, x) => s + x.chf, 0);
 
   const doRelease = () => {
-    const prev = getDetailState().dec;
     const n = releasable.length;
-    actions.bulkRelease(INVOICES.filter((x) => releasable.some((r) => r.id === x.id)));
-    // Real train / test invoices keep their decisions in the data-set store.
-    const realIds = releasable.filter((x) => x.ds).map((x) => x.id);
-    realIds.forEach((id) => datasetActions.decide(id, "released"));
+    const ids = releasable.map((x) => x.id);
+    ids.forEach((id) => datasetActions.decide(id, "released", "released"));
     setSel({});
     setConfirm(false);
-    showToast(`Released ${plural(n, "payment", "payments")} · CHF ${fmt(relTotal)} · stamped 10:42 by Saif K.`, () => {
-      actions.restoreDec(prev);
-      realIds.forEach((id) => datasetActions.decide(id, null));
+    const at = new Date().toTimeString().slice(0, 5);
+    showToast(`Released ${plural(n, "payment", "payments")} · CHF ${fmt(relTotal)} · ${at}`, () => {
+      ids.forEach((id) => datasetActions.decide(id, null));
       setToast(null);
     });
   };
 
   const exportCsv = () => {
     const lines = selected.map((x) =>
-      [x.vendor, x.number, x.ds ? "" : x.lang, x.ds ? "" : x.source, x.ds ? (x.ds.due ?? "") : x.due, x.cur, x.total.toFixed(2), x.decision, x.status, x.failed || ""]
+      [x.id, x.vendor, x.number, x.ds.due ?? "", x.cur, x.total.toFixed(2), x.decision, x.status, x.ds.issue]
         .map((v) => `"${String(v).replace(/"/g, '""')}"`)
         .join(","),
     );
-    const csv = ["vendor,number,language,source,due,currency,total,decision,status,failed_check", ...lines].join("\n");
+    const csv = ["id,vendor,number,due,currency,total,decision,status,reason", ...lines].join("\n");
     try {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
@@ -221,21 +189,11 @@ export function InboxScreen() {
           <div className="min-w-0">
             <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Inbox</h1>
             <p className="m-0 mt-1 text-[13px] leading-5 text-muted">
-              {src.label} · {src.n} invoices · {source === "train" ? "answers known" : source === "test" ? "model answers only" : "hand-made"} ·{" "}
+              {src.label} · {src.n} invoices · {source === "train" ? "answers known" : "model answers only"} ·{" "}
               <Link href={routes.settings} className="lnk">
                 Change in Settings
               </Link>
             </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={openUpload}
-              className="btn-p box-border inline-flex min-h-11 items-center gap-2 rounded-lg border-0 bg-ink px-5 text-sm font-medium text-white"
-            >
-              <Upload />
-              Upload invoices
-            </button>
           </div>
         </div>
 
@@ -318,17 +276,6 @@ export function InboxScreen() {
                 <Check />
                 Release {plural(selCount, "payment", "payments")}
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSel({});
-                  showToast(`Sent ${plural(selCount, "invoice", "invoices")} to ${AP_LEAD}`);
-                }}
-                className={BTN_S_SM}
-              >
-                <Send />
-                Send to AP lead
-              </button>
               <button type="button" onClick={exportCsv} className={BTN_S_SM}>
                 <Download />
                 Export CSV
@@ -383,16 +330,9 @@ export function InboxScreen() {
               <InboxTray size={40} stroke="#166534" />
               <h2 className="m-0 mt-2 text-xl leading-7 font-medium text-ink">Inbox zero</h2>
               <p className="m-0 max-w-[460px] text-sm leading-[22px] text-muted">
-                Every invoice has a decision. New ones land here as soon as they are uploaded or arrive at the AP mailbox.
+                Every invoice has a decision.
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={openUpload}
-                  className="btn-p box-border inline-flex min-h-11 items-center rounded-lg border-0 bg-ink px-5 text-sm font-medium text-white"
-                >
-                  Upload invoices
-                </button>
                 <Link
                   href={routes.audit}
                   className="btn-s box-border inline-flex min-h-11 items-center rounded-lg border border-[#d4d4d4] bg-surface px-5 text-sm font-medium text-body no-underline"
@@ -413,7 +353,7 @@ export function InboxScreen() {
                     {filtersActive ? "No invoices match." : TAB_EMPTY[tabNow]}
                   </p>
                   <p className="m-0 mt-1 text-sm leading-5 text-muted">
-                    {filtersActive ? "Try a shorter search." : "Switch views or upload new invoices."}
+                    {filtersActive ? "Try a shorter search." : "Switch views, or change the data set in Settings."}
                   </p>
                   {filtersActive && (
                     <button
