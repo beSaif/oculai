@@ -9,6 +9,7 @@
 *.gguf
 *.ckpt
 *.pt
+*.onnx
 
 # Python
 __pycache__/
@@ -28,6 +29,11 @@ build/
 
 # The data of the competition, downloaded from Kaggle
 /data/
+
+# Local OCR caches, downloaded ONNX models, and submissions
+/cache/
+/models/
+submission*.csv
 
 # The log files of your runs
 /logs/
