@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 const TABS = [
   ["checks", "Checks"],
@@ -8,14 +8,28 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
-/** Document wide on the left; checks and fields in one tabbed panel on the right, recommendation under it. */
-export function Inspector({ doc, fields, checks, decision }: { doc: ReactNode; fields: ReactNode; checks: ReactNode; decision: ReactNode }) {
-  const [tab, setTab] = useState<Tab>("checks");
+/** Document wide on the left; the decision card on top of the right column, checks and fields tabbed under it. */
+export function Inspector({
+  doc,
+  fields,
+  checks,
+  decision,
+  tab,
+  setTab,
+}: {
+  doc: ReactNode;
+  fields: ReactNode;
+  checks: ReactNode;
+  decision: ReactNode;
+  tab: Tab;
+  setTab: (t: Tab) => void;
+}) {
   const panels: Record<Tab, ReactNode> = { fields, checks };
   return (
     <div className="grid items-start gap-6 [grid-template-columns:minmax(0,3fr)_minmax(0,2fr)] max-[960px]:[grid-template-columns:minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-6">{doc}</div>
-      <div className="sticky top-6 flex min-w-0 flex-col gap-4 max-[960px]:static">
+      <div className="flex min-w-0 flex-col gap-4">
+        {decision}
         <div role="tablist" aria-label="Invoice details" className="flex gap-1 rounded-[10px] bg-hover p-1">
           {TABS.map(([key, label]) => (
             <button
@@ -29,10 +43,9 @@ export function Inspector({ doc, fields, checks, decision }: { doc: ReactNode; f
             </button>
           ))}
         </div>
-        <div role="tabpanel" className="max-h-[calc(100vh-320px)] min-h-[200px] overflow-auto rounded-lg">
+        <div role="tabpanel" className="max-h-[calc(100vh-120px)] min-h-[200px] overflow-auto rounded-lg">
           {panels[tab]}
         </div>
-        {decision}
       </div>
     </div>
   );

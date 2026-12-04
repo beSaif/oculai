@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { INVOICES } from "@/data/invoices";
-import { AP_LEAD, CSV_FILE, INBOX_TABS, TAB_EMPTY, type InboxTab } from "@/data/inbox";
+import { AP_LEAD, CSV_FILE, INBOX_TABS, OPTIONAL_TABS, TAB_EMPTY, type InboxTab } from "@/data/inbox";
+import { evaluate } from "@/components/invoice/engine";
+import { useDetailState } from "@/components/invoice/store";
 import { chf, days, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import type { InvoiceStatus } from "@/lib/types";
@@ -18,9 +20,10 @@ const VIEWS: View[] = ["normal", "empty", "loading", "error"];
 
 const IN_TAB: Record<InboxTab, (x: InboxRow) => boolean> = {
   all: () => true,
-  pay: (x) => x.decision === "pay",
-  dontpay: (x) => x.decision === "not_pay",
-  review: (x) => x.decision === "review",
+  pay: (x) => x.ev.outcome === "pay",
+  fixed: (x) => x.ev.outcome === "fixed",
+  dontpay: (x) => x.ev.outcome === "not_pay",
+  credit: (x) => x.ev.outcome === "credit",
 };
 
 const BTN_S_SM =
@@ -32,6 +35,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** The invoice inbox (Queue.dc.html). */
 export function InboxScreen() {
   const params = useSearchParams();
+  const { fx } = useDetailState();
   const openUpload = useOpenUpload();
   const raw = params.get("view") as View | null;
   const propView: View = raw && VIEWS.includes(raw) ? raw : "normal";
@@ -69,6 +73,7 @@ export function InboxScreen() {
     status: statuses[x.id] ?? x.status,
     dueDays: days(x.due),
     chf: chf(x),
+    ev: evaluate(x, fx[x.id]),
   }));
 
   // Search
@@ -99,9 +104,10 @@ export function InboxScreen() {
   const selected = all.filter((x) => sel[x.id]);
   const selCount = selected.length;
   const alreadyReleased = selected.filter((x) => x.status === "released").length;
-  const needDecision = selected.filter((x) => x.status !== "released" && x.decision !== "pay").length;
-  const failedPay = selected.filter((x) => x.status !== "released" && x.decision === "pay" && x.failed).length;
-  const releasable = selected.filter((x) => x.status === "open" && x.decision === "pay" && !x.failed);
+  const payable = (x: InboxRow) => x.ev.outcome === "pay" || x.ev.outcome === "fixed";
+  const needDecision = selected.filter((x) => x.status !== "released" && !payable(x)).length;
+  const failedPay = selected.filter((x) => x.status !== "released" && payable(x) && x.ev.checks.some((c) => c.st === "fail")).length;
+  const releasable = selected.filter((x) => x.status === "open" && payable(x) && !x.ev.checks.some((c) => c.st === "fail"));
   const canRelease = selCount > 0 && releasable.length === selCount;
   const why: string[] = [];
   if (needDecision) why.push(`${needDecision} selected ${needDecision === 1 ? "needs" : "need"} a decision first`);
@@ -128,11 +134,11 @@ export function InboxScreen() {
 
   const exportCsv = () => {
     const lines = selected.map((x) =>
-      [x.vendor, x.number, x.lang, x.source, x.due, x.cur, x.total.toFixed(2), x.decision, x.status, x.failed || ""]
+      [x.vendor, x.number, x.lang, x.source, x.due, x.cur, x.total.toFixed(2), x.ev.outcome, x.status, x.failed || "", x.ev.risk.model, x.ev.risk.ocr, x.ev.risk.loss, x.ev.risk.score]
         .map((v) => `"${String(v).replace(/"/g, '""')}"`)
         .join(","),
     );
-    const csv = ["vendor,number,language,source,due,currency,total,decision,status,failed_check", ...lines].join("\n");
+    const csv = ["vendor,number,language,source,due,currency,total,outcome,status,failed_check,r1_model,r2_ocr,r3_loss,score", ...lines].join("\n");
     try {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
@@ -175,6 +181,8 @@ export function InboxScreen() {
           <div role="group" aria-label="Saved views" className="flex flex-wrap gap-x-1">
             {INBOX_TABS.map(([key, label]) => {
               const on = tab === key;
+              const n = all.filter(IN_TAB[key]).length;
+              if (OPTIONAL_TABS.has(key) && !n && !on) return null;
               return (
                 <button
                   key={key}
@@ -194,7 +202,7 @@ export function InboxScreen() {
                       on ? "bg-ink text-white" : "bg-hover text-body"
                     }`}
                   >
-                    {loading || view === "error" ? "–" : all.filter(IN_TAB[key]).length}
+                    {loading || view === "error" ? "–" : n}
                   </span>
                 </button>
               );

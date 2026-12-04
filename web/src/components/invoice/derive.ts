@@ -1,21 +1,8 @@
 import type { InvoiceDetail, PaperLabels } from "@/data/invoice-detail";
 import { INVOICES } from "@/data/invoices";
-import type { Decision, Invoice } from "@/lib/types";
-import {
-  amounts,
-  checksFor,
-  detailOf,
-  effDecision,
-  failField,
-  fieldList,
-  labelsOf,
-  TONE,
-  type Amounts,
-  type Check,
-  type Confirmed,
-  type Field,
-  type FieldKey,
-} from "./logic";
+import type { Invoice } from "@/lib/types";
+import { evaluate, OUTCOME, type Check, type Eval, type Field, type FieldKey, type Outcome } from "./engine";
+import { detailOf, labelsOf, type Amounts } from "./logic";
 import type { Dec, DetailState, View } from "./store";
 
 /** Everything the panels need about the open invoice (the design's renderVals). */
@@ -25,17 +12,19 @@ export interface Ctx {
   d: InvoiceDetail;
   l: PaperLabels;
   am: Amounts;
-  conf: Confirmed | null;
+  /** The rules engine's result for this invoice and the edits made to it. */
+  ev: Eval;
   dc: Dec | null;
   status: "open" | Dec["action"];
-  ed: Decision;
-  tone: (typeof TONE)[keyof typeof TONE];
+  outcome: Outcome;
+  tone: (typeof OUTCOME)[Outcome];
   total: number;
   dueIso: string;
   checks: Check[];
   nPass: number;
   nFail: number;
   fields: Field[];
+  /** Field the main finding is about. */
   ff: FieldKey | null;
   view: View;
   isLoading: boolean;
@@ -54,30 +43,25 @@ export function derive(inv: Invoice, S: DetailState, view: View): Ctx {
   const order = needs.concat(done).map((x) => x.id);
   const nextOpen = needs.find((x) => x.id !== inv.id) || null;
 
-  const d = detailOf(inv);
-  const l = labelsOf(inv);
-  const am = amounts(inv, d);
-  const conf = S.confirmed[inv.id] || null;
-  const ed = effDecision(inv, !!conf);
-  const checks = checksFor(inv, d, am);
+  const ev = evaluate(inv, S.fx[inv.id]);
   return {
     S,
     inv,
-    d,
-    l,
-    am,
-    conf,
+    d: detailOf(inv),
+    l: labelsOf(inv),
+    am: ev.am,
+    ev,
     dc: S.dec[inv.id] || null,
     status: statusOf(inv.id),
-    ed,
-    tone: TONE[ed],
-    total: conf ? conf.total : inv.total,
-    dueIso: conf ? conf.dueIso : inv.due,
-    checks,
-    nPass: checks.filter((c) => c.st === "pass").length,
-    nFail: checks.filter((c) => c.st === "fail").length,
-    fields: fieldList(inv, d, am, conf),
-    ff: failField(inv),
+    outcome: ev.outcome,
+    tone: OUTCOME[ev.outcome],
+    total: ev.total,
+    dueIso: ev.dueIso,
+    checks: ev.checks,
+    nPass: ev.checks.filter((c) => c.st === "pass").length,
+    nFail: ev.checks.filter((c) => c.st === "fail").length,
+    fields: ev.fields,
+    ff: ev.focus,
     view,
     isLoading: view === "loading",
     isError: view === "error",

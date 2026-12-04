@@ -1,21 +1,28 @@
 import type { CheckKey } from "@/lib/types";
 
-export type InboxTab = "all" | "pay" | "review" | "dontpay";
+export type InboxTab = "all" | "pay" | "fixed" | "dontpay" | "credit";
 
-/** Saved views above the table (Queue.dc.html). */
+/**
+ * Saved views above the table, one per outcome. "Payable after fix" and "Credit notes"
+ * only appear when they have invoices: an invoice only becomes payable after fix once a
+ * person changed something on it.
+ */
 export const INBOX_TABS: ReadonlyArray<readonly [InboxTab, string]> = [
   ["all", "All"],
   ["pay", "Pay"],
-  ["review", "Needs review"],
+  ["fixed", "Payable after fix"],
   ["dontpay", "Don’t pay"],
+  ["credit", "Credit notes"],
 ];
+export const OPTIONAL_TABS: ReadonlySet<InboxTab> = new Set(["fixed", "credit"]);
 
 /** Shown when a tab has no rows and no search is active. */
 export const TAB_EMPTY: Record<InboxTab, string> = {
   all: "No invoices yet.",
   pay: "No invoices marked Pay.",
   dontpay: "No invoices marked Don’t pay.",
-  review: "Nothing needs review.",
+  fixed: "Nothing fixed yet.",
+  credit: "No credit notes.",
 };
 
 /** Short text for the Issue column, by failed check. */

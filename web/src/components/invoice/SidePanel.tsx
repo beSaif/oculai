@@ -135,8 +135,12 @@ function RecordChecks({ c }: { c: Ctx }) {
             ) : undefined;
           return <CheckRow key={ch.key} st={st} label={ch.label} more={more} />;
         })}
-        {firstFail === -1 && !isLoading && c.ed === "review" && (
-          <CheckRow st="warn" label="Two fields read below 0.85" more={<Evidence c={c} />} />
+        {firstFail === -1 && !isLoading && c.ev.low.length > 0 && (
+          <CheckRow
+            st="warn"
+            label={`${c.ev.low.length === 1 ? "One field" : `${c.ev.low.length} fields`} read below 0.85`}
+            more={<Evidence c={c} />}
+          />
         )}
       </ul>
     </div>

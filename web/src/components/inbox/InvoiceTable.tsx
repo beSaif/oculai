@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { ISSUE_NONE, ISSUE_REVIEW, ISSUE_TEXT } from "@/data/inbox";
-import { DECISION_STYLE } from "@/lib/constants";
+import { OUTCOME, riskBand, riskInk, type Eval } from "@/components/invoice/engine";
 import { dmy, dueText, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import type { Invoice } from "@/lib/types";
-import { ArrowDown, Ban, Check, Warning } from "./icons";
+import { ArrowDown, Ban, Check } from "./icons";
 
-export type InboxRow = Invoice & { dueDays: number; chf: number };
+export type InboxRow = Invoice & { dueDays: number; chf: number; ev: Eval };
 export type SortKey = "due" | "amount";
 export type Sort = { key: SortKey; dir: "asc" | "desc" } | null;
 
@@ -59,13 +58,14 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected }: Props) {
 
   return (
     <div className="overflow-x-auto border-t border-[rgba(23,23,23,0.10)]">
-      <table aria-busy={loading} className="w-full min-w-[960px] table-fixed border-collapse text-sm leading-5">
+      <table aria-busy={loading} className="w-full min-w-[1080px] table-fixed border-collapse text-sm leading-5">
         <colgroup>
-          <col className="w-[28%]" />
-          <col className="w-[15%]" />
-          <col className="w-[17%]" />
           <col className="w-[24%]" />
-          <col className="w-[16%]" />
+          <col className="w-[12%]" />
+          <col className="w-[15%]" />
+          <col className="w-[21%]" />
+          <col className="w-[13%]" />
+          <col className="w-[15%]" />
         </colgroup>
         <caption className="absolute size-px overflow-hidden [clip:rect(0_0_0_0)]">Invoices in the selected view</caption>
         <thead>
@@ -87,6 +87,14 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected }: Props) {
             </th>
             <th scope="col" className={`${TH} px-3`}>
               Issue
+            </th>
+            <th scope="col" className={`${TH} px-3`}>
+              <span
+                className="inline-flex h-8 cursor-help items-center gap-1 px-1"
+                title="R1 model risk · R2 OCR risk · R3 loss (money at stake). Score = decision confidence, 0–100."
+              >
+                Risk <span className="font-mono text-[11px] font-normal text-subtle">R1 R2 R3</span>
+              </span>
             </th>
             <th scope="col" className={`${TH} px-3`}>
               Decision
@@ -111,6 +119,10 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected }: Props) {
                   <span className="sk block h-2 w-[76px] bg-hover" />
                 </td>
                 <td className="px-3">
+                  <span className="sk block h-3 w-[96px] bg-hover" />
+                  <span className="sk mt-1.5 block h-2.5 w-[56px] bg-hover" />
+                </td>
+                <td className="px-3">
                   <span className="sk block h-[22px] w-[84px] rounded-lg bg-hover" />
                 </td>
               </tr>
@@ -122,17 +134,56 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected }: Props) {
   );
 }
 
+function RiskCell({ ev }: { ev: Eval }) {
+  const r = ev.risk;
+  const band = riskBand(r.score);
+  const cells: [string, string, number][] = [
+    ["R1", "Model risk", r.model],
+    ["R2", "OCR risk", r.ocr],
+    ["R3", "Loss", r.loss],
+  ];
+  return (
+    <div
+      aria-label={`Risk: model ${r.model}, OCR ${r.ocr}, loss ${r.loss}. Score ${r.score} of 100, ${band.label.toLowerCase()} confidence.`}
+      title={`R1 model ${r.model} · R2 OCR ${r.ocr}${r.weakest ? ` (${r.weakest.label} ${r.weakest.c.toFixed(2)})` : ""} · R3 loss ${r.loss}`}
+    >
+      <div className="flex gap-2.5 font-mono text-[11px] leading-4">
+        {cells.map(([code, , v]) => (
+          <span key={code} className="inline-flex items-baseline gap-[3px]">
+            <span className="text-subtle">{code}</span>
+            <span className="num font-semibold" style={{ color: riskInk(v) }}>
+              {v}
+            </span>
+          </span>
+        ))}
+      </div>
+      <div className="mt-0.5 flex items-center gap-1.5 text-[12px] leading-4">
+        <span className="relative h-1 w-12 overflow-hidden rounded-full bg-hover">
+          <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${r.score}%`, background: band.ink }} />
+        </span>
+        <span className="num font-medium" style={{ color: band.ink }}>
+          {r.score}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function Row({ x, selected }: { x: InboxRow; selected: boolean }) {
-  const fi = x.failed;
-  const overdue = x.dueDays < 0 && x.status !== "released";
-  const issue = fi ? ISSUE_TEXT[fi] : x.decision === "review" ? ISSUE_REVIEW : ISSUE_NONE;
+  const o = x.ev.outcome;
+  const overdue = x.dueDays < 0 && x.status !== "released" && o !== "credit";
+  const issue = x.ev.short;
   const issueCls =
-    fi && x.status !== "overridden"
-      ? "font-medium text-stop"
-      : x.decision === "review"
+    o === "not_pay" && x.status !== "overridden"
+      ? x.ev.ibanFix || (!x.failed && x.ev.low.length)
         ? "font-medium text-review"
-        : "text-muted";
-  const [label, color, bg, border] = DECISION_STYLE[x.decision];
+        : "font-medium text-stop"
+      : o === "fixed"
+        ? "font-medium text-[#1d4ed8]"
+        : o === "credit"
+          ? "text-[#6b21a8]"
+          : "text-muted";
+  const { word: label, ink: color, bg, border } = OUTCOME[o];
   const router = useRouter();
 
   return (
@@ -163,20 +214,22 @@ function Row({ x, selected }: { x: InboxRow; selected: boolean }) {
         <div className={`num font-medium ${overdue ? "text-stop" : "text-ink"}`}>{dmy(x.due)}</div>
         <div className={`text-xs leading-4 ${overdue ? "text-stop" : "text-muted"}`}>{dueText(x.due)}</div>
       </td>
-      <td className="num px-3 pr-8 text-right font-medium whitespace-nowrap text-ink">
-        <span className="font-normal text-muted">{x.cur}</span> {fmt(x.total)}
+      <td className={`num px-3 pr-8 text-right font-medium whitespace-nowrap ${x.ev.total < 0 ? "text-[#6b21a8]" : "text-ink"}`}>
+        <span className="font-normal text-muted">{x.cur}</span> {fmt(x.ev.total)}
       </td>
       <td className="px-3">
         <span className={`text-[13px] leading-[18px] ${issueCls}`}>{issue}</span>
+      </td>
+      <td className="px-3 py-1.5">
+        <RiskCell ev={x.ev} />
       </td>
       <td className="px-3 whitespace-nowrap">
         <span
           className="inline-flex h-6 items-center gap-[5px] rounded-lg border pr-2.5 pl-2 text-[13px] font-medium"
           style={{ color, background: bg, borderColor: border }}
         >
-          {x.decision === "pay" && <Check size={14} width={2} />}
-          {x.decision === "review" && <Warning size={14} width={2} />}
-          {x.decision === "not_pay" && <Ban size={14} width={2} />}
+          {(o === "pay" || o === "fixed") && <Check size={14} width={2} />}
+          {o === "not_pay" && <Ban size={14} width={2} />}
           {label}
         </span>
       </td>

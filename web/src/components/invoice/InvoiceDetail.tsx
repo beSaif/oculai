@@ -91,6 +91,8 @@ export function InvoiceDetail({ id, view: baseView }: { id: string; view: View }
         fields={<FieldsPanel c={c} />}
         checks={<ChecksPanel c={c} />}
         decision={<DecisionPanel c={c} onSelect={select} />}
+        tab={S.panel}
+        setTab={actions.setPanel}
       />
 
       <OverrideDialog c={c} />

@@ -37,6 +37,10 @@ export interface InvoiceDetail {
   meta?: { created: string; modified: string; changed: string; font: string };
   /** Body of the draft email to the supplier, in the invoice language. */
   mail: string;
+  /** Document title when it is not an invoice (e.g. "Gutschrift" for a credit note). */
+  title?: string;
+  /** What the paper really prints, where OCR read something else (shown in the Original view). */
+  printed?: { iban?: string };
 }
 
 export const INVOICE_DETAIL: Record<string, InvoiceDetail> = {
@@ -52,6 +56,8 @@ export const INVOICE_DETAIL: Record<string, InvoiceDetail> = {
   "inv-010": { addr: "Friedrichstraße 68, 10117 Berlin, Germany", vat: "DE 318442901", iban: "DE44 1001 0010 0987 6543 21", bank: "Postbank Berlin", phone: "+49 30 555 018 42", rate: 0, lines: [["Data pipeline consulting, 14 days", 0.89], ["Cloud credits (pass-through)", 0.11]], mail: "we could not find DataForge GmbH in our supplier records, and the invoice does not reference a purchase order. Before we can pay, we need to register you as a supplier. Could you tell us who at our company ordered this work?" },
   "inv-011": { addr: "Blumenrain 8, 4001 Basel", vat: "CHE-105.947.326 TVA", iban: "CH72 0023 3233 1100 4567 0", bank: "UBS Switzerland AG", phone: "+41 61 555 52 52", contact: "reservations accounting", rate: 0.081, lines: [["Hébergement, 6 nuits", 0.58], ["Salle de séminaire, 2 jours", 0.27], ["Restauration", 0.15]], lineTotal: 3120.75, poAmt: 3500, poUsed: 0, req: "C. Graf, Executive office", mail: "votre facture a été validée pour paiement. Le total diffère de 0.05 de la somme des positions (arrondi à 5 centimes). Aucune action n’est nécessaire de votre part." },
   "inv-012": { addr: "Gerbergasse 30, 4001 Basel", vat: "CHE-101.554.880 MWST", iban: "CH05 0483 5099 1122 3300 1", bank: "UBS Switzerland AG", phone: "+41 61 555 81 81", contact: "Kurt Meier", rate: 0.081, lines: [["Kopierpapier A4, 20 Kartons", 0.55], ["Toner HP 59A, 4 Stk.", 0.45]], poAmt: 1000, poUsed: 210, req: "Office management", mail: "wir haben Ihre Rechnung geprüft und für den nächsten Zahlungslauf freigegeben. Vielen Dank." },
+  "inv-013": { addr: "Industriestrasse 14, 4058 Basel", vat: "CHE-112.345.678 MWST", iban: "CH93 0076 2011 6238 5295 7", bank: "Basler Kantonalbank", phone: "+41 61 555 14 20", contact: "Petra Müller (accounting)", rate: 0.081, title: "Gutschrift", lines: [["Rücknahme LED-Panel 60×60 cm, 6 Stk.", 1]], poAmt: 5000, poUsed: 0, req: "R. Huber, Facility management", mail: "wir haben Ihre Gutschrift GS-2026-0031 erhalten und mit Rechnung RE-2026-0412 verrechnet. Vielen Dank." },
+  "inv-014": { addr: "St. Johanns-Vorstadt 41, 4056 Basel", vat: "CHE-268.441.093 MWST", iban: "CH49 OO23 55O1 2345 678I 0", rec: "CH49 0023 5501 2345 6781 0", printed: { iban: "CH49 0023 5501 2345 6781 0" }, bank: "UBS Switzerland AG", recBank: "UBS Switzerland AG · on file since 2 Feb 2024", phone: "+41 61 555 37 40", contact: "Anna Vogel (Buchhaltung)", rate: 0.081, lines: [["Flyer A5, 2'000 Ex., 4/4-farbig", 0.71], ["Plakate F4, 40 Ex.", 0.29]], poAmt: 3000, poUsed: 0, req: "S. Weber, Marketing", low: { iban: 0.86 }, mail: "wir haben Ihre Rechnung geprüft und für den nächsten Zahlungslauf freigegeben. Vielen Dank." },
 };
 
 /** Labels printed on the paper and used in the draft email, per invoice language. */

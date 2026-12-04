@@ -40,6 +40,11 @@ export interface Invoice {
   ocr: number;
   /** Lowest field confidence, 0..1. */
   minConf: number;
+  /**
+   * How far the model's extraction agrees with the deterministic parsers (QR payload,
+   * regex, checksums), 0..1. Basis of the model risk (R1).
+   */
+  model: number;
   /** The check that failed, if any. */
   failed: CheckKey | null;
   /** One-sentence explanation of the decision. */

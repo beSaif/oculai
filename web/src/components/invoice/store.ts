@@ -2,9 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 import { PAST_DECISIONS } from "@/data/invoice-detail";
-import { chf, dmy, fmt } from "@/lib/format";
+import { chf } from "@/lib/format";
 import type { Invoice } from "@/lib/types";
-import { answer, classify, clockText, detailOf, r2, type AskKind, type Confirmed } from "./logic";
+import { evaluate, FIELD_KIND, FIELD_LABEL, swapText, validate, type Edits, type FieldKey } from "./engine";
+import { answer, classify, clockText, detailOf, type AskKind } from "./logic";
 
 /**
  * Session state of the invoice detail screen (the design's component state). It lives
@@ -12,7 +13,7 @@ import { answer, classify, clockText, detailOf, r2, type AskKind, type Confirmed
  * invoices with Previous / Next.
  */
 
-export type DecAction = "released" | "blocked" | "lead";
+export type DecAction = "released" | "blocked" | "lead" | "offset";
 export interface Dec {
   action: DecAction;
   by: string;
@@ -60,10 +61,16 @@ export interface DetailState {
   ov: OverrideState | null;
   undo: { id: string; left: number } | null;
   clock: number;
-  editing: string | null;
-  edit: { total: string; due: string };
-  editErr: string;
-  confirmed: Record<string, Confirmed>;
+  /** Field edits and confirmations, per invoice. */
+  fx: Record<string, Edits>;
+  /** The field being edited inline. */
+  draft: { id: string; k: FieldKey; v: string; err: string } | null;
+  /** Right-hand panel tab. */
+  panel: "checks" | "fields";
+  /** Document panel: the original file, or the invoice rebuilt from the extracted fields. */
+  docView: "original" | "parsed";
+  /** Confidence in the decision card: gauge, or the three risks. */
+  gauge: "meter" | "risks";
   /** View forced by Retry, valid while the ?view= it was set under is unchanged. */
   viewOv: { base: View; v: View } | null;
   copied: string | null;
@@ -89,10 +96,11 @@ const INITIAL: DetailState = {
   ov: null,
   undo: null,
   clock: 42,
-  editing: null,
-  edit: { total: "", due: "" },
-  editErr: "",
-  confirmed: {},
+  fx: {},
+  draft: null,
+  panel: "checks",
+  docView: "original",
+  gauge: "meter",
   viewOv: null,
   copied: null,
   wrong: {},
@@ -154,7 +162,7 @@ function addLog(id: string, what: string, sub: string) {
 export const actions = {
   /** Called when another invoice is opened. */
   select() {
-    set({ hl: null, editing: null, editErr: "", ask: "", ov: null });
+    set({ hl: null, draft: null, ask: "", ov: null });
   },
 
   setZoom(zoom: DetailState["zoom"]) {
@@ -166,18 +174,35 @@ export const actions = {
   toggleHl(k: string) {
     set((s) => ({ hl: s.hl === k ? null : k }));
   },
+  /** Select a field from either document view: highlight it and show it in the fields list. */
+  pick(k: FieldKey) {
+    set({ hl: k, panel: "fields" });
+  },
+  setPanel(panel: DetailState["panel"]) {
+    set({ panel });
+  },
+  setDocView(docView: DetailState["docView"]) {
+    set({ docView });
+  },
+  setGauge(gauge: DetailState["gauge"]) {
+    set({ gauge });
+  },
   setSideTab(id: string, tab: SideTab) {
     set((s) => ({ tabSel: { ...s.tabSel, [id]: tab } }));
   },
 
-  decide(inv: Invoice, action: "released" | "blocked", override: boolean, reason = "") {
+  decide(inv: Invoice, action: "released" | "blocked" | "offset", override: boolean, reason = "") {
     const lead = override && chf(inv) > 10000;
     const t = clockText(state.clock);
     const dec = { ...state.dec };
     dec[inv.id] = { action: lead ? "lead" : action, by: "Saif K.", t, day: "4 Dec", override, reason, fresh: true };
     const what = lead
       ? "Sent to AP lead for approval by Saif K."
-      : (action === "released" ? "Released for payment by Saif K." : "Blocked & flagged by Saif K.") + (override ? " (override)" : "");
+      : (action === "released"
+          ? "Released for payment by Saif K."
+          : action === "offset"
+            ? "Credit note offset by Saif K."
+            : "Blocked & flagged by Saif K.") + (override ? " (override)" : "");
     const log = addLog(inv.id, what, override ? "Reason: " + reason : "Followed the recommendation");
     set({ dec, log, undo: { id: inv.id, left: 5 }, ov: null, clock: state.clock + 1 });
     ensureTimer();
@@ -226,38 +251,60 @@ export const actions = {
     actions.decide(inv, o.action, true, r);
   },
 
-  /* confirm low-confidence fields */
-  startEdit(inv: Invoice) {
-    set({ editing: inv.id, edit: { total: fmt(inv.total), due: dmy(inv.due) }, editErr: "" });
+  /* field edits (#7): edit a value, or vouch for it as read */
+  startField(id: string, k: FieldKey, v: string) {
+    set({ draft: { id, k, v, err: "" }, hl: k, panel: "fields" });
   },
-  setEdit(patch: Partial<DetailState["edit"]>) {
-    set((s) => ({ edit: { ...s.edit, ...patch }, editErr: "" }));
+  setDraft(v: string) {
+    set((s) => (s.draft ? { draft: { ...s.draft, v, err: "" } } : {}));
   },
-  cancelEdit() {
-    set({ editing: null, editErr: "" });
+  cancelField() {
+    set({ draft: null });
   },
-  saveEdit(inv: Invoice) {
-    const tv = parseFloat(String(state.edit.total).replace(/['\s]/g, "").replace(",", "."));
-    const dm = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(String(state.edit.due).trim());
-    if (!isFinite(tv) || tv <= 0) {
-      set({ editErr: "Enter the total as a number, for example 742.50." });
+  saveField(inv: Invoice) {
+    const dr = state.draft;
+    if (!dr || dr.id !== inv.id) return;
+    const res = validate(FIELD_KIND[dr.k], dr.v);
+    if (!res.ok) {
+      set({ draft: { ...dr, err: res.err } });
       return;
     }
-    if (!dm || +dm[2] < 1 || +dm[2] > 12 || +dm[1] < 1 || +dm[1] > 31) {
-      set({ editErr: "Enter the due date as dd.mm.yyyy, for example 29.12.2026." });
+    const before = evaluate(inv, state.fx[inv.id]).byKey[dr.k];
+    if (res.v === before.v && before.human) {
+      set({ draft: null });
       return;
     }
+    actions.setField(inv, dr.k, res.v, res.v === before.read ? "confirm" : "edit");
+  },
+  confirmField(inv: Invoice, k: FieldKey) {
+    actions.setField(inv, k, evaluate(inv, state.fx[inv.id]).byKey[k].v, "confirm");
+  },
+  setField(inv: Invoice, k: FieldKey, v: string, kind: "edit" | "confirm", note?: string) {
     const t = clockText(state.clock);
-    const confirmed = { ...state.confirmed, [inv.id]: { total: tv, due: dm[0], dueIso: `${dm[3]}-${dm[2]}-${dm[1]}`, t } };
-    const changed: string[] = [];
-    if (r2(tv) !== r2(inv.total)) changed.push(`total ${fmt(inv.total)} → ${fmt(tv)}`);
-    if (dm[0] !== dmy(inv.due)) changed.push(`due ${dmy(inv.due)} → ${dm[0]}`);
-    const log = addLog(
-      inv.id,
-      "Fields confirmed by Saif K.",
-      changed.length ? "Corrected: " + changed.join(", ") : "Total and due date confirmed as read",
-    );
-    set({ confirmed, log, editing: null, editErr: "", clock: state.clock + 1 });
+    const prev = evaluate(inv, state.fx[inv.id]);
+    const fx = { ...state.fx, [inv.id]: { ...(state.fx[inv.id] || {}), [k]: { v, kind, t, by: "Saif K." } } };
+    const next = evaluate(inv, fx[inv.id]);
+    const label = FIELD_LABEL[k];
+    const what = kind === "edit" ? `${label} corrected by Saif K.` : `${label} confirmed by Saif K.`;
+    const sub =
+      (note ? note + " · " : "") +
+      (kind === "edit" ? `${prev.byKey[k].read} → ${v}` : `Kept as read: ${v}`) +
+      (next.outcome !== prev.outcome ? ` · outcome now ${next.outcome === "fixed" ? "Payable after fix" : next.outcome === "pay" ? "Pay" : "Don't pay"}` : "");
+    const log = addLog(inv.id, what, sub);
+    set({ fx, log, draft: null, clock: state.clock + 1 });
+  },
+  revertField(inv: Invoice, k: FieldKey) {
+    const cur = { ...(state.fx[inv.id] || {}) };
+    if (!cur[k]) return;
+    delete cur[k];
+    const log = addLog(inv.id, `${FIELD_LABEL[k]} reset to the value read by the model`, "By Saif K.");
+    set({ fx: { ...state.fx, [inv.id]: cur }, log, draft: null, clock: state.clock + 1 });
+  },
+  /** #8: accept the IBAN with OCR lookalikes swapped back. */
+  acceptIbanFix(inv: Invoice) {
+    const ev = evaluate(inv, state.fx[inv.id]);
+    if (!ev.ibanFix) return;
+    actions.setField(inv, "iban", ev.ibanFix.fixed, "edit", `OCR lookalikes ${swapText(ev.ibanFix)}`);
   },
 
   /* evidence */
@@ -294,7 +341,7 @@ export const actions = {
       const c2 = { ...state.chat };
       const arr = (c2[id] || []).slice();
       const last = arr.length - 1;
-      if (last >= 0) arr[last] = { ...arr[last], ...answer(k, inv, state.confirmed[id]) };
+      if (last >= 0) arr[last] = { ...arr[last], ...answer(k, inv, evaluate(inv, state.fx[id])) };
       c2[id] = arr;
       set({ chat: c2, thinking: null });
     }, 700);

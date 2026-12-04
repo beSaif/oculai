@@ -1,11 +1,10 @@
 "use client";
 
-import type { FormEvent } from "react";
-import { ISSUE_TEXT } from "@/data/inbox";
 import { dayMonth, days } from "@/lib/format";
 import type { Ctx } from "./derive";
 import { money } from "./logic";
 import { actions } from "./store";
+import { ConfidenceBlock } from "./Confidence";
 import { ArrowRight, Ban, BD, BP, Check, PULSE, RISE } from "./ui";
 
 const CARD = "rounded-lg border border-[rgba(23,23,23,0.10)] bg-white px-5 py-4";
@@ -16,7 +15,7 @@ const QUIET =
 
 /** The recommendation and the one action that follows from it. Sits after the checks. */
 export function DecisionPanel({ c, onSelect }: { c: Ctx; onSelect: (id: string) => void }) {
-  const { inv, S, tone, ed, dc } = c;
+  const { inv, S, tone, outcome, dc } = c;
   const id = inv.id;
 
   if (c.isLoading) {
@@ -32,7 +31,6 @@ export function DecisionPanel({ c, onSelect }: { c: Ctx; onSelect: (id: string) 
   const dueDays = days(c.dueIso);
   const dueRel =
     dueDays < 0 ? `${-dueDays} ${dueDays === -1 ? "day" : "days"} overdue` : dueDays === 0 ? "today" : dueDays === 1 ? "tomorrow" : `in ${dueDays} days`;
-  const editing = S.editing === id;
 
   /* ---------- Decided ---------- */
   if (dc) {
@@ -43,6 +41,8 @@ export function DecisionPanel({ c, onSelect }: { c: Ctx; onSelect: (id: string) 
         ? ["Released", "#166534", `by ${who} at ${when} · in the 5 Dec run`]
         : dc.action === "lead"
           ? ["With AP lead", "#171717", `sent at ${when} · waiting for approval`]
+          : dc.action === "offset"
+            ? ["Offset booked", "#6b21a8", `by ${who} at ${when} · set against ${c.ev.offset[0]?.number ?? "the next invoice"}`]
           : ["Blocked", "#b42318", `by ${who} at ${when} · AP lead notified`];
     const canUndo = !!(S.undo && S.undo.id === id);
     const next = c.nextOpen;
@@ -79,95 +79,129 @@ export function DecisionPanel({ c, onSelect }: { c: Ctx; onSelect: (id: string) 
     );
   }
 
-  /* ---------- Open ---------- */
-  const word = ed === "pay" ? "Pay" : ed === "not_pay" ? "Don't pay" : "Needs review";
-  const note = inv.failed ? ISSUE_TEXT[inv.failed] : ed === "review" ? "Two fields read below 0.85" : "All checks pass";
+  /* ---------- Open: the decision card (#5) ---------- */
+  const { ev } = c;
+  const word = tone.word;
+  const firstLow = ev.low[0];
+  const failing = c.checks.some((x) => x.st === "fail");
+  const offTo = ev.offset[0];
 
   let main: { label: string; cls: string; icon: React.ReactNode; on: () => void };
-  let alt: { label: string; on: () => void };
-  if (ed === "not_pay") {
+  let alt: { label: string; on: () => void } | null;
+  const dark = `border border-ink bg-ink text-white ${BP}`;
+  if (outcome === "credit") {
+    main = {
+      label: offTo ? `Offset against ${offTo.number}` : "Book as credit",
+      cls: `border border-[#6b21a8] bg-[#6b21a8] text-white hover:!bg-[#581c87]`,
+      icon: <ArrowRight size={16} />,
+      on: () => actions.decide(inv, "offset", false),
+    };
+    alt = { label: "Block instead", on: () => actions.openOv(id, "blocked") };
+  } else if (outcome === "pay" || outcome === "fixed") {
+    main = { label: "Release payment", cls: dark, icon: <ArrowRight size={16} />, on: () => actions.decide(inv, "released", false) };
+    alt = { label: "Block instead", on: () => actions.openOv(id, "blocked") };
+  } else if (ev.ibanFix && ev.focus === "iban") {
+    main = { label: "Use the fixed IBAN", cls: dark, icon: <Check size={16} />, on: () => actions.acceptIbanFix(inv) };
+    alt = { label: "Block & flag", on: () => actions.decide(inv, "blocked", false) };
+  } else if (!failing && firstLow) {
+    main = {
+      label: ev.low.length === 1 ? `Check the ${firstLow.label.toLowerCase()}` : `Check ${ev.low.length} fields`,
+      cls: dark,
+      icon: <Check size={16} />,
+      on: () => actions.startField(id, firstLow.k, firstLow.v),
+    };
+    alt = { label: "Release anyway", on: () => actions.openOv(id, "released") };
+  } else {
     main = { label: "Block & flag", cls: `border border-[#b42318] bg-[#b42318] text-white ${BD}`, icon: <Ban size={16} />, on: () => actions.decide(inv, "blocked", false) };
     alt = { label: "Release anyway", on: () => actions.openOv(id, "released") };
-  } else if (ed === "pay") {
-    main = { label: "Release payment", cls: `border border-ink bg-ink text-white ${BP}`, icon: <ArrowRight size={16} />, on: () => actions.decide(inv, "released", false) };
-    alt = { label: "Block instead", on: () => actions.openOv(id, "blocked") };
-  } else {
-    main = { label: "Confirm fields", cls: `border border-ink bg-ink text-white ${BP}`, icon: <Check size={16} />, on: () => actions.startEdit(inv) };
-    alt = { label: "Release without confirming", on: () => actions.openOv(id, "released") };
   }
-
-  const onSave = (e: FormEvent) => {
-    e.preventDefault();
-    actions.saveEdit(inv);
-  };
-  const input =
-    "box-border h-10 w-full rounded-lg border border-line-strong bg-white px-3 text-[14px] text-ink [font-variant-numeric:tabular-nums]";
+  const changed = ev.fields.filter((f) => f.human);
 
   return (
-    <section aria-labelledby="dec-h" className={CARD}>
-      <h2 id="dec-h" className={H2}>
-        Recommendation
-      </h2>
-
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <div className="min-w-0">
-          <div className="text-[22px] leading-8 font-medium" style={{ color: tone.ink }}>
-            {word}
-          </div>
-          <div className={`text-[13px] leading-5 ${inv.failed ? "text-[#b42318]" : ed === "review" ? "text-[#9a3412]" : "text-muted"}`}>{note}</div>
+    <section aria-labelledby="dec-h" className={`${CARD} flex flex-col gap-3`}>
+      <div className="min-w-0">
+        <h2 id="dec-h" className="m-0 text-[12px] leading-4 font-medium tracking-[0.04em] text-muted uppercase">
+          Recommendation
+        </h2>
+        <div key={outcome} className={`mt-1 text-[26px] leading-8 font-semibold tracking-[-0.01em] ${RISE}`} style={{ color: tone.ink }}>
+          {word}
         </div>
-        <div className="text-right">
-          <div className="num text-[17px] leading-6 font-medium whitespace-nowrap text-ink">{money(inv, c.total)}</div>
-          <div className="num text-[13px] leading-5 whitespace-nowrap text-muted">
-            due {dayMonth(c.dueIso)} · <span className={dueDays <= 1 ? "text-[#b42318]" : ""}>{dueRel}</span>
-          </div>
+        <div className="num mt-0.5 flex flex-wrap gap-x-2 text-[13px] leading-5 text-muted">
+          <span className="font-medium whitespace-nowrap text-ink">{money(inv, c.total)}</span>
+          <span aria-hidden="true">·</span>
+          <span className="whitespace-nowrap">
+            due {dayMonth(c.dueIso)}, <span className={dueDays <= 1 && outcome !== "credit" ? "text-[#b42318]" : ""}>{dueRel}</span>
+          </span>
         </div>
       </div>
 
-      {editing ? (
-        <form onSubmit={onSave} aria-label="Confirm low-confidence fields" className="mt-4 flex flex-col gap-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="ed-total" className="text-[12px] text-body">
-                Total (CHF) <span className="text-[#9a3412]">0.71</span>
-              </label>
-              <input id="ed-total" inputMode="decimal" value={S.edit.total} onChange={(e) => actions.setEdit({ total: e.target.value })} className={input} />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label htmlFor="ed-due" className="text-[12px] text-body">
-                Due date <span className="text-[#9a3412]">0.78</span>
-              </label>
-              <input id="ed-due" value={S.edit.due} onChange={(e) => actions.setEdit({ due: e.target.value })} className={input} />
-            </div>
-          </div>
-          {S.editErr && (
-            <div role="alert" className="text-[13px] text-[#b42318]">
-              {S.editErr}
-            </div>
+      <p className="m-0 text-[14px] leading-[21px] text-body">
+        {ev.reason}{" "}
+        {ev.focus && (
+          <button onClick={() => actions.pick(ev.focus!)} className="border-0 bg-transparent p-0 text-[13px] font-medium text-ink underline underline-offset-[3px]">
+            Show me
+          </button>
+        )}
+      </p>
+
+      {outcome === "fixed" && changed.length > 0 && (
+        <ul className="m-0 list-none rounded-lg border border-[#bfdbfe] bg-[#eff6ff] px-3 py-2 text-[12px] leading-[18px] text-[#1e3a8a]">
+          {changed.map((f) => (
+            <li key={f.k} className="[overflow-wrap:anywhere]">
+              <span className="font-medium">{f.label}</span>{" "}
+              {f.edit?.kind === "confirm" ? (
+                <>checked as read</>
+              ) : (
+                <>
+                  <span className="font-mono line-through opacity-60">{f.read}</span> → <span className="font-mono">{f.v}</span>
+                </>
+              )}
+              <span className="text-[#3b5bab]"> · {f.edit?.by}, {f.edit?.t}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {outcome === "credit" && (
+        <div className="rounded-lg border border-[#e9d5ff] bg-[#faf5ff] px-3 py-2.5 text-[13px] leading-5 text-[#3b0764]">
+          {offTo ? (
+            <>
+              <div className="flex justify-between gap-3">
+                <span>
+                  Open invoice <span className="font-mono text-[12px]">{offTo.number}</span>
+                </span>
+                <span className="num">{money(offTo, offTo.total)}</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span>This credit note</span>
+                <span className="num">{money(inv, c.total)}</span>
+              </div>
+              <div className="mt-1 flex justify-between gap-3 border-t border-[#e9d5ff] pt-1 font-medium">
+                <span>Left to pay {inv.vendor}</span>
+                <span className="num">{money(inv, offTo.total + c.total)}</span>
+              </div>
+            </>
+          ) : (
+            <>No open invoice from {inv.vendor}. Keep it as a credit for the next one.</>
           )}
-          <button type="submit" className={`${MAIN} border border-ink bg-ink text-white ${BP}`}>
-            <Check size={16} />
-            Confirm fields
-          </button>
-          <div className="flex justify-center">
-            <button type="button" onClick={actions.cancelEdit} className={QUIET}>
-              Cancel
-            </button>
-          </div>
-        </form>
-      ) : (
-        <>
-          <button className={`${MAIN} mt-4 ${main.cls}`} onClick={main.on}>
-            {main.icon}
-            {main.label}
-          </button>
+        </div>
+      )}
+
+      <ConfidenceBlock risk={ev.risk} cur={inv.cur} mode={S.gauge} />
+
+      <div>
+        <button className={`${MAIN} ${main.cls}`} onClick={main.on}>
+          {main.icon}
+          {main.label}
+        </button>
+        {alt && (
           <div className="mt-2 flex justify-center">
             <button className={QUIET} onClick={alt.on}>
               {alt.label}
             </button>
           </div>
-        </>
-      )}
+        )}
+      </div>
     </section>
   );
 }

@@ -4,7 +4,9 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { routes } from "@/lib/routes";
 import type { Ctx } from "./derive";
-import { daysBetween, failNote, fe, pd, type FieldKey } from "./logic";
+import { LOW, type FieldKey } from "./engine";
+import { daysBetween, failNote, fe, pd } from "./logic";
+import { ParsedInvoice } from "./ParsedInvoice";
 import { fmt } from "@/lib/format";
 import { actions } from "./store";
 import { BP, BS, ChevLeft, ChevRight, PULSE, STAMP, Svg } from "./ui";
@@ -12,6 +14,9 @@ import { BP, BS, ChevLeft, ChevRight, PULSE, STAMP, Svg } from "./ui";
 const ZOOMS = [100, 125, 150] as const;
 
 interface MarkData {
+  k: FieldKey;
+  label: string;
+  on: boolean;
   v: string;
   cls: string;
   low: boolean;
@@ -25,7 +30,15 @@ function Mark({ p }: { p: MarkData | undefined }) {
   if (!p) return null;
   return (
     <>
-      <span className={p.cls}>{p.v}</span>
+      <button
+        type="button"
+        onClick={() => actions.pick(p.k)}
+        aria-pressed={p.on}
+        aria-label={`${p.label} as printed: ${p.v}`}
+        className="m-0 inline cursor-pointer border-0 bg-transparent p-0 text-left whitespace-nowrap text-inherit [font:inherit]"
+      >
+        <span className={p.cls}>{p.v}</span>
+      </button>
       {p.low && <sup className="ml-[3px] font-mono text-[10px] leading-[10px] text-[#9a3412]">{p.c}</sup>}
       {p.fail && (
         <span
@@ -64,23 +77,24 @@ export function DocumentPanel({
     invoice_date: pd(inv.date, inv.lang),
     due_date: pd(inv.due, inv.lang),
     po_number: inv.po,
-    iban: d.iban,
+    iban: d.printed?.iban ?? d.iban,
     net_amount: pn(am.net),
     vat_amount: pn(am.vat),
     total_amount: pn(inv.total),
   };
+  const parsed = S.docView === "parsed";
   const P: Partial<Record<FieldKey, MarkData>> = {};
   c.fields.forEach((f) => {
     const v = paperVal[f.k];
     if (v == null) return;
-    const low = f.c < 0.85 && !f.human;
-    const fail = f.k === c.ff;
+    const low = f.c < LOW;
+    const fail = f.k === c.ff && c.outcome === "not_pay";
     let cls = "px-px [-webkit-box-decoration-break:clone] [box-decoration-break:clone] ";
     if (fail) cls += "mx-[-3px] rounded-[12px_9px_14px_10px] border-[1.5px] border-solid border-[#b42318] bg-[#fde68a] px-[7px] py-px ";
     else if (low) cls += "rounded-[2px] bg-[#fed7aa] shadow-[inset_0_-2px_0_#c2410c] ";
     else cls += "rounded-[2px] bg-[#fde68a] ";
     if (S.hl === f.k) cls += "outline-2 outline-offset-2 outline-ink outline-solid";
-    P[f.k] = { v, cls, low, fail, c: f.c.toFixed(2), note: fail ? failNote(inv, d, am) : "" };
+    P[f.k] = { k: f.k, label: f.label, on: S.hl === f.k, v, cls, low, fail, c: f.c.toFixed(2), note: fail ? failNote(inv, d, am, c.ev) : "" };
   });
 
   const paperBg = inv.source === "Photo" ? "#f7f3ea" : inv.source === "Scan" ? "#f8f7f3" : "#fdfbf7";
@@ -103,8 +117,8 @@ export function DocumentPanel({
   const dc = c.dc;
   let stamp: ReactNode = null;
   if (dc) {
-    const sInk = dc.action === "released" ? "#166534" : dc.action === "lead" ? "#000000" : "#b42318";
-    const word = dc.action === "released" ? "Released" : dc.action === "lead" ? "Sent to AP lead" : "Blocked";
+    const sInk = dc.action === "released" ? "#166534" : dc.action === "lead" ? "#000000" : dc.action === "offset" ? "#6b21a8" : "#b42318";
+    const word = dc.action === "released" ? "Released" : dc.action === "lead" ? "Sent to AP lead" : dc.action === "offset" ? "Offset" : "Blocked";
     const meta = (dc.hist ? dc.day + ", " : "") + dc.t + " · " + dc.by;
     const sub = dc.override ? (dc.hist ? "Override by AP lead" : "Override, reason on file") : "";
     stamp = (
@@ -154,7 +168,24 @@ export function DocumentPanel({
             <ChevRight />
           </button>
         </div>
-        <div className="flex items-center gap-2">
+        <div role="group" aria-label="Document view" className="flex gap-0.5 rounded-lg border border-line-strong p-0.5">
+          {(
+            [
+              ["original", "Original"],
+              ["parsed", "Parsed"],
+            ] as const
+          ).map(([v, label]) => (
+            <button
+              key={v}
+              onClick={() => actions.setDocView(v)}
+              aria-pressed={S.docView === v}
+              className={`min-h-8 rounded-md border-0 px-3 text-[13px] font-medium ${S.docView === v ? "bg-ink text-white" : "bg-transparent text-body hover:bg-hover"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className={`flex items-center gap-2 ${parsed ? "invisible" : ""}`}>
           <div className="flex items-center">
             <button
               disabled
@@ -187,6 +218,15 @@ export function DocumentPanel({
         </div>
       </div>
 
+      {parsed ? (
+        <div aria-label="Legend" className="flex flex-wrap gap-x-5 gap-y-2 px-1 text-[12px] leading-4 text-muted">
+          <span>What the system acts on, rebuilt from the extracted fields. Click a value to find it.</span>
+          <span className="flex items-center gap-2">
+            <span aria-hidden="true" className="h-2.5 w-[18px] rounded-[2px] bg-[#eff6ff] ring-1 ring-[#bfdbfe]" />
+            Edited by you
+          </span>
+        </div>
+      ) : (
       <div aria-label="Legend" className="flex flex-wrap px-1 gap-x-5 gap-y-2 text-[12px] leading-4 text-muted">
         <span className="flex items-center gap-2">
           <span aria-hidden="true" className="h-2.5 w-[18px] rounded-[2px] bg-[#fde68a]" />
@@ -204,9 +244,11 @@ export function DocumentPanel({
           A check failed here
         </span>
       </div>
+      )}
 
       <div className="box-border flex-1 overflow-auto rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover px-5 py-6">
-        {c.isNormal && (
+        {c.isNormal && parsed && <ParsedInvoice c={c} />}
+        {c.isNormal && !parsed && (
           <article
             lang={l.code}
             aria-label="Original invoice, page 1"
@@ -227,7 +269,7 @@ export function DocumentPanel({
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[26px] leading-8 tracking-[0.01em] text-[#141414]">{l.title}</div>
+                <div className="text-[26px] leading-8 tracking-[0.01em] text-[#141414]">{d.title ?? l.title}</div>
                 <div className="mt-1.5">
                   {l.no} <Mark p={P.invoice_number} />
                 </div>

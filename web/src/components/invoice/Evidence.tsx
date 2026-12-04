@@ -45,13 +45,56 @@ function Dl({ rows }: { rows: { k: string; v: string; vc?: string }[] }) {
 
 /** The evidence box under the checks: what exactly failed, for each kind of failure. */
 export function Evidence({ c }: { c: Ctx }) {
-  const { inv, d, am, S, conf } = c;
+  const { inv, d, am, S, ev } = c;
+  const conf = ev.modified;
   if (c.isLoading) return null;
 
   let title = "";
   let body: ReactNode = null;
 
-  if (inv.failed === "iban" && d.rec) {
+  if (ev.ibanFix && c.checks.find((x) => x.key === "iban")?.st === "fail") {
+    title = "IBAN misread by OCR";
+    const fix = ev.ibanFix;
+    body = (
+      <div className="flex flex-col gap-2.5">
+        <div className="rounded-lg border border-[rgba(23,23,23,0.10)] bg-white px-3 py-2 font-mono text-[12px] leading-[20px]">
+          <div className="flex gap-3">
+            <span className="w-14 flex-none font-sans text-muted">Read</span>
+            <span>
+              {fix.read.split("").map((ch, i) => (
+                <span key={i} className={/[A-Z]/.test(ch) && i > 1 ? "bg-stop-bg font-semibold text-[#b42318]" : ""}>
+                  {ch}
+                </span>
+              ))}
+            </span>
+          </div>
+          <div className="flex gap-3">
+            <span className="w-14 flex-none font-sans text-muted">Fixed</span>
+            <span>
+              {fix.fixed.split("").map((ch, i) => (
+                <span key={i} className={fix.read[i] !== ch ? "bg-pay-bg font-semibold text-pay" : ""}>
+                  {ch}
+                </span>
+              ))}
+            </span>
+          </div>
+          <div className="flex gap-3">
+            <span className="w-14 flex-none font-sans text-muted">On file</span>
+            <span>{d.rec}</span>
+          </div>
+        </div>
+        <div className="text-[12px] leading-4 text-body">
+          The fixed IBAN passes the ISO 13616 checksum and is exactly the one on file. We only propose a fix that lands on an IBAN we already pay.
+        </div>
+        <button
+          onClick={() => actions.acceptIbanFix(inv)}
+          className="inline-flex min-h-9 items-center justify-center self-start rounded-lg border border-ink bg-ink px-3.5 text-[13px] font-medium text-white"
+        >
+          Use the fixed IBAN
+        </button>
+      </div>
+    );
+  } else if (inv.failed === "iban" && d.rec) {
     title = "Bank details compared";
     const A = d.iban;
     const B = d.rec;
@@ -273,28 +316,26 @@ export function Evidence({ c }: { c: Ctx }) {
         </div>
       </div>
     );
-  } else if (inv.decision === "review") {
-    title = conf ? "Fields you confirmed" : "Two fields read below 0.85";
+  } else if (inv.decision === "review" || ev.low.length) {
+    const lowKeys = ev.fields.filter((f) => f.c0 < 0.85);
+    title = ev.low.length ? `${ev.low.length === 1 ? "One field" : `${ev.low.length} fields`} read below 0.85` : "Fields you checked";
     const amber = "text-[12px] text-[#9a3412]";
     const ok = "text-[12px] text-pay";
-    const rows = [
-      { k: "Total", v: "CHF " + fmt(c.total), c: conf ? "confirmed" : "0.71" },
-      { k: "Due date", v: conf ? conf.due : dmy(inv.due), c: conf ? "confirmed" : "0.78" },
-    ];
+    const rows = lowKeys.map((f) => ({ k: f.label, v: f.v, c: f.human ? "checked" : f.c0.toFixed(2), human: f.human }));
     body = (
       <div className="flex flex-col gap-2">
         {rows.map((m) => (
           <div key={m.k} className={`${CARD} flex justify-between gap-3 px-3 py-2 text-[13px]`}>
             <span className="text-body">{m.k}</span>
             <span className="num text-ink">
-              {m.v} <span className={conf ? ok : amber}>{m.c}</span>
+              {m.v} <span className={m.human ? ok : amber}>{m.c}</span>
             </span>
           </div>
         ))}
         <div className="text-[12px] leading-4 text-body">
-          {conf
-            ? `Confirmed by you at ${conf.t}.`
-            : "Blurry photo (OCR 0.79). Check against the paper."}
+          {conf && !ev.low.length
+            ? "Checked by you. Logged in the activity."
+            : "Blurry photo (OCR 0.79). Check against the paper, then confirm or correct each field in Extracted fields."}
         </div>
       </div>
     );

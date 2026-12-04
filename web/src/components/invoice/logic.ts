@@ -1,7 +1,8 @@
 import type { InvoiceDetail, PaperLabels } from "@/data/invoice-detail";
 import { INVOICE_DETAIL, PAPER_LABELS } from "@/data/invoice-detail";
 import { chf, dayMonth, days, dmy, fmt } from "@/lib/format";
-import type { CheckKey, Decision, Invoice } from "@/lib/types";
+import type { Invoice } from "@/lib/types";
+import { swapText, type Eval, type Field } from "./engine";
 
 /* ---------- formatting (as in the design script) ---------- */
 
@@ -81,160 +82,8 @@ export function amounts(inv: Invoice, d: InvoiceDetail): Amounts {
   return { net, vat, gross, lines };
 }
 
-export type CheckState = "pass" | "fail" | "skip";
-export interface Check {
-  key: CheckKey;
-  label: string;
-  st: CheckState;
-  detail: string;
-}
-
-export function checksFor(inv: Invoice, d: InvoiceDetail, am: Amounts): Check[] {
-  const f = inv.failed;
-  const m = (n: number) => money(inv, n);
-  const out: Check[] = [];
-  out.push({
-    key: "vendor",
-    label: "Vendor in master data",
-    st: inv.vid ? "pass" : "fail",
-    detail: inv.vid ? `Matched ${inv.vid} by name and VAT number` : `No supplier with this name or VAT number (${d.vat})`,
-  });
-  out.push({
-    key: "iban",
-    label: "IBAN matches vendor record",
-    st: !inv.vid ? "skip" : f === "iban" ? "fail" : "pass",
-    detail: !inv.vid
-      ? "Not run: no vendor record to compare against"
-      : f === "iban"
-        ? `Invoice ${short(d.iban)}, on file ${short(d.rec ?? "")}`
-        : `Same IBAN as on file for ${inv.vid}`,
-  });
-  out.push({
-    key: "duplicate",
-    label: "Not paid before",
-    st: f === "duplicate" ? "fail" : "pass",
-    detail:
-      f === "duplicate" && d.prev
-        ? `Paid ${dayMonth(d.prev.paid)} as ${d.prev.pid}, same number and amount`
-        : `No earlier invoice ${inv.number} or same amount in 12 months`,
-  });
-  const poAmt = d.poAmt ?? 0;
-  const poUsed = d.poUsed ?? 0;
-  let po: { st: CheckState; detail: string };
-  if (inv.po === "—")
-    po = inv.vid
-      ? { st: "pass", detail: `${d.poNote}. Within 5% of the 6-month average (${m(d.avg ?? 0)})` }
-      : { st: "fail", detail: "No PO on the invoice and none on file for this supplier" };
-  else if (f === "po")
-    po = { st: "fail", detail: `${inv.po} approved ${m(poAmt)}, invoiced ${m(inv.total)} (+${Math.round((inv.total / poAmt - 1) * 100)}%)` };
-  else po = { st: "pass", detail: `${inv.po} approved ${m(poAmt)}, ${m(poAmt - poUsed - inv.total)} left after this invoice` };
-  out.push({ key: "po", label: "Within purchase order", st: po.st, detail: po.detail });
-  const tf = f === "tamper" || f === "totals";
-  out.push({
-    key: "totals",
-    label: "Totals add up",
-    st: tf ? "fail" : "pass",
-    detail: tf
-      ? `Lines + VAT = ${fmt(am.gross)}, printed total ${fmt(inv.total)} (${fmt(r2(inv.total - am.gross))} off)`
-      : d.rate
-        ? `Lines ${fmt(am.net)} + VAT ${fmt(am.vat)} = ${fmt(inv.total)}`
-        : `Lines = ${fmt(am.net)}, reverse charge, no VAT`,
-  });
-  out.push({
-    key: "tamper",
-    label: "Document integrity",
-    st: f === "tamper" ? "fail" : "pass",
-    detail:
-      f === "tamper"
-        ? "Text layer edited after creation, total in a different font"
-        : inv.source === "PDF"
-          ? "No edits after creation, one producer, fonts consistent"
-          : "No signs of editing in the image",
-  });
-  return out;
-}
-
-export type FieldKey =
-  | "vendor_name"
-  | "vat_id"
-  | "invoice_number"
-  | "invoice_date"
-  | "due_date"
-  | "po_number"
-  | "iban"
-  | "currency"
-  | "net_amount"
-  | "vat_amount"
-  | "total_amount";
-
-export interface Confirmed {
-  total: number;
-  due: string;
-  dueIso: string;
-  t: string;
-}
-
-export interface Field {
-  k: FieldKey;
-  label: string;
-  v: string;
-  c: number;
-  human: boolean;
-}
-
-const OFF: Record<FieldKey, number> = {
-  vendor_name: 0.05,
-  vat_id: 0.03,
-  invoice_number: 0.04,
-  invoice_date: 0.03,
-  due_date: 0.02,
-  po_number: 0.02,
-  iban: 0,
-  currency: 0.06,
-  net_amount: 0.01,
-  vat_amount: 0.01,
-  total_amount: 0.03,
-};
-
-export function fieldList(inv: Invoice, d: InvoiceDetail, am: Amounts, cf: Confirmed | null): Field[] {
-  const base = Math.max(inv.minConf, 0.86);
-  const low = d.low || {};
-  const lowest = Object.keys(low).length ? null : "iban";
-  const c = {} as Record<FieldKey, number>;
-  (Object.keys(OFF) as FieldKey[]).forEach((k) => {
-    const lk = low[k];
-    c[k] = lk != null ? lk : k === lowest ? inv.minConf : Math.min(0.99, r2(base + OFF[k]));
-  });
-  const rows: [FieldKey, string, string][] = [
-    ["vendor_name", "Vendor", inv.vendor],
-    ["vat_id", "VAT number", d.vat],
-    ["invoice_number", "Invoice number", inv.number],
-    ["invoice_date", "Invoice date", dmy(inv.date)],
-    ["due_date", "Due date", cf ? cf.due : dmy(inv.due)],
-    ["po_number", "PO number", inv.po],
-    ["iban", "IBAN", d.iban],
-    ["currency", "Currency", inv.cur],
-    ["net_amount", "Net", fmt(am.net)],
-    ["vat_amount", "VAT", fmt(am.vat)],
-    ["total_amount", "Total", cf ? fmt(cf.total) : fmt(inv.total)],
-  ];
-  return rows.map(([k, label, v]) => ({ k, label, v, c: c[k], human: !!(cf && (k === "due_date" || k === "total_amount")) }));
-}
-
-export function failField(inv: Invoice): FieldKey | null {
-  if (!inv.failed) return null;
-  const map: Record<CheckKey, FieldKey> = {
-    iban: "iban",
-    duplicate: "invoice_number",
-    po: "total_amount",
-    tamper: "total_amount",
-    vendor: "vendor_name",
-    totals: "total_amount",
-  };
-  return map[inv.failed] ?? null;
-}
-
-export function failNote(inv: Invoice, d: InvoiceDetail, am: Amounts): string {
+export function failNote(inv: Invoice, d: InvoiceDetail, am: Amounts, ev: Eval): string {
+  if (ev.ibanFix) return `OCR misread ${swapText(ev.ibanFix)}`;
   switch (inv.failed) {
     case "iban":
       return `Not the IBAN on file (${short(d.rec ?? "")})`;
@@ -252,10 +101,6 @@ export function failNote(inv: Invoice, d: InvoiceDetail, am: Amounts): string {
       return "";
   }
 }
-
-/** The decision after a person confirmed the low-confidence fields. */
-export const effDecision = (inv: Invoice, confirmed: boolean): Decision =>
-  inv.decision === "review" && confirmed ? "pay" : inv.decision;
 
 /* ---------- Ask (mock Apertus answers) ---------- */
 
@@ -280,21 +125,26 @@ export function classify(text: string): AskKind {
           : "other";
 }
 
-export function answer(kind: AskKind, inv: Invoice, conf: Confirmed | undefined): Answer {
+export function answer(kind: AskKind, inv: Invoice, ev: Eval): Answer {
   const d = detailOf(inv);
   const L = labelsOf(inv);
-  const am = amounts(inv, d);
-  const checks = checksFor(inv, d, am);
+  const am = ev.am;
+  const checks = ev.checks;
+  const conf = ev.modified;
   const failed = checks.filter((c) => c.st === "fail");
   const m = (n: number) => money(inv, n);
   const srcBase = "invoice p.1, vendor master " + (inv.vid || "(no record)");
   if (kind === "why") {
+    if (ev.outcome === "credit")
+      return { a: `This is a credit note for ${m(-ev.total)}. Nothing is paid out: it is set against ${ev.offset.map((x) => x.number).join(", ") || "the next invoice"} from ${inv.vendor}.`, src: srcBase };
+    if (ev.ibanFix && !conf)
+      return { a: `The IBAN read from the scan is ${ev.ibanFix.read}. Swapping the letters for the digits they look like gives ${ev.ibanFix.fixed}, which passes the IBAN checksum and is the IBAN on file for ${inv.vid}. Accept the correction and this invoice can be paid.`, src: srcBase + ", IBAN checksum (ISO 13616)" };
     if (inv.decision === "review" && !conf)
       return {
         a: `Not yet a no. All six checks pass, but I read the total (0.71) and the due date (0.78) from a blurry phone photo. If you confirm those two values against the photo, I would recommend paying ${m(inv.total)}.`,
         src: srcBase + ", OCR confidence report",
       };
-    if (inv.decision === "pay" || conf) {
+    if (ev.outcome === "pay" || ev.outcome === "fixed") {
       if (inv.failed === "totals")
         return {
           a: `It is marked Pay. The totals check failed by ${m(r2(inv.total - am.gross))} because the hotel rounded to 5 Rappen. M. Steiner (AP lead) overrode it on 3 Dec 2026: rounding to 5 Rappen is legal in Switzerland. All other checks pass.`,
@@ -410,37 +260,40 @@ export function forensics(inv: Invoice): FxRow[] {
 
 /* ---------- challenge JSON ---------- */
 
-export function challengeJson(inv: Invoice, fields: Field[], checks: Check[], conf: Confirmed | null): string {
+export function challengeJson(inv: Invoice, ev: Eval): string {
   const d = detailOf(inv);
-  const am = amounts(inv, d);
-  const ed = effDecision(inv, !!conf);
+  const V = (f: Field) => f.v;
+  const b = ev.byKey;
   const json = {
     invoice_id: inv.id,
     vendor_id: inv.vid,
-    vendor_name: inv.vendor,
-    vat_id: d.vat.replace(/ (MWST|TVA|IVA)$/, ""),
-    invoice_number: inv.number,
+    vendor_name: V(b.vendor_name),
+    vat_id: V(b.vat_id).replace(/ (MWST|TVA|IVA)$/, ""),
+    invoice_number: V(b.invoice_number),
     invoice_date: inv.date,
-    due_date: conf ? conf.dueIso : inv.due,
-    po_number: inv.po === "—" ? null : inv.po,
-    iban: d.iban.replace(/ /g, ""),
-    currency: inv.cur,
-    net_amount: am.net,
-    vat_amount: am.vat,
-    total_amount: conf ? conf.total : inv.total,
+    due_date: ev.dueIso,
+    po_number: V(b.po_number) === "—" ? null : V(b.po_number),
+    iban: V(b.iban).replace(/ /g, ""),
+    currency: V(b.currency),
+    net_amount: ev.am.net,
+    vat_amount: ev.am.vat,
+    total_amount: ev.total,
     language: labelsOf(inv).code,
     source: inv.source.toLowerCase(),
-    confidence: fields.reduce<Record<string, number>>((o, f) => {
-      o[f.k] = f.human ? 1 : f.c;
+    confidence: ev.fields.reduce<Record<string, number>>((o, f) => {
+      o[f.k] = f.c;
       return o;
     }, {}),
-    checks: checks.reduce<Record<string, boolean | null>>((o, c) => {
+    edited_by_person: ev.fields.filter((f) => f.human).map((f) => f.k),
+    checks: ev.checks.reduce<Record<string, boolean | null>>((o, c) => {
       o[c.key] = c.st === "pass" ? true : c.st === "fail" ? false : null;
       return o;
     }, {}),
-    decision: ed === "pay" ? "pay" : "not_pay",
-    review_required: ed === "review",
-    reason: conf ? "Total and due date confirmed by a person. " + inv.reason.replace("Confirm the two fields.", "").trim() : inv.reason,
+    outcome: ev.outcome,
+    decision: ev.outcome === "pay" || ev.outcome === "fixed" ? "pay" : "not_pay",
+    risk: { r1_model: ev.risk.model, r2_ocr: ev.risk.ocr, r3_loss: ev.risk.loss, score: ev.risk.score },
+    reason: ev.reason,
+    record_iban: d.rec ? d.rec.replace(/ /g, "") : undefined,
     model: "apertus-70b-instruct-2509",
   };
   return JSON.stringify(json, null, 2);

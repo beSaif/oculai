@@ -9,7 +9,7 @@ import { BD, BP, BS, RISE, Svg } from "./ui";
 
 /** "Release / Block against the recommendation?": asks for a reason before an override. */
 export function OverrideDialog({ c }: { c: Ctx }) {
-  const { inv, S, tone, ed, conf } = c;
+  const { inv, S, tone, ev } = c;
   const ov = S.ov && S.ov.id === inv.id ? S.ov : null;
   if (!ov) return null;
 
@@ -47,7 +47,7 @@ export function OverrideDialog({ c }: { c: Ctx }) {
         </p>
         <div className="mt-3 px-3 py-2.5 text-[13px] leading-5 text-ink" style={{ background: tone.bg }}>
           <span className="font-medium">Recommendation: {tone.word}.</span>{" "}
-          {ed === "review" && !conf ? "Two fields were read below 0.85 and nobody has confirmed them." : inv.reason}
+          {ev.reason}
         </div>
         {leadAny && (
           <div className="mt-3 flex items-start gap-2.5 bg-review-bg px-3 py-2.5 text-[13px] leading-5 text-review">

@@ -72,7 +72,7 @@ function Ready({ isEmpty }: { isEmpty: boolean }) {
       label: "Needs review",
       value: isEmpty ? 0 : lowConf.length,
       sub: isEmpty ? "All fields clear" : "Low-confidence field",
-      href: `${routes.inbox}?tab=review`,
+      href: `${routes.inbox}?tab=dontpay`,
       tone: "amber",
     },
     {

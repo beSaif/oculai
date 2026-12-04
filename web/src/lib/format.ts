@@ -3,10 +3,10 @@ import type { Invoice } from "./types";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** Swiss number format: 12'400.00 */
+/** Swiss number format: 12'400.00, negatives with a real minus: −1'250.00 */
 export function fmt(n: number): string {
   const [int, dec] = Math.abs(n).toFixed(2).split(".");
-  return (n < 0 ? "-" : "") + int.replace(/\B(?=(\d{3})+(?!\d))/g, "'") + "." + dec;
+  return (n < 0 ? "\u2212" : "") + int.replace(/\B(?=(\d{3})+(?!\d))/g, "'") + "." + dec;
 }
 
 /** "CHF 12'400.00" */
