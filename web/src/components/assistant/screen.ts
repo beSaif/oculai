@@ -72,7 +72,7 @@ export function whenScreen(id: string, ms = 4000): Promise<ScreenReg | null> {
 }
 
 const PAGE_NAMES: [RegExp, string][] = [
-  [/^\/$/, "Overview"],
+  [/^\/overview/, "Overview"],
   [/^\/inbox/, "Inbox"],
   [/^\/invoices\//, "Invoice"],
   [/^\/vendors/, "Vendors"],

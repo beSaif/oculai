@@ -42,7 +42,7 @@ export const FIELD_KEYS = [
   "reference",
 ] as const satisfies readonly DocField[];
 
-export const PAGES = ["overview", "inbox", "invoice", "vendors", "audit", "accuracy", "settings"] as const;
+export const PAGES = ["inbox", "invoice", "vendors", "audit", "accuracy", "settings"] as const;
 export type PageName = (typeof PAGES)[number];
 
 const INVOICE_ID = {
@@ -115,13 +115,12 @@ export const TOOLS: ToolDef[] = [
     name: "show_on_invoice",
     cls: "ui",
     description:
-      "Point the user at something on an invoice. Use it for 'where is the IBAN?', 'show me the total': pass that field and it is selected on the page and in the field list. It can also switch the document between the original pages and the parsed view, or the side panel between checks and extracted fields. Opens the invoice first if needed.",
+      "Point the user at something on an invoice. Use it for 'where is the IBAN?', 'show me the total': pass that field and it is selected on the page and in the field list. It can also switch the side panel between checks and extracted fields. Opens the invoice first if needed.",
     parameters: {
       type: "object",
       properties: {
         invoice_id: INVOICE_ID,
         field: FIELD,
-        document_view: { type: "string", enum: ["original", "parsed"] },
         panel: { type: "string", enum: ["checks", "fields"] },
       },
     },

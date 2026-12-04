@@ -81,7 +81,6 @@ const PAGE_WORDS: [RegExp, PageName][] = [
   [/\baudit\b/, "audit"],
   [/\baccuracy\b|\bevaluation\b|\bmetrics\b/, "accuracy"],
   [/\bsettings?\b/, "settings"],
-  [/\boverview\b|\bdashboard\b|\bhome\b/, "overview"],
 ];
 
 const HELP = `Here is what I can do in this tool:
@@ -234,12 +233,11 @@ export function offlineReply(messages: WireMessage[], screen: string): ChatEvent
   }
 
   // 4. Point at something on the invoice
-  const viewWord = /\bparsed\b/.test(q) ? "parsed" : /\boriginal\b/.test(q) ? "original" : "";
   const pointed = /\b(where|show|highlight|point|find|see|select)\b/.test(q) ? fieldIn(q) : undefined;
-  if (viewWord || (pointed && !PAGE_WORDS.some(([re]) => re.test(q)))) {
+  if (pointed && !PAGE_WORDS.some(([re]) => re.test(q))) {
     const r = resultOf("show_on_invoice");
-    if (r) return say(r.error ? String(r.error) : pointed ? `I selected the ${pointed[2]} on the page and in the field list.` : `The document now shows the ${viewWord} view.`);
-    return need((x) => callTool("show_on_invoice", { invoice_id: x, ...(pointed ? { field: pointed[1] } : {}), ...(viewWord ? { document_view: viewWord } : {}) }));
+    if (r) return say(r.error ? String(r.error) : `I selected the ${pointed[2]} on the page and in the field list.`);
+    return need((x) => callTool("show_on_invoice", { invoice_id: x, field: pointed[1] }));
   }
 
   // 5. What was done this session

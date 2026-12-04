@@ -27,19 +27,6 @@ const svg = (children: ReactNode) => (
 
 const NAV: NavItem[] = [
   {
-    href: routes.overview,
-    label: "Overview",
-    match: (p) => p === "/",
-    icon: svg(
-      <>
-        <rect x="3" y="3" width="7" height="9" rx="1" />
-        <rect x="14" y="3" width="7" height="5" rx="1" />
-        <rect x="14" y="12" width="7" height="9" rx="1" />
-        <rect x="3" y="16" width="7" height="5" rx="1" />
-      </>,
-    ),
-  },
-  {
     href: routes.inbox,
     label: "Inbox",
     badge: true,
@@ -110,7 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="border-b border-line bg-surface min-[901px]:fixed min-[901px]:inset-y-0 min-[901px]:left-0 min-[901px]:z-30 min-[901px]:w-[232px] min-[901px]:overflow-y-auto min-[901px]:border-r min-[901px]:border-b-0">
         <div className="flex flex-wrap items-center gap-0.5 px-3 py-4 min-[901px]:min-h-full min-[901px]:flex-col min-[901px]:flex-nowrap min-[901px]:items-stretch">
           <Link
-            href={routes.overview}
+            href={routes.inbox}
             className="flex min-h-10 items-center gap-2.5 px-2 pt-1 pb-1 text-[15px] font-medium whitespace-nowrap text-ink no-underline min-[901px]:pb-5"
           >
             <span aria-hidden="true" className="inline-flex size-7 flex-none items-center justify-center rounded-[7px] bg-ink">

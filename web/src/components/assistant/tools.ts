@@ -208,7 +208,6 @@ function searchAudit(a: Record<string, unknown>): ToolOutput {
 /* ---------- ui ---------- */
 
 const STATIC_ROUTES: Record<Exclude<PageName, "invoice">, string> = {
-  overview: routes.overview,
   inbox: routes.inbox,
   vendors: routes.vendors,
   audit: routes.audit,
@@ -282,11 +281,6 @@ async function showOnInvoice(a: Record<string, unknown>, env: ToolEnv): Promise<
 
   const done: string[] = [];
   const cmd: Record<string, unknown> = {};
-  const view = str(a.document_view);
-  if (view === "original" || view === "parsed") {
-    cmd.mode = view;
-    done.push(`${view} view`);
-  }
   const panel = str(a.panel);
   if (panel === "checks" || panel === "fields") {
     cmd.panel = panel;
