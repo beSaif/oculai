@@ -3,9 +3,10 @@
  * `href="Invoice.dc.html"`, use the matching route here.
  */
 export const routes = {
-  overview: "/overview", // Main.dc.html · hidden from the sidebar; "/" opens the inbox
+  overview: "/overview", // the payment calendar (index.html) · "/" opens it
   inbox: "/inbox", // Queue.dc.html
   invoice: (id: string) => `/invoices/${id}`, // Invoice.dc.html
+  payPlan: "/pay-plan", // index.html
   vendors: "/vendors", // Vendors.dc.html
   audit: "/audit", // Audit.dc.html
   accuracy: "/accuracy", // Evaluation.dc.html
