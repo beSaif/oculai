@@ -27,6 +27,18 @@ const svg = (children: ReactNode) => (
 
 const NAV: NavItem[] = [
   {
+    href: routes.overview,
+    label: "Overview",
+    icon: svg(
+      <>
+        <rect x="3" y="3" width="7" height="9" rx="1" />
+        <rect x="14" y="3" width="7" height="5" rx="1" />
+        <rect x="14" y="12" width="7" height="9" rx="1" />
+        <rect x="3" y="16" width="7" height="5" rx="1" />
+      </>,
+    ),
+  },
+  {
     href: routes.inbox,
     label: "Inbox",
     badge: true,
@@ -35,6 +47,20 @@ const NAV: NavItem[] = [
       <>
         <path d="M22 12h-6l-2 3h-4l-2-3H2" />
         <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+      </>,
+    ),
+  },
+  {
+    href: routes.payPlan,
+    label: "Pay plan",
+    icon: svg(
+      <>
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M3 10h18" />
+        <path d="M8 3v4" />
+        <path d="M16 3v4" />
+        <path d="M8 15h3" />
+        <path d="M14 15h2" />
       </>,
     ),
   },
