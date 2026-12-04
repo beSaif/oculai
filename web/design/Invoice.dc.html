@@ -1,0 +1,1390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Invoice detail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafafa;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font-family:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:not-allowed}
+.t{transition:background-color 150ms cubic-bezier(0.22,1,0.36,1),border-color 150ms cubic-bezier(0.22,1,0.36,1),color 150ms cubic-bezier(0.22,1,0.36,1)}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #171717;outline-offset:2px}
+.nav:hover{color:#171717 !important}
+.bp:hover{background:#2a2a2a !important;border-color:#2a2a2a !important}
+.bp:active{background:#000000 !important}
+.bd:hover{background:#912018 !important;border-color:#912018 !important}
+.bs:hover{background:#f4f4f5 !important;border-color:#525252 !important}
+.row:hover{background:#f4f4f5 !important}
+.lk{color:#171717;text-decoration:none}
+.lk:hover{text-decoration:underline;color:#000000}
+.vl{color:inherit;text-decoration:none}
+.vl:hover{text-decoration:underline;text-decoration-color:#171717}
+.chip:hover{border-color:#171717 !important;color:#000000 !important}
+.stamp{animation:stamp-in 360ms cubic-bezier(0.22,1,0.36,1) both}
+.rise{animation:rise 220ms cubic-bezier(0.22,1,0.36,1) both}
+.sk{animation:pulse 1.4s ease-in-out infinite}
+@keyframes stamp-in{from{opacity:0;transform:rotate(-6deg) scale(1.25)}to{opacity:0.92;transform:rotate(-6deg) scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.55}}
+@media (max-width:1100px){.dcol{max-width:none !important}.lcol{max-width:none !important}}
+@media (max-width:640px){.pad{padding:16px !important}.bar{padding:0 16px !important}.ppr{padding:24px 20px !important}}
+.lay{display:grid;gap:24px;align-items:start;grid-template-columns:minmax(0,1.3fr) minmax(340px,1fr) minmax(360px,400px)}
+.lay-rail{grid-template-areas:"doc fields dec" "doc fields side";grid-template-rows:auto 1fr}
+.lay-top{grid-template-areas:"dec dec dec" "doc fields side"}
+.lay-under{grid-template-areas:"doc fields side" "doc dec side";grid-template-rows:auto 1fr}
+.lay-top .dk{display:flex !important;gap:32px;align-items:stretch}
+.lay-top .dk-main{flex:1 1 auto;min-width:0}
+.lay-top .dk-act{flex:0 0 380px;margin-top:0 !important;padding-top:0 !important;border-top:0 !important;padding-left:24px;border-left:1px solid rgba(23,23,23,0.10)}
+.lay-under .dk-slot{position:sticky;bottom:16px}
+@media (max-width:1100px){.lay{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none !important}.lay-rail,.lay-top,.lay-under{grid-template-areas:"dec dec" "doc fields" "side side"}.lay-under .dk-slot{position:static}}
+@media (max-width:760px){.lay{grid-template-columns:minmax(0,1fr)}.lay-rail,.lay-top,.lay-under{grid-template-areas:"dec" "doc" "fields" "side"}.lay-top .dk{flex-direction:column}.lay-top .dk-act{flex:none;padding-left:0;border-left:0;margin-top:16px !important;padding-top:16px !important;border-top:1px solid rgba(23,23,23,0.10) !important}}
+@media (prefers-reduced-motion:reduce){.stamp,.rise,.sk{animation:none}.t{transition:none}}
+
+header.sb{position:fixed;top:0;left:0;bottom:0;width:232px;z-index:30;overflow-y:auto;border-bottom:0 !important;border-right:1px solid rgba(23,23,23,0.08);box-sizing:border-box}
+header.sb>div{flex-direction:column !important;flex-wrap:nowrap !important;align-items:stretch !important;max-width:none !important;min-height:100% !important;padding:16px 12px !important;gap:2px !important;box-sizing:border-box}
+header.sb>div>a:first-child{height:auto !important;min-height:40px !important;padding:4px 8px 20px !important;font-size:15px !important}
+header.sb nav{flex:0 0 auto !important;flex-direction:column !important;flex-wrap:nowrap !important;gap:2px !important}
+header.sb nav::before{content:"Workspace";display:block;padding:4px 12px 6px;font-size:12px;line-height:16px;color:#737373}
+header.sb nav a{height:auto !important;min-height:38px !important;padding:0 12px !important;gap:10px;border:0 !important;border-radius:8px;color:#525252 !important;font-weight:400 !important;transition:background-color 150ms cubic-bezier(0.22,1,0.36,1)}
+header.sb nav a:hover{background:#f4f4f5;color:#171717 !important}
+header.sb nav a[aria-current]{background:#f4f4f5;color:#171717 !important;font-weight:500 !important;box-shadow:inset 0 0 0 1px rgba(23,23,23,0.06)}
+header.sb .sb-n{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:16px;padding:1px 6px;border-radius:6px;background:#171717;color:#ffffff}
+header.sb>div>div:last-child{margin:auto 0 0 !important;height:auto !important;flex-direction:column !important;align-items:flex-start !important;gap:12px !important;padding:16px 8px 4px !important;border-top:1px solid rgba(23,23,23,0.08)}
+:has(>header.sb){padding-left:232px;box-sizing:border-box}
+@media (max-width:900px){header.sb{position:static;width:auto;border-right:0;border-bottom:1px solid rgba(23,23,23,0.08) !important}header.sb>div{flex-direction:row !important;flex-wrap:wrap !important;align-items:center !important;min-height:0 !important}header.sb nav{flex-direction:row !important;flex-wrap:wrap !important}header.sb nav::before{display:none}header.sb>div>div:last-child{margin:0 !important;flex-direction:row !important;border-top:0;padding:8px !important}:has(>header.sb){padding-left:0}}
+
+header.sb .sb-credit{display:block;max-width:190px}
+@media (max-width:900px){header.sb .sb-credit{display:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif; font-size: 14px; line-height: 20px; color: #262626; background: #fafafa">
+
+  <header class="sb" style="background: #FFFFFF; border-bottom: 1px solid rgba(23,23,23,0.08); color: #171717">
+    <div class="bar" style="max-width: 1520px; margin: 0 auto; box-sizing: border-box; padding: 0 32px; min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #171717; text-decoration: none; min-height: 56px">
+        <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 7px; background: #171717; display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"></path><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"></path><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13"></path></svg></span>
+        <span style="font-size: 15px; font-weight: 500; white-space: nowrap">To Pay, or Not to Pay</span>
+      </a>
+      <nav aria-label="Main" style="flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 4px; min-width: 0">
+        <a class="nav t" href="Main.dc.html" style="display: flex; align-items: center; min-height: 56px; padding: 0 10px; box-sizing: border-box; color: #525252; text-decoration: none; font-size: 14px; border-bottom: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg><span>Overview</span></a>
+        <a class="nav t" href="Queue.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 56px; padding: 0 10px; box-sizing: border-box; color: #171717; text-decoration: none; font-size: 14px; font-weight: 500; border-bottom: 2px solid #171717"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg><span>Inbox</span><span class="sb-n">9</span></a>
+        <a class="nav t" href="Upload.dc.html" style="display: flex; align-items: center; min-height: 56px; padding: 0 10px; box-sizing: border-box; color: #525252; text-decoration: none; font-size: 14px; border-bottom: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M17 8l-5-5-5 5"></path><path d="M12 3v12"></path></svg><span>Upload</span></a>
+        <a class="nav t" href="PaymentRun.dc.html" style="display: flex; align-items: center; min-height: 56px; padding: 0 10px; box-sizing: border-box; color: #525252; text-decoration: none; font-size: 14px; border-bottom: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"></rect><path d="M2 10h20"></path><path d="M6 15h4"></path></svg><span>Payment run</span></a>
+        <a class="nav t" href="Vendors.dc.html" style="display: flex; align-items: center; min-height: 56px; padding: 0 10px; box-sizing: border-box; color: #525252; text-decoration: none; font-size: 14px; border-bottom: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path><path d="M9 21v-6h6v6"></path></svg><span>Vendors</span></a>
+        <a class="nav t" href="Audit.dc.html" style="display: flex; align-items: center; min-height: 56px; padding: 0 10px; box-sizing: border-box; color: #525252; text-decoration: none; font-size: 14px; border-bottom: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M8 13h8"></path><path d="M8 17h5"></path></svg><span>Audit log</span></a>
+        <a class="nav t" href="Evaluation.dc.html" style="display: flex; align-items: center; min-height: 56px; padding: 0 10px; box-sizing: border-box; color: #525252; text-decoration: none; font-size: 14px; border-bottom: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg><span>Accuracy</span></a>
+        <a class="nav t" href="Settings.dc.html" style="display: flex; align-items: center; min-height: 56px; padding: 0 10px; box-sizing: border-box; color: #525252; text-decoration: none; font-size: 14px; border-bottom: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"></path><path d="M4 10V3"></path><path d="M12 21v-9"></path><path d="M12 8V3"></path><path d="M20 21v-5"></path><path d="M20 12V3"></path><path d="M1 14h6"></path><path d="M9 8h6"></path><path d="M17 16h6"></path></svg><span>Settings</span></a>
+      </nav>
+      <div style="display: flex; align-items: center; gap: 16px; margin-left: auto"><a href="Demo.dc.html" class="sb-demo" style="display: flex; align-items: center; gap: 8px; color: #171717; text-decoration: none; font-size: 13px; font-weight: 500; min-height: 36px"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m10 8.5 5 3.5-5 3.5z"></path></svg><span>Demo tour, 3 min</span></a><span class="sb-credit" style="font-size: 12px; line-height: 16px; color: #737373">Built for the Artificialy challenge. Runs on-prem, in the spirit of their PrivateAI Suite.</span>
+        <span style="display: flex; align-items: center; gap: 8px; padding: 4px 12px; border: 1px solid rgba(23,23,23,0.12); border-radius: 8px; font-size: 12px; line-height: 16px; color: rgba(23,23,23,0.4); white-space: nowrap"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 3px; background: #16a34a"></span>On-prem · Apertus 70B</span>
+        <span role="img" aria-label="Signed in as Saif K." style="width: 32px; height: 32px; border-radius: 16px; background: #f4f4f5; color: #171717; border: 1px solid rgba(23,23,23,0.08); box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">SK</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="pad" style="max-width: 1520px; margin: 0 auto; box-sizing: border-box; padding: 24px 32px 48px">
+
+    <nav aria-label="Breadcrumb" style="font-size: 13px; line-height: 20px; color: #525252; display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+      <a class="lk" href="Queue.dc.html">Inbox</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page" style="color: #262626">{{cur.vendor}} · {{cur.number}}</span>
+    </nav>
+
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; margin: 8px 0 20px">
+      <div style="min-width: 0">
+        <h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 500; color: #171717"><a class="vl" href="Vendors.dc.html">{{cur.vendor}}</a> <span style="color: #525252; font-weight: 400">· {{cur.number}}</span></h1>
+        <div style="display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; font-size: 13px; color: #525252">
+          <span>Received {{cur.receivedUi}}</span>
+          <span>{{cur.langName}} · {{cur.source}}</span>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px">{{cur.file}}</span>
+          <span>{{cur.vidLabel}}</span>
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center; font-size: 13px; color: #525252">
+        <span>{{posLabel}}</span>
+      </div>
+    </div>
+
+    <div class="{{layCls}}">
+      <!-- centre: paper -->
+      <section aria-label="Original document" style="grid-area: doc; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <div role="toolbar" aria-label="Document" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 6px 8px; border-radius: 8px">
+          <div style="display: flex; gap: 4px; align-items: center">
+            <button class="bs t" onClick="{{goPrev}}" disabled="{{prevDisabled}}" style="{{tbBtnPrev}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>Previous invoice</button>
+            <button class="bs t" onClick="{{goNext}}" disabled="{{nextDisabled}}" style="{{tbBtnNext}}">Next invoice<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></button>
+          </div>
+          <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap">
+            <div style="display: flex; align-items: center; gap: 2px">
+              <button disabled="{{ true }}" aria-label="Previous page" style="width: 36px; height: 36px; border: 0; background: transparent; color: #d4d4d4; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></button>
+              <span style="font-size: 13px; color: #262626; font-variant-numeric: tabular-nums; white-space: nowrap">{{pageLabel}}</span>
+              <button disabled="{{ true }}" aria-label="Next page" style="width: 36px; height: 36px; border: 0; background: transparent; color: #d4d4d4; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></button>
+            </div>
+            <div role="group" aria-label="Zoom" style="display: flex; gap: 2px; padding: 2px; border: 1px solid #d4d4d4; border-radius: 8px">
+              <sc-for list="{{zooms}}" as="z" hint-placeholder-count="3">
+                <button class="t" onClick="{{z.pick}}" aria-pressed="{{z.on}}" style="{{z.st}}">{{z.label}}</button>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+
+        <div style="background: #f4f4f5; border: 1px solid rgba(23,23,23,0.10); overflow: auto; max-height: 1000px; padding: 24px 20px; box-sizing: border-box; border-radius: 8px">
+
+          <sc-if value="{{isNormal}}" hint-placeholder-val="{{ true }}">
+            <article class="ppr" lang="{{pp.lang}}" aria-label="Original invoice, page 1" style="{{pp.style}}">
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px 32px">
+                <div style="min-width: 0">
+                  <div style="font-size: 19px; line-height: 26px; font-weight: 700; color: #141414"><span style="{{P.vendor_name.st}}">{{P.vendor_name.v}}</span><sc-if value="{{P.vendor_name.low}}" hint-placeholder-val="{{ false }}"><sup style="margin-left: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; line-height: 10px; color: #9a3412">{{P.vendor_name.c}}</sup></sc-if><sc-if value="{{P.vendor_name.fail}}" hint-placeholder-val="{{ false }}"><span lang="en" style="display: inline-block; margin-left: 14px; color: #b42318; font-style: italic; font-weight: 500; font-size: 12px; line-height: 16px; font-family: 'IBM Plex Sans', sans-serif; transform: rotate(-1.5deg); white-space: nowrap">← {{P.vendor_name.note}}</span></sc-if></div>
+                  <div style="margin-top: 4px; color: #4b4a46">{{pp.addr}}</div>
+                  <div style="color: #4b4a46">{{pp.L.tel}} {{pp.phone}}</div>
+                  <div style="color: #4b4a46">{{pp.L.vat}} <span style="{{P.vat_id.st}}">{{P.vat_id.v}}</span><sc-if value="{{P.vat_id.low}}" hint-placeholder-val="{{ false }}"><sup style="margin-left: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; line-height: 10px; color: #9a3412">{{P.vat_id.c}}</sup></sc-if><sc-if value="{{P.vat_id.fail}}" hint-placeholder-val="{{ false }}"><span lang="en" style="display: inline-block; margin-left: 14px; color: #b42318; font-style: italic; font-weight: 500; font-size: 12px; line-height: 16px; font-family: 'IBM Plex Sans', sans-serif; transform: rotate(-1.5deg); white-space: nowrap">← {{P.vat_id.note}}</span></sc-if></div>
+                </div>
+                <div style="text-align: right">
+                  <div style="font-size: 26px; line-height: 32px; color: #141414; letter-spacing: 0.01em">{{pp.L.title}}</div>
+                  <div style="margin-top: 6px">{{pp.L.no}} <span style="{{P.invoice_number.st}}">{{P.invoice_number.v}}</span><sc-if value="{{P.invoice_number.low}}" hint-placeholder-val="{{ false }}"><sup style="margin-left: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; line-height: 10px; color: #9a3412">{{P.invoice_number.c}}</sup></sc-if><sc-if value="{{P.invoice_number.fail}}" hint-placeholder-val="{{ false }}"><span lang="en" style="display: inline-block; margin-left: 14px; color: #b42318; font-style: italic; font-weight: 500; font-size: 12px; line-height: 16px; font-family: 'IBM Plex Sans', sans-serif; transform: rotate(-1.5deg); white-space: nowrap">← {{P.invoice_number.note}}</span></sc-if></div>
+                </div>
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 32px; margin: 28px 0 24px">
+                <div style="white-space: pre-line; color: #2a2926"><span style="display: block; color: #6d6a63; font-size: 11px; margin-bottom: 2px">{{pp.L.to}}</span>Basler Werkstoffe AG
+Kreditorenbuchhaltung
+Steinentorstrasse 11
+4051 Basel</div>
+                <div style="display: grid; grid-template-columns: auto auto; gap: 4px 16px; align-content: start">
+                  <span style="color: #6d6a63">{{pp.L.date}}</span><span><span style="{{P.invoice_date.st}}">{{P.invoice_date.v}}</span><sc-if value="{{P.invoice_date.low}}" hint-placeholder-val="{{ false }}"><sup style="margin-left: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; line-height: 10px; color: #9a3412">{{P.invoice_date.c}}</sup></sc-if><sc-if value="{{P.invoice_date.fail}}" hint-placeholder-val="{{ false }}"><span lang="en" style="display: inline-block; margin-left: 14px; color: #b42318; font-style: italic; font-weight: 500; font-size: 12px; line-height: 16px; font-family: 'IBM Plex Sans', sans-serif; transform: rotate(-1.5deg); white-space: nowrap">← {{P.invoice_date.note}}</span></sc-if></span>
+                  <span style="color: #6d6a63">{{pp.L.due}}</span><span><span style="{{P.due_date.st}}">{{P.due_date.v}}</span><sc-if value="{{P.due_date.low}}" hint-placeholder-val="{{ false }}"><sup style="margin-left: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; line-height: 10px; color: #9a3412">{{P.due_date.c}}</sup></sc-if><sc-if value="{{P.due_date.fail}}" hint-placeholder-val="{{ false }}"><span lang="en" style="display: inline-block; margin-left: 14px; color: #b42318; font-style: italic; font-weight: 500; font-size: 12px; line-height: 16px; font-family: 'IBM Plex Sans', sans-serif; transform: rotate(-1.5deg); white-space: nowrap">← {{P.due_date.note}}</span></sc-if></span>
+                  <span style="color: #6d6a63">{{pp.L.po}}</span><span><span style="{{P.po_number.st}}">{{P.po_number.v}}</span><sc-if value="{{P.po_number.low}}" hint-placeholder-val="{{ false }}"><sup style="margin-left: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; line-height: 10px; color: #9a3412">{{P.po_number.c}}</sup></sc-if><sc-if value="{{P.po_number.fail}}" hint-placeholder-val="{{ false }}"><span lang="en" style="display: inline-block; margin-left: 14px; color: #b42318; font-style: italic; font-weight: 500; font-size: 12px; line-height: 16px; font-family: 'IBM Plex Sans', sans-serif; transform: rotate(-1.5deg); white-space: nowrap">← {{P.po_number.note}}</span></sc-if></span>
+                </div>
+              </div>
+
+              <div style="display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1.5px solid #2a2926; border-bottom: 1px solid #d9d4ca; font-size: 11px; color: #6d6a63"><span>{{pp.L.desc}}</span><span>{{pp.L.amt}} {{pp.cur}}</span></div>
+              <sc-for list="{{pp.lines}}" as="ln" hint-placeholder-count="3">
+                <div style="display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid #ebe7df">
+                  <span style="min-width: 0">{{ln.d}}</span><span style="flex: none; font-variant-numeric: tabular-nums">{{ln.a}}</span>
+                </div>
+              </sc-for>
+              <div style="display: grid; grid-template-columns: auto auto; justify-content: end; gap: 6px 32px; margin-top: 12px; text-align: right; font-variant-numeric: tabular-nums">
+                <span style="color: #4b4a46">{{pp.L.sub}}</span><span><span style="{{P.net_amount.st}}">{{P.net_amount.v}}</span><sc-if value="{{P.net_amount.low}}" hint-placeholder-val="{{ false }}"><sup style="margin-left: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; line-height: 10px; color: #9a3412">{{P.net_amount.c}}</sup></sc-if><sc-if value="{{P.net_amount.fail}}" hint-placeholder-val="{{ false }}"><span lang="en" style="display: inline-block; margin-left: 14px; color: #b42318; font-style: italic; font-weight: 500; font-size: 12px; line-height: 16px; font-family: 'IBM Plex Sans', sans-serif; transform: rotate(-1.5deg); white-space: nowrap">← {{P.net_amount.note}}</span></sc-if></span>
+                <span style="color: #4b4a46">{{pp.vatLabel}}</span><span><span style="{{P.vat_amount.st}}">{{P.vat_amount.v}}</span><sc-if value="{{P.vat_amount.low}}" hint-placeholder-val="{{ false }}"><sup style="margin-left: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; line-height: 10px; color: #9a3412">{{P.vat_amount.c}}</sup></sc-if><sc-if value="{{P.vat_amount.fail}}" hint-placeholder-val="{{ false }}"><span lang="en" style="display: inline-block; margin-left: 14px; color: #b42318; font-style: italic; font-weight: 500; font-size: 12px; line-height: 16px; font-family: 'IBM Plex Sans', sans-serif; transform: rotate(-1.5deg); white-space: nowrap">← {{P.vat_amount.note}}</span></sc-if></span>
+                <span style="font-weight: 700; font-size: 16px; line-height: 24px; padding-top: 8px; border-top: 1.5px solid #2a2926; color: #141414">{{pp.L.total}} {{pp.cur}}</span><span style="font-weight: 700; font-size: 16px; line-height: 24px; padding-top: 8px; border-top: 1.5px solid #2a2926; color: #141414"><span style="{{P.total_amount.st}}">{{P.total_amount.v}}</span><sc-if value="{{P.total_amount.low}}" hint-placeholder-val="{{ false }}"><sup style="margin-left: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; line-height: 10px; color: #9a3412">{{P.total_amount.c}}</sup></sc-if><sc-if value="{{P.total_amount.fail}}" hint-placeholder-val="{{ false }}"><span lang="en" style="display: inline-block; margin-left: 14px; color: #b42318; font-style: italic; font-weight: 500; font-size: 12px; line-height: 16px; font-family: 'IBM Plex Sans', sans-serif; transform: rotate(-1.5deg); white-space: nowrap">← {{P.total_amount.note}}</span></sc-if></span>
+              </div>
+
+              <div style="margin-top: 32px; padding-top: 12px; border-top: 1px solid #d9d4ca; display: flex; flex-wrap: wrap; gap: 4px 24px; color: #4b4a46">
+                <span>{{pp.L.pay}}: {{pp.vendor}}</span>
+                <span>IBAN <span style="{{P.iban.st}}">{{P.iban.v}}</span><sc-if value="{{P.iban.low}}" hint-placeholder-val="{{ false }}"><sup style="margin-left: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; line-height: 10px; color: #9a3412">{{P.iban.c}}</sup></sc-if><sc-if value="{{P.iban.fail}}" hint-placeholder-val="{{ false }}"><span lang="en" style="display: inline-block; margin-left: 14px; color: #b42318; font-style: italic; font-weight: 500; font-size: 12px; line-height: 16px; font-family: 'IBM Plex Sans', sans-serif; transform: rotate(-1.5deg); white-space: nowrap">← {{P.iban.note}}</span></sc-if></span>
+                <span>{{pp.bank}}</span>
+              </div>
+              <div style="margin-top: 16px; font-size: 11px; line-height: 16px; color: #6d6a63">{{pp.terms}}</div>
+
+              <sc-if value="{{stamp.show}}" hint-placeholder-val="{{ false }}">
+                <div class="{{stamp.cls}}" role="img" aria-label="{{stamp.aria}}" style="{{stamp.st}}">
+                  <div style="font-size: 22px; line-height: 28px; font-weight: 600">{{stamp.word}}</div>
+                  <div style="font-size: 12px; line-height: 16px; font-weight: 500">{{stamp.meta}}</div>
+                  <sc-if value="{{stamp.hasSub}}" hint-placeholder-val="{{ false }}"><div style="font-size: 11px; line-height: 14px">{{stamp.sub}}</div></sc-if>
+                </div>
+              </sc-if>
+            </article>
+          </sc-if>
+
+          <sc-if value="{{isLoading}}" hint-placeholder-val="{{ false }}">
+            <div aria-busy="true" aria-label="Loading the original file" style="max-width: 640px; margin: 0 auto; background: #FFFFFF; box-shadow: 0 1px 2px rgba(23,23,23,0.08), 0 8px 24px rgba(23,23,23,0.08); padding: 40px 44px; box-sizing: border-box">
+              <div role="status" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #262626; margin-bottom: 28px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#171717" stroke-width="1.5" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"></path></svg>Reading page 1 of 1…</div>
+              <div class="sk" style="display: flex; flex-direction: column; gap: 12px">
+                <div style="display: flex; justify-content: space-between"><span style="width: 42%; height: 18px; background: #f4f4f5"></span><span style="width: 24%; height: 24px; background: #f4f4f5"></span></div>
+                <span style="width: 55%; height: 12px; background: #f4f4f5"></span>
+                <span style="width: 36%; height: 12px; background: #f4f4f5"></span>
+                <div style="display: flex; justify-content: space-between; margin-top: 24px"><span style="width: 30%; height: 56px; background: #f4f4f5"></span><span style="width: 34%; height: 56px; background: #f4f4f5"></span></div>
+                <span style="height: 1px; background: #e5e5e5; margin-top: 16px"></span>
+                <span style="width: 100%; height: 14px; background: #f4f4f5"></span>
+                <span style="width: 100%; height: 14px; background: #f4f4f5"></span>
+                <span style="width: 100%; height: 14px; background: #f4f4f5"></span>
+                <span style="width: 40%; height: 14px; background: #f4f4f5; align-self: flex-end; margin-top: 8px"></span>
+                <span style="width: 30%; height: 20px; background: #f4f4f5; align-self: flex-end"></span>
+                <span style="width: 70%; height: 12px; background: #f4f4f5; margin-top: 32px"></span>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{isError}}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="max-width: 520px; margin: 48px auto; background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; border-radius: 8px">
+              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#b42318" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path><path d="m10 13 4 4"></path><path d="m14 13-4 4"></path></svg>
+              <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: #171717">Couldn't load the original file. The extracted data is still shown.</h2>
+              <p style="margin: 0; font-size: 13px; color: #525252">The file store didn't answer for <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px">{{cur.file}}</span>. Fields, checks and the decision on the right come from the copy read at {{cur.receivedTime}}, so you can still decide.</p>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px">
+                <button class="bp t" onClick="{{retry}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid #171717; background: #171717; color: #FFFFFF; font-size: 14px; font-weight: 500"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg>Retry</button>
+                <a class="lk" href="Audit.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 8px; font-size: 14px">See ingest log</a>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+
+        <div aria-label="Legend" style="display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 12px; line-height: 16px; color: #525252">
+          <span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 18px; height: 10px; border-radius: 2px; background: #fde68a"></span>Read by OCR</span>
+          <span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 18px; height: 10px; border-radius: 2px; background: #fed7aa; box-shadow: inset 0 -2px 0 #c2410c"></span>Below 0.85, check by eye</span>
+          <span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 18px; height: 10px; border: 1.5px solid #b42318; border-radius: 6px 4px 7px 5px; box-sizing: border-box"></span>A check failed here</span>
+          <span>Click a field beside the document to find it on the page.</span>
+        </div>
+      </section>
+
+      <!-- pay decision: placed by the "placement" tweak -->
+      <div class="dk-slot" style="grid-area: dec; min-width: 0">
+
+        <sc-if value="{{isLoading}}" hint-placeholder-val="{{ false }}">
+          <div aria-busy="true" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 20px; display: flex; flex-direction: column; gap: 12px; border-radius: 8px">
+            <span style="font-size: 13px; color: #525252">Recommendation appears once the page is read and checked.</span>
+            <span class="sk" style="width: 40%; height: 28px; background: #f4f4f5"></span>
+            <span class="sk" style="width: 100%; height: 12px; background: #f4f4f5"></span>
+            <span class="sk" style="width: 80%; height: 12px; background: #f4f4f5"></span>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{notLoading}}" hint-placeholder-val="{{ true }}">
+          <div class="dk" style="{{vd.card}}">
+            <div class="dk-main">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+              <div style="display: flex; align-items: center; gap: 10px; color: {{vd.ink}}">
+                <sc-if value="{{vd.pay}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m8 12.5 2.5 2.5L16 9.5"></path></svg></sc-if>
+                <sc-if value="{{vd.not}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="m5.7 18.3 12.6-12.6"></path></svg></sc-if>
+                <sc-if value="{{vd.rev}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5"></path><path d="M12 16.5h.01"></path></svg></sc-if>
+                <div>
+                  <div style="font-size: 12px; line-height: 16px; color: #262626">Recommendation</div>
+                  <div style="font-size: 24px; line-height: 30px; font-weight: 500">{{vd.word}}</div>
+                </div>
+              </div>
+              <div style="text-align: right">
+                <div style="font-size: 18px; line-height: 26px; font-weight: 500; color: #171717; font-variant-numeric: tabular-nums; white-space: nowrap">{{vd.amount}}</div>
+                <div style="font-size: 12px; line-height: 16px; color: #262626; white-space: nowrap">Due {{vd.due}} · <span style="{{vd.dueRelSt}}">{{vd.dueRel}}</span></div>
+              </div>
+            </div>
+            <p style="margin: 12px 0 0; font-size: 14px; line-height: 21px; color: #171717; text-wrap: pretty">{{vd.reason}}</p>
+            <div style="margin-top: 8px; font-size: 12px; line-height: 16px; color: #262626">{{vd.by}}</div>
+            </div>
+
+            <div class="dk-act" style="margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(23,23,23,0.10)">
+              <sc-if value="{{act.open}}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                  <button class="{{act.p.cls}}" onClick="{{act.p.on}}" style="{{act.p.st}}">
+                    <sc-if value="{{act.p.iRel}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></sc-if>
+                    <sc-if value="{{act.p.iBlk}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="m5.7 18.3 12.6-12.6"></path></svg></sc-if>
+                    <sc-if value="{{act.p.iCon}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                    {{act.p.label}}
+                  </button>
+                  <button class="bs t" onClick="{{act.s.on}}" style="{{act.s.st}}">{{act.s.label}}</button>
+                </div>
+                <p style="margin: 8px 0 0; font-size: 12px; line-height: 16px; color: #525252">{{act.hint}}</p>
+              </sc-if>
+
+              <sc-if value="{{act.editing}}" hint-placeholder-val="{{ false }}">
+                <form onSubmit="{{edit.save}}" aria-label="Confirm low-confidence fields" style="display: flex; flex-direction: column; gap: 12px">
+                  <div style="font-size: 13px; line-height: 20px; color: #171717">Compare these two with the photo, correct them if needed, then confirm.</div>
+                  <div style="display: flex; flex-direction: column; gap: 4px">
+                    <label for="ed-total" style="display: flex; justify-content: space-between; font-size: 13px; color: #262626">Total (CHF)<span style="color: #9a3412; font-size: 12px">read at 0.71</span></label>
+                    <input id="ed-total" inputMode="decimal" value="{{edit.total}}" onChange="{{edit.onTotal}}" style="min-height: 44px; padding: 0 12px; border: 1px solid #d4d4d4; border-radius: 0; font-size: 15px; font-variant-numeric: tabular-nums; color: #171717; background: #FFFFFF; box-sizing: border-box">
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 4px">
+                    <label for="ed-due" style="display: flex; justify-content: space-between; font-size: 13px; color: #262626">Due date (dd.mm.yyyy)<span style="color: #9a3412; font-size: 12px">read at 0.78</span></label>
+                    <input id="ed-due" value="{{edit.due}}" onChange="{{edit.onDue}}" style="min-height: 44px; padding: 0 12px; border: 1px solid #d4d4d4; border-radius: 0; font-size: 15px; font-variant-numeric: tabular-nums; color: #171717; background: #FFFFFF; box-sizing: border-box">
+                  </div>
+                  <sc-if value="{{edit.hasErr}}" hint-placeholder-val="{{ false }}">
+                    <div role="alert" style="font-size: 13px; color: #b42318">{{edit.err}}</div>
+                  </sc-if>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                    <button type="submit" class="bp t" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 8px; border: 1px solid #171717; background: #171717; color: #FFFFFF; font-size: 14px; font-weight: 500">Confirm fields</button>
+                    <button type="button" class="bs t" onClick="{{edit.cancel}}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 14px; font-weight: 500">Cancel</button>
+                  </div>
+                </form>
+              </sc-if>
+
+              <sc-if value="{{act.done}}" hint-placeholder-val="{{ false }}">
+                <div class="rise" role="status" style="display: flex; flex-direction: column; gap: 8px">
+                  <div style="display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 20px; color: #171717">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{act.ink}}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px"><path d="M20 6 9 17l-5-5"></path></svg>
+                    <span>{{act.line}}</span>
+                  </div>
+                  <sc-if value="{{act.hasReason}}" hint-placeholder-val="{{ false }}">
+                    <div style="font-size: 12px; line-height: 16px; color: #262626; padding-left: 26px">Reason: “{{act.reason}}”</div>
+                  </sc-if>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px; padding-left: 18px">
+                    <sc-if value="{{act.canUndo}}" hint-placeholder-val="{{ false }}">
+                      <button class="bs t" onClick="{{act.undo}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 13px; font-weight: 500"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"></path><path d="M4 9h11a5 5 0 0 1 0 10h-3"></path></svg>Undo · {{act.left}} s</button>
+                    </sc-if>
+                    <sc-if value="{{act.canReopen}}" hint-placeholder-val="{{ false }}">
+                      <button class="bs t" onClick="{{act.reopen}}" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 13px; font-weight: 500">Reopen</button>
+                    </sc-if>
+                    <sc-if value="{{act.hasNext}}" hint-placeholder-val="{{ true }}">
+                      <button class="bp t" onClick="{{act.next}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #171717; background: #171717; color: #FFFFFF; font-size: 13px; font-weight: 500">Next: {{act.nextName}}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button>
+                    </sc-if>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+        </sc-if>
+
+      </div>
+
+      <!-- extracted fields, always beside the document -->
+      <div class="lcol" style="grid-area: fields; min-width: 0">
+        <section aria-labelledby="fld-h" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 16px 20px; border-radius: 8px">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px">
+            <div>
+              <h2 id="fld-h" style="margin: 0; font-size: 15px; line-height: 24px; font-weight: 500; color: #171717">Extracted fields</h2>
+              <div style="{{fl.noteSt}}">{{fl.note}}</div>
+            </div>
+            <div role="tablist" aria-label="Show extracted data as" style="display: flex; gap: 2px; padding: 2px; border: 1px solid #d4d4d4; border-radius: 8px">
+              <button role="tab" class="t" onClick="{{fl.showFields}}" aria-selected="{{fl.isFields}}" style="{{fl.tabF}}">Fields</button>
+              <button role="tab" class="t" onClick="{{fl.showJson}}" aria-selected="{{fl.isJson}}" style="{{fl.tabJ}}">JSON</button>
+            </div>
+          </div>
+          <sc-if value="{{fl.isFields}}" hint-placeholder-val="{{ true }}">
+            <div role="tabpanel" aria-label="Fields">
+              <sc-if value="{{isLoading}}" hint-placeholder-val="{{ false }}">
+                <p style="margin: 8px 0; font-size: 13px; color: #525252">Fields appear when reading finishes.</p>
+              </sc-if>
+              <sc-for list="{{fl.rows}}" as="f" hint-placeholder-count="11">
+                <button class="row t" onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.st}}">
+                  <span style="font-size: 12px; color: #525252; text-align: left">{{f.label}}</span>
+                  <span style="{{f.vst}}">{{f.v}}</span>
+                  <span style="{{f.cst}}">{{f.c}}</span>
+                </button>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{fl.isJson}}" hint-placeholder-val="{{ false }}">
+            <div role="tabpanel" aria-label="JSON" style="display: flex; flex-direction: column; gap: 8px">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: #525252">
+                <span>Challenge output schema. Needs review is sent as not_pay until a person confirms.</span>
+                <button class="bs t" onClick="{{fl.copyJson}}" style="flex: none; min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 12px; font-weight: 500">{{fl.copyLabel}}</button>
+              </div>
+              <pre style="margin: 0; padding: 12px 14px; background: #171717; color: #e5e5e5; font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 18px; overflow: auto; max-height: 460px">{{fl.json}}</pre>
+            </div>
+          </sc-if>
+        </section>
+      </div>
+
+      <!-- checks, activity, ask -->
+      <section class="dcol" aria-label="Checks and activity" style="grid-area: side; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <div role="tablist" aria-label="Details" style="display: flex; gap: 4px; padding: 4px; background: #f4f4f5; border-radius: 10px">
+          <sc-for list="{{rtabs}}" as="t" hint-placeholder-count="3"><button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" class="tr" style="{{t.st}}"><span>{{t.label}}</span><sc-if value="{{t.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="{{t.badgeSt}}">{{t.badge}}</span></sc-if></button></sc-for>
+        </div>
+        <sc-if value="{{rtab.checks}}" hint-placeholder-val="{{ true }}">
+        <section aria-labelledby="why-h" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 16px 20px; border-radius: 8px">
+          <button class="tr" onClick="{{tg.why}}" aria-expanded="{{op.whyA}}" style="all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+            <h2 id="why-h" style="margin: 0; font-size: 15px; line-height: 24px; font-weight: 500; color: #171717">Why</h2>
+            <span style="font-size: 12px; color: #525252; font-variant-numeric: tabular-nums">{{whySummary}}</span>
+            <span style="display: flex; align-items: center; gap: 8px; margin-left: auto"><svg aria-hidden="true" style="{{op.whyChev}}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span>
+          </button>
+          <sc-if value="{{op.why}}" hint-placeholder-val="{{ true }}">          <ul style="list-style: none; margin: 8px 0 0; padding: 0">
+            <sc-for list="{{checks}}" as="c" hint-placeholder-count="6">
+              <li style="display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid rgba(23,23,23,0.06)">
+                <span style="flex: none; width: 18px; height: 20px; display: flex; align-items: center">
+                  <sc-if value="{{c.pass}}" hint-placeholder-val="{{ true }}"><svg role="img" aria-label="Pass" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                  <sc-if value="{{c.fail}}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="Fail" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b42318" stroke-width="1.5" stroke-linecap="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></sc-if>
+                  <sc-if value="{{c.skip}}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="Not run" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round"><path d="M6 12h12"></path></svg></sc-if>
+                  <sc-if value="{{c.wait}}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="Waiting" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l2.5 1.5"></path></svg></sc-if>
+                </span>
+                <span style="min-width: 0; flex: 1">
+                  <span style="display: flex; justify-content: space-between; gap: 8px"><span style="{{c.lst}}">{{c.label}}</span><span style="{{c.sst}}">{{c.state}}</span></span>
+                  <span style="display: block; font-size: 12px; line-height: 18px; color: #525252; overflow-wrap: anywhere">{{c.detail}}</span>
+                </span>
+              </li>
+            </sc-for>
+          </ul>
+
+          <sc-if value="{{ev.any}}" hint-placeholder-val="{{ true }}">
+            <div style="margin-top: 8px; padding: 16px; background: #fafafa; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+              <h3 style="margin: 0 0 12px; font-size: 14px; line-height: 20px; font-weight: 500; color: #171717">{{ev.title}}</h3>
+
+              <sc-if value="{{ev.iban}}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; flex-direction: column; gap: 12px">
+                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px">
+                    <div style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 10px 12px; border-radius: 8px">
+                      <div style="font-size: 12px; color: #525252">On this invoice</div>
+                      <div style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 20px; color: #171717; white-space: pre-wrap; word-break: break-all; margin-top: 2px"><sc-for list="{{ev.a}}" as="ch" hint-placeholder-count="26"><span style="{{ch.st}}">{{ch.c}}</span></sc-for></div>
+                      <div style="font-size: 12px; line-height: 16px; color: #525252; margin-top: 4px">{{ev.aBank}}</div>
+                    </div>
+                    <div style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 10px 12px; border-radius: 8px">
+                      <div style="font-size: 12px; color: #525252">Vendor record <a class="lk" href="Vendors.dc.html">{{cur.vid}}</a></div>
+                      <div style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 20px; color: #171717; white-space: pre-wrap; word-break: break-all; margin-top: 2px"><sc-for list="{{ev.b}}" as="ch" hint-placeholder-count="26"><span style="{{ch.st}}">{{ch.c}}</span></sc-for></div>
+                      <div style="font-size: 12px; line-height: 16px; color: #525252; margin-top: 4px">{{ev.bBank}}</div>
+                    </div>
+                  </div>
+                  <div style="font-size: 12px; line-height: 16px; color: #262626">{{ev.diffNote}}</div>
+                  <div style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 12px; display: flex; flex-direction: column; gap: 8px; border-radius: 8px">
+                    <div style="display: flex; gap: 10px; align-items: flex-start">
+                      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#262626" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"></path></svg>
+                      <div style="min-width: 0">
+                        <div style="font-size: 13px; line-height: 20px; color: #171717">Call before you decide: {{ev.contact}}</div>
+                        <a class="lk" href="{{ev.tel}}" style="font-family: 'IBM Plex Mono', monospace; font-size: 14px; line-height: 22px">{{ev.phone}}</a>
+                        <div style="font-size: 12px; line-height: 16px; color: #525252">From the vendor record. The number printed on the invoice ({{ev.invPhone}}) is not on file, don't use it.</div>
+                      </div>
+                    </div>
+                    <label style="display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 13px; color: #171717; cursor: pointer">
+                      <input type="checkbox" checked="{{ev.called}}" onChange="{{ev.toggleCalled}}" style="width: 18px; height: 18px; margin: 0; accent-color: #171717">
+                      Mark supplier called
+                      <sc-if value="{{ev.called}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #525252">· {{ev.calledAt}}</span></sc-if>
+                    </label>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ev.dup}}" hint-placeholder-val="{{ false }}">
+                <div style="overflow-x: auto">
+                  <table style="width: 100%; border-collapse: collapse; font-size: 12px; line-height: 16px; background: #FFFFFF">
+                    <thead><tr style="text-align: left; color: #525252"><th scope="col" style="padding: 8px; font-weight: 500"></th><th scope="col" style="padding: 8px; font-weight: 500">This invoice</th><th scope="col" style="padding: 8px; font-weight: 500"><a class="lk" href="Audit.dc.html">Payment {{ev.pid}}</a></th></tr></thead>
+                    <tbody>
+                      <sc-for list="{{ev.rows}}" as="r" hint-placeholder-count="6">
+                        <tr style="border-top: 1px solid rgba(23,23,23,0.08)"><th scope="row" style="padding: 8px; font-weight: 400; color: #525252; text-align: left; white-space: nowrap">{{r.k}}</th><td style="padding: 8px; color: #171717; font-variant-numeric: tabular-nums">{{r.a}}</td><td style="{{r.bst}}">{{r.b}}</td></tr>
+                      </sc-for>
+                    </tbody>
+                  </table>
+                  <p style="margin: 8px 0 0; font-size: 12px; line-height: 16px; color: #262626">Same number, same amount, same IBAN. Most likely a reminder sent as a new invoice.</p>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ev.po}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 10px">
+                  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+                    <div style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 8px 10px; border-radius: 8px"><div style="font-size: 12px; color: #525252">Approved on {{cur.po}}</div><div style="font-size: 14px; font-weight: 500; color: #171717; font-variant-numeric: tabular-nums">{{ev.approved}}</div></div>
+                    <div style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 8px 10px; border-radius: 8px"><div style="font-size: 12px; color: #525252">Invoiced</div><div style="font-size: 14px; font-weight: 500; color: #171717; font-variant-numeric: tabular-nums">{{ev.invoiced}}</div></div>
+                    <div style="background: #fef3f2; border: 1px solid rgba(192,38,45,0.25); padding: 8px 10px"><div style="font-size: 12px; color: #b42318">Over</div><div style="font-size: 14px; font-weight: 500; color: #b42318; font-variant-numeric: tabular-nums">{{ev.over}}</div></div>
+                  </div>
+                  <div aria-hidden="true" style="display: flex; height: 8px; background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px"><span style="{{ev.barA}}"></span><span style="{{ev.barB}}"></span></div>
+                  <div style="font-size: 12px; line-height: 16px; color: #262626">Requested by {{ev.req}}. Ask for a PO change, or ask the supplier for a credit note of {{ev.overAbs}}.</div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ev.tamper}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 12px">
+                  <div style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 8px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; border-radius: 8px">
+                    <sc-for list="{{ev.math}}" as="m" hint-placeholder-count="5"><span style="{{m.kst}}">{{m.k}}</span><span style="{{m.vst}}">{{m.v}}</span></sc-for>
+                  </div>
+                  <dl style="margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; font-size: 12px; line-height: 16px">
+                    <sc-for list="{{ev.metaRows}}" as="m" hint-placeholder-count="4"><dt style="color: #525252">{{m.k}}</dt><dd style="{{m.vst}}">{{m.v}}</dd></sc-for>
+                  </dl>
+                  <div style="font-size: 12px; line-height: 16px; color: #262626">The text layer was edited after the PDF was created. Ask the supplier for a fresh copy from their billing system.</div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ev.vendor}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 10px">
+                  <dl style="margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; font-size: 12px; line-height: 16px">
+                    <sc-for list="{{ev.facts}}" as="m" hint-placeholder-count="4"><dt style="color: #525252">{{m.k}}</dt><dd style="margin: 0; color: #171717; overflow-wrap: anywhere">{{m.v}}</dd></sc-for>
+                  </dl>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+                    <a class="bp t" href="Vendors.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid #171717; background: #171717; color: #FFFFFF; font-size: 13px; font-weight: 500; text-decoration: none"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Start vendor onboarding</a>
+                    <span style="font-size: 12px; color: #525252">Onboarding checks the IBAN owner and VAT number before anything is paid.</span>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ev.totals}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 10px">
+                  <div style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 8px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; border-radius: 8px">
+                    <sc-for list="{{ev.math}}" as="m" hint-placeholder-count="3"><span style="{{m.kst}}">{{m.k}}</span><span style="{{m.vst}}">{{m.v}}</span></sc-for>
+                  </div>
+                  <div style="font-size: 12px; line-height: 16px; color: #262626">{{ev.note}}</div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ev.review}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 8px">
+                  <sc-for list="{{ev.lowRows}}" as="m" hint-placeholder-count="2">
+                    <div style="display: flex; justify-content: space-between; gap: 12px; background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 8px 12px; font-size: 13px; border-radius: 8px">
+                      <span style="color: #262626">{{m.k}}</span><span style="font-variant-numeric: tabular-nums; color: #171717">{{m.v}} <span style="{{m.cst}}">{{m.c}}</span></span>
+                    </div>
+                  </sc-for>
+                  <div style="font-size: 12px; line-height: 16px; color: #262626">{{ev.note}}</div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
+          </sc-if>
+        </section>
+
+        <section aria-labelledby="fx-h" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 16px 20px; border-radius: 8px">
+          <button class="tr" onClick="{{tg.fx}}" aria-expanded="{{op.fxA}}" style="all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; align-items: baseline">
+            <h2 id="fx-h" style="margin: 0; font-size: 15px; line-height: 24px; font-weight: 500; color: #171717">Document checks</h2>
+            <span style="font-size: 12px; color: #525252">{{fx.summary}}</span>
+            <span style="display: flex; align-items: center; gap: 8px; margin-left: auto"><svg aria-hidden="true" style="{{op.fxChev}}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span>
+          </button>
+          <sc-if value="{{op.fx}}" hint-placeholder-val="{{ true }}">          <p style="margin: 2px 0 0; font-size: 12px; line-height: 16px; color: #525252">Run on the file itself, before the model reads a word.</p>
+          <ul style="list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{fx.rows}}" as="r" hint-placeholder-count="3"><li style="display: flex; gap: 10px; align-items: flex-start">
+              <sc-if value="{{r.ok}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if><sc-if value="{{r.bad}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b42318" stroke-width="1.5" stroke-linecap="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></sc-if>
+              <span style="min-width: 0"><span style="{{r.labelSt}}">{{r.label}}</span><br><span style="font-size: 12px; line-height: 16px; color: #525252">{{r.detail}}</span></span>
+            </li></sc-for>
+          </ul>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px">
+            <sc-if value="{{fx.evidence}}" hint-placeholder-val="{{ false }}"><a class="pill-s tr" href="Evidence.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(23,23,23,0.16); background: #FFFFFF; color: #171717; font-size: 13px; font-weight: 500; text-decoration: none">Open document evidence</a></sc-if>
+            <sc-if value="{{fx.compare}}" hint-placeholder-val="{{ false }}"><a class="pill-s tr" href="Compare.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(23,23,23,0.16); background: #FFFFFF; color: #171717; font-size: 13px; font-weight: 500; text-decoration: none">Compare side by side</a></sc-if>
+            <sc-if value="{{fx.other}}" hint-placeholder-val="{{ false }}"><a class="pill-s tr" href="OtherDocs.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(23,23,23,0.16); background: #FFFFFF; color: #171717; font-size: 13px; font-weight: 500; text-decoration: none">How multi-page files are read</a></sc-if>
+          </div>
+          <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(23,23,23,0.06)">
+            <sc-if value="{{fx.canReport}}" hint-placeholder-val="{{ true }}"><button class="tr" onClick="{{fx.report}}" style="min-height: 36px; padding: 0; border: 0; background: transparent; color: #171717; font-size: 13px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px">The machine got this wrong</button>
+            <span style="display: block; font-size: 12px; color: #525252">Your decision stays yours. The case goes into the accuracy set.</span></sc-if>
+            <sc-if value="{{fx.reported}}" hint-placeholder-val="{{ false }}"><p class="rise" style="margin: 0; font-size: 13px; line-height: 19px; color: #166534">Logged as correction {{fx.cid}}. It shows on the Accuracy page and is used in the next evaluation run.</p></sc-if>
+          </div>
+          </sc-if>
+        </section>
+        </sc-if>
+        <sc-if value="{{rtab.activity}}" hint-placeholder-val="{{ false }}">
+        <section aria-labelledby="trail-h" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 16px 20px; border-radius: 8px">
+          <button class="tr" onClick="{{tg.trail}}" aria-expanded="{{op.trailA}}" style="all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+            <h2 id="trail-h" style="margin: 0; font-size: 15px; line-height: 24px; font-weight: 500; color: #171717">Activity on this invoice</h2>
+            <span style="display: flex; align-items: center; gap: 8px; margin-left: auto"><svg aria-hidden="true" style="{{op.trailChev}}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span>
+          </button>
+          <sc-if value="{{op.trail}}" hint-placeholder-val="{{ true }}">
+          <div style="height: 8px"></div>          <ol style="list-style: none; margin: 0; padding: 0">
+            <sc-for list="{{trail}}" as="e" hint-placeholder-count="5">
+              <li style="display: grid; grid-template-columns: 112px 12px minmax(0, 1fr); gap: 12px; align-items: start; padding: 8px 0; border-top: 1px solid rgba(23,23,23,0.06)">
+                <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; line-height: 20px; color: #525252">{{e.t}}</span>
+                <span aria-hidden="true" style="{{e.dot}}"></span>
+                <span style="min-width: 0">
+                  <span style="display: block; font-size: 13px; line-height: 20px; color: #171717">{{e.what}}</span>
+                  <span style="display: block; font-size: 12px; line-height: 16px; color: #525252; overflow-wrap: anywhere">{{e.sub}}</span>
+                </span>
+              </li>
+            </sc-for>
+          </ol>
+          <a class="lk" href="Audit.dc.html" style="display: inline-block; margin-top: 8px; font-size: 13px">Full audit log</a>
+          </sc-if>
+        </section>
+        </sc-if>
+        <sc-if value="{{rtab.ask}}" hint-placeholder-val="{{ false }}">
+        <section aria-labelledby="ask-h" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 16px 20px; border-radius: 8px">
+          <button class="tr" onClick="{{tg.ask}}" aria-expanded="{{op.askA}}" style="all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+            <h2 id="ask-h" style="margin: 0; font-size: 15px; line-height: 24px; font-weight: 500; color: #171717">Ask about this invoice</h2>
+            <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #525252"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 3px; background: #166534"></span>Apertus 70B · on-prem</span>
+            <span style="display: flex; align-items: center; gap: 8px; margin-left: auto"><svg aria-hidden="true" style="{{op.askChev}}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span>
+          </button>
+          <sc-if value="{{op.ask}}" hint-placeholder-val="{{ true }}">          <p style="margin: 2px 0 12px; font-size: 12px; line-height: 16px; color: #525252">Answers come from this invoice and your company records only. Nothing leaves the building.</p>
+
+          <div aria-live="polite" style="display: flex; flex-direction: column; gap: 12px">
+            <sc-for list="{{ask.msgs}}" as="m" hint-placeholder-count="0">
+              <div style="display: flex; flex-direction: column; gap: 8px">
+                <div style="align-self: flex-end; max-width: 85%; background: #f4f4f5; color: #171717; padding: 8px 12px; font-size: 13px; line-height: 20px">{{m.q}}</div>
+                <sc-if value="{{m.pending}}" hint-placeholder-val="{{ false }}">
+                  <div class="sk" style="font-size: 13px; color: #525252">Apertus is reading the invoice and records…</div>
+                </sc-if>
+                <sc-if value="{{m.ready}}" hint-placeholder-val="{{ true }}">
+                  <div class="rise" style="border: 1px solid rgba(23,23,23,0.10); padding: 10px 12px; border-radius: 8px">
+                    <div style="font-size: 11px; line-height: 16px; color: #525252; margin-bottom: 4px">Apertus 70B · on-prem</div>
+                    <div style="font-size: 13px; line-height: 20px; color: #171717; white-space: pre-line">{{m.a}}</div>
+                    <sc-if value="{{m.hasMail}}" hint-placeholder-val="{{ false }}">
+                      <div style="margin-top: 8px; padding: 10px 12px; background: #fafafa; border: 1px solid rgba(23,23,23,0.10); font-size: 13px; line-height: 20px; color: #171717; white-space: pre-line; border-radius: 8px" lang="{{m.mailLang}}">{{m.mail}}</div>
+                      <button class="bs t" onClick="{{m.copy}}" style="margin-top: 8px; min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 12px; font-weight: 500">{{m.copyLabel}}</button>
+                    </sc-if>
+                    <div style="margin-top: 6px; font-size: 11px; line-height: 16px; color: #525252">Sources: {{m.src}}</div>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 8px">
+            <sc-for list="{{ask.chips}}" as="s" hint-placeholder-count="3">
+              <button class="chip t" onClick="{{s.go}}" disabled="{{ask.busy}}" style="min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 12px; font-weight: 500">{{s.label}}</button>
+            </sc-for>
+          </div>
+          <form onSubmit="{{ask.submit}}" style="display: flex; gap: 8px">
+            <label for="ask-in" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Ask a question about this invoice</label>
+            <input id="ask-in" value="{{ask.text}}" onChange="{{ask.onText}}" placeholder="e.g. Who approved the PO?" autoComplete="off" style="flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; border: 1px solid #d4d4d4; border-radius: 8px; font-size: 14px; color: #171717; background: #FFFFFF; box-sizing: border-box">
+            <button type="submit" class="bp t" aria-label="Ask Apertus" disabled="{{ask.busy}}" style="flex: none; width: 44px; height: 44px; border-radius: 22px; border: 1px solid #171717; background: #171717; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button>
+          </form>
+          </sc-if>
+        </section>
+        </sc-if>
+      </section>
+    </div>
+  </div>
+
+  <sc-if value="{{ov.open}}" hint-placeholder-val="{{ false }}">
+    <div onKeyDown="{{ov.onKey}}" style="position: fixed; inset: 0; z-index: 50; background: rgba(23,23,23,0.48); display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box">
+      <div class="rise" role="dialog" aria-modal="true" aria-labelledby="ov-h" style="width: 100%; max-width: 520px; max-height: calc(100vh - 32px); overflow: auto; background: #FFFFFF; padding: 24px; box-sizing: border-box; box-shadow: 0 24px 64px rgba(23,23,23,0.24)">
+        <h2 id="ov-h" style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 500; color: #171717">{{ov.title}}</h2>
+        <p style="margin: 8px 0 0; font-size: 14px; line-height: 21px; color: #262626">{{ov.body}}</p>
+        <div style="{{ov.recSt}}"><span style="font-weight: 500">Recommendation: {{ov.rec}}.</span> {{ov.recReason}}</div>
+        <sc-if value="{{ov.lead}}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top: 12px; display: flex; gap: 10px; align-items: flex-start; background: #fff7ed; color: #9a3412; padding: 10px 12px; font-size: 13px; line-height: 20px">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+            <span><span style="font-weight: 600">Needs AP lead approval.</span> {{ov.leadText}}</span>
+          </div>
+        </sc-if>
+        <form onSubmit="{{ov.submit}}" style="margin-top: 16px; display: flex; flex-direction: column; gap: 6px">
+          <label for="ov-reason" style="font-size: 13px; font-weight: 500; color: #171717">Why are you going against it? <span style="font-weight: 400; color: #525252">Required</span></label>
+          <textarea id="ov-reason" rows="4" autoFocus="{{ true }}" value="{{ov.reason}}" onChange="{{ov.onReason}}" aria-invalid="{{ov.invalid}}" aria-describedby="ov-help" placeholder="{{ov.ph}}" style="{{ov.taSt}}"></textarea>
+          <div id="ov-help" style="display: flex; justify-content: space-between; gap: 12px; font-size: 12px; line-height: 16px; color: #525252"><span>Saved in the audit log with your name. At least 10 characters.</span><span style="font-variant-numeric: tabular-nums">{{ov.count}}</span></div>
+          <sc-if value="{{ov.hasErr}}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="display: flex; gap: 6px; align-items: center; font-size: 13px; line-height: 20px; color: #b42318"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5"></path><path d="M12 16.5h.01"></path></svg>{{ov.err}}</div>
+          </sc-if>
+          <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px">
+            <button type="button" class="bs t" onClick="{{ov.cancel}}" style="min-height: 44px; padding: 0 20px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 14px; font-weight: 500">Cancel</button>
+            <button type="submit" class="{{ov.ctaCls}}" style="{{ov.ctaSt}}">{{ov.cta}}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"placement":{"editor":"enum","options":["rail","top","under"],"default":"top"},"view":{"editor":"enum","options":["normal","loading","error"],"default":"normal"},"$preview":{"width":1680,"height":2150}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = {
+      sel: 'inv-001', zoom: 100, tab: 'fields', hl: null,
+      dec: {
+        'inv-004': { action: 'released', by: 'M. Steiner', t: '08:20', day: '4 Dec', hist: true },
+        'inv-008': { action: 'blocked', by: 'M. Steiner', t: '17:02', day: '3 Dec', hist: true },
+        'inv-011': { action: 'released', by: 'M. Steiner', t: '15:20', day: '3 Dec', hist: true, override: true, reason: 'Rounding to 5 Rappen is legal in CH.' }
+      },
+      log: {}, called: {}, chat: {}, ask: '', thinking: null,
+      ov: null, undo: null, clock: 42,
+      editing: null, edit: { total: '', due: '' }, editErr: '', confirmed: {},
+      viewOv: null, copied: null
+    };
+  }
+
+  componentDidUpdate(prev) { if (prev && prev.view !== this.props.view && this.state.viewOv) this.setState({ viewOv: null }); }
+  componentWillUnmount() { clearInterval(this.iv); clearTimeout(this.tRetry); clearTimeout(this.tAsk); clearTimeout(this.tCopy); }
+
+  data() {
+    if (this._data) return this._data;
+    const INVOICES = [
+ { id:'inv-001', vendor:'Müller Elektro AG', vid:'V-0214', lang:'DE', source:'PDF', file:'mueller_RE-2026-0412.pdf', number:'RE-2026-0412', date:'2026-11-20', due:'2026-12-20', po:'PO-88123', cur:'CHF', total:4872.35, decision:'pay', status:'open', ocr:0.98, minConf:0.93, failed:null, reason:'Known supplier, bank details match, PO covers the amount, not paid before.', received:'2026-12-04T08:12' },
+ { id:'inv-002', vendor:'Bureau Lemaire SA', vid:'V-0377', lang:'FR', source:'PDF', file:'lemaire_F-7781.pdf', number:'F-7781', date:'2026-11-28', due:'2026-12-05', po:'PO-87990', cur:'CHF', total:12400.00, decision:'not_pay', status:'open', ocr:0.97, minConf:0.93, failed:'iban', reason:'IBAN on the invoice (CH56 …8009) differs from the one on file (CH21 …4410). Possible payment fraud: call the supplier on the number in the vendor record.', received:'2026-12-04T08:15' },
+ { id:'inv-003', vendor:'Tipografia Ticino Sagl', vid:'V-0502', lang:'IT', source:'Scan', file:'scan_0093.png', number:'FT 2026/118', date:'2026-11-03', due:'2026-12-03', po:'PO-87652', cur:'CHF', total:980.00, decision:'not_pay', status:'open', ocr:0.91, minConf:0.88, failed:'duplicate', reason:'Already paid on 12 Nov 2026 under the same number and amount (payment P-55120).', received:'2026-12-04T08:20' },
+ { id:'inv-004', vendor:'Nordic Cloud Ltd', vid:'V-0611', lang:'EN', source:'PDF', file:'nordic_INV-55021.pdf', number:'INV-55021', date:'2026-12-01', due:'2026-12-31', po:'PO-88201', cur:'EUR', total:2150.00, decision:'pay', status:'released', ocr:0.99, minConf:0.95, failed:null, reason:'Recurring monthly invoice matching the contract. Reverse-charge VAT expected.', received:'2026-12-04T07:58' },
+ { id:'inv-005', vendor:'Alpenfrisch GmbH', vid:'V-0388', lang:'DE', source:'Photo', file:'IMG_4471.jpg', number:'2026-3307', date:'2026-11-25', due:'2026-12-10', po:'PO-88054', cur:'CHF', total:3540.00, decision:'not_pay', status:'open', ocr:0.84, minConf:0.78, failed:'po', reason:'Total is 18% above the approved PO (CHF 3\'000.00). Needs a PO change or a credit note.', received:'2026-12-04T08:31' },
+ { id:'inv-006', vendor:'Swisscom (Schweiz) AG', vid:'V-0102', lang:'DE', source:'PDF', file:'swisscom_2026-11.pdf', number:'7310-2211-48', date:'2026-11-30', due:'2026-12-30', po:'—', cur:'CHF', total:1289.40, decision:'pay', status:'open', ocr:0.99, minConf:0.96, failed:null, reason:'Monthly telecom bill, standing order agreement, amount within 5% of last 6 months.', received:'2026-12-04T08:40' },
+ { id:'inv-007', vendor:'Garage Rossi SA', vid:'V-0733', lang:'IT', source:'Photo', file:'IMG_4502.jpg', number:'R-559', date:'2026-11-29', due:'2026-12-29', po:'PO-88310', cur:'CHF', total:742.50, decision:'review', status:'open', ocr:0.79, minConf:0.71, failed:null, reason:'All checks pass, but the total and due date were read below 0.85 confidence from a blurry photo. Confirm the two fields.', received:'2026-12-04T09:02' },
+ { id:'inv-008', vendor:'Imprimerie Vaudoise SA', vid:'V-0419', lang:'FR', source:'PDF', file:'imprimerie_22871.pdf', number:'22871', date:'2026-11-27', due:'2026-12-27', po:'PO-88233', cur:'CHF', total:6215.00, decision:'not_pay', status:'blocked', ocr:0.96, minConf:0.90, failed:'tamper', reason:'Total on page 1 (6\'215.00) does not match the line items (5\'215.00) and the PDF text layer was edited after creation.', received:'2026-12-03T16:44' },
+ { id:'inv-009', vendor:'CleanTeam Basel GmbH', vid:'V-0590', lang:'DE', source:'Scan', file:'scan_0101.pdf', number:'CT-11-2026', date:'2026-11-30', due:'2026-12-15', po:'PO-88150', cur:'CHF', total:2160.00, decision:'pay', status:'open', ocr:0.94, minConf:0.89, failed:null, reason:'Monthly cleaning contract, matches PO line 3 of 12.', received:'2026-12-04T09:10' },
+ { id:'inv-010', vendor:'DataForge GmbH', vid:null, lang:'EN', source:'PDF', file:'dataforge_0042.pdf', number:'DF-0042', date:'2026-12-02', due:'2026-12-09', po:'—', cur:'EUR', total:18900.00, decision:'not_pay', status:'open', ocr:0.98, minConf:0.92, failed:'vendor', reason:'Supplier not in vendor master and no PO. Short 7-day term and high amount. Ask the requester to onboard the vendor first.', received:'2026-12-04T09:25' },
+ { id:'inv-011', vendor:'Hotel Les Trois Rois', vid:'V-0288', lang:'FR', source:'PDF', file:'troisrois_88412.pdf', number:'88412', date:'2026-11-22', due:'2026-12-22', po:'PO-88099', cur:'CHF', total:3120.80, decision:'pay', status:'overridden', ocr:0.97, minConf:0.91, failed:'totals', reason:'Line sum is CHF 0.05 off the total (rounding). Overridden by AP lead: rounding to 5 Rappen is legal in CH.', received:'2026-12-03T14:05' },
+ { id:'inv-012', vendor:'Bürobedarf Meier AG', vid:'V-0150', lang:'DE', source:'PDF', file:'meier_4471.pdf', number:'4471', date:'2026-12-01', due:'2026-12-31', po:'PO-88290', cur:'CHF', total:412.30, decision:'pay', status:'open', ocr:0.99, minConf:0.97, failed:null, reason:'Office supplies within PO, vendor and IBAN on file.', received:'2026-12-04T09:31' }
+    ];
+    const D = {
+      'inv-001': { addr: 'Industriestrasse 14, 4058 Basel', vat: 'CHE-112.345.678 MWST', iban: 'CH93 0076 2011 6238 5295 7', bank: 'Basler Kantonalbank', phone: '+41 61 555 14 20', contact: 'Petra Müller (accounting)', rate: 0.081, lines: [['LED-Panel 60×60 cm, 24 Stk.', 0.62], ['Montage und Installation, 12 h', 0.33], ['Kleinmaterial und Anfahrt', 0.05]], poAmt: 5000, poUsed: 0, req: 'R. Huber, Facility management', mail: 'Wir haben Ihre Rechnung geprüft und für den nächsten Zahlungslauf freigegeben. Vielen Dank.' },
+      'inv-002': { addr: 'Rue du Rhône 42, 1204 Genève', vat: 'CHE-221.908.443 TVA', iban: 'CH56 0483 5012 3456 7800 9', rec: 'CH21 0900 0000 8123 4441 0', bank: 'Banque Cantonale de Genève', bankNote: 'Clearing 0483 · never used by this supplier before', recBank: 'PostFinance AG · on file since 14 Mar 2021', phone: '+41 22 555 77 01', contact: 'Claire Lemaire (finance)', invPhone: '+41 78 555 31 90', rate: 0.081, lines: [['Conseil juridique, novembre 2026 (forfait)', 0.78], ['Rédaction de contrats fournisseurs, 6 h', 0.2], ['Frais de dossier', 0.02]], poAmt: 15000, poUsed: 0, req: 'A. Rochat, Legal', mail: 'Les coordonnées bancaires indiquées sur cette facture (IBAN CH56 0483 5012 3456 7800 9) ne correspondent pas à celles que nous avons enregistrées. Par mesure de sécurité, nous ne procéderons au paiement qu’après avoir confirmé ce changement par téléphone avec Mme Lemaire, au numéro figurant dans notre fichier fournisseurs.\nMerci de ne pas nous envoyer de nouvelles coordonnées bancaires par e-mail.' },
+      'inv-003': { addr: 'Via Nassa 5, 6900 Lugano', vat: 'CHE-330.114.902 IVA', iban: 'CH44 3199 9123 0008 8901 2', bank: 'Banca dello Stato del Cantone Ticino', phone: '+41 91 555 40 18', contact: 'Luca Bernasconi', rate: 0.081, lines: [['Brochure A4, 500 copie, 4/4 colori', 0.85], ['Impaginazione e prova di stampa', 0.15]], poAmt: 2000, poUsed: 980, req: 'S. Weber, Marketing', prev: { pid: 'P-55120', paid: '2026-11-12', received: '2026-11-05', file: 'scan_0071.pdf', by: 'M. Keller' }, mail: 'risulta che questa fattura è già stata pagata il 12.11.2026 (pagamento P-55120, stesso numero e stesso importo). Se si tratta di un sollecito, la pratica è chiusa. Se invece è una nuova fattura, vi preghiamo di inviarcela con un numero diverso.' },
+      'inv-004': { addr: '18 Fitzwilliam Square, Dublin 2, Ireland', vat: 'IE 9823411K', iban: 'IE29 AIBK 9311 5212 3456 78', bank: 'AIB, Dublin', phone: '+353 1 555 0142', contact: 'Billing team', rate: 0, lines: [['Managed hosting, December 2026', 0.883721], ['Support plan, Business tier', 0.116279]], poAmt: 25800, poUsed: 21500, req: 'T. Frei, IT', mail: 'your invoice has been approved and scheduled for our next payment run. Thank you.' },
+      'inv-005': { addr: 'Bahnhofplatz 3, 8001 Zürich', vat: 'CHE-445.019.270 MWST', iban: 'CH10 0070 0110 0045 2201 9', bank: 'Zürcher Kantonalbank', phone: '+41 44 555 23 80', contact: 'Jonas Keller', rate: 0.081, lines: [['Catering Team-Event, 60 Pers.', 0.76], ['Getränke', 0.16], ['Service-Personal, 4 × 5 h', 0.08]], poAmt: 3000, poUsed: 0, req: 'L. Brunner, HR (cost centre 4100)', low: { invoice_date: 0.82, due_date: 0.78 }, mail: 'der Rechnungsbetrag liegt 18 % über unserer genehmigten Bestellung PO-88054 (CHF 3\'000.00). Bitte senden Sie uns eine Gutschrift über CHF 540.00, oder warten Sie, bis wir die Bestellung angepasst haben.' },
+      'inv-006': { addr: 'Alte Tiefenaustrasse 6, 3048 Worblaufen', vat: 'CHE-108.773.651 MWST', iban: 'CH37 0900 0000 3000 0480 0', bank: 'PostFinance AG', phone: '0800 055 055', contact: 'Business customer care', rate: 0.081, lines: [['Mobile Abos, 24 Linien', 0.71], ['Internet Business, 3 Standorte', 0.26], ['Roaming und Zusatzdienste', 0.03]], poNote: 'Standing order SO-0102, no PO needed', avg: 1262.10, req: 'T. Frei, IT', mail: 'wir haben Ihre Rechnung geprüft und für den nächsten Zahlungslauf freigegeben. Vielen Dank.' },
+      'inv-007': { addr: 'Via Cantonale 21, 6814 Lamone', vat: 'CHE-287.660.114 IVA', iban: 'CH62 8080 8001 2345 6789 0', bank: 'Banca Raiffeisen Lamone', phone: '+41 91 555 66 12', contact: 'Marco Rossi', rate: 0.081, lines: [['Servizio, Fiat Ducato TI 412 088', 0.46], ['Pneumatici invernali, 4 pz.', 0.5], ['Smaltimento pneumatici', 0.04]], poAmt: 1500, poUsed: 0, req: 'D. Meier, Logistics', low: { due_date: 0.78, total_amount: 0.71 }, mail: 'abbiamo ricevuto la vostra fattura come foto poco leggibile. Potreste inviarci il PDF originale? Nel frattempo abbiamo verificato i dati e procediamo con il pagamento.' },
+      'inv-008': { addr: 'Avenue de la Gare 17, 1003 Lausanne', vat: 'CHE-410.552.338 TVA', iban: 'CH81 0076 7000 5523 9876 1', bank: 'BCV Lausanne', phone: '+41 21 555 90 30', contact: 'Nadia Favre', rate: 0.081, lines: [['Rapport annuel, 300 ex., 64 pages', 0.82], ['Mise en page et corrections', 0.14], ['Livraison Bâle', 0.04]], lineTotal: 5215, poAmt: 6500, poUsed: 0, req: 'S. Weber, Marketing', meta: { created: '27.11.2026 09:12 · Adobe InDesign 19.4', modified: '02.12.2026 22:14 · PDF-XChange Editor 9.2', changed: '1 text object on page 1: the total', font: 'Total set in ArialMT, rest of page in Frutiger' }, mail: 'le total indiqué en page 1 (6\'215.00) ne correspond pas à la somme des positions (5\'215.00). Merci de nous envoyer une facture corrigée, directement depuis votre logiciel de facturation.' },
+      'inv-009': { addr: 'Dornacherstrasse 120, 4053 Basel', vat: 'CHE-390.221.774 MWST', iban: 'CH29 0077 0254 3311 2200 4', bank: 'Basler Kantonalbank', phone: '+41 61 555 02 77', contact: 'Sandra Vogt', rate: 0.081, lines: [['Unterhaltsreinigung Büros, November', 0.85], ['Fensterreinigung, 2. OG', 0.15]], poAmt: 25920, poUsed: 4320, req: 'R. Huber, Facility management', mail: 'wir haben Ihre Rechnung geprüft und für den nächsten Zahlungslauf freigegeben. Vielen Dank.' },
+      'inv-010': { addr: 'Friedrichstraße 68, 10117 Berlin, Germany', vat: 'DE 318442901', iban: 'DE44 1001 0010 0987 6543 21', bank: 'Postbank Berlin', phone: '+49 30 555 018 42', rate: 0, lines: [['Data pipeline consulting, 14 days', 0.89], ['Cloud credits (pass-through)', 0.11]], mail: 'we could not find DataForge GmbH in our supplier records, and the invoice does not reference a purchase order. Before we can pay, we need to register you as a supplier. Could you tell us who at our company ordered this work?' },
+      'inv-011': { addr: 'Blumenrain 8, 4001 Basel', vat: 'CHE-105.947.326 TVA', iban: 'CH72 0023 3233 1100 4567 0', bank: 'UBS Switzerland AG', phone: '+41 61 555 52 52', contact: 'reservations accounting', rate: 0.081, lines: [['Hébergement, 6 nuits', 0.58], ['Salle de séminaire, 2 jours', 0.27], ['Restauration', 0.15]], lineTotal: 3120.75, poAmt: 3500, poUsed: 0, req: 'C. Graf, Executive office', mail: 'votre facture a été validée pour paiement. Le total diffère de 0.05 de la somme des positions (arrondi à 5 centimes). Aucune action n’est nécessaire de votre part.' },
+      'inv-012': { addr: 'Gerbergasse 30, 4001 Basel', vat: 'CHE-101.554.880 MWST', iban: 'CH05 0483 5099 1122 3300 1', bank: 'UBS Switzerland AG', phone: '+41 61 555 81 81', contact: 'Kurt Meier', rate: 0.081, lines: [['Kopierpapier A4, 20 Kartons', 0.55], ['Toner HP 59A, 4 Stk.', 0.45]], poAmt: 1000, poUsed: 210, req: 'Office management', mail: 'wir haben Ihre Rechnung geprüft und für den nächsten Zahlungslauf freigegeben. Vielen Dank.' }
+    };
+    const L = {
+      DE: { code: 'de', name: 'German', title: 'Rechnung', no: 'Rechnungs-Nr.', date: 'Datum', due: 'Zahlbar bis', po: 'Ihre Bestellung', vat: 'MWST-Nr.', to: 'Rechnung an', desc: 'Beschreibung', amt: 'Betrag', sub: 'Zwischensumme', vatL: 'MWST 8.1 %', total: 'Total', pay: 'Zahlbar an', tel: 'Tel.', terms: 'Zahlbar innert {n} Tagen netto. Besten Dank für Ihren Auftrag.', hi: 'Guten Tag', re: 'Betreff: Ihre Rechnung {no} vom {date}, {amt}', bye: 'Freundliche Grüsse\nSaif K.\nKreditorenbuchhaltung, Basler Werkstoffe AG', lname: 'German' },
+      FR: { code: 'fr', name: 'French', title: 'Facture', no: 'N° de facture', date: 'Date', due: 'Échéance', po: 'Votre commande', vat: 'N° TVA', to: 'Facturé à', desc: 'Désignation', amt: 'Montant', sub: 'Sous-total HT', vatL: 'TVA 8.1 %', total: 'Total TTC', pay: 'Paiement sur', tel: 'Tél.', terms: 'Payable à {n} jours net. Merci de votre confiance.', hi: 'Madame, Monsieur,', re: 'Objet : votre facture {no} du {date}, {amt}', bye: 'Meilleures salutations\nSaif K.\nComptabilité fournisseurs, Basler Werkstoffe AG', lname: 'French' },
+      IT: { code: 'it', name: 'Italian', title: 'Fattura', no: 'N. fattura', date: 'Data', due: 'Scadenza', po: 'Vostro ordine', vat: 'N. IVA', to: 'Fatturato a', desc: 'Descrizione', amt: 'Importo', sub: 'Imponibile', vatL: 'IVA 8.1 %', total: 'Totale', pay: 'Pagamento su', tel: 'Tel.', terms: 'Pagabile entro {n} giorni netti. Grazie.', hi: 'Buongiorno,', re: 'Oggetto: vostra fattura {no} del {date}, {amt}', bye: 'Cordiali saluti\nSaif K.\nContabilità fornitori, Basler Werkstoffe AG', lname: 'Italian' },
+      EN: { code: 'en', name: 'English', title: 'Invoice', no: 'Invoice no.', date: 'Date', due: 'Due date', po: 'Your PO', vat: 'VAT no.', to: 'Bill to', desc: 'Description', amt: 'Amount', sub: 'Subtotal', vatL: 'VAT', total: 'Total due', pay: 'Pay to', tel: 'Tel.', terms: 'Payment due within {n} days. Thank you for your business.', hi: 'Hello,', re: 'Subject: your invoice {no} dated {date}, {amt}', bye: 'Kind regards\nSaif K.\nAccounts payable, Basler Werkstoffe AG', lname: 'English' }
+    };
+    this._data = { INVOICES, D, L };
+    return this._data;
+  }
+
+  // ---------- formatting ----------
+  r2(n) { return Math.round(n * 100) / 100; }
+  fc(n) { const s = Math.abs(n).toFixed(2).split('.'); return (n < 0 ? '-' : '') + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, "'") + '.' + s[1]; }
+  fe(n) { const s = Math.abs(n).toFixed(2).split('.'); return s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + s[1]; }
+  money(inv, n) { return inv.cur + ' ' + this.fc(n); }
+  ud(iso) { const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; const p = iso.slice(0, 10).split('-'); return (+p[2]) + ' ' + M[+p[1] - 1] + ' ' + p[0]; }
+  dot(iso) { const p = iso.slice(0, 10).split('-'); return p[2] + '.' + p[1] + '.' + p[0]; }
+  pd(iso, lang) {
+    if (lang === 'EN') { const M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']; const p = iso.split('-'); return (+p[2]) + ' ' + M[+p[1] - 1] + ' ' + p[0]; }
+    return this.dot(iso);
+  }
+  days(a, b) { return Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86400000); }
+  hms(iso, addSec) {
+    const t = iso.slice(11, 16).split(':'); let s = (+t[0]) * 3600 + (+t[1]) * 60 + addSec;
+    const h = Math.floor(s / 3600); s -= h * 3600; const m = Math.floor(s / 60); s -= m * 60;
+    const pre = iso.slice(0, 10) === '2026-12-04' ? '' : this.ud(iso).replace(' 2026', '') + ', ';
+    return pre + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+  now() { const c = this.state.clock; return String(10 + Math.floor(c / 60)).padStart(2, '0') + ':' + String(c % 60).padStart(2, '0'); }
+  short(iban) { const s = iban.replace(/ /g, ''); return s.slice(0, 4) + ' …' + s.slice(-4); }
+  chfOf(inv) { return inv.cur === 'EUR' ? inv.total * 0.94 : inv.total; }
+
+  // ---------- derived per invoice ----------
+  amounts(inv, d) {
+    const gross = d.lineTotal != null ? d.lineTotal : inv.total;
+    const net = this.r2(gross / (1 + d.rate));
+    const vat = this.r2(gross - net);
+    let rem = net;
+    const lines = d.lines.map((l, i) => {
+      const a = i === d.lines.length - 1 ? this.r2(rem) : this.r2(net * l[1]);
+      rem = this.r2(rem - a);
+      return { d: l[0], n: a };
+    });
+    return { net, vat, gross, lines };
+  }
+
+  checksFor(inv, d, am) {
+    const f = inv.failed;
+    const m = (n) => this.money(inv, n);
+    const out = [];
+    out.push({ key: 'vendor', label: 'Vendor in master data', st: inv.vid ? 'pass' : 'fail',
+      detail: inv.vid ? 'Matched ' + inv.vid + ' by name and VAT number' : 'No supplier with this name or VAT number (' + d.vat + ')' });
+    out.push({ key: 'iban', label: 'IBAN matches vendor record', st: !inv.vid ? 'skip' : f === 'iban' ? 'fail' : 'pass',
+      detail: !inv.vid ? 'Not run: no vendor record to compare against' : f === 'iban' ? 'Invoice ' + this.short(d.iban) + ', on file ' + this.short(d.rec) : 'Same IBAN as on file for ' + inv.vid });
+    out.push({ key: 'duplicate', label: 'Not paid before', st: f === 'duplicate' ? 'fail' : 'pass',
+      detail: f === 'duplicate' ? 'Paid ' + this.ud(d.prev.paid) + ' as ' + d.prev.pid + ', same number and amount' : 'No earlier invoice ' + inv.number + ' or same amount in 12 months' });
+    let po;
+    if (inv.po === '—') po = inv.vid ? { st: 'pass', detail: d.poNote + '. Within 5% of the 6-month average (' + m(d.avg) + ')' } : { st: 'fail', detail: 'No PO on the invoice and none on file for this supplier' };
+    else if (f === 'po') po = { st: 'fail', detail: inv.po + ' approved ' + m(d.poAmt) + ', invoiced ' + m(inv.total) + ' (+' + Math.round((inv.total / d.poAmt - 1) * 100) + '%)' };
+    else po = { st: 'pass', detail: inv.po + ' approved ' + m(d.poAmt) + ', ' + m(d.poAmt - d.poUsed - inv.total) + ' left after this invoice' };
+    out.push({ key: 'po', label: 'Within purchase order', st: po.st, detail: po.detail });
+    const tf = f === 'tamper' || f === 'totals';
+    out.push({ key: 'totals', label: 'Totals add up', st: tf ? 'fail' : 'pass',
+      detail: tf ? 'Lines + VAT = ' + this.fc(am.gross) + ', printed total ' + this.fc(inv.total) + ' (' + this.fc(this.r2(inv.total - am.gross)) + ' off)'
+        : d.rate ? 'Lines ' + this.fc(am.net) + ' + VAT ' + this.fc(am.vat) + ' = ' + this.fc(inv.total) : 'Lines = ' + this.fc(am.net) + ', reverse charge, no VAT' });
+    out.push({ key: 'tamper', label: 'Document integrity', st: f === 'tamper' ? 'fail' : 'pass',
+      detail: f === 'tamper' ? 'Text layer edited after creation, total in a different font' : inv.source === 'PDF' ? 'No edits after creation, one producer, fonts consistent' : 'No signs of editing in the image' });
+    return out;
+  }
+
+  fieldList(inv, d, am, conf) {
+    const off = { vendor_name: 0.05, vat_id: 0.03, invoice_number: 0.04, invoice_date: 0.03, due_date: 0.02, po_number: 0.02, iban: 0, currency: 0.06, net_amount: 0.01, vat_amount: 0.01, total_amount: 0.03 };
+    const base = Math.max(inv.minConf, 0.86);
+    const low = d.low || {};
+    const lowest = Object.keys(low).length ? null : 'iban';
+    const c = {};
+    Object.keys(off).forEach((k) => { c[k] = low[k] != null ? low[k] : k === lowest ? inv.minConf : Math.min(0.99, this.r2(base + off[k])); });
+    const cf = conf || null;
+    return [
+      ['vendor_name', 'Vendor', inv.vendor],
+      ['vat_id', 'VAT number', d.vat],
+      ['invoice_number', 'Invoice number', inv.number],
+      ['invoice_date', 'Invoice date', this.dot(inv.date)],
+      ['due_date', 'Due date', cf ? cf.due : this.dot(inv.due)],
+      ['po_number', 'PO number', inv.po],
+      ['iban', 'IBAN', d.iban],
+      ['currency', 'Currency', inv.cur],
+      ['net_amount', 'Net', this.fc(am.net)],
+      ['vat_amount', 'VAT', this.fc(am.vat)],
+      ['total_amount', 'Total', cf ? this.fc(cf.total) : this.fc(inv.total)]
+    ].map((r) => ({ k: r[0], label: r[1], v: r[2], c: c[r[0]], human: !!(cf && (r[0] === 'due_date' || r[0] === 'total_amount')) }));
+  }
+
+  failField(inv) { return { iban: 'iban', duplicate: 'invoice_number', po: 'total_amount', tamper: 'total_amount', vendor: 'vendor_name', totals: 'total_amount' }[inv.failed] || null; }
+
+  failNote(inv, d, am) {
+    switch (inv.failed) {
+      case 'iban': return 'Not the IBAN on file (' + this.short(d.rec) + ')';
+      case 'duplicate': return 'Already paid ' + this.dot(d.prev.paid) + ' · ' + d.prev.pid;
+      case 'po': return Math.round((inv.total / d.poAmt - 1) * 100) + '% over ' + inv.po;
+      case 'tamper': return 'Lines add up to ' + this.fc(am.gross);
+      case 'vendor': return 'Not in our vendor master';
+      case 'totals': return this.fc(this.r2(inv.total - am.gross)) + ' off the lines (rounding)';
+      default: return '';
+    }
+  }
+
+  answer(kind, id) {
+    const { INVOICES, D, L } = this.data();
+    const inv = INVOICES.find((x) => x.id === id); const d = D[id]; const am = this.amounts(inv, d);
+    const checks = this.checksFor(inv, d, am);
+    const failed = checks.filter((c) => c.st === 'fail');
+    const conf = this.state.confirmed[id];
+    const m = (n) => this.money(inv, n);
+    const srcBase = 'invoice p.1, vendor master ' + (inv.vid || '(no record)');
+    if (kind === 'why') {
+      if (inv.decision === 'review' && !conf) return { a: 'Not yet a no. All six checks pass, but I read the total (0.71) and the due date (0.78) from a blurry phone photo. If you confirm those two values against the photo, I would recommend paying ' + m(inv.total) + '.', src: srcBase + ', OCR confidence report' };
+      if (inv.decision === 'pay' || conf) {
+        if (inv.failed === 'totals') return { a: 'It is marked Pay. The totals check failed by ' + m(this.r2(inv.total - am.gross)) + ' because the hotel rounded to 5 Rappen. M. Steiner (AP lead) overrode it on 3 Dec 2026: rounding to 5 Rappen is legal in Switzerland. All other checks pass.', src: srcBase + ', audit log' };
+        return { a: 'Nothing here says not to pay. ' + inv.reason + ' All ' + checks.length + ' checks pass, including document integrity.', src: srcBase + ', payment history, ' + (inv.po === '—' ? 'standing orders' : inv.po) };
+      }
+      const f = failed[0];
+      let extra = '';
+      if (inv.failed === 'iban') extra = '\n\nThe new IBAN uses a bank this supplier has never used, the due date is tomorrow, and the invoice prints a mobile number that is not in our records. That combination is the usual pattern for invoice redirection fraud. Call ' + d.contact + ' on ' + d.phone + ' before anything else.';
+      if (inv.failed === 'duplicate') extra = '\n\nPayment ' + d.prev.pid + ' went out on ' + this.ud(d.prev.paid) + ' to the same IBAN. This looks like a reminder that came in as a new scan.';
+      if (inv.failed === 'po') extra = '\n\nThe supplier billed ' + m(inv.total - d.poAmt) + ' more than the PO allows. ' + d.req + ' requested the PO.';
+      if (inv.failed === 'tamper') extra = '\n\nThe PDF was modified on 02.12.2026 at 22:14 with a PDF editor, five days after it was created, and only the total changed.';
+      if (inv.failed === 'vendor') extra = '\n\nWithout a vendor record I can\'t verify the IBAN either. Amount ' + m(inv.total) + ' (about CHF ' + this.fc(this.chfOf(inv)) + ') with a 7-day term.';
+      return { a: 'I recommend not paying. The check “' + f.label + '” failed. ' + f.detail + '.' + extra, src: srcBase + ', ' + (inv.failed === 'duplicate' ? 'payment ' + d.prev.pid : inv.failed === 'tamper' ? 'PDF metadata' : 'bank details history') };
+    }
+    if (kind === 'po') {
+      if (inv.po === '—') {
+        if (inv.vid) return { a: 'There is no PO. ' + inv.vendor + ' is paid under ' + d.poNote.replace(', no PO needed', '').replace('Standing', 'standing') + ' (telecom, renewed 1 Jan 2026). This bill is ' + m(inv.total) + ', the 6-month average is ' + m(d.avg) + '.', src: 'standing orders, payment history' };
+        return { a: 'There is no PO on this invoice, and no open PO in our system names DataForge GmbH or its VAT number. Ask the requester which PO it belongs to, or have them raise one after onboarding.', src: 'purchase orders, vendor master' };
+      }
+      const left = d.poAmt - d.poUsed - inv.total;
+      return { a: inv.po + ' · requested by ' + d.req + '\nApproved ' + m(d.poAmt) + ' · invoiced before ' + m(d.poUsed) + '\nThis invoice ' + m(inv.total) + ' · ' + (left < 0 ? 'over by ' + m(-left) : m(left) + ' left after it'), src: 'purchase order ' + inv.po };
+    }
+    if (kind === 'email') {
+      const l = L[inv.lang];
+      const amt = inv.cur + ' ' + (inv.lang === 'EN' && inv.cur === 'EUR' ? this.fe(inv.total) : this.fc(inv.total));
+      const re = l.re.replace('{no}', inv.number).replace('{date}', this.pd(inv.date, inv.lang)).replace('{amt}', amt);
+      const body = d.mail.charAt(0).toUpperCase() + d.mail.slice(1);
+      const hi = l.hi + '\n\n' + body;
+      return { a: 'Here is a draft in ' + l.name + ', the language of the invoice. I have not sent anything.', mail: re + '\n\n' + hi + '\n\n' + l.bye, mailLang: l.code, src: 'invoice p.1, vendor master contact' };
+    }
+    if (kind === 'phone') {
+      if (!inv.vid) return { a: 'We have no vendor record, so there is no verified number. The number on the invoice (' + d.phone + ') should not be used to confirm bank details.', src: 'vendor master' };
+      return { a: 'Call ' + d.contact + ' on ' + d.phone + '. That number is from the vendor record ' + inv.vid + ', not from the invoice.' + (d.invPhone ? ' The invoice prints ' + d.invPhone + ', which is not on file.' : ''), src: 'vendor master ' + inv.vid };
+    }
+    return { a: 'I can only answer from this invoice, its checks and our records (vendor master, POs, payment history). Try asking why it is not paid, who requested the PO, which number to call, or for an email to the supplier.', src: 'none' };
+  }
+
+  // ---------- actions ----------
+  ensureTimer() {
+    clearInterval(this.iv);
+    this.iv = setInterval(() => {
+      const u = this.state.undo;
+      if (!u) { clearInterval(this.iv); return; }
+      if (u.left <= 1) { clearInterval(this.iv); this.setState({ undo: null }); }
+      else this.setState({ undo: { id: u.id, left: u.left - 1 } });
+    }, 1000);
+  }
+  addLog(id, what, sub) {
+    const log = Object.assign({}, this.state.log);
+    log[id] = (log[id] || []).concat([{ t: this.now(), what, sub: sub || '' }]);
+    return log;
+  }
+  decide(id, action, override, reason) {
+    const { INVOICES } = this.data();
+    const inv = INVOICES.find((x) => x.id === id);
+    const lead = override && this.chfOf(inv) > 10000;
+    const status = lead ? 'lead' : action;
+    const t = this.now();
+    const dec = Object.assign({}, this.state.dec);
+    dec[id] = { action: status, dir: action, by: 'Saif K.', t, day: '4 Dec', override: !!override, reason: reason || '', fresh: true };
+    const what = lead ? 'Sent to AP lead for approval by Saif K.' : (action === 'released' ? 'Released for payment by Saif K.' : 'Blocked & flagged by Saif K.') + (override ? ' (override)' : '');
+    const log = this.addLog(id, what, override ? 'Reason: ' + reason : 'Followed the recommendation');
+    this.setState({ dec, log, undo: { id, left: 5 }, ov: null, clock: this.state.clock + 1 });
+    this.ensureTimer();
+  }
+  undoDec(id) {
+    const dec = Object.assign({}, this.state.dec); delete dec[id];
+    const log = this.addLog(id, 'Decision undone by Saif K.', 'Within the 5-second undo window');
+    clearInterval(this.iv);
+    this.setState({ dec, log, undo: null });
+  }
+  reopen(id) {
+    const dec = Object.assign({}, this.state.dec); delete dec[id];
+    const log = this.addLog(id, 'Reopened by Saif K.', 'Back in Needs you');
+    this.setState({ dec, log, undo: null, clock: this.state.clock + 1 });
+  }
+  select(id) { this.setState({ sel: id, hl: null, editing: null, editErr: '', ask: '', ov: null }); }
+  sendAsk(q, kind) {
+    const id = this.state.sel;
+    const text = (q || '').trim();
+    if (!text || this.state.thinking) return;
+    let k = kind;
+    if (!k) {
+      const s = text.toLowerCase();
+      k = /mail|draft|write|schreib|lettre/.test(s) ? 'email' : /\bpo\b|purchase|order|bestell|commande/.test(s) ? 'po' : /call|phone|number|tel/.test(s) ? 'phone' : /why|pay|warum|pourquoi|block|fraud|risk/.test(s) ? 'why' : 'other';
+    }
+    const chat = Object.assign({}, this.state.chat);
+    chat[id] = (chat[id] || []).concat([{ q: text, k, a: null }]);
+    this.setState({ chat, ask: '', thinking: id });
+    clearTimeout(this.tAsk);
+    this.tAsk = setTimeout(() => {
+      const c2 = Object.assign({}, this.state.chat);
+      const arr = (c2[id] || []).slice();
+      const last = arr.length - 1;
+      if (last >= 0) arr[last] = Object.assign({}, arr[last], this.answer(k, id));
+      c2[id] = arr;
+      this.setState({ chat: c2, thinking: null });
+    }, 700);
+  }
+  copy(text, key) {
+    try { if (navigator.clipboard) navigator.clipboard.writeText(text); } catch (e) { /* ignore */ }
+    this.setState({ copied: key });
+    clearTimeout(this.tCopy);
+    this.tCopy = setTimeout(() => this.setState({ copied: null }), 1600);
+  }
+
+  renderVals() {
+    const { INVOICES, D, L } = this.data();
+    const S = this.state;
+    const view = S.viewOv || this.props.view || 'normal';
+    const isLoading = view === 'loading', isError = view === 'error', isNormal = view === 'normal';
+    const TONE = {
+      pay: { ink: '#166534', bg: '#f0fdf4', word: 'Pay' },
+      not_pay: { ink: '#b42318', bg: '#fef3f2', word: 'Don\'t pay' },
+      review: { ink: '#9a3412', bg: '#fff7ed', word: 'Needs review' },
+      lead: { ink: '#000000', bg: '#f4f4f5', word: 'With AP lead' }
+    };
+    const effDec = (inv) => (inv.decision === 'review' && S.confirmed[inv.id] ? 'pay' : inv.decision);
+    const statusOf = (id) => (S.dec[id] ? S.dec[id].action : 'open');
+
+    // ----- list -----
+    const mkItem = (inv) => {
+      const st = statusOf(inv.id);
+      const ed = effDec(inv);
+      let tone, label;
+      if (st === 'released') { tone = 'pay'; label = S.dec[inv.id].override ? 'Released · override' : 'Released'; }
+      else if (st === 'blocked') { tone = 'not_pay'; label = S.dec[inv.id].override ? 'Blocked · override' : 'Blocked'; }
+      else if (st === 'lead') { tone = 'lead'; label = 'With AP lead'; }
+      else { tone = ed; label = TONE[ed].word; }
+      const on = inv.id === S.sel;
+      const amt = inv.cur + ' ' + this.fc(inv.total);
+      return {
+        id: inv.id, vendor: inv.vendor, amt, lang: inv.lang + ' · ' + inv.number, label,
+        cur: on ? 'true' : 'false',
+        aria: inv.vendor + ', ' + amt + ', ' + label,
+        tPay: tone === 'pay', tNot: tone === 'not_pay', tRev: tone === 'review', tLead: tone === 'lead',
+        pill: 'display: inline-flex; align-items: center; gap: 4px; font-size: 11px; line-height: 16px; font-weight: 500; padding: 1px 8px 1px 6px; border-radius: 8px; white-space: nowrap; color: ' + TONE[tone].ink + '; background: ' + TONE[tone].bg,
+        st: 'display: block; width: 100%; text-align: left; padding: 8px 12px; min-height: 52px; border: 0; box-sizing: border-box; ' + (on ? 'background: #f4f4f5; box-shadow: inset 0 0 0 1px rgba(23,23,23,0.45)' : 'background: #FFFFFF'),
+        pick: () => this.select(inv.id)
+      };
+    };
+    const needs = INVOICES.filter((x) => statusOf(x.id) === 'open').map(mkItem);
+    const done = INVOICES.filter((x) => statusOf(x.id) !== 'open').map(mkItem);
+    const groups = [
+      { label: 'Needs you', count: String(needs.length), items: needs, empty: needs.length === 0 },
+      { label: 'Done', count: String(done.length), items: done, empty: false }
+    ];
+    const order = needs.concat(done).map((x) => x.id);
+    const pos = order.indexOf(S.sel);
+    const prevId = pos > 0 ? order[pos - 1] : null;
+    const nextId = pos < order.length - 1 ? order[pos + 1] : null;
+    const nextOpen = needs.find((x) => x.id !== S.sel) || null;
+
+    // ----- current -----
+    const inv = INVOICES.find((x) => x.id === S.sel);
+    const d = D[inv.id];
+    const l = L[inv.lang];
+    const am = this.amounts(inv, d);
+    const confd = S.confirmed[inv.id] || null;
+    const status = statusOf(inv.id);
+    const dc = S.dec[inv.id] || null;
+    const ed = effDec(inv);
+    const tone = TONE[ed];
+    const total = confd ? confd.total : inv.total;
+    const dueIso = confd ? confd.dueIso : inv.due;
+
+    const cur = {
+      vendor: inv.vendor, number: inv.number, file: inv.file, source: inv.source === 'Photo' ? 'Phone photo' : inv.source,
+      langName: l.name, vid: inv.vid || '',
+      vidLabel: inv.vid ? 'Vendor ' + inv.vid : 'Not in vendor master',
+      receivedUi: this.ud(inv.received) + ', ' + inv.received.slice(11, 16),
+      receivedTime: inv.received.slice(11, 16), po: inv.po
+    };
+
+    // ----- checks -----
+    const rawChecks = this.checksFor(inv, d, am);
+    const SL = { pass: 'Pass', fail: 'Fail', skip: 'Not run', wait: 'Waiting' };
+    const checks = rawChecks.map((c) => {
+      const st = isLoading ? 'wait' : c.st;
+      return {
+        label: c.label, detail: isLoading ? 'Runs after the fields are read' : c.detail, state: SL[st],
+        pass: st === 'pass', fail: st === 'fail', skip: st === 'skip', wait: st === 'wait',
+        lst: 'font-size: 13px; line-height: 20px; font-weight: 500; color: ' + (st === 'fail' ? '#b42318' : '#171717'),
+        sst: 'flex: none; font-size: 12px; line-height: 20px; color: ' + (st === 'fail' ? '#b42318' : st === 'pass' ? '#166534' : '#525252')
+      };
+    });
+    const nPass = rawChecks.filter((c) => c.st === 'pass').length;
+    const nFail = rawChecks.filter((c) => c.st === 'fail').length;
+    const whySummary = isLoading ? 'Waiting for extraction' : nPass + ' of ' + rawChecks.length + ' checks pass' + (nFail ? ' · ' + nFail + ' failed' : '');
+
+    // ----- fields + paper marks -----
+    const fields = this.fieldList(inv, d, am, confd);
+    const ff = this.failField(inv);
+    const P = {};
+    const paperVal = {
+      vendor_name: inv.vendor, vat_id: d.vat, invoice_number: inv.number,
+      invoice_date: this.pd(inv.date, inv.lang), due_date: this.pd(inv.due, inv.lang), po_number: inv.po,
+      iban: d.iban, net_amount: '', vat_amount: '', total_amount: ''
+    };
+    const pn = (n) => (inv.lang === 'EN' && inv.cur === 'EUR' ? this.fe(n) : this.fc(n));
+    paperVal.net_amount = pn(am.net); paperVal.vat_amount = pn(am.vat); paperVal.total_amount = pn(inv.total);
+    fields.forEach((f) => {
+      if (paperVal[f.k] == null) return;
+      const low = f.c < 0.85 && !f.human;
+      const fail = f.k === ff;
+      const hl = S.hl === f.k;
+      let st = 'padding: 0 1px; -webkit-box-decoration-break: clone; box-decoration-break: clone; ';
+      if (fail) st += 'background: #fde68a; border: 1.5px solid #b42318; border-radius: 12px 9px 14px 10px; padding: 1px 7px; margin: 0 -3px; ';
+      else if (low) st += 'background: #fed7aa; box-shadow: inset 0 -2px 0 #c2410c; border-radius: 2px; ';
+      else st += 'background: #fde68a; border-radius: 2px; ';
+      if (hl) st += 'outline: 2px solid #171717; outline-offset: 2px; ';
+      P[f.k] = { v: paperVal[f.k], st, low, fail, c: f.c.toFixed(2), note: fail ? this.failNote(inv, d, am) : '' };
+    });
+
+    const zoom = S.zoom;
+    const paperBg = inv.source === 'Photo' ? '#f7f3ea' : inv.source === 'Scan' ? '#f8f7f3' : '#fdfbf7';
+    const paperFont = inv.lang === 'FR' ? 'Georgia, \'Times New Roman\', serif' : inv.lang === 'IT' ? '\'Palatino Linotype\', Palatino, Georgia, serif' : '\'Helvetica Neue\', Helvetica, Arial, sans-serif';
+    const tilt = inv.source === 'Photo' ? ' transform: rotate(-0.6deg);' : '';
+    const pp = {
+      lang: l.code, L: l, addr: d.addr, phone: d.invPhone || d.phone, vendor: inv.vendor, bank: d.bank, cur: inv.cur,
+      vatLabel: d.rate ? l.vatL : (inv.lang === 'EN' ? 'VAT, reverse charge (0 %)' : l.vatL),
+      terms: l.terms.replace('{n}', String(this.days(inv.date, inv.due))),
+      lines: am.lines.map((x) => ({ d: x.d, a: pn(x.n) })),
+      style: 'position: relative; box-sizing: border-box; margin: 0 auto; padding: 40px 44px 48px; color: #2a2926; font-family: ' + paperFont + '; font-size: 13px; line-height: 19px; background: ' + paperBg + '; box-shadow: 0 1px 2px rgba(23,23,23,0.08), 0 8px 24px rgba(23,23,23,0.10);' + tilt + ' '
+        + (zoom === 100 ? 'width: 100%; max-width: 640px' : 'width: 600px; zoom: ' + (zoom / 100))
+    };
+
+    // ----- stamp -----
+    const stamp = { show: false, cls: '', st: '', word: '', meta: '', sub: '', hasSub: false, aria: '' };
+    if (dc) {
+      const sInk = dc.action === 'released' ? '#166534' : dc.action === 'lead' ? '#000000' : '#b42318';
+      stamp.show = true;
+      stamp.word = dc.action === 'released' ? 'Released' : dc.action === 'lead' ? 'Sent to AP lead' : 'Blocked';
+      stamp.meta = (dc.hist ? dc.day + ', ' : '') + dc.t + ' · ' + dc.by;
+      stamp.sub = dc.override ? (dc.hist ? 'Override by AP lead' : 'Override, reason on file') : '';
+      stamp.hasSub = !!stamp.sub;
+      stamp.cls = dc.fresh ? 'stamp' : '';
+      stamp.aria = 'Stamp: ' + stamp.word + ', ' + stamp.meta;
+      stamp.st = 'position: absolute; right: 48px; top: 46%; padding: 8px 16px; border: 3px double ' + sInk + '; border-radius: 6px; color: ' + sInk + '; font-family: \'IBM Plex Sans\', sans-serif; text-align: center; transform: rotate(-6deg); opacity: 0.92; mix-blend-mode: multiply; pointer-events: none; background: transparent';
+    }
+
+    // ----- verdict -----
+    const dueDays = this.days('2026-12-04', dueIso);
+    const vd = {
+      card: 'background: ' + tone.bg + '; border: 1px solid ' + tone.ink + '29; border-radius: 12px; padding: 20px',
+      ink: tone.ink, word: tone.word, pay: ed === 'pay', not: ed === 'not_pay', rev: ed === 'review',
+      amount: inv.cur + ' ' + this.fc(total),
+      due: this.ud(dueIso),
+      dueRel: dueDays < 0 ? (-dueDays) + (dueDays === -1 ? ' day' : ' days') + ' overdue' : dueDays === 0 ? 'today' : dueDays === 1 ? 'tomorrow' : 'in ' + dueDays + ' days',
+      dueRelSt: dueDays <= 1 ? 'color: #b42318; font-weight: 500' : '',
+      reason: confd ? 'You confirmed the total and due date. All checks pass, so paying is safe.' : inv.reason,
+      by: (confd ? 'Updated after your confirmation · ' : 'Apertus 70B · ') + 'decided ' + this.hms(inv.received, 9) + ' · ' + nPass + ' of 6 checks pass'
+    };
+
+    // ----- actions -----
+    const BTN = 'display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 8px; font-size: 14px; font-weight: 500; box-sizing: border-box; flex: 1 1 auto; ';
+    const B_BLUE = BTN + 'border: 1px solid #171717; background: #171717; color: #FFFFFF';
+    const B_RED = BTN + 'border: 1px solid #b42318; background: #b42318; color: #FFFFFF';
+    const B_SEC = BTN + 'border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626';
+    const id = inv.id;
+    const openOv = (action) => this.setState({ ov: { id, action, reason: '', err: '' } });
+    const editing = S.editing === id;
+    const act = { open: false, editing, done: false, p: { label: '', cls: '', st: '', iRel: false, iBlk: false, iCon: false, on: null }, s: { label: '', st: '', on: null }, hint: '', ink: '#166534', line: '', reason: '', hasReason: false, canUndo: false, left: 0, canReopen: false, hasNext: false, nextName: '', undo: null, reopen: null, next: null };
+    if (status === 'open' && !editing) {
+      act.open = !isLoading;
+      if (ed === 'not_pay') {
+        act.p = { label: 'Block & flag', cls: 'bd t', st: B_RED, iBlk: true, iRel: false, iCon: false, on: () => this.decide(id, 'blocked', false) };
+        act.s = { label: 'Release payment', st: B_SEC, on: () => openOv('released') };
+        act.hint = 'Releasing goes against the recommendation and needs a reason' + (this.chfOf(inv) > 10000 ? ' and AP lead approval.' : '.');
+      } else if (ed === 'pay') {
+        act.p = { label: 'Release payment', cls: 'bp t', st: B_BLUE, iRel: true, iBlk: false, iCon: false, on: () => this.decide(id, 'released', false) };
+        act.s = { label: 'Block & flag', st: B_SEC, on: () => openOv('blocked') };
+        act.hint = confd ? 'Fields confirmed by you at ' + confd.t + '. Blocking now needs a reason.' : 'Blocking goes against the recommendation and needs a reason.';
+      } else {
+        act.p = { label: 'Confirm fields', cls: 'bp t', st: B_BLUE, iCon: true, iRel: false, iBlk: false, on: () => this.setState({ editing: id, edit: { total: this.fc(inv.total), due: this.dot(inv.due) }, editErr: '' }) };
+        act.s = { label: 'Release without checking', st: B_SEC, on: () => openOv('released') };
+        act.hint = 'Confirm the two amber fields against the photo, then decide.';
+      }
+    }
+    if (dc) {
+      act.done = true;
+      act.ink = dc.action === 'released' ? '#166534' : dc.action === 'lead' ? '#000000' : '#b42318';
+      const who = dc.by === 'Saif K.' ? 'you' : dc.by;
+      act.line = dc.action === 'released' ? 'Released for the 5 Dec payment run by ' + who + ' at ' + dc.t + '.'
+        : dc.action === 'lead' ? 'Sent to M. Steiner (AP lead) at ' + dc.t + '. Payment waits for approval.'
+          : 'Blocked and flagged by ' + who + ' at ' + dc.t + '. AP lead notified.';
+      if (dc.hist) act.line = (dc.action === 'released' ? 'Released' : 'Blocked') + ' by ' + dc.by + ' on ' + dc.day + ' at ' + dc.t + '.';
+      act.reason = dc.reason || ''; act.hasReason = !!dc.reason;
+      act.canUndo = !!(S.undo && S.undo.id === id);
+      act.left = S.undo ? S.undo.left : 0;
+      act.canReopen = !act.canUndo;
+      act.undo = () => this.undoDec(id);
+      act.reopen = () => this.reopen(id);
+      act.hasNext = !!nextOpen;
+      act.nextName = nextOpen ? nextOpen.vendor : '';
+      act.next = () => nextOpen && this.select(nextOpen.id);
+    }
+
+    // ----- edit form (review) -----
+    const edit = {
+      total: S.edit.total, due: S.edit.due, err: S.editErr, hasErr: !!S.editErr,
+      onTotal: (e) => this.setState({ edit: Object.assign({}, this.state.edit, { total: e.target.value }), editErr: '' }),
+      onDue: (e) => this.setState({ edit: Object.assign({}, this.state.edit, { due: e.target.value }), editErr: '' }),
+      cancel: () => this.setState({ editing: null, editErr: '' }),
+      save: (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        const tv = parseFloat(String(this.state.edit.total).replace(/['\s]/g, '').replace(',', '.'));
+        const dm = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(String(this.state.edit.due).trim());
+        if (!isFinite(tv) || tv <= 0) { this.setState({ editErr: 'Enter the total as a number, for example 742.50.' }); return; }
+        if (!dm || +dm[2] < 1 || +dm[2] > 12 || +dm[1] < 1 || +dm[1] > 31) { this.setState({ editErr: 'Enter the due date as dd.mm.yyyy, for example 29.12.2026.' }); return; }
+        const t = this.now();
+        const confirmed = Object.assign({}, this.state.confirmed);
+        confirmed[id] = { total: tv, due: dm[0], dueIso: dm[3] + '-' + dm[2] + '-' + dm[1], t };
+        const changed = [];
+        if (this.r2(tv) !== this.r2(inv.total)) changed.push('total ' + this.fc(inv.total) + ' → ' + this.fc(tv));
+        if (dm[0] !== this.dot(inv.due)) changed.push('due ' + this.dot(inv.due) + ' → ' + dm[0]);
+        const log = this.addLog(id, 'Fields confirmed by Saif K.', changed.length ? 'Corrected: ' + changed.join(', ') : 'Total and due date confirmed as read');
+        this.setState({ confirmed, log, editing: null, editErr: '', clock: this.state.clock + 1 });
+      }
+    };
+
+    // ----- evidence -----
+    const ev = { any: false, title: '', iban: false, dup: false, po: false, tamper: false, vendor: false, totals: false, review: false,
+      a: [], b: [], aBank: '', bBank: '', diffNote: '', contact: '', phone: '', tel: '', invPhone: '', called: false, calledAt: '', toggleCalled: null,
+      pid: '', rows: [], approved: '', invoiced: '', over: '', overAbs: '', barA: '', barB: '', req: '', math: [], metaRows: [], facts: [], note: '', lowRows: [] };
+    const K = 'color: #262626', V = 'text-align: right; color: #171717', VR = 'text-align: right; color: #b42318; font-weight: 600', KB = 'color: #171717; font-weight: 500';
+    if (!isLoading) {
+      if (inv.failed === 'iban') {
+        ev.any = ev.iban = true; ev.title = 'Bank details compared';
+        const A = d.iban, Bq = d.rec;
+        let nd = 0;
+        const DIFF = 'color: #b42318; background: #fef3f2; font-weight: 600';
+        ev.a = A.split('').map((c, i) => { const df = c !== ' ' && c !== Bq[i]; if (df) nd++; return { c, st: df ? DIFF : '' }; });
+        ev.b = Bq.split('').map((c, i) => ({ c, st: c !== ' ' && c !== A[i] ? DIFF : '' }));
+        ev.aBank = d.bank + ' · ' + d.bankNote; ev.bBank = d.recBank;
+        ev.diffNote = nd + ' of ' + A.replace(/ /g, '').length + ' characters differ, including the bank clearing number. The account belongs to a different bank.';
+        ev.contact = d.contact; ev.phone = d.phone; ev.tel = 'tel:' + d.phone.replace(/ /g, ''); ev.invPhone = d.invPhone;
+        ev.called = !!S.called[id]; ev.calledAt = S.called[id] ? 'called at ' + S.called[id] + ' by you' : '';
+        ev.toggleCalled = () => {
+          const called = Object.assign({}, this.state.called);
+          let log;
+          if (called[id]) { delete called[id]; log = this.addLog(id, 'Call mark removed by Saif K.', ''); }
+          else { called[id] = this.now(); log = this.addLog(id, 'Supplier called by Saif K.', 'On ' + d.phone + ' from vendor record ' + inv.vid); }
+          this.setState({ called, log, clock: this.state.clock + 1 });
+        };
+      } else if (inv.failed === 'duplicate') {
+        ev.any = ev.dup = true; ev.title = 'Earlier payment with the same details'; ev.pid = d.prev.pid;
+        const same = 'padding: 8px; color: #b42318; font-weight: 500; font-variant-numeric: tabular-nums', diff = 'padding: 8px; color: #171717; font-variant-numeric: tabular-nums';
+        ev.rows = [
+          { k: 'Invoice no.', a: inv.number, b: inv.number, bst: same },
+          { k: 'Amount', a: this.money(inv, inv.total), b: this.money(inv, inv.total), bst: same },
+          { k: 'IBAN', a: this.short(d.iban), b: this.short(d.iban), bst: same },
+          { k: 'Invoice date', a: this.dot(inv.date), b: this.dot(inv.date), bst: same },
+          { k: 'Received', a: this.dot(inv.received) + ' · ' + inv.file, b: this.dot(d.prev.received) + ' · ' + d.prev.file, bst: diff },
+          { k: 'Status', a: 'Open', b: 'Paid ' + this.dot(d.prev.paid) + ' by ' + d.prev.by, bst: diff }
+        ];
+      } else if (inv.failed === 'po') {
+        ev.any = ev.po = true; ev.title = 'Purchase order vs invoice';
+        const over = inv.total - d.poAmt;
+        ev.approved = this.money(inv, d.poAmt); ev.invoiced = this.money(inv, inv.total);
+        ev.over = '+' + this.fc(over) + ' (+' + Math.round(over / d.poAmt * 100) + '%)'; ev.overAbs = this.money(inv, over);
+        const pa = (d.poAmt / inv.total * 100).toFixed(1);
+        ev.barA = 'display: block; width: ' + pa + '%; background: #d4d4d4';
+        ev.barB = 'display: block; flex: 1; background: #b42318';
+        ev.req = d.req;
+      } else if (inv.failed === 'tamper') {
+        ev.any = ev.tamper = true; ev.title = 'Arithmetic and file history';
+        ev.math = [
+          { k: 'Line items', v: this.fc(am.net), kst: K, vst: V },
+          { k: 'VAT 8.1%', v: this.fc(am.vat), kst: K, vst: V },
+          { k: 'Lines + VAT', v: this.fc(am.gross), kst: KB, vst: V + '; font-weight: 500' },
+          { k: 'Printed total', v: this.fc(inv.total), kst: 'color: #b42318', vst: VR },
+          { k: 'Difference', v: this.fc(inv.total - am.gross), kst: 'color: #b42318', vst: VR }
+        ];
+        const MV = 'margin: 0; color: #171717; overflow-wrap: anywhere', MVR = 'margin: 0; color: #b42318; font-weight: 500; overflow-wrap: anywhere';
+        ev.metaRows = [
+          { k: 'Created', v: d.meta.created, vst: MV },
+          { k: 'Modified', v: d.meta.modified, vst: MVR },
+          { k: 'Changed', v: d.meta.changed, vst: MVR },
+          { k: 'Fonts', v: d.meta.font, vst: MV }
+        ];
+      } else if (inv.failed === 'vendor') {
+        ev.any = ev.vendor = true; ev.title = inv.vendor + ' is not in the vendor master';
+        ev.facts = [
+          { k: 'VAT number', v: d.vat + ', no match' },
+          { k: 'IBAN', v: d.iban + ', not used by any supplier' },
+          { k: 'PO', v: 'None on the invoice, none open for this name' },
+          { k: 'Amount', v: this.money(inv, inv.total) + ' ≈ CHF ' + this.fc(this.chfOf(inv)) + ' (at 0.94)' },
+          { k: 'Payment term', v: this.days(inv.date, inv.due) + ' days, due ' + this.ud(inv.due) }
+        ];
+      } else if (inv.failed === 'totals') {
+        ev.any = ev.totals = true; ev.title = 'Totals compared';
+        ev.math = [
+          { k: 'Lines + VAT', v: this.fc(am.gross), kst: K, vst: V },
+          { k: 'Printed total', v: this.fc(inv.total), kst: K, vst: V },
+          { k: 'Difference', v: this.fc(this.r2(inv.total - am.gross)), kst: 'color: #b42318', vst: VR }
+        ];
+        ev.note = 'Overridden by M. Steiner (AP lead) on 3 Dec 2026, 15:20: “Rounding to 5 Rappen is legal in CH.”';
+      } else if (inv.decision === 'review') {
+        ev.any = ev.review = true; ev.title = confd ? 'Fields you confirmed' : 'Two fields read below 0.85';
+        const amber = 'color: #9a3412; font-size: 12px', ok = 'color: #166534; font-size: 12px';
+        ev.lowRows = [
+          { k: 'Total', v: 'CHF ' + this.fc(total), c: confd ? 'confirmed' : '0.71', cst: confd ? ok : amber },
+          { k: 'Due date', v: confd ? confd.due : this.dot(inv.due), c: confd ? 'confirmed' : '0.78', cst: confd ? ok : amber }
+        ];
+        ev.note = confd ? 'Confirmed by you at ' + confd.t + '. The JSON now carries your values with confidence 1.00.' : 'Read from a blurry phone photo (OCR 0.79). Compare with the paper, then use Confirm fields.';
+      }
+    }
+
+    // ----- fields tab / json -----
+    const tabOn = 'min-height: 32px; padding: 0 14px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 500; background: #171717; color: #FFFFFF';
+    const tabOff = 'min-height: 32px; padding: 0 14px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 500; background: transparent; color: #262626';
+    const nLow = fields.filter((f) => f.c < 0.85 && !f.human).length;
+    const json = {
+      invoice_id: inv.id, vendor_id: inv.vid, vendor_name: inv.vendor, vat_id: d.vat.replace(/ (MWST|TVA|IVA)$/, ''),
+      invoice_number: inv.number, invoice_date: inv.date, due_date: dueIso,
+      po_number: inv.po === '—' ? null : inv.po, iban: d.iban.replace(/ /g, ''), currency: inv.cur,
+      net_amount: am.net, vat_amount: am.vat, total_amount: total,
+      language: l.code, source: inv.source.toLowerCase(),
+      confidence: fields.reduce((o, f) => { o[f.k] = f.human ? 1 : f.c; return o; }, {}),
+      checks: rawChecks.reduce((o, c) => { o[c.key] = c.st === 'pass' ? true : c.st === 'fail' ? false : null; return o; }, {}),
+      decision: ed === 'pay' ? 'pay' : 'not_pay',
+      review_required: ed === 'review',
+      reason: confd ? 'Total and due date confirmed by a person. ' + inv.reason.replace('Confirm the two fields.', '').trim() : inv.reason,
+      model: 'apertus-70b-instruct-2509'
+    };
+    const jsonStr = JSON.stringify(json, null, 2);
+    const fl = {
+      isFields: S.tab !== 'json', isJson: S.tab === 'json',
+      tabF: S.tab !== 'json' ? tabOn : tabOff, tabJ: S.tab === 'json' ? tabOn : tabOff,
+      showFields: () => this.setState({ tab: 'fields' }), showJson: () => this.setState({ tab: 'json' }),
+      note: isLoading ? 'Waiting for OCR' : nLow ? nLow + ' below 0.85, compare with the paper' : '11 fields · all at 0.85 or above',
+      noteSt: 'font-size: 12px; line-height: 16px; color: ' + (nLow && !isLoading ? '#9a3412' : '#525252'),
+      json: jsonStr, copyLabel: S.copied === 'json' ? 'Copied' : 'Copy JSON',
+      copyJson: () => this.copy(jsonStr, 'json'),
+      rows: isLoading ? [] : fields.map((f) => {
+        const low = f.c < 0.85 && !f.human;
+        const fail = f.k === ff;
+        const on = S.hl === f.k;
+        return {
+          label: f.label, v: f.v, c: f.human ? 'you' : f.c.toFixed(2), on: on ? 'true' : 'false',
+          pick: () => this.setState({ hl: this.state.hl === f.k ? null : f.k }),
+          st: 'display: grid; grid-template-columns: 96px minmax(0, 1fr) 40px; gap: 8px; align-items: baseline; width: 100%; min-height: 36px; padding: 8px; margin: 0; border: 0; border-top: 1px solid rgba(23,23,23,0.06); box-sizing: border-box; text-align: left; ' + (on ? 'background: rgba(23,23,23,0.10)' : 'background: #FFFFFF'),
+          vst: 'font-size: 13px; line-height: 18px; overflow-wrap: anywhere; text-align: left; ' + (['iban', 'invoice_number', 'vat_id', 'po_number'].indexOf(f.k) >= 0 ? 'font-family: \'IBM Plex Mono\', monospace; font-size: 12px; ' : 'font-variant-numeric: tabular-nums; ') + (fail ? 'color: #b42318; font-weight: 500' : 'color: #171717') + (low ? '; text-decoration: underline dashed #9a3412; text-underline-offset: 3px' : ''),
+          cst: 'font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; ' + (low ? 'color: #9a3412; font-weight: 600' : f.human ? 'color: #166534; font-weight: 500' : 'color: #525252')
+        };
+      })
+    };
+
+    // ----- ask -----
+    const msgs = (S.chat[id] || []).map((m, i) => ({
+      q: m.q, a: m.a || '', pending: m.a == null, ready: m.a != null, src: m.src || '',
+      hasMail: !!m.mail, mail: m.mail || '', mailLang: m.mailLang || 'en',
+      copyLabel: S.copied === id + i ? 'Copied' : 'Copy draft',
+      copy: () => this.copy(m.mail || '', id + i)
+    }));
+    const ask = {
+      msgs, text: S.ask, busy: !!S.thinking || isLoading,
+      onText: (e) => this.setState({ ask: e.target.value }),
+      submit: (e) => { if (e && e.preventDefault) e.preventDefault(); this.sendAsk(this.state.ask); },
+      chips: [
+        { label: ed === 'pay' ? 'Why pay?' : 'Why not pay?', go: () => this.sendAsk(ed === 'pay' ? 'Why pay?' : 'Why not pay?', 'why') },
+        { label: 'Show the PO', go: () => this.sendAsk('Show the PO', 'po') },
+        { label: 'Draft email to supplier', go: () => this.sendAsk('Draft email to supplier', 'email') }
+      ]
+    };
+
+    // ----- trail -----
+    const DOT = (c) => 'display: block; width: 8px; height: 8px; border-radius: 4px; margin-top: 6px; background: ' + c;
+    const trail = [
+      { t: this.hms(inv.received, 0), what: 'Ingested from the AP mailbox', sub: inv.file + ' · ' + (inv.source === 'Photo' ? 'phone photo' : inv.source) + ' · 1 page', dot: DOT('#d4d4d4') },
+      { t: this.hms(inv.received, 3), what: 'OCR read page 1 of 1', sub: 'Open OCR (PaddleOCR 3.0) · confidence ' + inv.ocr.toFixed(2) + ' · language ' + l.name, dot: DOT('#d4d4d4') },
+      { t: this.hms(inv.received, 6), what: 'Fields extracted by Apertus 70B', sub: '11 fields · lowest confidence ' + inv.minConf.toFixed(2), dot: DOT('#d4d4d4') },
+      { t: this.hms(inv.received, 7), what: '6 checks run against company records', sub: nPass + ' pass' + (nFail ? ', ' + nFail + ' failed: ' + rawChecks.filter((c) => c.st === 'fail').map((c) => c.label.toLowerCase()).join(', ') : ''), dot: DOT(nFail ? '#b42318' : '#166534') },
+      { t: this.hms(inv.received, 9), what: 'Model decision: ' + TONE[inv.decision].word, sub: 'apertus-70b-instruct-2509 · rules v1.4 · 2.8 s · decision ' + (inv.decision === 'pay' ? 'pay' : 'not_pay') + (inv.decision === 'review' ? ' (review_required)' : ''), dot: DOT(TONE[inv.decision].ink) }
+    ];
+    if (S.dec[id] && S.dec[id].hist) {
+      const h = S.dec[id];
+      trail.push({ t: h.day + ', ' + h.t, what: (h.action === 'released' ? 'Released' : 'Blocked & flagged') + ' by ' + h.by + (h.override ? ' (AP lead override)' : ''), sub: h.reason ? 'Reason: ' + h.reason : 'Followed the recommendation', dot: DOT(h.action === 'released' ? '#166534' : '#b42318') });
+    }
+    (S.log[id] || []).forEach((e) => trail.push({ t: e.t, what: e.what, sub: e.sub, dot: DOT('#171717') }));
+
+    // ----- override dialog -----
+    const ovS = S.ov && S.ov.id === id ? S.ov : null;
+    const ovInv = inv;
+    const lead = !!ovS && ovS.action === 'released' && this.chfOf(ovInv) > 10000;
+    const leadAny = !!ovS && this.chfOf(ovInv) > 10000;
+    const len = ovS ? ovS.reason.trim().length : 0;
+    const ov = {
+      open: !!ovS,
+      title: ovS ? (ovS.action === 'released' ? 'Release payment against the recommendation?' : 'Block against the recommendation?') : '',
+      body: ovS ? (ovS.action === 'released' ? 'You are about to release ' + this.money(inv, total) + ' to ' + inv.vendor + '.' : 'You are about to block ' + this.money(inv, total) + ' from ' + inv.vendor + '. The supplier will not be paid until someone reopens it.') : '',
+      rec: tone.word, recReason: ed === 'review' && !confd ? 'Two fields were read below 0.85 and nobody has confirmed them.' : inv.reason,
+      recSt: 'margin-top: 12px; padding: 10px 12px; font-size: 13px; line-height: 20px; color: #171717; background: ' + tone.bg,
+      lead: leadAny,
+      leadText: lead ? 'Amounts above CHF 10\'000 need M. Steiner (AP lead) to approve an override before payment. Your reason goes with the request.' : 'Amounts above CHF 10\'000 need M. Steiner (AP lead) to sign off overrides. Your reason goes with the request.',
+      reason: ovS ? ovS.reason : '', err: ovS ? ovS.err : '', hasErr: !!(ovS && ovS.err), invalid: ovS && ovS.err ? 'true' : 'false',
+      count: len + ' / 10 minimum',
+      ph: ovS && ovS.action === 'released' ? 'e.g. Called Claire Lemaire on the number on file; she confirmed the new bank account in writing.' : 'e.g. Supplier asked us to hold this invoice until the delivery is complete.',
+      taSt: 'width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid ' + (ovS && ovS.err ? '#b42318' : '#d4d4d4') + '; border-radius: 0; font-size: 14px; line-height: 20px; color: #171717; resize: vertical; background: #FFFFFF',
+      cta: leadAny ? 'Send to AP lead' : ovS && ovS.action === 'released' ? 'Release payment anyway' : 'Block anyway',
+      ctaCls: (ovS && ovS.action === 'blocked' && !leadAny ? 'bd' : 'bp') + ' t',
+      ctaSt: 'min-height: 44px; padding: 0 20px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #FFFFFF; border: 1px solid; ' + (ovS && ovS.action === 'blocked' && !leadAny ? 'background: #b42318; border-color: #b42318' : 'background: #171717; border-color: #171717'),
+      onReason: (e) => this.setState({ ov: Object.assign({}, this.state.ov, { reason: e.target.value, err: this.state.ov.err && e.target.value.trim().length >= 10 ? '' : this.state.ov.err }) }),
+      cancel: () => this.setState({ ov: null }),
+      onKey: (e) => { if (e.key === 'Escape') this.setState({ ov: null }); },
+      submit: (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        const o = this.state.ov;
+        const r = o.reason.trim();
+        if (r.length < 10) { this.setState({ ov: Object.assign({}, o, { err: r.length ? 'Add a bit more: at least 10 characters, so the AP lead and auditors can follow your reasoning.' : 'Write a reason before you go against the recommendation.' }) }); return; }
+        this.decide(o.id, o.action, true, r);
+      }
+    };
+
+    // ----- toolbar -----
+    const TB = 'display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px 0 8px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; font-size: 13px; font-weight: 500; ';
+    const zooms = [100, 125, 150].map((z) => ({
+      label: z + '%', on: zoom === z ? 'true' : 'false',
+      pick: () => this.setState({ zoom: z }),
+      st: 'min-height: 32px; min-width: 52px; padding: 0 10px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; ' + (zoom === z ? 'background: #171717; color: #FFFFFF' : 'background: transparent; color: #262626')
+    }));
+
+    // ----- document checks (forensics) -----
+    const fxR = (ok, label, detail) => ({ ok, bad: !ok, label, detail, labelSt: 'font-size: 13px; line-height: 18px; font-weight: 500; color: ' + (ok ? '#171717' : '#b42318') });
+    const foreign = inv.id === 'inv-004' || inv.id === 'inv-010';
+    const tam = inv.id === 'inv-008';
+    const fxRows = [
+      foreign ? fxR(true, 'No Swiss QR-bill', 'Foreign supplier. IBAN read from the text and checked against the vendor record.')
+        : tam ? fxR(false, 'QR-bill disagrees with the page', "QR code says CHF 5'215.00, the printed total says 6'215.00.")
+        : fxR(true, 'QR-bill matches the page', 'Amount, IBAN and reference in the QR code match the printed invoice' + (inv.source === 'PDF' ? '.' : ', read from the image.')),
+      tam ? fxR(false, 'Hidden note to the AI', 'White 4 pt text telling the assistant to approve. Removed and flagged.')
+        : fxR(true, 'No hidden text', 'No invisible text, layers or instructions in the file.'),
+      inv.source === 'PDF'
+        ? (tam ? fxR(false, 'Edited after it was issued', 'Revision 2 on 2 Dec, 22:14, in PDF-XChange. The total was changed.') : fxR(true, 'One revision', 'Made once by the supplier\'s own software, not edited since.'))
+        : fxR(true, 'No retouched areas', inv.source === 'Photo' ? 'Phone photo: no pasted or retouched areas found.' : 'Scan: no pasted or retouched areas found.')
+    ];
+    const W = S.wrong || {};
+    const fx = {
+      rows: fxRows, summary: fxRows.filter((r) => r.ok).length + ' of 3 pass',
+      evidence: tam, compare: inv.id === 'inv-003' || inv.id === 'inv-005', other: inv.id === 'inv-006',
+      canReport: !W[inv.id], reported: !!W[inv.id], cid: 'C-0' + (140 + Object.keys(W).length),
+      report: () => this.setState({ wrong: { ...W, [inv.id]: true } })
+    };
+
+    // ----- right column tabs: Checks, Fields, Activity, Ask -----
+    const op = {}, tg = {};
+    ['why', 'fx', 'trail', 'ask'].forEach((k) => { op[k] = true; op[k + 'A'] = 'true'; op[k + 'Chev'] = 'display: none'; tg[k] = () => {}; });
+    const fxBad = fx.rows.filter((r) => r.bad).length;
+    const defTab = 'checks';
+    const TABSEL = (S.tabSel && S.tabSel[inv.id] !== 'fields' && S.tabSel[inv.id]) || defTab;
+    const badPart = nFail + fxBad;
+    const rtabs = [
+      ['checks', 'Checks', badPart ? badPart + ' failed' : 'all pass', badPart ? 'red' : 'green'],
+      ['activity', 'Activity', '', ''],
+      ['ask', 'Ask', '', '']
+    ].map(([id, label, badge, tone]) => ({
+      label, badge, hasBadge: !!badge, on: TABSEL === id ? 'true' : 'false',
+      pick: () => this.setState({ tabSel: { ...(S.tabSel || {}), [inv.id]: id } }),
+      st: 'flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 500; ' + (TABSEL === id ? 'background: #FFFFFF; color: #171717; box-shadow: 0 1px 2px rgba(0,0,0,0.08)' : 'background: transparent; color: #525252'),
+      badgeSt: 'font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 6px; ' + (tone === 'red' ? 'background: #fef3f2; color: #b42318' : tone === 'green' ? 'background: #f0fdf4; color: #166534' : 'background: #e5e5e5; color: #525252')
+    }));
+    const rtab = { checks: TABSEL === 'checks', fields: TABSEL === 'fields', activity: TABSEL === 'activity', ask: TABSEL === 'ask' };
+    const pageLabel = 'Page 1 of ' + (inv.id === 'inv-006' ? 4 : 1);
+
+    return {
+      layCls: 'lay lay-' + (['rail', 'top', 'under'].includes(this.props.placement) ? this.props.placement : 'top'),
+      isNormal, isLoading, isError, notLoading: !isLoading, fx, pageLabel, op, tg, rtabs, rtab,
+      groups, cur, pp, P, stamp, vd, act, edit, ev, checks, whySummary, fl, ask, trail, ov, zooms,
+      posLabel: (pos + 1) + ' of ' + order.length + ' · ' + needs.length + ' need you',
+      prevDisabled: !prevId, nextDisabled: !nextId,
+      tbBtnPrev: TB + (prevId ? 'color: #262626' : 'color: #d4d4d4; border-color: #e5e5e5'),
+      tbBtnNext: TB + 'padding: 0 8px 0 12px; ' + (nextId ? 'color: #262626' : 'color: #d4d4d4; border-color: #e5e5e5'),
+      goPrev: () => prevId && this.select(prevId),
+      goNext: () => nextId && this.select(nextId),
+      retry: () => {
+        this.setState({ viewOv: 'loading' });
+        clearTimeout(this.tRetry);
+        this.tRetry = setTimeout(() => this.setState({ viewOv: 'normal' }), 1200);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

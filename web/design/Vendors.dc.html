@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vendors</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafafa;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit}
+button{cursor:pointer;touch-action:manipulation;transition:background-color 150ms cubic-bezier(0.22,1,0.36,1),color 150ms cubic-bezier(0.22,1,0.36,1),border-color 150ms cubic-bezier(0.22,1,0.36,1)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #171717;outline-offset:2px}
+.nav a:hover{color:#171717 !important}
+.vrow:hover{background:#f4f4f5 !important}
+.tab:hover{color:#171717 !important}
+.b-blue:hover{background:#2a2a2a !important;border-color:#2a2a2a !important}
+.b-blue:active{background:#000000 !important}
+.b-red:hover{background:#912018 !important;border-color:#912018 !important}
+.b-ghost:hover{background:#f4f4f5 !important;border-color:#525252 !important}
+.lnk:hover{text-decoration:underline !important}
+.irow:hover{background:#fafafa !important}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.sk{background:#f4f4f5;animation:pulse 1.4s cubic-bezier(0.22,1,0.36,1) infinite}
+.fade{animation:fadein 150ms cubic-bezier(0.22,1,0.36,1)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.55}}
+@keyframes fadein{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){button{transition:none}.sk,.fade{animation:none}}
+@media (max-width: 640px){.shell-pad{padding-left:16px !important;padding-right:16px !important}}
+
+header.sb{position:fixed;top:0;left:0;bottom:0;width:232px;z-index:30;overflow-y:auto;border-bottom:0 !important;border-right:1px solid rgba(23,23,23,0.08);box-sizing:border-box}
+header.sb>div{flex-direction:column !important;flex-wrap:nowrap !important;align-items:stretch !important;max-width:none !important;min-height:100% !important;padding:16px 12px !important;gap:2px !important;box-sizing:border-box}
+header.sb>div>a:first-child{height:auto !important;min-height:40px !important;padding:4px 8px 20px !important;font-size:15px !important}
+header.sb nav{flex:0 0 auto !important;flex-direction:column !important;flex-wrap:nowrap !important;gap:2px !important}
+header.sb nav::before{content:"Workspace";display:block;padding:4px 12px 6px;font-size:12px;line-height:16px;color:#737373}
+header.sb nav a{height:auto !important;min-height:38px !important;padding:0 12px !important;gap:10px;border:0 !important;border-radius:8px;color:#525252 !important;font-weight:400 !important;transition:background-color 150ms cubic-bezier(0.22,1,0.36,1)}
+header.sb nav a:hover{background:#f4f4f5;color:#171717 !important}
+header.sb nav a[aria-current]{background:#f4f4f5;color:#171717 !important;font-weight:500 !important;box-shadow:inset 0 0 0 1px rgba(23,23,23,0.06)}
+header.sb .sb-n{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:16px;padding:1px 6px;border-radius:6px;background:#171717;color:#ffffff}
+header.sb>div>div:last-child{margin:auto 0 0 !important;height:auto !important;flex-direction:column !important;align-items:flex-start !important;gap:12px !important;padding:16px 8px 4px !important;border-top:1px solid rgba(23,23,23,0.08)}
+:has(>header.sb){padding-left:232px;box-sizing:border-box}
+@media (max-width:900px){header.sb{position:static;width:auto;border-right:0;border-bottom:1px solid rgba(23,23,23,0.08) !important}header.sb>div{flex-direction:row !important;flex-wrap:wrap !important;align-items:center !important;min-height:0 !important}header.sb nav{flex-direction:row !important;flex-wrap:wrap !important}header.sb nav::before{display:none}header.sb>div>div:last-child{margin:0 !important;flex-direction:row !important;border-top:0;padding:8px !important}:has(>header.sb){padding-left:0}}
+
+header.sb .sb-credit{display:block;max-width:190px}
+@media (max-width:900px){header.sb .sb-credit{display:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif; font-weight: 400; color: #262626; background: #fafafa; font-size: 14px; line-height: 1.5">
+
+  <header class="sb" style="background: #FFFFFF; border-bottom: 1px solid rgba(23,23,23,0.08); color: #171717">
+    <div class="shell-pad" style="max-width: 1520px; margin: 0 auto; box-sizing: border-box; min-height: 56px; padding: 0 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #171717; text-decoration: none; height: 56px">
+        <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 7px; background: #171717; display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"></path><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"></path><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13"></path></svg></span>
+        <span style="font-size: 15px; font-weight: 500; white-space: nowrap">To Pay, or Not to Pay</span>
+      </a>
+      <nav class="nav" aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 20px; flex: 1 1 auto; min-width: 0">
+        <a href="Main.dc.html" style="display: flex; align-items: center; height: 56px; box-sizing: border-box; color: #525252; text-decoration: none; font-size: 14px; border-bottom: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg><span>Overview</span></a>
+        <a href="Queue.dc.html" style="display: flex; align-items: center; height: 56px; box-sizing: border-box; color: #525252; text-decoration: none; font-size: 14px; border-bottom: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg><span>Inbox</span><span class="sb-n">9</span></a>
+        <a href="Upload.dc.html" style="display: flex; align-items: center; height: 56px; box-sizing: border-box; color: #525252; text-decoration: none; font-size: 14px; border-bottom: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M17 8l-5-5-5 5"></path><path d="M12 3v12"></path></svg><span>Upload</span></a>
+        <a href="PaymentRun.dc.html" style="display: flex; align-items: center; height: 56px; box-sizing: border-box; color: #525252; text-decoration: none; font-size: 14px; border-bottom: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"></rect><path d="M2 10h20"></path><path d="M6 15h4"></path></svg><span>Payment run</span></a>
+        <a href="Vendors.dc.html" aria-current="page" style="display: flex; align-items: center; height: 56px; box-sizing: border-box; color: #171717; text-decoration: none; font-size: 14px; font-weight: 500; border-bottom: 2px solid #171717"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path><path d="M9 21v-6h6v6"></path></svg><span>Vendors</span></a>
+        <a href="Audit.dc.html" style="display: flex; align-items: center; height: 56px; box-sizing: border-box; color: #525252; text-decoration: none; font-size: 14px; border-bottom: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M8 13h8"></path><path d="M8 17h5"></path></svg><span>Audit log</span></a>
+        <a href="Evaluation.dc.html" style="display: flex; align-items: center; height: 56px; box-sizing: border-box; color: #525252; text-decoration: none; font-size: 14px; border-bottom: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg><span>Accuracy</span></a>
+        <a href="Settings.dc.html" style="display: flex; align-items: center; height: 56px; box-sizing: border-box; color: #525252; text-decoration: none; font-size: 14px; border-bottom: 2px solid transparent"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"></path><path d="M4 10V3"></path><path d="M12 21v-9"></path><path d="M12 8V3"></path><path d="M20 21v-5"></path><path d="M20 12V3"></path><path d="M1 14h6"></path><path d="M9 8h6"></path><path d="M17 16h6"></path></svg><span>Settings</span></a>
+      </nav>
+      <div style="display: flex; align-items: center; gap: 14px; height: 56px"><a href="Demo.dc.html" class="sb-demo" style="display: flex; align-items: center; gap: 8px; color: #171717; text-decoration: none; font-size: 13px; font-weight: 500; min-height: 36px"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m10 8.5 5 3.5-5 3.5z"></path></svg><span>Demo tour, 3 min</span></a><span class="sb-credit" style="font-size: 12px; line-height: 16px; color: #737373">Built for the Artificialy challenge. Runs on-prem, in the spirit of their PrivateAI Suite.</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #525252; white-space: nowrap"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 8px; background: #16a34a"></span>On-prem · Apertus 70B</span>
+        <span role="img" aria-label="Signed in as Saif K." style="width: 32px; height: 32px; border-radius: 8px; background: #f4f4f5; color: #171717; border: 1px solid rgba(23,23,23,0.08); box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500">SK</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell-pad" style="max-width: 1520px; margin: 0 auto; box-sizing: border-box; padding: 24px 32px 48px">
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px">
+      <div style="min-width: 0">
+        <h1 style="margin: 0; font-size: 24px; line-height: 1.25; font-weight: 500; color: #171717">Vendors</h1>
+        <p style="margin: 4px 0 0; font-size: 14px; color: #525252; max-width: 720px">The vendor master the checks compare every invoice against. Read-only here: changes are logged as requests and written to the company DB after approval.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+        <span role="status" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #525252">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"></path><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path></svg>
+          {{syncLabel}}
+        </span>
+        <button class="b-ghost" onClick="{{resync}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 13px; font-weight: 500">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"></path><path d="M4 3v5h5"></path><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"></path><path d="M20 21v-5h-5"></path></svg>
+          Sync now
+        </button>
+      </div>
+    </div>
+
+    <sc-if value="{{isError}}" hint-placeholder-val="{{ false }}">
+      <section role="alert" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 48px 32px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; border-radius: 8px">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b42318" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v6c0 1.7 3.6 3 8 3"></path><path d="M4 11v6c0 1.7 3.6 3 8 3"></path><path d="M16 15l5 5M21 15l-5 5"></path></svg>
+        <h2 style="margin: 0; font-size: 18px; font-weight: 500; color: #171717">Can't reach the company DB mirror</h2>
+        <p style="margin: 0; max-width: 520px; color: #525252">The last sync at 08:00 is still on file, but we couldn't load it just now (timeout after 10 s on db-mirror.internal). Invoice checks keep using the 08:00 copy, so nothing is paid against unverified data.</p>
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px">
+          <button class="b-blue" onClick="{{retry}}" style="min-height: 44px; padding: 0 22px; border-radius: 8px; border: 1px solid #171717; background: #171717; color: #FFFFFF; font-size: 14px; font-weight: 500">Try again</button>
+          <a class="b-ghost" href="Settings.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 22px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 14px; font-weight: 500; text-decoration: none">Check connection settings</a>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{isLoading}}" hint-placeholder-val="{{ false }}">
+      <div aria-busy="true" aria-label="Loading vendors" style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+        <section style="flex: 1 1 360px; max-width: 460px; min-width: 0; background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+          <div style="padding: 16px; border-bottom: 1px solid rgba(23,23,23,0.10)"><div class="sk" style="height: 40px; border-radius: 8px"></div></div>
+          <sc-for list="{{skRows}}" as="skr" hint-placeholder-count="8">
+            <div style="padding: 14px 16px; border-bottom: 1px solid rgba(23,23,23,0.06); display: flex; flex-direction: column; gap: 8px">
+              <div class="sk" style="{{skr.w1}}"></div>
+              <div class="sk" style="{{skr.w2}}"></div>
+            </div>
+          </sc-for>
+        </section>
+        <section style="flex: 999 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 24px; display: flex; flex-direction: column; gap: 16px; border-radius: 8px">
+          <div class="sk" style="height: 28px; width: 40%"></div>
+          <div class="sk" style="height: 14px; width: 25%"></div>
+          <div class="sk" style="height: 36px; width: 60%; margin-top: 8px"></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+            <div class="sk" style="height: 120px"></div>
+            <div class="sk" style="height: 120px"></div>
+          </div>
+          <div class="sk" style="height: 180px"></div>
+          <p style="margin: 0; font-size: 13px; color: #525252">Loading the vendor master from the company DB…</p>
+        </section>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isReady}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+        <section aria-labelledby="vl-title" style="flex: 1 1 360px; max-width: 460px; min-width: 0; background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+          <div style="padding: 16px 16px 12px; border-bottom: 1px solid rgba(23,23,23,0.10); display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px">
+              <h2 id="vl-title" style="margin: 0; font-size: 16px; font-weight: 500; color: #171717">Vendor master</h2>
+              <span class="num" style="font-size: 13px; color: #525252">{{countLabel}}</span>
+            </div>
+            <div>
+              <label for="vsearch" style="display: block; font-size: 13px; font-weight: 500; color: #262626; margin-bottom: 4px">Search vendors</label>
+              <div style="position: relative">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; left: 14px; top: 12px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+                <input id="vsearch" type="search" value="{{qVal}}" onInput="{{onSearch}}" placeholder="Name, vendor ID, UID or city" autocomplete="off" style="width: 100%; box-sizing: border-box; height: 40px; padding: 0 14px 0 38px; border: 1px solid #d4d4d4; border-radius: 8px; font-size: 14px; color: #171717; background: #FFFFFF">
+              </div>
+            </div>
+            <div role="group" aria-label="Filter vendors" style="display: flex; flex-wrap: wrap; gap: 6px">
+              <sc-for list="{{chips}}" as="c" hint-placeholder-count="4">
+                <button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="{{c.style}}">{{c.label}} <span class="num" style="opacity: 0.8">{{c.count}}</span></button>
+              </sc-for>
+            </div>
+          </div>
+
+          <sc-if value="{{listEmpty}}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="padding: 40px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path><path d="M8.5 11h5"></path></svg>
+              <p style="margin: 0; font-weight: 500; color: #171717">{{emptyTitle}}</p>
+              <p style="margin: 0; font-size: 13px; color: #525252; max-width: 300px">Check the spelling, or search by vendor ID (V-0377) or UID. A supplier that only exists on an invoice shows up as "Not in master data".</p>
+              <button class="b-ghost" onClick="{{clearSearch}}" style="margin-top: 4px; min-height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 13px; font-weight: 500">Clear search and filters</button>
+            </div>
+          </sc-if>
+
+          <ul style="list-style: none; margin: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+            <sc-for list="{{vendors}}" as="v" hint-placeholder-count="12">
+              <li style="border: 1px solid rgba(23,23,23,0.10); border-radius: 8px; overflow: hidden; background: #FFFFFF">
+                <button class="vrow" onClick="{{v.pick}}" aria-pressed="{{v.pressed}}" aria-label="{{v.aria}}" style="{{v.rowStyle}}">
+                  <span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+                    <span style="font-size: 14px; font-weight: 500; color: #171717; line-height: 1.35">{{v.name}}</span>
+                    <span style="display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: #525252">
+                      <span class="mono" style="font-size: 12px">{{v.vidLabel}}</span>
+                      <span>{{v.place}}</span>
+                      <span class="num">{{v.invLabel}}</span>
+                    </span>
+                    <sc-if value="{{v.hasFlags}}" hint-placeholder-val="{{ false }}">
+                      <span style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px">
+                        <sc-for list="{{v.flags}}" as="f" hint-placeholder-count="1">
+                          <span style="{{f.style}}">
+                            <sc-if value="{{f.red}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"></path><path d="M12 10v4M12 17.5v.5"></path></svg></sc-if>
+                            <sc-if value="{{f.amber}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></sc-if>
+                            {{f.label}}
+                          </span>
+                        </sc-for>
+                      </span>
+                    </sc-if>
+                  </span>
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg>
+                </button>
+                <sc-if value="{{v.notInMaster}}" hint-placeholder-val="{{ false }}">
+                  <div style="padding: 0 20px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                    <sc-if value="{{v.canOnboard}}" hint-placeholder-val="{{ true }}">
+                      <button class="b-blue" onClick="{{v.onboard}}" style="min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #171717; background: #171717; color: #FFFFFF; font-size: 13px; font-weight: 500">Start onboarding</button>
+                    </sc-if>
+                    <span style="font-size: 12px; color: #525252">{{v.onboardNote}}</span>
+                  </div>
+                </sc-if>
+              </li>
+            </sc-for>
+          </ul>
+          <p style="margin: 0; padding: 12px 16px; font-size: 12px; color: #525252">EUR amounts converted at 0.94 CHF for 2026 spend.</p>
+        </section>
+
+        <section aria-label="Vendor record" style="flex: 999 1 560px; min-width: 0">
+
+          <sc-if value="{{noRecord}}" hint-placeholder-val="{{ false }}">
+            <div style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); padding: 64px 32px; text-align: center; color: #525252; border-radius: 8px">
+              <p style="margin: 0; font-size: 16px; font-weight: 500; color: #171717">No vendor selected</p>
+              <p style="margin: 4px 0 0; font-size: 14px">Pick a vendor from the list to see its record, bank details, POs and invoices.</p>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{showUnknown}}" hint-placeholder-val="{{ false }}">
+            <div class="fade" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+              <div style="padding: 24px 24px 20px; border-bottom: 1px solid rgba(23,23,23,0.10)">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+                  <h2 style="margin: 0; font-size: 22px; line-height: 1.25; font-weight: 500; color: #171717">DataForge GmbH</h2>
+                  <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; padding: 2px 10px 2px 8px; border-radius: 8px; background: #fef3f2; color: #b42318"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M6 18L18 6"></path></svg>Not in master data</span>
+                </div>
+                <p style="margin: 6px 0 0; color: #525252">Seen only on invoice DF-0042, received 4 Dec 2026, 09:25. No vendor ID, no PO, no bank details on file.</p>
+              </div>
+              <div style="padding: 24px; display: flex; flex-wrap: wrap; gap: 24px">
+                <div style="flex: 1 1 300px; min-width: 0">
+                  <h3 style="margin: 0 0 10px; font-size: 15px; font-weight: 500; color: #171717">What the invoice says</h3>
+                  <dl style="margin: 0; display: grid; grid-template-columns: minmax(120px, auto) minmax(0, 1fr); gap: 8px 16px; font-size: 14px">
+                    <dt style="color: #525252">Legal name</dt><dd style="margin: 0; color: #171717">DataForge GmbH</dd>
+                    <dt style="color: #525252">Address</dt><dd style="margin: 0; color: #171717">Torstrasse 140, 10119 Berlin, DE</dd>
+                    <dt style="color: #525252">VAT ID</dt><dd class="mono" style="margin: 0; color: #171717; font-size: 13px">DE 318 774 209 (not checked)</dd>
+                    <dt style="color: #525252">IBAN</dt><dd class="mono" style="margin: 0; color: #171717; font-size: 13px; overflow-wrap: anywhere">DE89 3704 0044 0532 0130 00</dd>
+                    <dt style="color: #525252">Amount</dt><dd class="num" style="margin: 0; color: #171717; font-weight: 500">EUR 18'900.00</dd>
+                    <dt style="color: #525252">Terms</dt><dd style="margin: 0; color: #171717">7 days (due 9 Dec 2026)</dd>
+                  </dl>
+                  <a class="lnk" href="Invoice.dc.html" style="display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; color: #171717; font-weight: 500; text-decoration: none">Open invoice DF-0042 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+                </div>
+                <div style="flex: 1 1 300px; min-width: 0; background: #fafafa; border: 1px solid rgba(23,23,23,0.10); padding: 20px; border-radius: 8px">
+                  <h3 style="margin: 0 0 6px; font-size: 15px; font-weight: 500; color: #171717">Onboarding</h3>
+                  <sc-if value="{{onboardIdle}}" hint-placeholder-val="{{ true }}">
+                    <div>
+                      <p style="margin: 0 0 14px; color: #262626">We don't pay suppliers we don't know. Onboarding asks procurement to confirm the business need and collects a UID check, a bank letter and a call-back before the vendor gets an ID.</p>
+                      <button class="b-blue" onClick="{{startOnboarding}}" style="min-height: 44px; padding: 0 22px; border-radius: 8px; border: 1px solid #171717; background: #171717; color: #FFFFFF; font-size: 14px; font-weight: 500">Start onboarding</button>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{onboardStarted}}" hint-placeholder-val="{{ false }}">
+                    <div class="fade" role="status">
+                      <p style="margin: 0 0 12px; color: #262626">Request ONB-0019 sent to procurement on 4 Dec 2026, 10:42. Invoice DF-0042 stays on hold until all four steps are done.</p>
+                      <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px">
+                        <li style="display: flex; gap: 10px; align-items: flex-start"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 3px"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg><span>Request logged and requester asked for the business need</span></li>
+                        <li style="display: flex; gap: 10px; align-items: flex-start"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 3px"><circle cx="12" cy="12" r="9"></circle></svg><span>UID / VAT register check (DE)</span></li>
+                        <li style="display: flex; gap: 10px; align-items: flex-start"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 3px"><circle cx="12" cy="12" r="9"></circle></svg><span>Bank letter on letterhead, then a call-back on an independently sourced number</span></li>
+                        <li style="display: flex; gap: 10px; align-items: flex-start"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 3px"><circle cx="12" cy="12" r="9"></circle></svg><span>PO raised for the work already invoiced</span></li>
+                      </ol>
+                      <button class="b-ghost" onClick="{{cancelOnboarding}}" style="margin-top: 14px; min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 13px; font-weight: 500">Withdraw request</button>
+                    </div>
+                  </sc-if>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{showRecord}}" hint-placeholder-val="{{ true }}">
+            <div class="fade" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+              <div style="padding: 24px 24px 0">
+                <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px">
+                  <div style="min-width: 0">
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+                      <h2 style="margin: 0; font-size: 22px; line-height: 1.25; font-weight: 500; color: #171717">{{rec.name}}</h2>
+                      <span class="mono" style="font-size: 12px; padding: 2px 8px; border: 1px solid #d4d4d4; border-radius: 8px; color: #262626">{{rec.vid}}</span>
+                      <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; padding: 2px 10px 2px 8px; border-radius: 8px; background: #f0fdf4; color: #166534"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg>Active</span>
+                    </div>
+                    <p style="margin: 4px 0 0; color: #525252">{{rec.category}} · {{rec.country}} · vendor since {{rec.since}}</p>
+                  </div>
+                  <dl style="display: flex; flex-wrap: wrap; gap: 0; margin: 0">
+                    <sc-for list="{{glance}}" as="g" hint-placeholder-count="3">
+                      <div style="padding: 0 0 0 20px; margin-left: 20px; border-left: 1px solid rgba(23,23,23,0.10); min-width: 0">
+                        <dt style="font-size: 13px; color: #525252">{{g.k}}</dt>
+                        <dd class="num" style="margin: 0; font-size: 18px; font-weight: 500; color: #171717; white-space: nowrap">{{g.v}}</dd>
+                      </div>
+                    </sc-for>
+                  </dl>
+                </div>
+
+                <sc-if value="{{showPendingBanner}}" hint-placeholder-val="{{ true }}">
+                  <div role="alert" style="margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; background: #fff7ed; border: 1px solid #fed7aa">
+                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9a3412" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 3l10 18H2z"></path><path d="M12 10v4M12 17.5v.5"></path></svg>
+                    <p style="margin: 0; flex: 1 1 320px; color: #262626"><span style="font-weight: 500; color: #171717">IBAN change request pending, not verified.</span> Received by email on 2 Dec. Invoice F-7781 (CHF 12'400.00) already uses the new IBAN and is blocked until this is resolved.</p>
+                    <button class="b-ghost" onClick="{{goBank}}" style="min-height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 13px; font-weight: 500">Review request</button>
+                  </div>
+                </sc-if>
+
+                <div role="tablist" aria-label="Vendor record sections" style="display: flex; gap: 4px; margin-top: 20px; border-bottom: 1px solid rgba(23,23,23,0.10); overflow-x: auto">
+                  <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+                    <button class="tab" role="tab" aria-selected="{{t.selected}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}<sc-if value="{{t.hasCount}}" hint-placeholder-val="{{ false }}"><span class="num" style="{{t.countStyle}}">{{t.count}}</span></sc-if></button>
+                  </sc-for>
+                </div>
+              </div>
+
+              <div role="tabpanel" style="padding: 24px">
+
+                <sc-if value="{{tabOverview}}" hint-placeholder-val="{{ true }}">
+                  <div style="display: flex; flex-wrap: wrap; gap: 32px">
+                    <div style="flex: 1 1 340px; min-width: 0">
+                      <h3 style="margin: 0 0 12px; font-size: 15px; font-weight: 500; color: #171717">Master record</h3>
+                      <dl style="margin: 0; display: grid; grid-template-columns: minmax(120px, auto) minmax(0, 1fr); gap: 10px 16px">
+                        <sc-for list="{{details}}" as="d" hint-placeholder-count="7">
+                          <dt style="color: #525252; font-size: 14px">{{d.k}}</dt>
+                          <dd style="{{d.style}}">{{d.v}}</dd>
+                        </sc-for>
+                      </dl>
+                      <div style="margin-top: 20px; padding: 16px; background: #fafafa; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+                        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px">
+                          <h3 style="margin: 0; font-size: 15px; font-weight: 500; color: #171717">IBAN on file</h3>
+                          <button class="lnk" onClick="{{goBank}}" style="border: 0; background: none; padding: 0; min-height: 36px; color: #171717; font-size: 13px; font-weight: 500">Bank details</button>
+                        </div>
+                        <p class="mono" style="margin: 2px 0 0; font-size: 15px; color: #171717; overflow-wrap: anywhere">{{rec.iban}}</p>
+                        <p style="margin: 2px 0 0; font-size: 13px; color: #525252">{{rec.bank}} · last verified {{rec.lastVerified}}</p>
+                      </div>
+                    </div>
+                    <div style="flex: 1 1 300px; min-width: 0">
+                      <h3 style="margin: 0 0 12px; font-size: 15px; font-weight: 500; color: #171717">Spend in 2026</h3>
+                      <table class="num" style="width: 100%; border-collapse: collapse; font-size: 14px">
+                        <caption style="text-align: left; font-size: 13px; color: #525252; padding-bottom: 8px">Paid and released, in CHF{{rec.fxNote}}</caption>
+                        <thead>
+                          <tr style="border-bottom: 1px solid rgba(23,23,23,0.10)">
+                            <th scope="col" style="text-align: left; font-weight: 500; color: #262626; padding: 8px 0; font-size: 13px">Quarter</th>
+                            <th scope="col" style="text-align: right; font-weight: 500; color: #262626; padding: 8px 0; font-size: 13px">Invoices</th>
+                            <th scope="col" style="text-align: right; font-weight: 500; color: #262626; padding: 8px 0; font-size: 13px">CHF</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <sc-for list="{{spend}}" as="s" hint-placeholder-count="4">
+                            <tr style="border-bottom: 1px solid rgba(23,23,23,0.06); height: 36px">
+                              <th scope="row" style="text-align: left; font-weight: 400; color: #262626">{{s.q}}</th>
+                              <td style="text-align: right; color: #525252">{{s.n}}</td>
+                              <td style="text-align: right; color: #171717">{{s.amt}}</td>
+                            </tr>
+                          </sc-for>
+                        </tbody>
+                        <tfoot>
+                          <tr style="height: 40px">
+                            <th scope="row" style="text-align: left; font-weight: 500; color: #171717">Total 2026</th>
+                            <td style="text-align: right; color: #262626; font-weight: 500">{{spendCount}}</td>
+                            <td style="text-align: right; color: #171717; font-weight: 600">{{spendTotal}}</td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                      <p style="margin: 12px 0 0; font-size: 13px; color: #525252">{{rec.spendNote}}</p>
+                    </div>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{tabBank}}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; flex-direction: column; gap: 24px">
+                    <div style="display: flex; flex-wrap: wrap; gap: 24px">
+                      <div style="flex: 2 1 340px; min-width: 0; padding: 20px; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+                        <h3 style="margin: 0; font-size: 15px; font-weight: 500; color: #171717">IBAN on file</h3>
+                        <p class="mono" style="margin: 6px 0 0; font-size: 18px; color: #171717; letter-spacing: 0.02em; overflow-wrap: anywhere">{{rec.iban}}</p>
+                        <dl style="margin: 12px 0 0; display: grid; grid-template-columns: minmax(110px, auto) minmax(0, 1fr); gap: 6px 16px; font-size: 14px">
+                          <dt style="color: #525252">Account holder</dt><dd style="margin: 0; color: #171717">{{rec.name}}</dd>
+                          <dt style="color: #525252">Bank</dt><dd style="margin: 0; color: #171717">{{rec.bank}}</dd>
+                          <dt style="color: #525252">Last verified</dt><dd style="margin: 0; color: #171717">{{rec.lastVerified}}</dd>
+                          <dt style="color: #525252">Call-back number</dt><dd class="num" style="margin: 0; color: #171717">{{rec.phone}} <span style="color: #525252">(from this record)</span></dd>
+                        </dl>
+                      </div>
+                      <aside style="flex: 1 1 260px; min-width: 0; padding: 20px; background: #fafafa; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+                        <h3 style="margin: 0 0 6px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: #171717"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#262626" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"></path></svg>Safe practice</h3>
+                        <p style="margin: 0; color: #262626">Never verify a bank change using contact details from the same email. Call the number already in the vendor record, ask for someone you know, and read the new IBAN back to them.</p>
+                      </aside>
+                    </div>
+
+                    <div>
+                      <h3 style="margin: 0 0 10px; font-size: 15px; font-weight: 500; color: #171717">Bank-details change history</h3>
+                      <div style="overflow-x: auto; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+                        <table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px">
+                          <thead>
+                            <tr style="background: #f4f4f5; height: 36px">
+                              <th scope="col" style="text-align: left; font-weight: 500; color: #262626; padding: 0 12px; font-size: 13px">Date</th>
+                              <th scope="col" style="text-align: left; font-weight: 500; color: #262626; padding: 0 12px; font-size: 13px">Change</th>
+                              <th scope="col" style="text-align: left; font-weight: 500; color: #262626; padding: 0 12px; font-size: 13px">Received via</th>
+                              <th scope="col" style="text-align: left; font-weight: 500; color: #262626; padding: 0 12px; font-size: 13px">Verification</th>
+                              <th scope="col" style="text-align: left; font-weight: 500; color: #262626; padding: 0 12px; font-size: 13px">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <sc-for list="{{history}}" as="h" hint-placeholder-count="2">
+                              <tr style="border-top: 1px solid rgba(23,23,23,0.08); vertical-align: top">
+                                <td class="num" style="padding: 10px 12px; white-space: nowrap; color: #262626">{{h.date}}</td>
+                                <td style="padding: 10px 12px; color: #171717">{{h.what}}<span class="mono" style="display: block; font-size: 12px; color: #262626; margin-top: 2px; overflow-wrap: anywhere">{{h.iban}}</span></td>
+                                <td style="padding: 10px 12px; color: #262626">{{h.src}}</td>
+                                <td style="padding: 10px 12px; color: #262626">{{h.check}}</td>
+                                <td style="padding: 10px 12px"><span style="{{h.badge}}">
+                                  <sc-if value="{{h.isOk}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg></sc-if>
+                                  <sc-if value="{{h.isPending}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></sc-if>
+                                  <sc-if value="{{h.isBad}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M6 18L18 6"></path></svg></sc-if>
+                                  {{h.status}}</span></td>
+                              </tr>
+                            </sc-for>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <sc-if value="{{hasRequest}}" hint-placeholder-val="{{ true }}">
+                      <div style="border: 1px solid rgba(23,23,23,0.10); padding: 20px; border-radius: 8px">
+                        <h3 style="margin: 0; font-size: 15px; font-weight: 500; color: #171717">Pending request</h3>
+                        <p style="margin: 4px 0 0; color: #262626">IBAN change request received by email 2 Dec — not verified. Sender domain <span class="mono" style="font-size: 13px">bureau-lemaire-sa.ch</span> differs from the domain on file (<span class="mono" style="font-size: 13px">bureau-lemaire.ch</span>), and the email gives its own phone number to "confirm".</p>
+                        <div style="margin-top: 12px; display: grid; grid-template-columns: minmax(80px, auto) minmax(0, 1fr); gap: 4px 16px; font-size: 14px">
+                          <span style="color: #525252">On file</span><span class="mono" style="color: #171717; font-size: 13px; overflow-wrap: anywhere">CH21 0900 0000 1520 4441 0</span>
+                          <span style="color: #525252">Requested</span><span class="mono" style="color: #b42318; font-size: 13px; overflow-wrap: anywhere">CH56 0483 5012 3456 7800 9</span>
+                        </div>
+
+                        <sc-if value="{{flowIdle}}" hint-placeholder-val="{{ true }}">
+                          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px">
+                            <button class="b-blue" onClick="{{startVerify}}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 22px; border-radius: 8px; border: 1px solid #171717; background: #171717; color: #FFFFFF; font-size: 14px; font-weight: 500"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg>Verify by phone call-back</button>
+                            <button class="b-ghost" onClick="{{startReject}}" style="min-height: 44px; padding: 0 22px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 14px; font-weight: 500">Reject</button>
+                          </div>
+                        </sc-if>
+
+                        <sc-if value="{{flowVerify}}" hint-placeholder-val="{{ false }}">
+                          <form onSubmit="{{submitVerify}}" class="fade" style="margin-top: 16px; padding: 16px; background: #fafafa; border: 1px solid rgba(23,23,23,0.10); display: flex; flex-direction: column; gap: 14px; border-radius: 8px">
+                            <div>
+                              <p style="margin: 0; font-weight: 500; color: #171717">Step 1. Call the number on file</p>
+                              <p class="num" style="margin: 2px 0 0; font-size: 18px; color: #171717">+41 22 318 44 10</p>
+                              <p style="margin: 2px 0 0; font-size: 13px; color: #525252">From the vendor record since 14 Mar 2023. Do not use +41 78 640 21 93 from the email.</p>
+                            </div>
+                            <fieldset style="margin: 0; padding: 0; border: 0">
+                              <legend style="padding: 0; font-weight: 500; color: #171717; margin-bottom: 6px">Step 2. What did the supplier say?</legend>
+                              <label style="display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer"><input type="radio" name="outcome" checked="{{outConfirmed}}" onChange="{{pickConfirmed}}" style="width: 18px; height: 18px; accent-color: #171717; margin: 0">They confirmed the new IBAN, read back digit by digit</label>
+                              <label style="display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer"><input type="radio" name="outcome" checked="{{outDenied}}" onChange="{{pickDenied}}" style="width: 18px; height: 18px; accent-color: #171717; margin: 0">They did not request a change</label>
+                            </fieldset>
+                            <div>
+                              <label for="who" style="display: block; font-weight: 500; color: #171717; margin-bottom: 4px">Step 3. Who did you speak to?</label>
+                              <input id="who" type="text" value="{{whoVal}}" onInput="{{onWho}}" placeholder="Name and role, e.g. Claire Martin, accounting" aria-invalid="{{whoInvalid}}" aria-describedby="who-err" style="{{whoStyle}}">
+                            </div>
+                            <sc-if value="{{hasErr}}" hint-placeholder-val="{{ false }}">
+                              <p id="who-err" role="alert" style="margin: 0; display: flex; align-items: center; gap: 6px; color: #b42318; font-size: 13px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>{{err}}</p>
+                            </sc-if>
+                            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                              <button type="submit" class="b-blue" style="min-height: 44px; padding: 0 22px; border-radius: 8px; border: 1px solid #171717; background: #171717; color: #FFFFFF; font-size: 14px; font-weight: 500">Record call result</button>
+                              <button type="button" class="b-ghost" onClick="{{cancelFlow}}" style="min-height: 44px; padding: 0 22px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 14px; font-weight: 500">Cancel</button>
+                            </div>
+                          </form>
+                        </sc-if>
+
+                        <sc-if value="{{flowReject}}" hint-placeholder-val="{{ false }}">
+                          <form onSubmit="{{submitReject}}" class="fade" style="margin-top: 16px; padding: 16px; background: #fafafa; border: 1px solid rgba(23,23,23,0.10); display: flex; flex-direction: column; gap: 14px; border-radius: 8px">
+                            <p style="margin: 0; font-weight: 500; color: #171717">Reject this IBAN change?</p>
+                            <p style="margin: 0; color: #262626">The IBAN on file stays CH21 …4410. Invoice F-7781 stays blocked, and the email is forwarded to IT security as a suspected payment-fraud attempt.</p>
+                            <div>
+                              <label for="rreason" style="display: block; font-weight: 500; color: #171717; margin-bottom: 4px">Reason</label>
+                              <select id="rreason" value="{{rejectVal}}" onChange="{{onRejectReason}}" aria-invalid="{{rejInvalid}}" style="{{rejStyle}}">
+                                <option value="">Choose a reason</option>
+                                <option value="lookalike">Sender domain is a look-alike</option>
+                                <option value="denied">Supplier confirmed by phone they made no change</option>
+                                <option value="unreachable">Supplier not reachable, cannot verify</option>
+                                <option value="docs">No bank letter on letterhead</option>
+                              </select>
+                            </div>
+                            <sc-if value="{{hasErr}}" hint-placeholder-val="{{ false }}">
+                              <p role="alert" style="margin: 0; display: flex; align-items: center; gap: 6px; color: #b42318; font-size: 13px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>{{err}}</p>
+                            </sc-if>
+                            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                              <button type="submit" class="b-red" style="min-height: 44px; padding: 0 22px; border-radius: 8px; border: 1px solid #b42318; background: #b42318; color: #FFFFFF; font-size: 14px; font-weight: 500">Reject change &amp; report</button>
+                              <button type="button" class="b-ghost" onClick="{{cancelFlow}}" style="min-height: 44px; padding: 0 22px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 14px; font-weight: 500">Cancel</button>
+                            </div>
+                          </form>
+                        </sc-if>
+
+                        <sc-if value="{{flowDone}}" hint-placeholder-val="{{ false }}">
+                          <div role="status" class="fade" style="{{resultStyle}}">
+                            <p style="margin: 0; font-weight: 500; color: #171717">{{resultTitle}}</p>
+                            <p style="margin: 4px 0 0; color: #262626">{{resultText}}</p>
+                            <div style="display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px; align-items: center">
+                              <a class="lnk" href="Invoice.dc.html" style="color: #171717; font-weight: 500; text-decoration: none; min-height: 36px; display: inline-flex; align-items: center">Open invoice F-7781</a>
+                              <a class="lnk" href="Audit.dc.html" style="color: #171717; font-weight: 500; text-decoration: none; min-height: 36px; display: inline-flex; align-items: center">See it in the audit log</a>
+                              <button class="lnk" onClick="{{undoFlow}}" style="border: 0; background: none; padding: 0; min-height: 36px; color: #262626; font-size: 14px; font-weight: 500; text-decoration: underline">Undo</button>
+                            </div>
+                          </div>
+                        </sc-if>
+                      </div>
+                    </sc-if>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{tabPos}}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; flex-direction: column; gap: 12px">
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; font-size: 13px; color: #262626">
+                      <span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 14px; height: 8px; background: #171717"></span>Used (paid or released)</span>
+                      <span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 14px; height: 8px; background: #a3a3a3"></span>Open invoices</span>
+                      <span style="display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 14px; height: 8px; background: #b42318"></span>Over the approved amount</span>
+                    </div>
+                    <sc-if value="{{noPos}}" hint-placeholder-val="{{ false }}">
+                      <p style="margin: 0; padding: 20px; border: 1px solid rgba(23,23,23,0.10); color: #262626; border-radius: 8px">{{rec.noPoNote}}</p>
+                    </sc-if>
+                    <sc-for list="{{pos}}" as="p" hint-placeholder-count="1">
+                      <div style="border: 1px solid rgba(23,23,23,0.10); padding: 16px 20px; border-radius: 8px">
+                        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px">
+                          <div style="min-width: 0">
+                            <span class="mono" style="font-size: 13px; color: #171717">{{p.id}}</span>
+                            <span style="color: #262626"> · {{p.desc}}</span>
+                          </div>
+                          <span style="{{p.stateStyle}}">{{p.stateLabel}}</span>
+                        </div>
+                        <div role="img" aria-label="{{p.aria}}" style="display: flex; height: 10px; margin-top: 12px; background: #f4f4f5; overflow: hidden">
+                          <span style="{{p.usedStyle}}"></span>
+                          <span style="{{p.pendStyle}}"></span>
+                          <span style="{{p.overStyle}}"></span>
+                        </div>
+                        <dl class="num" style="margin: 10px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; font-size: 13px">
+                          <div><dt style="color: #525252">Approved</dt><dd style="margin: 0; color: #171717; font-weight: 500">{{p.approvedFmt}}</dd></div>
+                          <div><dt style="color: #525252">Used</dt><dd style="margin: 0; color: #171717">{{p.usedFmt}}</dd></div>
+                          <div><dt style="color: #525252">Open invoices</dt><dd style="margin: 0; color: #171717">{{p.pendFmt}}</dd></div>
+                          <div><dt style="color: #525252">Remaining</dt><dd style="{{p.remStyle}}">{{p.remFmt}}</dd></div>
+                        </dl>
+                      </div>
+                    </sc-for>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{tabInvoices}}" hint-placeholder-val="{{ false }}">
+                  <div style="overflow-x: auto; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+                    <table style="width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px">
+                      <thead>
+                        <tr style="background: #f4f4f5; height: 36px">
+                          <th scope="col" style="text-align: left; font-weight: 500; color: #262626; padding: 0 12px; font-size: 13px">Invoice</th>
+                          <th scope="col" style="text-align: left; font-weight: 500; color: #262626; padding: 0 12px; font-size: 13px">Date</th>
+                          <th scope="col" style="text-align: right; font-weight: 500; color: #262626; padding: 0 12px; font-size: 13px">Amount</th>
+                          <th scope="col" style="text-align: left; font-weight: 500; color: #262626; padding: 0 12px; font-size: 13px">Decision</th>
+                          <th scope="col" style="text-align: left; font-weight: 500; color: #262626; padding: 0 12px; font-size: 13px">Status</th>
+                          <th scope="col" style="padding: 0 12px"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Open</span></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <sc-for list="{{invs}}" as="i" hint-placeholder-count="3">
+                          <tr class="irow" style="border-top: 1px solid rgba(23,23,23,0.08); height: 44px">
+                            <td style="padding: 0 12px"><a class="lnk mono" href="Invoice.dc.html" style="color: #171717; text-decoration: none; font-size: 13px">{{i.number}}</a></td>
+                            <td class="num" style="padding: 0 12px; color: #262626">{{i.date}}</td>
+                            <td class="num" style="padding: 0 12px; text-align: right; color: #171717; white-space: nowrap"><span style="color: #525252">{{i.cur}}</span> {{i.amt}}</td>
+                            <td style="padding: 0 12px"><span style="{{i.badge}}">
+                              <sc-if value="{{i.isPay}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg></sc-if>
+                              <sc-if value="{{i.isReview}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5v.5"></path></svg></sc-if>
+                              <sc-if value="{{i.isNot}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M6 18L18 6"></path></svg></sc-if>
+                              {{i.decision}}</span></td>
+                            <td style="padding: 0 12px; color: #262626">{{i.status}}</td>
+                            <td style="padding: 0 12px; text-align: right"><a class="lnk" href="Invoice.dc.html" aria-label="{{i.aria}}" style="color: #171717; text-decoration: none; font-size: 13px; font-weight: 500; white-space: nowrap">Open</a></td>
+                          </tr>
+                        </sc-for>
+                      </tbody>
+                    </table>
+                  </div>
+                </sc-if>
+
+              </div>
+            </div>
+          </sc-if>
+        </section>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1680,"height":1400},"view":{"editor":"enum","options":["normal","empty","loading","error"],"default":"normal"}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { sel: 'V-0377', q: '', filter: 'all', tab: 'overview', req: 'pending', mode: null, outcome: '', who: '', rejectReason: '', err: '', triedSubmit: false, onboarding: false, retried: false, synced: false, cleared: false };
+  }
+  invoices() {
+    return [
+     { id:'inv-001', vendor:'Müller Elektro AG', vid:'V-0214', lang:'DE', source:'PDF', file:'mueller_RE-2026-0412.pdf', number:'RE-2026-0412', date:'2026-11-20', due:'2026-12-20', po:'PO-88123', cur:'CHF', total:4872.35, decision:'pay', status:'open', ocr:0.98, minConf:0.93, failed:null, reason:'Known supplier, bank details match, PO covers the amount, not paid before.', received:'2026-12-04T08:12' },
+     { id:'inv-002', vendor:'Bureau Lemaire SA', vid:'V-0377', lang:'FR', source:'PDF', file:'lemaire_F-7781.pdf', number:'F-7781', date:'2026-11-28', due:'2026-12-05', po:'PO-87990', cur:'CHF', total:12400.00, decision:'not_pay', status:'open', ocr:0.97, minConf:0.93, failed:'iban', reason:'IBAN on the invoice (CH56 …8009) differs from the one on file (CH21 …4410). Possible payment fraud: call the supplier on the number in the vendor record.', received:'2026-12-04T08:15' },
+     { id:'inv-003', vendor:'Tipografia Ticino Sagl', vid:'V-0502', lang:'IT', source:'Scan', file:'scan_0093.png', number:'FT 2026/118', date:'2026-11-03', due:'2026-12-03', po:'PO-87652', cur:'CHF', total:980.00, decision:'not_pay', status:'open', ocr:0.91, minConf:0.88, failed:'duplicate', reason:'Already paid on 12 Nov 2026 under the same number and amount (payment P-55120).', received:'2026-12-04T08:20' },
+     { id:'inv-004', vendor:'Nordic Cloud Ltd', vid:'V-0611', lang:'EN', source:'PDF', file:'nordic_INV-55021.pdf', number:'INV-55021', date:'2026-12-01', due:'2026-12-31', po:'PO-88201', cur:'EUR', total:2150.00, decision:'pay', status:'released', ocr:0.99, minConf:0.95, failed:null, reason:'Recurring monthly invoice matching the contract. Reverse-charge VAT expected.', received:'2026-12-04T07:58' },
+     { id:'inv-005', vendor:'Alpenfrisch GmbH', vid:'V-0388', lang:'DE', source:'Photo', file:'IMG_4471.jpg', number:'2026-3307', date:'2026-11-25', due:'2026-12-10', po:'PO-88054', cur:'CHF', total:3540.00, decision:'not_pay', status:'open', ocr:0.84, minConf:0.78, failed:'po', reason:'Total is 18% above the approved PO (CHF 3\'000.00). Needs a PO change or a credit note.', received:'2026-12-04T08:31' },
+     { id:'inv-006', vendor:'Swisscom (Schweiz) AG', vid:'V-0102', lang:'DE', source:'PDF', file:'swisscom_2026-11.pdf', number:'7310-2211-48', date:'2026-11-30', due:'2026-12-30', po:'—', cur:'CHF', total:1289.40, decision:'pay', status:'open', ocr:0.99, minConf:0.96, failed:null, reason:'Monthly telecom bill, standing order agreement, amount within 5% of last 6 months.', received:'2026-12-04T08:40' },
+     { id:'inv-007', vendor:'Garage Rossi SA', vid:'V-0733', lang:'IT', source:'Photo', file:'IMG_4502.jpg', number:'R-559', date:'2026-11-29', due:'2026-12-29', po:'PO-88310', cur:'CHF', total:742.50, decision:'review', status:'open', ocr:0.79, minConf:0.71, failed:null, reason:'All checks pass, but the total and due date were read below 0.85 confidence from a blurry photo. Confirm the two fields.', received:'2026-12-04T09:02' },
+     { id:'inv-008', vendor:'Imprimerie Vaudoise SA', vid:'V-0419', lang:'FR', source:'PDF', file:'imprimerie_22871.pdf', number:'22871', date:'2026-11-27', due:'2026-12-27', po:'PO-88233', cur:'CHF', total:6215.00, decision:'not_pay', status:'blocked', ocr:0.96, minConf:0.90, failed:'tamper', reason:'Total on page 1 (6\'215.00) does not match the line items (5\'215.00) and the PDF text layer was edited after creation.', received:'2026-12-03T16:44' },
+     { id:'inv-009', vendor:'CleanTeam Basel GmbH', vid:'V-0590', lang:'DE', source:'Scan', file:'scan_0101.pdf', number:'CT-11-2026', date:'2026-11-30', due:'2026-12-15', po:'PO-88150', cur:'CHF', total:2160.00, decision:'pay', status:'open', ocr:0.94, minConf:0.89, failed:null, reason:'Monthly cleaning contract, matches PO line 3 of 12.', received:'2026-12-04T09:10' },
+     { id:'inv-010', vendor:'DataForge GmbH', vid:null, lang:'EN', source:'PDF', file:'dataforge_0042.pdf', number:'DF-0042', date:'2026-12-02', due:'2026-12-09', po:'—', cur:'EUR', total:18900.00, decision:'not_pay', status:'open', ocr:0.98, minConf:0.92, failed:'vendor', reason:'Supplier not in vendor master and no PO. Short 7-day term and high amount. Ask the requester to onboard the vendor first.', received:'2026-12-04T09:25' },
+     { id:'inv-011', vendor:'Hotel Les Trois Rois', vid:'V-0288', lang:'FR', source:'PDF', file:'troisrois_88412.pdf', number:'88412', date:'2026-11-22', due:'2026-12-22', po:'PO-88099', cur:'CHF', total:3120.80, decision:'pay', status:'overridden', ocr:0.97, minConf:0.91, failed:'totals', reason:'Line sum is CHF 0.05 off the total (rounding). Overridden by AP lead: rounding to 5 Rappen is legal in CH.', received:'2026-12-03T14:05' },
+     { id:'inv-012', vendor:'Bürobedarf Meier AG', vid:'V-0150', lang:'DE', source:'PDF', file:'meier_4471.pdf', number:'4471', date:'2026-12-01', due:'2026-12-31', po:'PO-88290', cur:'CHF', total:412.30, decision:'pay', status:'open', ocr:0.99, minConf:0.97, failed:null, reason:'Office supplies within PO, vendor and IBAN on file.', received:'2026-12-04T09:31' }
+    ];
+  }
+  master() {
+    // Read-only mirror of the company vendor master (mock). Spend = paid + released, CHF; EUR at 0.94.
+    const onb = (y, iban) => ({ d: y, what: 'IBAN set at onboarding', iban, src: 'Onboarding form + bank letter on letterhead', check: 'Call-back to number on file · M. Rochat', st: 'verified' });
+    return [
+      { vid: 'V-0214', name: 'Müller Elektro AG', cc: 'CH', city: 'Münchenstein', category: 'Electrical installations', since: '2019', uid: 'CHE-105.873.221 MWST', address: 'Industriestrasse 14, 4142 Münchenstein', phone: '+41 61 411 22 30', email: 'buchhaltung@mueller-elektro.ch', terms: '30 days net', iban: 'CH93 0076 2011 6238 5295 7', bank: 'Basler Kantonalbank', verified: '11.06.2024', n2026: [3, 2, 3, 1], spend: [10450.20, 8120.00, 12980.50, 4872.35],
+        pos: [{ id: 'PO-88123', desc: 'LED retrofit, building B', cur: 'CHF', approved: 15000, used: 6200 }],
+        history: [{ d: '2024-06-11', what: 'IBAN changed', iban: 'CH93 0076 2011 6238 5295 7', src: 'Letter on company letterhead (post)', check: 'Call-back to +41 61 411 22 30 · M. Rochat', st: 'verified' }, { d: '2019-04-02', what: 'IBAN set at onboarding', iban: 'CH71 0900 0000 4011 2210 6', src: 'Onboarding form + bank letter', check: 'Call-back to number on file · M. Rochat', st: 'superseded' }],
+        past: [['RE-2026-0388', '2026-10-21', 3980.00], ['RE-2026-0350', '2026-09-18', 5120.50]] },
+      { vid: 'V-0377', name: 'Bureau Lemaire SA', cc: 'CH', city: 'Genève', category: 'Legal advisory', since: '2023', uid: 'CHE-221.908.443 TVA', address: 'Rue du Rhône 42, 1204 Genève', phone: '+41 22 318 44 10', email: 'comptabilite@bureau-lemaire.ch', terms: '30 days net (invoice F-7781 asks for 7)', iban: 'CH21 0900 0000 1520 4441 0', bank: 'PostFinance AG', verified: '14.03.2023', n2026: [2, 2, 3, 1], spend: [14200.00, 9800.00, 11600.00, 3100.00],
+        pos: [{ id: 'PO-87990', desc: 'Legal advisory retainer 2026', cur: 'CHF', approved: 50000, used: 34600 }],
+        history: [{ d: '2026-12-02', what: 'IBAN change requested', iban: 'CH56 0483 5012 3456 7800 9', src: 'Email from comptabilite@bureau-lemaire-sa.ch', check: 'Not verified', st: 'request' }, onb('2023-03-14', 'CH21 0900 0000 1520 4441 0')],
+        past: [['F-7702', '2026-10-29', 11600.00], ['F-7655', '2026-10-02', 3100.00]] },
+      { vid: 'V-0502', name: 'Tipografia Ticino Sagl', cc: 'CH', city: 'Lugano', category: 'Print and brochures', since: '2021', uid: 'CHE-330.114.902 IVA', address: 'Via Nassa 5, 6900 Lugano', phone: '+41 91 922 30 17', email: 'amministrazione@tipografia-ticino.ch', terms: '30 days net', iban: 'CH44 3199 9123 0008 8901 2', bank: 'BancaStato', verified: '08.02.2021', n2026: [2, 1, 2, 1], spend: [1960.00, 980.00, 2450.00, 980.00],
+        pos: [{ id: 'PO-87652', desc: 'Brochures and flyers 2026', cur: 'CHF', approved: 6000, used: 6370 - 980 }],
+        history: [onb('2021-02-08', 'CH44 3199 9123 0008 8901 2')],
+        past: [['FT 2026/118', '2026-11-03', 980.00, 'Paid 12.11.2026 (P-55120)'], ['FT 2026/097', '2026-09-30', 1470.00]] },
+      { vid: 'V-0611', name: 'Nordic Cloud Ltd', cc: 'IE', city: 'Dublin', category: 'Cloud hosting', since: '2022', uid: 'IE 9823411K', address: '18 Fitzwilliam Square, Dublin 2', phone: '+353 1 556 0140', email: 'billing@nordiccloud.ie', terms: '30 days net, reverse charge', iban: 'IE29 AIBK 9311 5212 3456 78', bank: 'AIB', verified: '19.01.2022', n2026: [3, 3, 3, 3], spend: [6063.00, 6063.00, 6063.00, 6063.00], eur: true,
+        pos: [{ id: 'PO-88201', desc: 'Managed hosting 2026, EUR 2\'150 a month', cur: 'EUR', approved: 25800, used: 25800 }],
+        history: [onb('2022-01-19', 'IE29 AIBK 9311 5212 3456 78')],
+        past: [['INV-54870', '2026-11-01', 2150.00, 'Paid'], ['INV-54712', '2026-10-01', 2150.00]] },
+      { vid: 'V-0388', name: 'Alpenfrisch GmbH', cc: 'CH', city: 'Zürich', category: 'Catering', since: '2024', uid: 'CHE-445.019.270 MWST', address: 'Bahnhofplatz 3, 8001 Zürich', phone: '+41 44 210 66 80', email: 'rechnung@alpenfrisch.ch', terms: '15 days net', iban: 'CH10 0070 0110 0045 2201 9', bank: 'Zürcher Kantonalbank', verified: '03.05.2024', n2026: [1, 0, 1, 1], spend: [2400.00, 0, 3150.00, 0],
+        pos: [{ id: 'PO-88054', desc: 'Catering, team event 12 Dec', cur: 'CHF', approved: 3000, used: 0 }],
+        history: [onb('2024-05-03', 'CH10 0070 0110 0045 2201 9')],
+        past: [['2026-2981', '2026-09-12', 3150.00]] },
+      { vid: 'V-0102', name: 'Swisscom (Schweiz) AG', cc: 'CH', city: 'Worblaufen', category: 'Telecom', since: '2016', uid: 'CHE-101.654.423 MWST', address: 'Alte Tiefenaustrasse 6, 3048 Worblaufen', phone: '+41 58 221 99 11', email: 'rechnungen@swisscom.ch', terms: '30 days, standing order SO-2024-07', iban: 'CH38 0900 0000 3000 0120 4', bank: 'PostFinance AG', verified: '22.07.2024', n2026: [3, 3, 3, 2], spend: [3868.20, 3902.10, 3856.80, 2558.60],
+        pos: [], noPoNote: 'No purchase orders: billed under standing order agreement SO-2024-07. The check compares each bill with the last 6 months (within 5%).',
+        history: [{ d: '2024-07-22', what: 'IBAN changed with new agreement', iban: 'CH38 0900 0000 3000 0120 4', src: 'Signed agreement SO-2024-07', check: 'Call-back to account manager · M. Rochat', st: 'verified' }],
+        past: [['7310-2211-47', '2026-10-31', 1271.10], ['7310-2211-46', '2026-09-30', 1287.50]] },
+      { vid: 'V-0733', name: 'Garage Rossi SA', cc: 'CH', city: 'Bellinzona', category: 'Fleet service', since: '2020', uid: 'CHE-287.440.119 IVA', address: 'Via San Gottardo 88, 6500 Bellinzona', phone: '+41 91 825 14 02', email: 'ufficio@garagerossi.ch', terms: '30 days net', iban: 'CH62 0076 4301 2288 1900 4', bank: 'BancaStato', verified: '16.09.2020', n2026: [1, 0, 1, 1], spend: [610.00, 0, 1180.40, 0],
+        pos: [{ id: 'PO-88310', desc: 'Fleet service Q4', cur: 'CHF', approved: 2500, used: 0 }],
+        history: [onb('2020-09-16', 'CH62 0076 4301 2288 1900 4')],
+        past: [['R-512', '2026-08-14', 1180.40]] },
+      { vid: 'V-0419', name: 'Imprimerie Vaudoise SA', cc: 'CH', city: 'Renens', category: 'Print and annual report', since: '2018', uid: 'CHE-198.552.307 TVA', address: 'Chemin du Closel 5, 1020 Renens', phone: '+41 21 637 20 50', email: 'facturation@imprimerie-vaudoise.ch', terms: '30 days net', iban: 'CH17 0076 7000 5512 3344 9', bank: 'BCV', verified: '27.11.2018', n2026: [2, 0, 2, 1], spend: [5215.00, 0, 4890.00, 0],
+        pos: [{ id: 'PO-88233', desc: 'Annual report print run', cur: 'CHF', approved: 6000, used: 0 }],
+        history: [onb('2018-11-27', 'CH17 0076 7000 5512 3344 9')],
+        past: [['22610', '2026-08-29', 4890.00]] },
+      { vid: 'V-0590', name: 'CleanTeam Basel GmbH', cc: 'CH', city: 'Basel', category: 'Facility cleaning', since: '2022', uid: 'CHE-412.880.613 MWST', address: 'Güterstrasse 120, 4053 Basel', phone: '+41 61 361 70 70', email: 'office@cleanteam-basel.ch', terms: '15 days net', iban: 'CH05 0077 0252 6611 4002 1', bank: 'Basler Kantonalbank', verified: '01.10.2022', n2026: [3, 3, 3, 2], spend: [6480.00, 6480.00, 6480.00, 4320.00],
+        pos: [{ id: 'PO-88150', desc: 'Office cleaning Oct 2026 – Sep 2027, 12 × CHF 2\'160', cur: 'CHF', approved: 25920, used: 4320 }],
+        history: [onb('2022-10-01', 'CH05 0077 0252 6611 4002 1')],
+        past: [['CT-10-2026', '2026-10-31', 2160.00], ['CT-09-2026', '2026-09-30', 2160.00]] },
+      { vid: 'V-0288', name: 'Hotel Les Trois Rois', cc: 'CH', city: 'Basel', category: 'Hotel and events', since: '2017', uid: 'CHE-105.996.372 TVA', address: 'Blumenrain 8, 4001 Basel', phone: '+41 61 555 50 50', email: 'facturation@troisrois-basel.ch', terms: '30 days net', iban: 'CH81 0483 5000 7744 2100 0', bank: 'UBS Switzerland AG', verified: '05.04.2017', n2026: [1, 2, 1, 1], spend: [4200.00, 6810.50, 2980.00, 3120.80],
+        pos: [{ id: 'PO-88099', desc: 'Client event rooms, November', cur: 'CHF', approved: 3500, used: 3120.80 }],
+        history: [onb('2017-04-05', 'CH81 0483 5000 7744 2100 0')],
+        past: [['88107', '2026-09-19', 2980.00]] },
+      { vid: 'V-0150', name: 'Bürobedarf Meier AG', cc: 'CH', city: 'Liestal', category: 'Office supplies', since: '2015', uid: 'CHE-109.321.774 MWST', address: 'Rheinstrasse 21, 4410 Liestal', phone: '+41 61 921 40 40', email: 'verkauf@meier-buero.ch', terms: '30 days net', iban: 'CH29 0076 9016 1101 7742 3', bank: 'Basellandschaftliche Kantonalbank', verified: '12.01.2015', n2026: [4, 3, 4, 3], spend: [1230.40, 980.10, 1410.70, 812.30],
+        pos: [{ id: 'PO-88290', desc: 'Office supplies Q4', cur: 'CHF', approved: 2000, used: 400 }],
+        history: [onb('2015-01-12', 'CH29 0076 9016 1101 7742 3')],
+        past: [['4402', '2026-11-03', 400.00], ['4318', '2026-10-02', 386.20]] },
+      { vid: null, name: 'DataForge GmbH', cc: 'DE', city: 'Berlin', unknown: true }
+    ];
+  }
+  renderVals() {
+    const S = this.state;
+    const INV = this.invoices();
+    const M = this.master();
+    const fmt = (n) => { const [a, b] = Math.abs(n).toFixed(2).split('.'); return (n < 0 ? '−' : '') + a.replace(/\B(?=(\d{3})+(?!\d))/g, "'") + '.' + b; };
+    const dd = (iso) => iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4);
+    const view = (S.retried && this.props.view === 'error') ? 'normal' : (this.props.view ?? 'normal');
+    const pill = (bg, fg) => 'display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; padding: 2px 10px 2px 8px; border-radius: 8px; white-space: nowrap; background: ' + bg + '; color: ' + fg;
+    const GREEN = pill('#f0fdf4', '#166534'), AMBER = pill('#fff7ed', '#9a3412'), RED = pill('#fef3f2', '#b42318'), GREY = pill('#f4f4f5', '#262626');
+    const RISK = { iban: 'IBAN mismatch', duplicate: 'Duplicate invoice', po: 'Over PO', tamper: 'Edited PDF', vendor: 'Unknown vendor' };
+    const reqOpen = S.req === 'pending';
+
+    const enrich = M.map((m) => {
+      const mine = INV.filter((x) => (m.vid ? x.vid === m.vid : x.vendor === m.name));
+      const flagged = mine.filter((x) => x.decision === 'not_pay' && (x.status === 'open' || x.status === 'blocked'));
+      const flags = flagged.filter((x) => x.failed !== 'vendor').map((x) => ({ label: RISK[x.failed], style: RED, red: true, amber: false }));
+      if (m.vid === 'V-0377' && reqOpen) flags.push({ label: 'Bank change pending', style: AMBER, red: false, amber: true });
+      const count = m.unknown ? mine.length : m.n2026.reduce((a, b) => a + b, 0) + mine.filter((x) => x.status === 'open' || x.status === 'blocked').length;
+      return { m, mine, flags, risk: flagged.length > 0, count };
+    });
+
+    const forcedEmpty = view === 'empty' && !S.cleared;
+    const q = (forcedEmpty ? (S.q || 'Bauhaus Logistik') : S.q).trim().toLowerCase();
+    const matchQ = (e) => !q || [e.m.name, e.m.vid || '', e.m.city, e.m.uid || '', e.m.cc].join(' ').toLowerCase().includes(q);
+    const matchF = (e) => S.filter === 'all' || (S.filter === 'risk' && e.risk && !e.m.unknown) || (S.filter === 'bank' && e.m.vid === 'V-0377' && reqOpen) || (S.filter === 'unknown' && e.m.unknown);
+    const shown = enrich.filter((e) => matchQ(e) && matchF(e));
+    const chipDefs = [['all', 'All', enrich.length], ['risk', 'Flagged', enrich.filter((e) => e.risk && !e.m.unknown).length], ['bank', 'Bank change', reqOpen ? 1 : 0], ['unknown', 'Not in master', 1]];
+    const chips = chipDefs.map(([id, label, count]) => ({
+      label, count, pressed: S.filter === id ? 'true' : 'false',
+      pick: () => this.setState({ filter: id }),
+      style: 'min-height: 36px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 500; ' + (S.filter === id ? 'background: #171717; color: #FFFFFF; border: 1px solid #171717' : 'background: #FFFFFF; color: #262626; border: 1px solid #d4d4d4')
+    }));
+
+    const selKey = (e) => e.m.vid || 'unknown';
+    const vendors = shown.map((e) => {
+      const key = selKey(e);
+      const on = S.sel === key;
+      return {
+        name: e.m.name, vidLabel: e.m.vid || 'No vendor ID', place: e.m.city + ' · ' + e.m.cc,
+        invLabel: e.m.unknown ? '1 invoice' : e.count + ' invoices in 2026',
+        flags: e.m.unknown ? [{ label: 'Not in master data', style: RED, red: true, amber: false }] : e.flags,
+        hasFlags: e.m.unknown || e.flags.length > 0,
+        notInMaster: !!e.m.unknown, canOnboard: !S.onboarding,
+        onboardNote: S.onboarding ? 'Onboarding requested 4 Dec, 10:42' : 'Invoice DF-0042 on hold',
+        onboard: () => this.setState({ sel: 'unknown', onboarding: true }),
+        pressed: on ? 'true' : 'false',
+        aria: e.m.name + ', ' + (e.m.vid || 'not in master data') + ', ' + e.m.city + (e.flags.length ? ', flagged: ' + e.flags.map((f) => f.label).join(', ') : ''),
+        rowStyle: 'display: flex; align-items: center; gap: 16px; width: 100%; padding: 18px 20px; border: 0; text-align: left; ' + (on ? 'background: #f4f4f5; box-shadow: inset 0 0 0 1.5px #171717; border-radius: 8px' : 'background: #FFFFFF'),
+        pick: () => this.setState({ sel: key, mode: null, err: '', triedSubmit: false })
+      };
+    });
+
+    const listEmpty = shown.length === 0;
+    const selEntry = enrich.find((e) => selKey(e) === S.sel);
+    const visibleSel = !!selEntry && shown.includes(selEntry);
+    const showUnknown = !listEmpty && visibleSel && !!selEntry.m.unknown;
+    const showRecord = !listEmpty && visibleSel && !selEntry.m.unknown;
+    const m = showRecord ? selEntry.m : M[1];
+    const me = showRecord ? selEntry : enrich[1];
+    const isLemaire = m.vid === 'V-0377';
+
+    const fx = !!m.eur;
+    const spendTotal = m.spend.reduce((a, b) => a + b, 0);
+    const spend = m.spend.map((v, i) => ({ q: 'Q' + (i + 1) + (i === 3 ? ' (to 4 Dec)' : ''), n: m.n2026[i], amt: fmt(v) }));
+    const openInv = me.mine.filter((x) => x.status === 'open' || x.status === 'blocked');
+    const pos = m.pos.map((p) => {
+      const pend = INV.filter((x) => x.po === p.id && x.status === 'open' && x.failed !== 'duplicate').reduce((a, x) => a + x.total, 0);
+      const usedExtra = INV.filter((x) => x.po === p.id && (x.status === 'released' || x.status === 'overridden') && p.used === 0).reduce((a, x) => a + x.total, 0);
+      const used = p.used + usedExtra;
+      const rem = p.approved - used - pend;
+      const scale = Math.max(p.approved, used + pend);
+      const pct = (v) => (v / scale * 100).toFixed(2) + '%';
+      const over = rem < 0;
+      return {
+        id: p.id, desc: p.desc, over, remAbs: fmt(Math.abs(rem)),
+        approvedFmt: p.cur + ' ' + fmt(p.approved), usedFmt: fmt(used), pendFmt: fmt(pend), remFmt: (over ? 'Over by ' : '') + fmt(Math.abs(rem)),
+        remStyle: 'margin: 0; font-weight: 500; color: ' + (over ? '#b42318' : '#171717'),
+        usedStyle: 'display: block; height: 100%; background: #171717; width: ' + pct(Math.min(used, p.approved)),
+        pendStyle: 'display: block; height: 100%; background: #a3a3a3; width: ' + pct(Math.max(0, Math.min(pend, p.approved - used))),
+        overStyle: 'display: block; height: 100%; background: #b42318; width: ' + pct(Math.max(0, -rem)),
+        stateLabel: over ? 'Over approved amount' : rem === 0 ? 'Fully used' : 'Open',
+        stateStyle: over ? RED : rem === 0 ? GREY : GREEN,
+        aria: p.id + ': approved ' + fmt(p.approved) + ', used ' + fmt(used) + ', open invoices ' + fmt(pend) + ', ' + (over ? 'over by ' + fmt(-rem) : 'remaining ' + fmt(rem))
+      };
+    });
+    const poRemaining = pos.length ? (pos[0].over ? 'Over by ' + m.pos[0].cur + ' ' + pos[0].remAbs : m.pos[0].cur + ' ' + pos[0].remAbs) : 'No PO';
+
+    const decOf = (d) => d === 'pay' ? ['Pay', GREEN, 'pay'] : d === 'review' ? ['Needs review', AMBER, 'review'] : ["Don't pay", RED, 'not'];
+    const statusOf = { open: 'Open', released: 'Released', blocked: 'Blocked', overridden: 'Overridden by AP lead' };
+    const invRows = me.mine.map((x) => ({ number: x.number, iso: x.date, cur: x.cur, total: x.total, decision: x.decision, status: statusOf[x.status] + (x.failed && x.decision === 'not_pay' ? ' · ' + RISK[x.failed] : '') }))
+      .concat((m.past || []).map((p) => ({ number: p[0], iso: p[1], cur: fx ? 'EUR' : 'CHF', total: p[2], decision: 'pay', status: p[3] || 'Paid' })));
+    const invs = invRows.map((r) => {
+      const d = decOf(r.decision);
+      return { number: r.number, date: dd(r.iso), cur: r.cur, amt: fmt(r.total), decision: d[0], badge: d[1], isPay: d[2] === 'pay', isReview: d[2] === 'review', isNot: d[2] === 'not', status: r.status, aria: 'Open invoice ' + r.number };
+    });
+
+    const reqStatus = S.req === 'verified' ? ['Verified, awaiting AP lead', AMBER, 'pending'] : S.req === 'rejected' ? ['Rejected', RED, 'bad'] : ['Pending, not verified', AMBER, 'pending'];
+    const history = m.history.map((h) => {
+      const s = h.st === 'request' ? reqStatus : h.st === 'verified' ? ['Verified', GREEN, 'ok'] : ['Replaced', GREY, 'ok'];
+      const check = h.st === 'request' ? (S.req === 'verified' ? 'Call-back to +41 22 318 44 10 · Saif K., 4 Dec 10:42' : S.req === 'rejected' ? 'Rejected · Saif K., 4 Dec 10:42' : h.check) : h.check;
+      return { date: dd(h.d), what: h.what, iban: h.iban, src: h.src, check, status: s[0], badge: s[1], isOk: s[2] === 'ok', isPending: s[2] === 'pending', isBad: s[2] === 'bad' };
+    });
+
+    const tabDefs = [['overview', 'Overview', null], ['bank', 'Bank details', isLemaire && reqOpen ? '1' : null], ['pos', 'POs', String(m.pos.length)], ['invoices', 'Invoices', String(invs.length)]];
+    const tabs = tabDefs.map(([id, label, count]) => {
+      const on = S.tab === id;
+      return {
+        label, count: count || '', hasCount: !!count, selected: on ? 'true' : 'false',
+        pick: () => this.setState({ tab: id }),
+        countStyle: 'margin-left: 6px; font-size: 12px; padding: 0 7px; border-radius: 8px; ' + (id === 'bank' ? 'background: #fff7ed; color: #9a3412' : 'background: #f4f4f5; color: #262626'),
+        style: 'min-height: 44px; padding: 0 14px; border: 0; background: none; font-size: 14px; white-space: nowrap; margin-bottom: -1px; ' + (on ? 'color: #171717; font-weight: 500; border-bottom: 2px solid #171717' : 'color: #525252; border-bottom: 2px solid transparent')
+      };
+    });
+
+    const details = [
+      ['Legal name', m.name], ['UID / VAT', m.uid, true], ['Address', m.address + ', ' + m.cc], ['Phone', m.phone, false, true],
+      ['Email', m.email], ['Payment terms', m.terms], ['Vendor ID', m.vid, true]
+    ].map(([k, v, mono, num]) => ({ k, v, style: 'margin: 0; color: #171717; font-size: ' + (mono ? '13px' : '14px') + '; overflow-wrap: anywhere; ' + (mono ? "font-family: 'IBM Plex Mono', ui-monospace, monospace" : num ? 'font-variant-numeric: tabular-nums' : '') }));
+
+    const glance = [
+      { k: 'Spend 2026', v: 'CHF ' + fmt(spendTotal) },
+      { k: 'Open invoices', v: String(openInv.length) },
+      { k: 'PO remaining', v: poRemaining }
+    ];
+
+    const whoBad = S.triedSubmit && S.mode === 'verify' && S.who.trim().length < 3;
+    const rejBad = S.triedSubmit && S.mode === 'reject' && !S.rejectReason;
+    const inputStyle = (bad) => 'width: 100%; max-width: 420px; box-sizing: border-box; height: 44px; padding: 0 14px; border: 1px solid ' + (bad ? '#b42318' : '#d4d4d4') + '; border-radius: 8px; font-size: 14px; color: #171717; background: #FFFFFF';
+    const now = '4 Dec 2026, 10:42';
+
+    return {
+      isError: view === 'error', isLoading: view === 'loading', isReady: view === 'normal' || view === 'empty',
+      syncLabel: S.synced ? 'Synced from company DB 4 Dec 10:42 · read-only mirror' : 'Synced from company DB 4 Dec 08:00 · read-only mirror',
+      resync: () => this.setState({ synced: true }),
+      retry: () => this.setState({ retried: true }),
+      skRows: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ w1: 'height: 14px; width: ' + (55 + (i * 13) % 35) + '%', w2: 'height: 12px; width: ' + (35 + (i * 7) % 25) + '%' })),
+      qVal: forcedEmpty ? (S.q || 'Bauhaus Logistik') : S.q,
+      onSearch: (e) => this.setState({ q: e.target.value }),
+      countLabel: shown.length + ' of ' + enrich.length,
+      chips, vendors, listEmpty,
+      emptyTitle: q ? 'No vendor matches "' + q + '"' : 'No vendors in this filter',
+      clearSearch: () => this.setState({ q: '', filter: 'all', cleared: true }),
+      noRecord: !showRecord && !showUnknown,
+      showUnknown, showRecord,
+      onboardIdle: !S.onboarding, onboardStarted: S.onboarding,
+      startOnboarding: () => this.setState({ onboarding: true }),
+      cancelOnboarding: () => this.setState({ onboarding: false }),
+      rec: {
+        name: m.name, vid: m.vid, category: m.category, country: m.cc === 'IE' ? 'Ireland' : 'Switzerland', since: m.since,
+        iban: m.iban, bank: m.bank, lastVerified: m.verified, phone: m.phone,
+        fxNote: fx ? ' (EUR at 0.94)' : '',
+        spendNote: fx ? 'Invoiced in EUR; shown in CHF at 0.94 for comparison across vendors.' : 'Invoices still open or blocked are not counted.',
+        noPoNote: m.noPoNote || 'No open purchase orders.'
+      },
+      glance, details, spend, spendTotal: fmt(spendTotal), spendCount: String(m.n2026.reduce((a, b) => a + b, 0)),
+      showPendingBanner: isLemaire && reqOpen,
+      goBank: () => this.setState({ tab: 'bank' }),
+      tabs,
+      tabOverview: S.tab === 'overview', tabBank: S.tab === 'bank', tabPos: S.tab === 'pos', tabInvoices: S.tab === 'invoices',
+      history, pos, noPos: pos.length === 0, invs,
+      hasRequest: isLemaire,
+      flowIdle: isLemaire && reqOpen && !S.mode,
+      flowVerify: reqOpen && S.mode === 'verify',
+      flowReject: reqOpen && S.mode === 'reject',
+      flowDone: !reqOpen,
+      startVerify: () => this.setState({ mode: 'verify', err: '', triedSubmit: false }),
+      startReject: () => this.setState({ mode: 'reject', err: '', triedSubmit: false }),
+      cancelFlow: () => this.setState({ mode: null, err: '', triedSubmit: false, outcome: '', who: '', rejectReason: '' }),
+      outConfirmed: S.outcome === 'confirmed', outDenied: S.outcome === 'denied',
+      pickConfirmed: () => this.setState({ outcome: 'confirmed' }),
+      pickDenied: () => this.setState({ outcome: 'denied' }),
+      whoVal: S.who, onWho: (e) => this.setState({ who: e.target.value, err: '' }),
+      whoInvalid: whoBad ? 'true' : 'false', whoStyle: inputStyle(whoBad),
+      rejectVal: S.rejectReason, onRejectReason: (e) => this.setState({ rejectReason: e.target.value, err: '' }),
+      rejInvalid: rejBad ? 'true' : 'false', rejStyle: inputStyle(rejBad),
+      hasErr: !!S.err, err: S.err,
+      submitVerify: (e) => {
+        e.preventDefault();
+        if (!S.outcome) return this.setState({ triedSubmit: true, err: 'Choose what the supplier said on the call.' });
+        if (S.who.trim().length < 3) return this.setState({ triedSubmit: true, err: 'Add the name of the person you spoke to, so the audit log can show who confirmed it.' });
+        this.setState({ req: S.outcome === 'confirmed' ? 'verified' : 'rejected', rejectReason: S.outcome === 'denied' ? 'denied' : S.rejectReason, mode: null, err: '', triedSubmit: false });
+      },
+      submitReject: (e) => {
+        e.preventDefault();
+        if (!S.rejectReason) return this.setState({ triedSubmit: true, err: 'Choose a reason. It goes into the audit log and the report to IT security.' });
+        this.setState({ req: 'rejected', mode: null, err: '', triedSubmit: false });
+      },
+      undoFlow: () => this.setState({ req: 'pending', mode: null, outcome: '', who: '', rejectReason: '' }),
+      resultTitle: S.req === 'verified' ? 'Verified by call-back, waiting for AP lead approval' : 'Change rejected and reported',
+      resultText: S.req === 'verified'
+        ? 'You confirmed the new IBAN with ' + (S.who.trim() || 'the supplier') + ' on +41 22 318 44 10 (' + now + '). The IBAN on file stays CH21 …4410 until the AP lead approves the change (four-eyes rule). Invoice F-7781 stays blocked until then.'
+        : 'Recorded ' + now + ' by Saif K.. The IBAN on file stays CH21 …4410, invoice F-7781 stays blocked, and the email went to IT security as a suspected payment-fraud attempt. Ask the supplier for a corrected invoice.',
+      resultStyle: 'margin-top: 16px; padding: 16px; border: 1px solid ' + (S.req === 'verified' ? '#fed7aa; background: #fff7ed' : '#F0B7BA; background: #fef3f2')
+    };
+  }
+}
+</script>
+</body>
+</html>

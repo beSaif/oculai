@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafafa;-webkit-font-smoothing:antialiased}
+button,input,select{font-family:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled,select:disabled,input:disabled{cursor:not-allowed}
+.mono{font-family:'IBM Plex Mono',ui-monospace,Menlo,monospace}
+.num{font-variant-numeric:tabular-nums}
+.tr{transition:background-color 150ms cubic-bezier(0.22,1,0.36,1),border-color 150ms cubic-bezier(0.22,1,0.36,1),color 150ms cubic-bezier(0.22,1,0.36,1),transform 150ms cubic-bezier(0.22,1,0.36,1)}
+.navlink:hover{color:#171717 !important}
+.pill-p:hover:not(:disabled){background:#2a2a2a !important}
+.pill-p:active:not(:disabled){background:#000000 !important}
+.pill-s:hover:not(:disabled){background:#f4f4f5 !important;border-color:#525252 !important}
+.sub:hover{background:#f4f4f5 !important}
+.lnk:hover{color:#000000 !important;text-decoration:underline}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #171717;outline-offset:2px}
+.rise{animation:rise 360ms cubic-bezier(0.22,1,0.36,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+input[type=range]{accent-color:#171717}
+input[type=radio]{accent-color:#171717;width:16px;height:16px;margin:2px 0 0}
+@media (max-width:720px){.shell{padding-left:16px !important;padding-right:16px !important}.subnav{max-width:none !important;flex-basis:100% !important}.pad{padding:16px !important}}
+@media (prefers-reduced-motion:reduce){.rise{animation:none}.tr{transition:none}}
+
+header.sb{position:fixed;top:0;left:0;bottom:0;width:232px;z-index:30;overflow-y:auto;border-bottom:0 !important;border-right:1px solid rgba(23,23,23,0.08);box-sizing:border-box}
+header.sb>div{flex-direction:column !important;flex-wrap:nowrap !important;align-items:stretch !important;max-width:none !important;min-height:100% !important;padding:16px 12px !important;gap:2px !important;box-sizing:border-box}
+header.sb>div>a:first-child{height:auto !important;min-height:40px !important;padding:4px 8px 20px !important;font-size:15px !important}
+header.sb nav{flex:0 0 auto !important;flex-direction:column !important;flex-wrap:nowrap !important;gap:2px !important}
+header.sb nav::before{content:"Workspace";display:block;padding:4px 12px 6px;font-size:12px;line-height:16px;color:#737373}
+header.sb nav a{height:auto !important;min-height:38px !important;padding:0 12px !important;gap:10px;border:0 !important;border-radius:8px;color:#525252 !important;font-weight:400 !important;transition:background-color 150ms cubic-bezier(0.22,1,0.36,1)}
+header.sb nav a:hover{background:#f4f4f5;color:#171717 !important}
+header.sb nav a[aria-current]{background:#f4f4f5;color:#171717 !important;font-weight:500 !important;box-shadow:inset 0 0 0 1px rgba(23,23,23,0.06)}
+header.sb .sb-n{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:16px;padding:1px 6px;border-radius:6px;background:#171717;color:#ffffff}
+header.sb>div>div:last-child{margin:auto 0 0 !important;height:auto !important;flex-direction:column !important;align-items:flex-start !important;gap:12px !important;padding:16px 8px 4px !important;border-top:1px solid rgba(23,23,23,0.08)}
+:has(>header.sb){padding-left:232px;box-sizing:border-box}
+@media (max-width:900px){header.sb{position:static;width:auto;border-right:0;border-bottom:1px solid rgba(23,23,23,0.08) !important}header.sb>div{flex-direction:row !important;flex-wrap:wrap !important;align-items:center !important;min-height:0 !important}header.sb nav{flex-direction:row !important;flex-wrap:wrap !important}header.sb nav::before{display:none}header.sb>div>div:last-child{margin:0 !important;flex-direction:row !important;border-top:0;padding:8px !important}:has(>header.sb){padding-left:0}}
+
+header.sb .sb-credit{display:block;max-width:190px}
+@media (max-width:900px){header.sb .sb-credit{display:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif; font-size: 14px; line-height: 20px; color: #262626; background: #fafafa">
+
+  <header class="sb" style="background: #FFFFFF; border-bottom: 1px solid rgba(23,23,23,0.08); color: #171717">
+    <div class="shell" style="max-width: 1520px; margin: 0 auto; box-sizing: border-box; min-height: 56px; padding: 0 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #171717; text-decoration: none; min-height: 56px">
+        <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 7px; background: #171717; display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"></path><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"></path><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13"></path></svg></span>
+        <span style="font-size: 15px; font-weight: 500; white-space: nowrap">To Pay, or Not to Pay</span>
+      </a>
+      <nav aria-label="Main" style="flex: 1 1 520px; min-width: 0; display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 20px; align-self: stretch">
+        <a class="navlink tr" href="Main.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg><span>Overview</span></a>
+        <a class="navlink tr" href="Queue.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg><span>Inbox</span><span class="sb-n">9</span></a>
+        <a class="navlink tr" href="Upload.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M17 8l-5-5-5 5"></path><path d="M12 3v12"></path></svg><span>Upload</span></a>
+        <a class="navlink tr" href="PaymentRun.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"></rect><path d="M2 10h20"></path><path d="M6 15h4"></path></svg><span>Payment run</span></a>
+        <a class="navlink tr" href="Vendors.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path><path d="M9 21v-6h6v6"></path></svg><span>Vendors</span></a>
+        <a class="navlink tr" href="Audit.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M8 13h8"></path><path d="M8 17h5"></path></svg><span>Audit log</span></a>
+        <a class="navlink tr" href="Evaluation.dc.html" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid transparent; color: #525252; text-decoration: none; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M7 15l4-4 3 3 5-6"></path></svg><span>Accuracy</span></a>
+        <a class="navlink tr" href="Settings.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 52px; border-bottom: 2px solid #171717; color: #171717; text-decoration: none; font-size: 14px; font-weight: 500; white-space: nowrap"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7"></path><path d="M4 10V3"></path><path d="M12 21v-9"></path><path d="M12 8V3"></path><path d="M20 21v-5"></path><path d="M20 12V3"></path><path d="M1 14h6"></path><path d="M9 8h6"></path><path d="M17 16h6"></path></svg><span>Settings</span></a>
+      </nav>
+      <div style="display: flex; align-items: center; gap: 12px; margin-left: auto; min-height: 56px"><a href="Demo.dc.html" class="sb-demo" style="display: flex; align-items: center; gap: 8px; color: #171717; text-decoration: none; font-size: 13px; font-weight: 500; min-height: 36px"><svg aria-hidden="true" class="sb-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m10 8.5 5 3.5-5 3.5z"></path></svg><span>Demo tour, 3 min</span></a><span class="sb-credit" style="font-size: 12px; line-height: 16px; color: #737373">Built for the Artificialy challenge. Runs on-prem, in the spirit of their PrivateAI Suite.</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #525252; border: 1px solid rgba(23,23,23,0.09); border-radius: 8px; padding: 3px 10px; white-space: nowrap"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 4px; background: #16a34a"></span>On-prem · Apertus 70B</span>
+        <span role="img" aria-label="Signed in as Saif K." style="width: 32px; height: 32px; border-radius: 16px; background: #f4f4f5; color: #171717; border: 1px solid rgba(23,23,23,0.08); box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">SK</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell" style="max-width: 1520px; margin: 0 auto; box-sizing: border-box; padding: 24px 32px 64px">
+    <div style="margin-bottom: 20px">
+      <h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 500; color: #171717">Settings</h1>
+      <p style="margin: 4px 0 0; color: #525252">How invoices are read, checked and released. Changes apply to invoices uploaded after you save and are written to the audit log.</p>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px">
+
+      <nav class="subnav" aria-label="Settings sections" style="flex: 1 1 220px; max-width: 260px; min-width: 0">
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px">
+          <sc-for list="{{sections}}" as="s" hint-placeholder-count="7">
+            <li>
+              <button class="sub tr" onClick="{{s.pick}}" aria-current="{{s.current}}" style="{{s.style}}">
+                <span>{{s.label}}</span>
+                <sc-if value="{{s.dirty}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #525252; font-weight: 400"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 3px; background: #171717"></span>Edited</span></sc-if>
+              </button>
+            </li>
+          </sc-for>
+        </ul>
+      </nav>
+
+      <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+        <sc-if value="{{showToast}}" hint-placeholder-val="{{ false }}">
+          <div class="rise" role="status" style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #f0fdf4; color: #166534; border: 1px solid rgba(18,128,92,0.24)">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+            <span style="font-weight: 500">Settings saved</span><span style="color: #262626">{{toastNote}}</span>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{showDbError}}" hint-placeholder-val="{{ false }}">
+          <div role="alert" style="display: flex; flex-wrap: wrap; gap: 12px 16px; padding: 16px 20px; background: #fef3f2; border: 1px solid rgba(192,38,45,0.24)">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b42318" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v6c0 1.7 3.6 3 8 3"></path><path d="M4 11v6c0 1.7 3.6 3 8 3"></path><path d="m16 15 5 5"></path><path d="m21 15-5 5"></path></svg>
+            <div style="flex: 1 1 360px; min-width: 0">
+              <div style="font-weight: 500; color: #171717">Can't connect to the company database</div>
+              <p style="margin: 2px 0 0">Vendor, IBAN, duplicate and PO checks are paused. New invoices go to Needs review until the connection is back.</p>
+              <p class="mono" style="margin: 8px 0 0; font-size: 12px; color: #262626; overflow-wrap: anywhere">unable to open database file: {{baseDbPath}}</p>
+              <p style="margin: 8px 0 0; font-size: 13px">To fix: check that the file exists on <span class="mono">gpu-01.internal</span> and that the <span class="mono">ap-service</span> user can read it, for example with <span class="mono">ls -l {{baseDbPath}}</span>. If the file moved, update the path under Vendor data source and test again.</p>
+            </div>
+            <div style="flex: none; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start">
+              <button class="pill-s tr" onClick="{{goVendor}}" style="min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 13px; font-weight: 500">Open vendor data source</button>
+              <button class="pill-p tr" onClick="{{testConn}}" style="min-height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: #171717; color: #FFFFFF; font-size: 13px; font-weight: 500">Test again</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <section aria-labelledby="sec-title" style="background: #FFFFFF; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+          <div class="pad" style="padding: 20px 24px; border-bottom: 1px solid rgba(23,23,23,0.10)">
+            <h2 id="sec-title" style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 500; color: #171717">{{secTitle}}</h2>
+            <p style="margin: 2px 0 0; color: #525252">{{secIntro}}</p>
+          </div>
+          <sc-if value="{{isModels}}" hint-placeholder-val="{{ true }}">
+            <div class="pad" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 20px">
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px 24px; padding: 16px 20px; background: #fafafa; border: 1px solid rgba(23,23,23,0.10); border-radius: 8px">
+                <div style="min-width: 0; flex: 1 1 360px">
+                  <div style="font-size: 18px; line-height: 26px; font-weight: 500; color: #171717">Runs on-prem</div>
+                  <p style="margin: 4px 0 0; color: #262626">No data leaves your network. No closed APIs at runtime.</p>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+                  <span role="status" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #166534; background: #f0fdf4; border-radius: 8px; padding: 4px 12px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Healthy · last check {{lastCheck}}</span>
+                  <button class="pill-s tr" onClick="{{runHealth}}" disabled="{{healthBusy}}" style="min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 13px; font-weight: 500">{{healthLabel}}</button>
+                </div>
+              </div>
+
+              <div style="overflow-x: auto">
+                <table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13px">
+                  <thead>
+                    <tr style="text-align: left; color: #525252">
+                      <th scope="col" style="font-weight: 500; padding: 8px 12px 8px 0; border-bottom: 1px solid rgba(23,23,23,0.10)">Job</th>
+                      <th scope="col" style="font-weight: 500; padding: 8px 12px; border-bottom: 1px solid rgba(23,23,23,0.10)">Model</th>
+                      <th scope="col" style="font-weight: 500; padding: 8px 12px; border-bottom: 1px solid rgba(23,23,23,0.10)">Runs on</th>
+                      <th scope="col" style="font-weight: 500; padding: 8px 0 8px 12px; border-bottom: 1px solid rgba(23,23,23,0.10)">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <sc-for list="{{models}}" as="m" hint-placeholder-count="3">
+                      <tr>
+                        <td style="padding: 12px 12px 12px 0; border-bottom: 1px solid rgba(23,23,23,0.10); vertical-align: top"><div style="color: #171717; font-weight: 500">{{m.job}}</div><div style="color: #525252">{{m.what}}</div></td>
+                        <td style="padding: 12px; border-bottom: 1px solid rgba(23,23,23,0.10); vertical-align: top"><div style="color: #171717">{{m.model}}</div><div class="mono" style="font-size: 12px; color: #525252">{{m.detail}}</div></td>
+                        <td class="mono" style="padding: 12px; border-bottom: 1px solid rgba(23,23,23,0.10); vertical-align: top; font-size: 12px; color: #262626">{{m.host}}</td>
+                        <td style="padding: 12px 0 12px 12px; border-bottom: 1px solid rgba(23,23,23,0.10); vertical-align: top; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 6px; color: #166534"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: #166534"></span>Running</span></td>
+                      </tr>
+                    </sc-for>
+                  </tbody>
+                </table>
+              </div>
+
+              <dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px 24px">
+                <div><dt style="color: #525252; font-size: 13px">GPU host</dt><dd class="mono" style="margin: 2px 0 0; color: #171717; font-size: 13px">gpu-01.internal (2 × NVIDIA L40S)</dd></div>
+                <div><dt style="color: #525252; font-size: 13px">Outbound internet from the host</dt><dd style="margin: 2px 0 0; color: #171717">Blocked by firewall</dd></div>
+                <div><dt style="color: #525252; font-size: 13px">Model weights</dt><dd style="margin: 2px 0 0; color: #171717">Open weights, stored locally</dd></div>
+                <div><dt style="color: #525252; font-size: 13px">Average time per invoice</dt><dd class="num" style="margin: 2px 0 0; color: #171717">38 s (last 7 days)</dd></div>
+              </dl>
+            </div>
+          </sc-if>
+          <sc-if value="{{isRules}}" hint-placeholder-val="{{ false }}">
+            <div class="pad" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 24px">
+              <div>
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+                  <label for="thr" style="font-weight: 500; color: #171717">Confidence threshold</label>
+                  <span class="num" style="font-size: 20px; line-height: 28px; font-weight: 500; color: #171717">{{thrText}}</span>
+                </div>
+                <p style="margin: 4px 0 12px; color: #262626; max-width: 680px">Every field is read with a confidence score from 0 to 1. If a field the decision depends on (vendor, IBAN, total, due date, PO number) scores below this value, the invoice goes to Needs review and a person confirms that field. Higher means more invoices are checked by a person; lower means more get an automatic recommendation.</p>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px">
+                  <span class="num" aria-hidden="true" style="font-size: 12px; color: #525252">0.50</span>
+                  <input id="thr" type="range" min="0.5" max="0.99" step="0.01" value="{{v.threshold}}" onChange="{{setThreshold}}" aria-describedby="thr-impact" style="flex: 1 1 260px; min-width: 0; max-width: 480px">
+                  <span class="num" aria-hidden="true" style="font-size: 12px; color: #525252">0.99</span>
+                  <label for="thr-num" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0)">Threshold value</label>
+                  <input id="thr-num" class="num" type="number" min="0.5" max="0.99" step="0.01" value="{{v.threshold}}" onChange="{{setThreshold}}" style="{{thrInputStyle}}">
+                </div>
+                <p id="thr-impact" role="status" class="num" style="margin: 10px 0 0; font-size: 13px; color: #525252">{{thrImpact}}</p>
+                <sc-if value="{{e.threshold}}" hint-placeholder-val="{{ false }}"><p style="margin: 6px 0 0; font-size: 13px; color: #b42318">Enter a value between 0.50 and 0.99.</p></sc-if>
+              </div>
+
+              <div>
+                <h3 style="margin: 0 0 4px; font-size: 15px; line-height: 22px; font-weight: 500; color: #171717">Checks against company records</h3>
+                <p style="margin: 0 0 8px; color: #525252">A failed check turns the recommendation into Don't pay and marks the field on the invoice.</p>
+                <sc-for list="{{checks}}" as="c" hint-placeholder-count="6">
+                  <div style="border-top: 1px solid rgba(23,23,23,0.10); padding: 14px 0">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px">
+                      <div style="min-width: 0">
+                        <div id="{{c.lid}}" style="color: #171717; font-weight: 500">{{c.title}}</div>
+                        <div style="color: #525252; font-size: 13px">{{c.desc}}</div>
+                      </div>
+                      <button class="tr" role="switch" aria-checked="{{c.sw.aria}}" aria-labelledby="{{c.lid}}" onClick="{{c.sw.toggle}}" style="{{c.sw.track}}"><span class="tr" style="{{c.sw.knob}}"></span></button>
+                    </div>
+                    <sc-if value="{{c.ibanWarn}}" hint-placeholder-val="{{ false }}">
+                      <p role="alert" style="margin: 10px 0 0; padding: 8px 12px; background: #fff7ed; color: #262626; font-size: 13px; display: flex; gap: 8px; align-items: flex-start"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9a3412" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M12 9v4"></path><path d="M12 17h.01"></path><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg><span>This is the main protection against changed bank details. Today it stopped Bureau Lemaire SA, CHF 12'400.00.</span></p>
+                    </sc-if>
+                    <sc-if value="{{c.isPo}}" hint-placeholder-val="{{ false }}">
+                      <div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                        <label for="po-tol" style="font-size: 13px; color: #262626">Allowed difference above the PO</label>
+                        <span style="display: inline-flex; align-items: center; gap: 6px"><input id="po-tol" class="num" type="text" inputmode="decimal" value="{{v.poTol}}" onChange="{{setPoTol}}" disabled="{{c.off}}" aria-invalid="{{e.poTolStr}}" style="{{poTolStyle}}"><span style="color: #262626">%</span></span>
+                        <sc-if value="{{e.poTol}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #b42318">Enter 0 to 50.</span></sc-if>
+                      </div>
+                    </sc-if>
+                    <sc-if value="{{c.isTotals}}" hint-placeholder-val="{{ false }}">
+                      <div style="margin-top: 10px; display: flex; align-items: center; gap: 12px">
+                        <button class="tr" role="switch" aria-checked="{{round.aria}}" aria-labelledby="round-lbl" onClick="{{round.toggle}}" disabled="{{c.off}}" style="{{round.track}}"><span class="tr" style="{{round.knob}}"></span></button>
+                        <span id="round-lbl" style="font-size: 13px; color: #262626">Accept rounding to 5 Rappen (CHF 0.05) as a match</span>
+                      </div>
+                    </sc-if>
+                  </div>
+                </sc-for>
+              </div>
+
+              <div style="border-top: 1px solid rgba(23,23,23,0.10); padding-top: 16px">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px">
+                  <div style="min-width: 0">
+                    <div id="auto-lbl" style="color: #171717; font-weight: 500">Auto-release when all checks pass and amount below CHF {{autoMaxText}}</div>
+                    <div style="color: #525252; font-size: 13px">Off: every invoice waits for a person. On: invoices with Pay, every check passed and every field above the threshold are released without a click and stamped "Auto-released".</div>
+                  </div>
+                  <button class="tr" role="switch" aria-checked="{{auto.aria}}" aria-labelledby="auto-lbl" onClick="{{auto.toggle}}" style="{{auto.track}}"><span class="tr" style="{{auto.knob}}"></span></button>
+                </div>
+                <div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                  <label for="auto-max" style="font-size: 13px; color: #262626">Limit</label>
+                  <span style="color: #262626">CHF</span>
+                  <input id="auto-max" class="num" type="text" inputmode="decimal" value="{{v.autoMax}}" onChange="{{setAutoMax}}" disabled="{{autoOff}}" aria-invalid="{{e.autoMaxStr}}" style="{{autoMaxStyle}}">
+                  <span class="num" style="font-size: 13px; color: #525252">{{autoImpact}}</span>
+                  <sc-if value="{{e.autoMax}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #b42318">Enter an amount above 0, below the approval limit.</span></sc-if>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{isApprovals}}" hint-placeholder-val="{{ false }}">
+            <div class="pad" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 0">
+              <div style="padding-bottom: 16px">
+                <div style="font-weight: 500; color: #171717">Large amounts</div>
+                <div style="margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                  <label for="appr-amt" style="color: #262626">Amounts above CHF</label>
+                  <input id="appr-amt" class="num" type="text" inputmode="decimal" value="{{v.approveAbove}}" onChange="{{setApproveAbove}}" aria-invalid="{{e.approveAboveStr}}" style="{{approveStyle}}">
+                  <label for="appr-who" style="color: #262626">need</label>
+                  <select id="appr-who" value="{{v.approver}}" onChange="{{setApprover}}" style="min-height: 36px; padding: 0 10px; border: 1px solid #d4d4d4; border-radius: 0; background: #FFFFFF; color: #171717; font-size: 14px">
+                    <option value="lead">AP lead</option>
+                    <option value="two">AP lead and Admin</option>
+                  </select>
+                </div>
+                <p class="num" style="margin: 8px 0 0; font-size: 13px; color: #525252">{{approveImpact}}</p>
+                <sc-if value="{{e.approveAbove}}" hint-placeholder-val="{{ false }}"><p style="margin: 6px 0 0; font-size: 13px; color: #b42318">Enter an amount above 0.</p></sc-if>
+              </div>
+              <div style="border-top: 1px solid rgba(23,23,23,0.10); padding: 16px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px">
+                <div style="min-width: 0">
+                  <div id="ovr-lbl" style="color: #171717; font-weight: 500">Overrides always require a reason</div>
+                  <div style="color: #525252; font-size: 13px">When someone pays an invoice marked Don't pay, or blocks one marked Pay, they write why. The reason goes into the audit log.</div>
+                  <div style="margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #525252"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="1"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Locked on: needed for a complete audit trail</div>
+                </div>
+                <button role="switch" aria-checked="true" aria-labelledby="ovr-lbl" disabled="disabled" style="flex: none; width: 44px; height: 24px; border-radius: 8px; border: 0; padding: 2px; background: #d4d4d4; display: flex; justify-content: flex-end"><span style="width: 20px; height: 20px; border-radius: 10px; background: #FFFFFF"></span></button>
+              </div>
+              <div style="border-top: 1px solid rgba(23,23,23,0.10); padding: 16px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px">
+                <div style="min-width: 0">
+                  <div id="lead-lbl" style="color: #171717; font-weight: 500">Only an AP lead can pay a Don't pay invoice</div>
+                  <div style="color: #525252; font-size: 13px">AP clerks can block or send to the AP lead, but can't override a failed check themselves.</div>
+                </div>
+                <button class="tr" role="switch" aria-checked="{{leadSw.aria}}" aria-labelledby="lead-lbl" onClick="{{leadSw.toggle}}" style="{{leadSw.track}}"><span class="tr" style="{{leadSw.knob}}"></span></button>
+              </div>
+              <div style="border-top: 1px solid rgba(23,23,23,0.10); padding-top: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px">
+                <div style="min-width: 0">
+                  <div id="notify-lbl" style="color: #171717; font-weight: 500">Email the AP lead when an invoice is blocked</div>
+                  <div style="color: #525252; font-size: 13px">Sent through your own mail server, with a link to the invoice. No invoice data in the email body.</div>
+                </div>
+                <button class="tr" role="switch" aria-checked="{{notifySw.aria}}" aria-labelledby="notify-lbl" onClick="{{notifySw.toggle}}" style="{{notifySw.track}}"><span class="tr" style="{{notifySw.knob}}"></span></button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{isVendor}}" hint-placeholder-val="{{ false }}">
+            <div class="pad" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 20px">
+              <div>
+                <label for="db-path" style="display: block; font-weight: 500; color: #171717">Company database (SQLite)</label>
+                <p style="margin: 2px 0 8px; font-size: 13px; color: #525252">Read-only. Holds vendor master, bank details, past payments and purchase orders.</p>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                  <input id="db-path" class="mono" type="text" value="{{v.dbPath}}" onChange="{{setDbPath}}" placeholder="/srv/ap/data/company.sqlite" aria-invalid="{{e.dbPathStr}}" aria-describedby="db-msg" style="{{dbPathStyle}}">
+                  <button class="pill-s tr" onClick="{{testConn}}" disabled="{{testing}}" style="min-height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 13px; font-weight: 500">{{testLabel}}</button>
+                </div>
+                <div id="db-msg" role="status" style="{{testMsgStyle}}">
+                  <sc-if value="{{testOk}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                  <sc-if value="{{testFail}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></sc-if>
+                  <span>{{testMsg}}</span>
+                </div>
+              </div>
+
+              <dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px 24px">
+                <div><dt style="color: #525252; font-size: 13px">Last sync</dt><dd style="{{syncStyle}}">{{lastSync}}</dd></div>
+                <div>
+                  <dt style="color: #525252; font-size: 13px"><label for="sync-every">Sync</label></dt>
+                  <dd style="margin: 2px 0 0">
+                    <select id="sync-every" value="{{v.syncEvery}}" onChange="{{setSyncEvery}}" style="min-height: 36px; padding: 0 10px; border: 1px solid #d4d4d4; border-radius: 0; background: #FFFFFF; color: #171717; font-size: 14px">
+                      <option value="15">Every 15 minutes</option>
+                      <option value="60">Every hour</option>
+                      <option value="night">Nightly at 02:00</option>
+                    </select>
+                  </dd>
+                </div>
+                <div><dt style="color: #525252; font-size: 13px">Access</dt><dd style="margin: 2px 0 0; color: #171717">Read-only, user <span class="mono" style="font-size: 13px">ap-service</span></dd></div>
+              </dl>
+
+              <div style="overflow-x: auto">
+                <table style="width: 100%; min-width: 480px; border-collapse: collapse; font-size: 13px">
+                  <caption style="text-align: left; font-weight: 500; color: #171717; font-size: 14px; padding-bottom: 8px">Tables used for the checks</caption>
+                  <thead>
+                    <tr style="text-align: left; color: #525252">
+                      <th scope="col" style="font-weight: 500; padding: 8px 12px 8px 0; border-bottom: 1px solid rgba(23,23,23,0.10)">Table</th>
+                      <th scope="col" style="font-weight: 500; padding: 8px 12px; border-bottom: 1px solid rgba(23,23,23,0.10)">Used for</th>
+                      <th scope="col" style="font-weight: 500; padding: 8px 0 8px 12px; border-bottom: 1px solid rgba(23,23,23,0.10); text-align: right">Rows</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <sc-for list="{{tables}}" as="tb" hint-placeholder-count="4">
+                      <tr>
+                        <td class="mono" style="padding: 10px 12px 10px 0; border-bottom: 1px solid rgba(23,23,23,0.10); color: #171717">{{tb.name}}</td>
+                        <td style="padding: 10px 12px; border-bottom: 1px solid rgba(23,23,23,0.10)">{{tb.use}}</td>
+                        <td class="num" style="padding: 10px 0 10px 12px; border-bottom: 1px solid rgba(23,23,23,0.10); text-align: right; color: #171717">{{tb.rows}}</td>
+                      </tr>
+                    </sc-for>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{isRetention}}" hint-placeholder-val="{{ false }}">
+            <div class="pad" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 0">
+              <div style="padding-bottom: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px 24px">
+                <div style="min-width: 0; flex: 1 1 320px">
+                  <label for="ret-orig" style="color: #171717; font-weight: 500">Original invoices</label>
+                  <div style="color: #525252; font-size: 13px">Stored unchanged with their extracted fields, checks and decision. Swiss law requires 10 years for accounting records (OR art. 958f), so shorter isn't offered.</div>
+                </div>
+                <select id="ret-orig" value="{{v.keepOriginals}}" onChange="{{setKeepOriginals}}" style="min-height: 36px; padding: 0 10px; border: 1px solid #d4d4d4; border-radius: 0; background: #FFFFFF; color: #171717; font-size: 14px">
+                  <option value="10">10 years</option>
+                  <option value="11">11 years</option>
+                  <option value="15">15 years</option>
+                </select>
+              </div>
+              <div style="border-top: 1px solid rgba(23,23,23,0.10); padding: 16px 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px 24px">
+                <div style="min-width: 0; flex: 1 1 320px">
+                  <label for="ret-logs" style="color: #171717; font-weight: 500">Model logs</label>
+                  <div style="color: #525252; font-size: 13px">Prompts, raw model output and OCR text used for debugging and accuracy reviews. The decision and its reason stay with the original.</div>
+                </div>
+                <select id="ret-logs" value="{{v.keepLogs}}" onChange="{{setKeepLogs}}" style="min-height: 36px; padding: 0 10px; border: 1px solid #d4d4d4; border-radius: 0; background: #FFFFFF; color: #171717; font-size: 14px">
+                  <option value="30">30 days</option>
+                  <option value="90">90 days</option>
+                  <option value="180">180 days</option>
+                  <option value="365">1 year</option>
+                </select>
+              </div>
+              <div style="border-top: 1px solid rgba(23,23,23,0.10); padding-top: 16px">
+                <label for="arch" style="display: block; color: #171717; font-weight: 500">Archive location</label>
+                <div style="color: #525252; font-size: 13px; margin-bottom: 8px">A folder on your own storage. Write-once storage is recommended.</div>
+                <input id="arch" class="mono" type="text" value="{{v.archivePath}}" onChange="{{setArchivePath}}" placeholder="/srv/ap/archive" style="width: 100%; max-width: 480px; min-height: 36px; box-sizing: border-box; padding: 0 12px; font-size: 13px; border: 1px solid #d4d4d4; border-radius: 0; color: #171717">
+                <p class="num" style="margin: 8px 0 0; font-size: 13px; color: #525252">Oldest original: 6 Jan 2017 · 41'208 documents · 18.4 GB</p>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{isUsers}}" hint-placeholder-val="{{ false }}">
+            <div class="pad" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 20px">
+              <div style="overflow-x: auto">
+                <table style="width: 100%; min-width: 640px; border-collapse: collapse; font-size: 13px">
+                  <thead>
+                    <tr style="text-align: left; color: #525252">
+                      <th scope="col" style="font-weight: 500; padding: 8px 12px 8px 0; border-bottom: 1px solid rgba(23,23,23,0.10)">Name</th>
+                      <th scope="col" style="font-weight: 500; padding: 8px 12px; border-bottom: 1px solid rgba(23,23,23,0.10)">Role</th>
+                      <th scope="col" style="font-weight: 500; padding: 8px 12px; border-bottom: 1px solid rgba(23,23,23,0.10)">Can release payments</th>
+                      <th scope="col" style="font-weight: 500; padding: 8px 0 8px 12px; border-bottom: 1px solid rgba(23,23,23,0.10)">Last active</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <sc-for list="{{users}}" as="u" hint-placeholder-count="4">
+                      <tr>
+                        <td style="padding: 10px 12px 10px 0; border-bottom: 1px solid rgba(23,23,23,0.10)">
+                          <div style="display: flex; align-items: center; gap: 10px">
+                            <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 14px; background: #f4f4f5; color: #171717; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600">{{u.initials}}</span>
+                            <span style="min-width: 0"><span style="display: block; color: #171717; font-weight: 500">{{u.name}}<span style="font-weight: 400; color: #525252">{{u.youTag}}</span></span><span style="display: block; color: #525252">{{u.email}}</span></span>
+                          </div>
+                        </td>
+                        <td style="padding: 10px 12px; border-bottom: 1px solid rgba(23,23,23,0.10)">
+                          <select value="{{u.role}}" onChange="{{u.setRole}}" disabled="{{u.you}}" aria-label="{{u.roleAria}}" style="min-height: 36px; padding: 0 8px; border: 1px solid #d4d4d4; border-radius: 0; background: #FFFFFF; color: #171717; font-size: 13px">
+                            <option value="clerk">AP clerk</option>
+                            <option value="lead">AP lead</option>
+                            <option value="auditor">Auditor (read-only)</option>
+                            <option value="admin">Admin</option>
+                          </select>
+                        </td>
+                        <td class="num" style="padding: 10px 12px; border-bottom: 1px solid rgba(23,23,23,0.10); color: #262626">{{u.release}}</td>
+                        <td class="num" style="padding: 10px 0 10px 12px; border-bottom: 1px solid rgba(23,23,23,0.10); color: #525252; white-space: nowrap">{{u.last}}</td>
+                      </tr>
+                    </sc-for>
+                  </tbody>
+                </table>
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px">
+                <div style="flex: 1 1 260px; min-width: 0">
+                  <label for="inv-email" style="display: block; font-weight: 500; color: #171717; margin-bottom: 4px">Invite someone</label>
+                  <input id="inv-email" type="email" value="{{inviteEmail}}" onChange="{{setInviteEmail}}" placeholder="name@yourcompany.ch" aria-invalid="{{inviteErrStr}}" aria-describedby="inv-msg" style="{{inviteStyle}}">
+                </div>
+                <div>
+                  <label for="inv-role" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0)">Role for the invite</label>
+                  <select id="inv-role" value="{{inviteRole}}" onChange="{{setInviteRole}}" style="min-height: 36px; padding: 0 8px; border: 1px solid #d4d4d4; border-radius: 0; background: #FFFFFF; color: #171717; font-size: 13px">
+                    <option value="clerk">AP clerk</option>
+                    <option value="lead">AP lead</option>
+                    <option value="auditor">Auditor (read-only)</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+                <button class="pill-s tr" onClick="{{invite}}" style="min-height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 13px; font-weight: 500">Add to list</button>
+                <div id="inv-msg" role="status" style="{{inviteMsgStyle}}">{{inviteMsg}}</div>
+              </div>
+
+              <div style="overflow-x: auto">
+                <table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13px">
+                  <caption style="text-align: left; font-weight: 500; color: #171717; font-size: 14px; padding-bottom: 8px">What each role can do</caption>
+                  <thead>
+                    <tr style="color: #525252">
+                      <th scope="col" style="text-align: left; font-weight: 500; padding: 8px 12px 8px 0; border-bottom: 1px solid rgba(23,23,23,0.10)">Action</th>
+                      <th scope="col" style="font-weight: 500; padding: 8px; border-bottom: 1px solid rgba(23,23,23,0.10)">AP clerk</th>
+                      <th scope="col" style="font-weight: 500; padding: 8px; border-bottom: 1px solid rgba(23,23,23,0.10)">AP lead</th>
+                      <th scope="col" style="font-weight: 500; padding: 8px; border-bottom: 1px solid rgba(23,23,23,0.10)">Auditor</th>
+                      <th scope="col" style="font-weight: 500; padding: 8px; border-bottom: 1px solid rgba(23,23,23,0.10)">Admin</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <sc-for list="{{perms}}" as="p" hint-placeholder-count="5">
+                      <tr>
+                        <th scope="row" style="text-align: left; font-weight: 400; padding: 8px 12px 8px 0; border-bottom: 1px solid rgba(23,23,23,0.10); color: #262626">{{p.action}}</th>
+                        <sc-for list="{{p.cells}}" as="cell" hint-placeholder-count="4">
+                          <td style="text-align: center; padding: 8px; border-bottom: 1px solid rgba(23,23,23,0.10)">
+                            <sc-if value="{{cell.yes}}" hint-placeholder-val="{{ true }}"><svg role="img" aria-label="Allowed" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                            <sc-if value="{{cell.no}}" hint-placeholder-val="{{ false }}"><span style="color: #525252"><span aria-hidden="true">–</span><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0)">Not allowed</span></span></sc-if>
+                          </td>
+                        </sc-for>
+                      </tr>
+                    </sc-for>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{isIntegrations}}" hint-placeholder-val="{{ false }}">
+            <div class="pad" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 20px">
+              <fieldset style="border: 0; margin: 0; padding: 0">
+                <legend style="font-weight: 500; color: #171717; padding: 0; margin-bottom: 4px">ERP export for released payments</legend>
+                <p style="margin: 0 0 10px; font-size: 13px; color: #525252">One file per run, written to a folder your ERP or e-banking picks up.</p>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 8px">
+                  <sc-for list="{{formats}}" as="fm" hint-placeholder-count="3">
+                    <label style="{{fm.style}}">
+                      <input type="radio" name="fmt" value="{{fm.id}}" checked="{{fm.on}}" disabled="{{fm.disabled}}" onChange="{{fm.pick}}">
+                      <span style="min-width: 0">
+                        <span style="display: block; color: #171717; font-weight: 500">{{fm.label}}</span>
+                        <span style="display: block; font-size: 13px; color: #525252">{{fm.desc}}</span>
+                      </span>
+                    </label>
+                  </sc-for>
+                </div>
+              </fieldset>
+
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px 24px">
+                <div>
+                  <label for="exp-path" style="display: block; font-weight: 500; color: #171717; margin-bottom: 4px">Export folder</label>
+                  <input id="exp-path" class="mono" type="text" value="{{v.exportPath}}" onChange="{{setExportPath}}" placeholder="/srv/ap/export" style="width: 100%; min-height: 36px; box-sizing: border-box; padding: 0 12px; font-size: 13px; border: 1px solid #d4d4d4; border-radius: 0; color: #171717">
+                </div>
+                <div>
+                  <label for="exp-when" style="display: block; font-weight: 500; color: #171717; margin-bottom: 4px">When</label>
+                  <select id="exp-when" value="{{v.exportWhen}}" onChange="{{setExportWhen}}" style="width: 100%; min-height: 36px; padding: 0 10px; border: 1px solid #d4d4d4; border-radius: 0; background: #FFFFFF; color: #171717; font-size: 14px">
+                    <option value="release">Right after each release</option>
+                    <option value="daily">Daily at 17:00</option>
+                  </select>
+                </div>
+                <sc-if value="{{isPain}}" hint-placeholder-val="{{ true }}">
+                  <div>
+                    <label for="debtor" style="display: block; font-weight: 500; color: #171717; margin-bottom: 4px">Pay from account (IBAN)</label>
+                    <input id="debtor" class="mono" type="text" value="{{v.debtorIban}}" onChange="{{setDebtorIban}}" placeholder="CH00 0000 0000 0000 0000 0" style="width: 100%; min-height: 36px; box-sizing: border-box; padding: 0 12px; font-size: 13px; border: 1px solid #d4d4d4; border-radius: 0; color: #171717">
+                  </div>
+                </sc-if>
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+                <button class="pill-s tr" onClick="{{testExport}}" style="min-height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid #d4d4d4; background: #FFFFFF; color: #262626; font-size: 13px; font-weight: 500">Write a test file</button>
+                <span role="status" class="mono" style="font-size: 12px; color: #166534; overflow-wrap: anywhere">{{exportMsg}}</span>
+              </div>
+
+              <div style="border-top: 1px solid rgba(23,23,23,0.10); padding-top: 16px">
+                <div style="font-weight: 500; color: #171717; margin-bottom: 8px">Intake</div>
+                <ul style="list-style: none; margin: 0; padding: 0">
+                  <li style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid rgba(23,23,23,0.10)"><span>Email forwarding <span class="mono" style="font-size: 13px; color: #171717">ap-inbox@yourcompany.ch</span></span><span style="color: #166534">Connected</span></li>
+                  <li style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid rgba(23,23,23,0.10)"><span>Scanner folder</span><a class="lnk" href="Upload.dc.html" style="color: #171717; text-decoration: none; font-weight: 500">Set up on Upload</a></li>
+                </ul>
+              </div>
+            </div>
+          </sc-if>
+
+          <div class="pad" style="padding: 16px 24px; border-top: 1px solid rgba(23,23,23,0.10); background: #fafafa; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 16px">
+            <span role="status" style="{{dirtyStyle}}">{{dirtyText}}</span>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px">
+              <button class="pill-s tr" onClick="{{discard}}" disabled="{{clean}}" style="{{discardStyle}}">Discard</button>
+              <button class="pill-p tr" onClick="{{save}}" disabled="{{clean}}" style="{{saveStyle}}">Save changes</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1680,"height":1500},"view":{"editor":"enum","options":["normal","saved","error"],"default":"normal"}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const base = this.defaults();
+    this.state = { section: 'models', values: base, baseline: base, toast: false, saveTried: false, test: 'idle', dbFixed: false, health: 'idle', checkedAt: null, inviteEmail: '', inviteRole: 'clerk', inviteErr: false, inviteOk: '', exportMsg: '' };
+    this.timers = [];
+  }
+  data() {
+const INVOICES = [
+ { id:'inv-001', vendor:'Müller Elektro AG', vid:'V-0214', lang:'DE', source:'PDF', file:'mueller_RE-2026-0412.pdf', number:'RE-2026-0412', date:'2026-11-20', due:'2026-12-20', po:'PO-88123', cur:'CHF', total:4872.35, decision:'pay', status:'open', ocr:0.98, minConf:0.93, failed:null, reason:'Known supplier, bank details match, PO covers the amount, not paid before.', received:'2026-12-04T08:12' },
+ { id:'inv-002', vendor:'Bureau Lemaire SA', vid:'V-0377', lang:'FR', source:'PDF', file:'lemaire_F-7781.pdf', number:'F-7781', date:'2026-11-28', due:'2026-12-05', po:'PO-87990', cur:'CHF', total:12400.00, decision:'not_pay', status:'open', ocr:0.97, minConf:0.93, failed:'iban', reason:'IBAN on the invoice (CH56 …8009) differs from the one on file (CH21 …4410). Possible payment fraud: call the supplier on the number in the vendor record.', received:'2026-12-04T08:15' },
+ { id:'inv-003', vendor:'Tipografia Ticino Sagl', vid:'V-0502', lang:'IT', source:'Scan', file:'scan_0093.png', number:'FT 2026/118', date:'2026-11-03', due:'2026-12-03', po:'PO-87652', cur:'CHF', total:980.00, decision:'not_pay', status:'open', ocr:0.91, minConf:0.88, failed:'duplicate', reason:'Already paid on 12 Nov 2026 under the same number and amount (payment P-55120).', received:'2026-12-04T08:20' },
+ { id:'inv-004', vendor:'Nordic Cloud Ltd', vid:'V-0611', lang:'EN', source:'PDF', file:'nordic_INV-55021.pdf', number:'INV-55021', date:'2026-12-01', due:'2026-12-31', po:'PO-88201', cur:'EUR', total:2150.00, decision:'pay', status:'released', ocr:0.99, minConf:0.95, failed:null, reason:'Recurring monthly invoice matching the contract. Reverse-charge VAT expected.', received:'2026-12-04T07:58' },
+ { id:'inv-005', vendor:'Alpenfrisch GmbH', vid:'V-0388', lang:'DE', source:'Photo', file:'IMG_4471.jpg', number:'2026-3307', date:'2026-11-25', due:'2026-12-10', po:'PO-88054', cur:'CHF', total:3540.00, decision:'not_pay', status:'open', ocr:0.84, minConf:0.78, failed:'po', reason:'Total is 18% above the approved PO (CHF 3\'000.00). Needs a PO change or a credit note.', received:'2026-12-04T08:31' },
+ { id:'inv-006', vendor:'Swisscom (Schweiz) AG', vid:'V-0102', lang:'DE', source:'PDF', file:'swisscom_2026-11.pdf', number:'7310-2211-48', date:'2026-11-30', due:'2026-12-30', po:'—', cur:'CHF', total:1289.40, decision:'pay', status:'open', ocr:0.99, minConf:0.96, failed:null, reason:'Monthly telecom bill, standing order agreement, amount within 5% of last 6 months.', received:'2026-12-04T08:40' },
+ { id:'inv-007', vendor:'Garage Rossi SA', vid:'V-0733', lang:'IT', source:'Photo', file:'IMG_4502.jpg', number:'R-559', date:'2026-11-29', due:'2026-12-29', po:'PO-88310', cur:'CHF', total:742.50, decision:'review', status:'open', ocr:0.79, minConf:0.71, failed:null, reason:'All checks pass, but the total and due date were read below 0.85 confidence from a blurry photo. Confirm the two fields.', received:'2026-12-04T09:02' },
+ { id:'inv-008', vendor:'Imprimerie Vaudoise SA', vid:'V-0419', lang:'FR', source:'PDF', file:'imprimerie_22871.pdf', number:'22871', date:'2026-11-27', due:'2026-12-27', po:'PO-88233', cur:'CHF', total:6215.00, decision:'not_pay', status:'blocked', ocr:0.96, minConf:0.90, failed:'tamper', reason:'Total on page 1 (6\'215.00) does not match the line items (5\'215.00) and the PDF text layer was edited after creation.', received:'2026-12-03T16:44' },
+ { id:'inv-009', vendor:'CleanTeam Basel GmbH', vid:'V-0590', lang:'DE', source:'Scan', file:'scan_0101.pdf', number:'CT-11-2026', date:'2026-11-30', due:'2026-12-15', po:'PO-88150', cur:'CHF', total:2160.00, decision:'pay', status:'open', ocr:0.94, minConf:0.89, failed:null, reason:'Monthly cleaning contract, matches PO line 3 of 12.', received:'2026-12-04T09:10' },
+ { id:'inv-010', vendor:'DataForge GmbH', vid:null, lang:'EN', source:'PDF', file:'dataforge_0042.pdf', number:'DF-0042', date:'2026-12-02', due:'2026-12-09', po:'—', cur:'EUR', total:18900.00, decision:'not_pay', status:'open', ocr:0.98, minConf:0.92, failed:'vendor', reason:'Supplier not in vendor master and no PO. Short 7-day term and high amount. Ask the requester to onboard the vendor first.', received:'2026-12-04T09:25' },
+ { id:'inv-011', vendor:'Hotel Les Trois Rois', vid:'V-0288', lang:'FR', source:'PDF', file:'troisrois_88412.pdf', number:'88412', date:'2026-11-22', due:'2026-12-22', po:'PO-88099', cur:'CHF', total:3120.80, decision:'pay', status:'overridden', ocr:0.97, minConf:0.91, failed:'totals', reason:'Line sum is CHF 0.05 off the total (rounding). Overridden by AP lead: rounding to 5 Rappen is legal in CH.', received:'2026-12-03T14:05' },
+ { id:'inv-012', vendor:'Bürobedarf Meier AG', vid:'V-0150', lang:'DE', source:'PDF', file:'meier_4471.pdf', number:'4471', date:'2026-12-01', due:'2026-12-31', po:'PO-88290', cur:'CHF', total:412.30, decision:'pay', status:'open', ocr:0.99, minConf:0.97, failed:null, reason:'Office supplies within PO, vendor and IBAN on file.', received:'2026-12-04T09:31' }
+];
+    return INVOICES;
+  }
+  defaults() {
+    return {
+      threshold: '0.85',
+      chkVendor: true, chkIban: true, chkDup: true, chkPo: true, poTol: '5', chkTotals: true, round5: true, chkTamper: true,
+      autoRelease: false, autoMax: '2000',
+      approveAbove: '10000', approver: 'lead', leadOnly: true, notifyLead: true,
+      dbPath: '/srv/ap/data/company.sqlite', syncEvery: '15',
+      keepOriginals: '10', keepLogs: '90', archivePath: '/srv/ap/archive',
+      users: [
+        { id: 'u1', name: 'Saif K.', email: 'saif.kader@yourcompany.ch', role: 'admin', last: 'Now', you: true },
+        { id: 'u2', name: 'Nadia Bühler', email: 'nadia.buehler@yourcompany.ch', role: 'clerk', last: '04.12.2026 09:31' },
+        { id: 'u3', name: 'Lea Meier', email: 'lea.meier@yourcompany.ch', role: 'lead', last: '04.12.2026 08:47' },
+        { id: 'u4', name: 'Marco Brunner', email: 'marco.brunner@yourcompany.ch', role: 'auditor', last: '02.12.2026 16:10' }
+      ],
+      exportFmt: 'pain', exportPath: '/srv/ap/export', exportWhen: 'release', debtorIban: 'CH93 0076 2011 6238 5295 7'
+    };
+  }
+  componentWillUnmount() { this.timers.forEach((t) => clearTimeout(t)); this.timers = []; }
+  later(fn, ms) { const id = setTimeout(() => { this.timers = this.timers.filter((x) => x !== id); fn(); }, ms); this.timers.push(id); }
+  fmt(n, dec) {
+    const [a, b] = Math.abs(n).toFixed(dec == null ? 2 : dec).split('.');
+    return a.replace(/\B(?=(\d{3})+(?!\d))/g, "'") + (b ? '.' + b : '');
+  }
+  num(s) { const n = parseFloat(String(s).replace(/['\s]/g, '').replace(',', '.')); return isNaN(n) ? NaN : n; }
+  setVal(k, val) { this.setState({ values: { ...this.state.values, [k]: val }, toast: false }); }
+  sw(on, toggle, disabled) {
+    return {
+      aria: on ? 'true' : 'false',
+      toggle,
+      track: 'flex: none; width: 44px; height: 24px; box-sizing: border-box; border-radius: 8px; border: 0; padding: 2px; display: flex; justify-content: ' + (on ? 'flex-end' : 'flex-start') + '; background: ' + (disabled ? '#f4f4f5' : on ? '#171717' : '#d4d4d4'),
+      knob: 'width: 20px; height: 20px; border-radius: 10px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(23,23,23,0.2)'
+    };
+  }
+  errors(v) {
+    const thr = this.num(v.threshold), tol = this.num(v.poTol), am = this.num(v.autoMax), ap = this.num(v.approveAbove);
+    return {
+      threshold: !(thr >= 0.5 && thr <= 0.99),
+      poTol: v.chkPo && !(tol >= 0 && tol <= 50),
+      autoMax: v.autoRelease && !(am > 0 && (isNaN(ap) || am < ap)),
+      approveAbove: !(ap > 0),
+      dbPath: !String(v.dbPath).trim()
+    };
+  }
+  renderVals() {
+    const INV = this.data();
+    const view = this.props.view ?? 'normal';
+    const st = this.state, v = st.values, b = st.baseline;
+    const SECTIONS = [
+      ['models', 'Models & privacy', 'Which models read and decide, and where they run.', []],
+      ['rules', 'Decision rules', 'When an invoice gets Pay, Needs review or Don\'t pay.', ['threshold', 'chkVendor', 'chkIban', 'chkDup', 'chkPo', 'poTol', 'chkTotals', 'round5', 'chkTamper', 'autoRelease', 'autoMax']],
+      ['approvals', 'Approvals', 'Who has to sign off before money moves.', ['approveAbove', 'approver', 'leadOnly', 'notifyLead']],
+      ['vendor', 'Vendor data source', 'The company records every invoice is checked against.', ['dbPath', 'syncEvery']],
+      ['retention', 'Retention', 'How long originals and logs are kept.', ['keepOriginals', 'keepLogs', 'archivePath']],
+      ['users', 'Users & roles', 'Who can review, release and change settings.', ['users']],
+      ['integrations', 'Integrations', 'Where released payments go, and where invoices come from.', ['exportFmt', 'exportPath', 'exportWhen', 'debtorIban']]
+    ];
+    const changed = Object.keys(v).filter((k) => JSON.stringify(v[k]) !== JSON.stringify(b[k]));
+    const dirtySecs = SECTIONS.filter((s) => s[3].some((k) => changed.includes(k)));
+    const cur = SECTIONS.find((s) => s[0] === st.section) || SECTIONS[0];
+    const err = this.errors(v);
+    const errCount = Object.values(err).filter(Boolean).length;
+    const clean = changed.length === 0;
+
+    const sections = SECTIONS.map((s) => {
+      const on = s[0] === cur[0];
+      return {
+        label: s[1],
+        current: on ? 'page' : 'false',
+        dirty: dirtySecs.includes(s),
+        pick: () => this.setState({ section: s[0] }),
+        style: 'width: 100%; min-height: 44px; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 12px; border: 0; text-align: left; font-size: 14px; ' + (on ? 'background: #f4f4f5; color: #171717; font-weight: 500; box-shadow: inset 2px 0 0 #171717' : 'background: transparent; color: #262626; font-weight: 400')
+      };
+    });
+
+    // Decision rules
+    const thr = this.num(v.threshold);
+    const below = isNaN(thr) ? [] : INV.filter((x) => x.minConf < thr);
+    const tog = (k) => () => this.setVal(k, !this.state.values[k]);
+    const CHECKS = [
+      ['chkVendor', 'Vendor is in the vendor master', 'Supplier name and VAT number match a known vendor.'],
+      ['chkIban', 'IBAN matches the vendor', 'The bank account on the invoice is the one on file for that vendor.'],
+      ['chkDup', 'Not paid before', 'No earlier payment with the same vendor, number and amount.'],
+      ['chkPo', 'Within the purchase order', 'The total fits the open amount of the referenced PO.'],
+      ['chkTotals', 'Totals add up', 'Line items plus VAT equal the total on the invoice.'],
+      ['chkTamper', 'Document not tampered with', 'Looks for edited PDF text layers, mixed fonts in amounts and arithmetic that doesn\'t match.']
+    ];
+    const checks = CHECKS.map(([k, title, desc]) => ({
+      key: k, lid: 'lbl-' + k, title, desc,
+      sw: this.sw(v[k], tog(k)),
+      off: !v[k],
+      ibanWarn: k === 'chkIban' && !v[k],
+      isPo: k === 'chkPo', isTotals: k === 'chkTotals'
+    }));
+    const inputStyle = (bad, w, disabled) => 'width: ' + w + '; min-height: 36px; box-sizing: border-box; padding: 0 10px; font-size: 14px; border-radius: 0; text-align: right; color: ' + (disabled ? '#525252' : '#171717') + '; background: ' + (disabled ? '#fafafa' : '#FFFFFF') + '; border: 1px solid ' + (bad ? '#b42318' : '#d4d4d4');
+    const am = this.num(v.autoMax);
+    const autoCount = INV.filter((x) => x.decision === 'pay' && !x.failed && x.minConf >= (isNaN(thr) ? 0.85 : thr) && (x.cur === 'EUR' ? x.total * 0.94 : x.total) < am).length;
+    const ap = this.num(v.approveAbove);
+    const overAp = INV.filter((x) => (x.cur === 'EUR' ? x.total * 0.94 : x.total) > ap);
+
+    // Vendor source
+    const dbBroken = view === 'error' && !st.dbFixed;
+    const testing = st.test === 'testing';
+    const testMsg = st.test === 'ok' ? 'Connected · 4 tables found · read-only · 38 ms'
+      : st.test === 'fail' ? 'Couldn\'t open ' + v.dbPath + '. Check the path and that ap-service can read the file.'
+      : testing ? 'Connecting…'
+      : dbBroken ? 'Last connection failed at 09:38.' : 'Not tested since the last change.';
+    const testColor = st.test === 'ok' ? '#166534' : (st.test === 'fail' || (dbBroken && st.test === 'idle')) ? '#b42318' : '#525252';
+    const testConn = () => {
+      if (!String(this.state.values.dbPath).trim()) { this.setState({ test: 'fail', saveTried: true }); return; }
+      this.setState({ test: 'testing' });
+      const willFail = this.props.view === 'error' && this.state.values.dbPath === this.state.baseline.dbPath && !this.state.dbFixed;
+      this.later(() => this.setState(willFail ? { test: 'fail' } : { test: 'ok', dbFixed: true }), 1200);
+    };
+
+    // Users
+    const ROLE = { clerk: 'AP clerk', lead: 'AP lead', auditor: 'Auditor (read-only)', admin: 'Admin' };
+    const apText = isNaN(ap) ? '—' : 'CHF ' + this.fmt(ap, 0);
+    const users = v.users.map((u) => ({
+      ...u,
+      initials: u.name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase(),
+      youTag: u.you ? ' (you)' : '',
+      you: !!u.you,
+      roleAria: 'Role for ' + u.name,
+      release: u.role === 'lead' || u.role === 'admin' ? 'Any amount' : u.role === 'clerk' ? 'Up to ' + apText : 'No',
+      setRole: (e) => { const r = e.target.value; this.setVal('users', this.state.values.users.map((x) => x.id === u.id ? { ...x, role: r } : x)); }
+    }));
+    const Y = { yes: true, no: false }, N = { yes: false, no: true };
+    const perms = [
+      ['Review invoices and confirm fields', [Y, Y, N, Y]],
+      ['Release up to the approval limit', [Y, Y, N, Y]],
+      ['Release above the limit, override a failed check', [N, Y, N, Y]],
+      ['Read the audit log and accuracy reports', [Y, Y, Y, Y]],
+      ['Change settings and users', [N, N, N, Y]]
+    ].map(([action, cells]) => ({ action, cells }));
+
+    // Integrations
+    const FORMATS = [
+      ['csv', 'CSV', 'One row per payment, semicolon separated.', false],
+      ['pain', 'pain.001 payment file', 'ISO 20022 file for your bank, Swiss Payment Standards.', false],
+      ['abacus', 'Abacus', 'Direct connector. Not set up yet: ask your Abacus partner.', true]
+    ];
+    const formats = FORMATS.map(([id, label, desc, disabled]) => ({
+      id, label, desc, disabled, on: v.exportFmt === id,
+      pick: () => this.setVal('exportFmt', id),
+      style: 'display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; cursor: ' + (disabled ? 'not-allowed' : 'pointer') + '; background: ' + (v.exportFmt === id ? '#f4f4f5' : '#FFFFFF') + '; border: 1px solid ' + (v.exportFmt === id ? '#171717' : 'rgba(23,23,23,0.10)') + '; opacity: ' + (disabled ? '0.7' : '1')
+    }));
+
+    const showToast = view === 'saved' || st.toast;
+    const secNames = dirtySecs.map((s) => s[1]).join(', ');
+    let dirtyText = 'No unsaved changes', dirtyColor = '#525252';
+    if (!clean) { dirtyText = changed.length + (changed.length === 1 ? ' unsaved change' : ' unsaved changes') + ' in ' + secNames; dirtyColor = '#262626'; }
+    if (!clean && st.saveTried && errCount) { dirtyText = 'Fix ' + errCount + (errCount === 1 ? ' field' : ' fields') + ' marked in red before saving.'; dirtyColor = '#b42318'; }
+    const pillBase = 'min-height: 44px; padding: 0 22px; border-radius: 8px; font-size: 15px; font-weight: 500; ';
+
+    const health = st.health;
+    return {
+      sections,
+      secTitle: cur[1], secIntro: cur[2],
+      isModels: cur[0] === 'models', isRules: cur[0] === 'rules', isApprovals: cur[0] === 'approvals', isVendor: cur[0] === 'vendor', isRetention: cur[0] === 'retention', isUsers: cur[0] === 'users', isIntegrations: cur[0] === 'integrations',
+      v,
+      e: { ...err, poTolStr: err.poTol ? 'true' : 'false', autoMaxStr: err.autoMax ? 'true' : 'false', approveAboveStr: err.approveAbove ? 'true' : 'false', dbPathStr: err.dbPath ? 'true' : 'false' },
+
+      showToast,
+      toastNote: view === 'saved' && !st.toast ? '· 09:44 by Saif K. · logged in the audit log' : '· just now by Saif K. · logged in the audit log',
+      showDbError: dbBroken,
+      baseDbPath: b.dbPath,
+      goVendor: () => this.setState({ section: 'vendor' }),
+
+      lastCheck: health === 'done' ? 'just now' : '2 min ago',
+      healthBusy: health === 'busy',
+      healthLabel: health === 'busy' ? 'Checking…' : 'Run health check',
+      runHealth: () => { this.setState({ health: 'busy' }); this.later(() => this.setState({ health: 'done' }), 1000); },
+      models: [
+        { job: 'Decision', what: 'Pay or Don\'t pay, with the reason', model: 'Apertus 70B Instruct', detail: 'open weights · 8-bit', host: 'gpu-01.internal' },
+        { job: 'Extraction', what: 'Reads fields into structured data', model: 'Apertus 8B Instruct', detail: 'open weights · 16-bit', host: 'gpu-01.internal' },
+        { job: 'Text reading', what: 'OCR for scans and phone photos', model: 'Open-source OCR engine', detail: 'DE · FR · IT · EN', host: 'gpu-01.internal' }
+      ],
+
+      thrText: isNaN(thr) ? '—' : thr.toFixed(2),
+      setThreshold: (e) => this.setVal('threshold', e.target.value),
+      thrInputStyle: inputStyle(err.threshold, '84px'),
+      thrImpact: isNaN(thr) ? '' : 'At ' + thr.toFixed(2) + ', ' + below.length + ' of the current ' + INV.length + ' invoices would go to Needs review' + (below.length ? ' (' + below.map((x) => x.vendor).join(', ') + ').' : '.'),
+      checks,
+      round: this.sw(v.round5, tog('round5'), !v.chkTotals),
+      setPoTol: (e) => this.setVal('poTol', e.target.value),
+      poTolStyle: inputStyle(err.poTol, '72px', !v.chkPo),
+      auto: this.sw(v.autoRelease, tog('autoRelease')),
+      autoOff: !v.autoRelease,
+      autoMaxText: isNaN(am) ? '—' : this.fmt(am, 0),
+      setAutoMax: (e) => this.setVal('autoMax', e.target.value),
+      autoMaxStyle: inputStyle(err.autoMax, '120px', !v.autoRelease),
+      autoImpact: v.autoRelease && !isNaN(am) ? autoCount + ' of today\'s invoices would have been released automatically.' : 'Off',
+
+      setApproveAbove: (e) => this.setVal('approveAbove', e.target.value),
+      approveStyle: inputStyle(err.approveAbove, '120px'),
+      setApprover: (e) => this.setVal('approver', e.target.value),
+      approveImpact: isNaN(ap) ? '' : overAp.length + ' of the current invoices are above ' + apText + (overAp.length ? ': ' + overAp.map((x) => x.vendor + ' ' + x.cur + ' ' + this.fmt(x.total)).join(', ') + '.' : '.') + ' EUR converted at 0.94.',
+      leadSw: this.sw(v.leadOnly, tog('leadOnly')),
+      notifySw: this.sw(v.notifyLead, tog('notifyLead')),
+
+      setDbPath: (e) => { this.setVal('dbPath', e.target.value); this.setState({ test: 'idle' }); },
+      dbPathStyle: 'flex: 1 1 320px; min-width: 0; min-height: 36px; box-sizing: border-box; padding: 0 12px; font-size: 13px; border-radius: 0; color: #171717; background: #FFFFFF; border: 1px solid ' + (err.dbPath || st.test === 'fail' ? '#b42318' : '#d4d4d4'),
+      testConn,
+      testing,
+      testLabel: testing ? 'Testing…' : 'Test connection',
+      testOk: st.test === 'ok', testFail: st.test === 'fail',
+      testMsg: err.dbPath ? 'Enter the path to the SQLite file.' : testMsg,
+      testMsgStyle: 'margin-top: 8px; display: flex; gap: 6px; align-items: flex-start; font-size: 13px; line-height: 20px; color: ' + (err.dbPath ? '#b42318' : testColor),
+      lastSync: dbBroken ? 'Failed at 09:38 · last good sync 09:23' : '4 Dec 2026, 09:40 · 214 vendors',
+      syncStyle: 'margin: 2px 0 0; color: ' + (dbBroken ? '#b42318' : '#171717'),
+      setSyncEvery: (e) => this.setVal('syncEvery', e.target.value),
+      tables: [
+        { name: 'vendors', use: 'Vendor check, VAT numbers', rows: "214" },
+        { name: 'bank_accounts', use: 'IBAN check', rows: "236" },
+        { name: 'payments', use: 'Duplicate check', rows: "18'402" },
+        { name: 'purchase_orders', use: 'PO check and tolerance', rows: "1'077" }
+      ],
+
+      setKeepOriginals: (e) => this.setVal('keepOriginals', e.target.value),
+      setKeepLogs: (e) => this.setVal('keepLogs', e.target.value),
+      setArchivePath: (e) => this.setVal('archivePath', e.target.value),
+
+      users, perms,
+      inviteEmail: st.inviteEmail, inviteRole: st.inviteRole,
+      setInviteEmail: (e) => this.setState({ inviteEmail: e.target.value, inviteErr: false, inviteOk: '' }),
+      setInviteRole: (e) => this.setState({ inviteRole: e.target.value }),
+      inviteErrStr: st.inviteErr ? 'true' : 'false',
+      inviteStyle: 'width: 100%; min-height: 36px; box-sizing: border-box; padding: 0 12px; font-size: 13px; border-radius: 0; color: #171717; border: 1px solid ' + (st.inviteErr ? '#b42318' : '#d4d4d4'),
+      inviteMsg: st.inviteErr ? 'Enter a work email address, for example name@yourcompany.ch.' : st.inviteOk ? st.inviteOk : '',
+      inviteMsgStyle: 'flex: 1 1 100%; font-size: 13px; color: ' + (st.inviteErr ? '#b42318' : '#166534'),
+      invite: () => {
+        const em = this.state.inviteEmail.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) || this.state.values.users.some((u) => u.email === em)) { this.setState({ inviteErr: true, inviteOk: '' }); return; }
+        const name = em.split('@')[0].split(/[._-]/).map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' ');
+        this.setVal('users', this.state.values.users.concat([{ id: 'u' + Date.now(), name, email: em, role: this.state.inviteRole, last: 'Invite on save' }]));
+        this.setState({ inviteEmail: '', inviteOk: name + ' added as ' + ROLE[this.state.inviteRole] + '. The invite is sent when you save.' });
+      },
+
+      formats,
+      isPain: v.exportFmt === 'pain',
+      setExportPath: (e) => this.setVal('exportPath', e.target.value),
+      setExportWhen: (e) => this.setVal('exportWhen', e.target.value),
+      setDebtorIban: (e) => this.setVal('debtorIban', e.target.value),
+      exportMsg: st.exportMsg,
+      testExport: () => this.setState({ exportMsg: 'Wrote ' + (v.exportPath || '/srv/ap/export').replace(/\/$/, '') + '/' + (v.exportFmt === 'csv' ? 'payments_test_2026-12-04.csv' : 'pain001_test_2026-12-04.xml') + ' (0 payments, test only)' }),
+
+      clean,
+      dirtyText,
+      dirtyStyle: 'font-size: 14px; color: ' + dirtyColor,
+      discardStyle: pillBase + 'border: 1px solid ' + (clean ? 'rgba(23,23,23,0.10)' : '#d4d4d4') + '; background: #FFFFFF; color: ' + (clean ? '#737373' : '#262626'),
+      saveStyle: pillBase + 'border: 0; background: ' + (clean ? '#f4f4f5' : '#171717') + '; color: ' + (clean ? '#525252' : '#FFFFFF'),
+      discard: () => this.setState({ values: this.state.baseline, saveTried: false, test: 'idle', inviteOk: '', inviteErr: false }),
+      save: () => {
+        const e2 = this.errors(this.state.values);
+        const bad = Object.keys(e2).filter((k) => e2[k]);
+        if (bad.length) {
+          const where = SECTIONS.find((s) => s[3].includes(bad[0]));
+          this.setState({ saveTried: true, section: where ? where[0] : this.state.section });
+          return;
+        }
+        const nv = { ...this.state.values, users: this.state.values.users.map((u) => u.last === 'Invite on save' ? { ...u, last: 'Invite sent' } : u) };
+        this.setState({ values: nv, baseline: nv, saveTried: false, toast: true, inviteOk: '' });
+        this.later(() => this.setState({ toast: false }), 4000);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>
