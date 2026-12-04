@@ -1,6 +1,6 @@
 # Frontend conventions
 
-The web app for "To Pay, or Not to Pay". Next.js (App Router) + TypeScript + Tailwind v4, pnpm.
+The web app for Oscar, our entry to "To Pay, or Not to Pay". Next.js (App Router) + TypeScript + Tailwind v4, pnpm.
 It runs on mock data now; later it reads the JSON files the backend's batch run writes
 (same shapes as `src/lib/types.ts`), plus one live Modal endpoint for uploads.
 
