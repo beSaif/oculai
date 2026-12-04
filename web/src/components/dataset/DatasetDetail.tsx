@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ArrowRight, Ban, BD, BP, BS, Check, ChevLeft, ChevRight, Svg } from "@/components/invoice/ui";
 import { findDoc, reasonOf, reviewOrder, sourceLabel, vendorId, viewOf, type DocCheck } from "@/lib/dataset";
+import { useReviewOrder } from "@/lib/inbox-order";
 import { datasetActions, useDataset } from "@/lib/dataset-store";
 import { dmy, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
@@ -26,7 +27,9 @@ export function DatasetDetail({ id }: { id: string }) {
   const [tab, setTab] = useState<"checks" | "fields">("checks");
 
   const doc = findDoc(id);
-  const order = useMemo(() => (doc ? reviewOrder(doc.split) : []), [doc]);
+  // Previous / Next follow the inbox as it was last shown; opened from elsewhere, vendor then date.
+  const fallback = useMemo(() => (doc ? reviewOrder(doc.split) : []), [doc]);
+  const order = useReviewOrder(id, fallback);
   if (!doc) return null;
 
   const v = viewOf(doc.rec, doc.split, S.edits[id]);
