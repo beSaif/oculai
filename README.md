@@ -190,18 +190,22 @@ could not read. To see each value it could not read, run it with `-v`:
 ## Apertus v3 Backend (`feat/v3-backend`)
 
 ### Released Adapter & Provenance
-- **Hugging Face LoRA Adapter (`refit_s101_ep2`):** [`RishyanthReddy/apertus-1.5-8b-basel-invoice-v3`](https://huggingface.co/RishyanthReddy/apertus-1.5-8b-basel-invoice-v3) (`152.1 MiB`, pinned commit `ec732c3954bb4134046512a0ba81801de379153a`)
-- **Base Model:** [`swiss-ai/Apertus-v1.5-8B`](https://huggingface.co/swiss-ai/Apertus-v1.5-8B) (pinned revision `1519de0ae7f3d114879291810a58259966f64c99`)
+- **Hugging Face LoRA Adapter (`refit_s101_ep2`):** [`RishyanthReddy/apertus-1.5-8b-basel-invoice-v3`](https://huggingface.co/RishyanthReddy/apertus-1.5-8b-basel-invoice-v3) (`152.1 MiB`, pinned commit `25162a5fb330d3acced6b72c3cf587ea03517d86`, `adapter_sha256=ac6981b45e5e586c62b5d3263dfdee1d70bfb3f4972f4dc070911d41247c29a6`)
+- **Base Model:** [`swiss-ai/Apertus-v1.5-8B`](https://huggingface.co/swiss-ai/Apertus-v1.5-8B) (pinned revision `1519de0ae7f3d114879291810a58259966f64c99`, `Apache-2.0`)
 - **Pinned OCR Assets (`Apache-2.0`):** `PaddlePaddle/PP-OCRv6_medium_det_onnx`, `PP-OCRv6_medium_rec_onnx`, `PP-LCNet_x1_0_textline_ori_onnx` (auto-fetched & SHA-256 verified by `src/ocr_local.py`)
-- **Validation Summary (`0/705` test-ID training leakage):**
-  - Unseen-vendor 5-fold CV (`n=400`, deterministic guards + Stage-2 VAT): **`0.9870`** (`extraction = 0.9981`, `classification = 0.9889`)
-  - Noisy/redacted null-trap OOF (`5` folds): `mean_pres_field_acc = 0.9869`, `nulltrap recall = 119/120 (0.9917)`
+- **Data, Guard & Validation Provenance (`utils/metric.py`: `final = extraction_score * balanced_accuracy(disposition)`):**
+  - **Train/Test Isolation:** `705` SFT rows built exclusively from the `400` training invoices (`0/200` test IDs); 5-fold CV groups strictly by vendor cluster (`_vendor_cluster_key`) with zero vendor overlap across folds. `src/rules.py` applies deterministic Mod-97 IBAN/RF, Mod-11 UID, non-VLM OCR grounding, and checks against the competition-supplied `data/elsinore.sqlite` ledger (zero hardcoded doc IDs or test-derived overrides).
+  - **Vendor-Grouped 5-Fold OOF Model-Selection Estimates (`n=400`):** **`0.9870`** (`extraction = 0.9981`, `classification = 0.9889`); held-out validation noisy/redacted perturbations (`5` folds × `24` traps = `120` held-out traps): `mean_pres_field_acc = 0.9869`, `nulltrap recall = 119/120 (0.9917)`.
   - **Kaggle Public Leaderboard (`hackapertus-artificialy`):**
-    - **`1.00000`** (`ref: 59362036`, `results/submission.csv` — `9`-checkpoint `v3` consensus ensemble + Modal OCR/VLM + `ElsinoreDB` guards)
-    - **`0.99846`** (`ref: 59365082`) / **`0.99730`** (`ref: 59365877`) — Fresh-clone HF H200 single-LoRA (`refit_s101_ep2`) + base Stage-2 + `PP-OCRv6` ONNX + batched `Qwen2.5-VL-7B`
-    - **`0.98403`** (`ref: 59365083`) — Fresh-clone HF H200 single-LoRA **without VLM** (`PP-OCRv6` ONNX + QR only)
+    - **Reproducible `HEAD` Single-LoRA CLI (`src/pipeline.py --use-vlm`, wide `0.56`/`0.86` VLM crops, `max_new_tokens=650`):** **`0.99730`** (`ref: 59365877`, HF H200 `6b1345e8dccc34da944faba7`, `2120s`).
+    - **Reproducible Single-LoRA `no-VLM` CLI (`src/pipeline.py` default, CPU-prep friendly):** **`0.98403`** (`ref: 59365083`, HF H200 `6b133cd65f905d9800577047`).
+    - **Earlier Narrower-Crop `+VLM` Ablation (`0.42` crops, `max_new_tokens=320`):** **`0.99846`** (`ref: 59365082`).
+    - **Best Observed Entry (not reproduced by single-LoRA CLI):** **`1.00000`** (`ref: 59362036`, stored in `results/submission.csv` with `results/submission.meta.json`) from a `9`-checkpoint `v3` consensus ensemble + Modal OCR/VLM + `ElsinoreDB` guards.
 
-### Running End-to-End (`src/pipeline.py`)
+### Modes & Running End-to-End (`src/pipeline.py`)
+
+- **Offline CPU Smoke & Tests (no GPU, no model downloads):** `uv sync --frozen && uv run ruff check && uv run pytest tests` (or `python -m src.pipeline --prep-only` once local `data/` & cached ONNX OCR weights are present).
+- **Networked Inference (downloads base model + LoRA / VLM weights on first run):** Use **3a** (API endpoint, set distinct `LLM_NAME` and `LLM_BASE_MODEL`) or **3b** (CUDA GPU ~20+ GB VRAM; add `--extra vlm` for `Qwen/Qwen2.5-VL-7B-Instruct` ~16+ GB VRAM).
 
 ```shell
 # 1. CPU-only install + offline checks (zero GPU / no base model download)

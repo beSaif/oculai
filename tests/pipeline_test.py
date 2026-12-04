@@ -128,3 +128,74 @@ def test_vlm_crop_windows_match_training_spec() -> None:
     assert _crop_and_upscale(img, 0.0, 0.56, upscale=1.5).size == (1500, 1680)
     assert _crop_and_upscale(img, 0.86, 1.0, upscale=1.8).size == (1800, 504)
     assert _crop_and_upscale(img, 0.35, 1.0, upscale=1.5).size == (1500, 1950)
+
+
+def test_stage2_disables_adapter_and_blocks_same_api_model(monkeypatch: Any) -> None:
+    import contextlib
+    import sys
+    import types
+
+    import pytest
+
+    from src import llm_client
+
+    called: list[str] = []
+
+    class _FakeOpenAI:
+        def __init__(self, *, base_url: str, api_key: str) -> None:
+            self.chat = types.SimpleNamespace(completions=self)
+
+        def create(self, *, model: str, messages: Any, temperature: float, max_tokens: int) -> Any:
+            called.append(model)
+            msg = types.SimpleNamespace(
+                content='{"vat_lines": [], "vat_total": null}'
+                if "tax summaries" in messages[0]["content"]
+                else '{"number": null}'
+            )
+            return types.SimpleNamespace(choices=[types.SimpleNamespace(message=msg)])
+
+    fake_openai = types.SimpleNamespace(OpenAI=_FakeOpenAI)
+    monkeypatch.setitem(sys.modules, "openai", fake_openai)
+
+    with pytest.raises(ValueError, match="must differ"):
+        llm_client.OpenAICompatBackend(
+            base_url="http://localhost:8000/v1",
+            api_key="x",
+            stage1_model="same-model",
+            stage2_model="same-model",
+        )
+
+    api_client = llm_client.OpenAICompatBackend(
+        base_url="http://localhost:8000/v1",
+        api_key="x",
+        stage1_model="basel-invoice-v3",
+        stage2_model="swiss-ai/Apertus-v1.5-8B",
+    )
+    docs = [{"id": "doc-1", "split": "test", "pages_text": ["Invoice 1"]}]
+    api_client.predict_stage1(docs)
+    api_client.predict_stage2_vat(docs)
+    assert called == ["basel-invoice-v3", "swiss-ai/Apertus-v1.5-8B"]
+
+    adapter_events: list[str] = []
+
+    class _FakePM:
+        @contextlib.contextmanager
+        def disable_adapter(self) -> Any:
+            adapter_events.append("enter_disable")
+            try:
+                yield
+            finally:
+                adapter_events.append("exit_disable")
+
+    monkeypatch.setattr(
+        llm_client,
+        "_generate_hybrid_peft",
+        lambda pm, proc, tok, items, **kw: [{"id": items[0]["id"], "parsed": {"vat_lines": []}}],
+    )
+    peft_backend = object.__new__(llm_client.LocalHFPEFTBackend)
+    peft_backend.pm = _FakePM()
+    peft_backend.proc = None
+    peft_backend.tok = None
+    peft_backend.max_prompt_len = 6144
+    peft_backend.predict_stage2_vat(docs)
+    assert adapter_events == ["enter_disable", "exit_disable"]

@@ -153,7 +153,12 @@ def main() -> None:
     ]
     if not jobs:
         raise SystemExit("No PDFs in data/. Run `make download-data` first.")
-    todo = [j for j in jobs if not (LAYOUT / f"{j[1]}.json").exists()][: args.limit]
+    # Done means both the layout and the page images exist: the layouts are committed, the images are not.
+    todo = [
+        j
+        for j in jobs
+        if not ((LAYOUT / f"{j[1]}.json").exists() and (PAGES / j[1] / "p1.jpg").exists())
+    ][: args.limit]
     print(f"{len(jobs)} invoices, {len(jobs) - len(todo)} done, {len(todo)} to do", flush=True)
     if not todo:
         return

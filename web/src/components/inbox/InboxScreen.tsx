@@ -29,6 +29,7 @@ const BTN_S_SM =
 const LINK_BTN =
   "min-h-9 border-0 bg-transparent px-1 text-sm font-medium text-ink hover:text-black hover:underline";
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const desc = (a: string, b: string) => (a < b ? 1 : a > b ? -1 : 0);
 
 /** The invoice inbox (Queue.dc.html). */
 export function InboxScreen() {
@@ -89,7 +90,9 @@ export function InboxScreen() {
     const m = sort.dir === "asc" ? 1 : -1;
     list = [...list].sort((a, b) => (k(a) - k(b)) * m);
   } else {
-    list = [...list].sort((a, b) => ((a.ds.issued ?? "") < (b.ds.issued ?? "") ? 1 : -1));
+    // Newest first. Ties must return 0: a comparator that never does sorts equal dates
+    // differently in V8 (server) and other engines (client), and hydration fails.
+    list = [...list].sort((a, b) => desc(a.ds.issued ?? "", b.ds.issued ?? ""));
   }
 
   const onSort = (k: SortKey) => {

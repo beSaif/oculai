@@ -12,7 +12,7 @@ from typing import Any, Protocol
 DEFAULT_BASE_MODEL = "swiss-ai/Apertus-v1.5-8B"
 DEFAULT_BASE_REV = "1519de0ae7f3d114879291810a58259966f64c99"
 DEFAULT_ADAPTER_ID = "RishyanthReddy/apertus-1.5-8b-basel-invoice-v3"
-DEFAULT_ADAPTER_REV = "ec732c3954bb4134046512a0ba81801de379153a"
+DEFAULT_ADAPTER_REV = "25162a5fb330d3acced6b72c3cf587ea03517d86"
 
 SYSTEM_PROMPT_V3 = """Extract the fields of this Swiss or European invoice as one valid JSON object matching the exact schema below and nothing else.
 Rules:
@@ -342,6 +342,11 @@ class OpenAICompatBackend:
         self.client = OpenAI(base_url=base_url, api_key=api_key or "not-required")
         self.stage1_model = stage1_model
         self.stage2_model = stage2_model or DEFAULT_BASE_MODEL
+        if self.stage1_model == self.stage2_model:
+            raise ValueError(
+                "Stage 2 VAT model (LLM_BASE_MODEL) must differ from Stage 1 LoRA adapter (LLM_NAME); "
+                f"both resolved to {self.stage1_model!r}."
+            )
         self.max_prompt_chars = max_prompt_chars
 
     def _fit_chars(self, user_content: str) -> str:

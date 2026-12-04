@@ -16,7 +16,7 @@ for (const p of COMPANY_DB.paid) {
   if (list) list.push(p);
   else PAID_BY_KEY.set(p.vendor_key, [p]);
 }
-PAID_BY_KEY.forEach((list) => list.sort((a, b) => (a.paid_on < b.paid_on ? 1 : -1)));
+PAID_BY_KEY.forEach((list) => list.sort((a, b) => (a.paid_on < b.paid_on ? 1 : a.paid_on > b.paid_on ? -1 : 0)));
 
 /** Past payments of a vendor, newest first. */
 export const paidOf = (v: Vendor): readonly Paid[] => PAID_BY_KEY.get(v.vendor_key) ?? [];

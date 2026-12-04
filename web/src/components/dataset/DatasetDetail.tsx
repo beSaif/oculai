@@ -13,6 +13,7 @@ import { dmy, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { DocFields } from "./DocFields";
 import { DocPages } from "./DocPages";
+import { StandardSheet } from "./StandardSheet";
 
 const CARD = "rounded-lg border border-[rgba(23,23,23,0.10)] bg-white px-5 py-4";
 const H2 = "m-0 text-[15px] leading-6 font-medium text-ink";
@@ -27,7 +28,8 @@ export function DatasetDetail({ id }: { id: string }) {
   const S = useDataset();
   const router = useRouter();
   const [tab, setTab] = useState<"checks" | "fields">("fields");
-  const [photo, setPhoto] = useState(false);
+  // How the document shows: the page as read (straightened when it was a photo), the photo, or the standard sheet.
+  const [look, setLook] = useState<"page" | "photo" | "standard">("page");
   const [zoom, setZoom] = useState(100);
   // Kept with the invoice they belong to, so Previous / Next start clean.
   const [selAt, setSelAt] = useState<{ id: string; k: DocField } | null>(null);
@@ -41,8 +43,9 @@ export function DatasetDetail({ id }: { id: string }) {
   useAssistantScreen({
     id: `invoice:${id}`,
     label: `Invoice · ${doc ? (S.edits[id]?.name ?? (doc.rec.truth ?? doc.rec.model).issuer.name ?? id) : id}`,
-    snapshot: () => ({ invoice_id: id, panel: tab, selected_field: selAt?.id === id ? selAt.k : null }),
+    snapshot: () => ({ invoice_id: id, panel: tab, document_view: look, selected_field: selAt?.id === id ? selAt.k : null }),
     handle: (cmd) => {
+      if (cmd.document_view === "page" || cmd.document_view === "photo" || cmd.document_view === "standard") setLook(cmd.document_view);
       if (cmd.panel === "checks" || cmd.panel === "fields") setTab(cmd.panel);
       const k = DOC_FIELDS.find((x) => x.k === cmd.field)?.k;
       if (k) {
@@ -56,6 +59,7 @@ export function DatasetDetail({ id }: { id: string }) {
   const v = viewOf(doc.rec, doc.split, S.edits[id]);
   const boxes = boxesOf(id);
   const pagesOk = !!boxes && missingAt !== id;
+  const photoOk = pagesOk && !!boxes && hasPhoto(boxes);
   const sel = selAt?.id === id ? selAt.k : null;
   const select = (k: DocField) => setSelAt({ id, k });
   const pick = (k: DocField) => {
@@ -118,17 +122,20 @@ export function DatasetDetail({ id }: { id: string }) {
               </button>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {pagesOk && boxes && hasPhoto(boxes) && (
-                <div role="group" aria-label="Page as" className={SEG}>
-                  <button onClick={() => setPhoto(false)} aria-pressed={!photo} className={seg(!photo)}>
-                    Straightened
-                  </button>
-                  <button onClick={() => setPhoto(true)} aria-pressed={photo} className={seg(photo)}>
+              <div role="group" aria-label="Show the document as" className={SEG}>
+                <button onClick={() => setLook("standard")} aria-pressed={look === "standard"} className={seg(look === "standard")}>
+                  Standardized
+                </button>
+                <button onClick={() => setLook("page")} aria-pressed={look === "page"} className={seg(look === "page")}>
+                  {photoOk ? "Straightened" : "Original"}
+                </button>
+                {photoOk && (
+                  <button onClick={() => setLook("photo")} aria-pressed={look === "photo"} className={seg(look === "photo")}>
                     Photo
                   </button>
-                </div>
-              )}
-              {pagesOk && (
+                )}
+              </div>
+              {(pagesOk || look === "standard") && (
                 <div role="group" aria-label="Zoom" className={SEG}>
                   {[100, 150, 200].map((z) => (
                     <button key={z} onClick={() => setZoom(z)} aria-pressed={zoom === z} className={`num min-w-11 ${seg(zoom === z)}`}>
@@ -140,7 +147,11 @@ export function DatasetDetail({ id }: { id: string }) {
             </div>
           </div>
 
-          {pagesOk && boxes ? (
+          {look === "standard" ? (
+            <div className="box-border h-[calc(100vh-240px)] min-h-[560px] overflow-auto rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover px-5 py-6">
+              <StandardSheet key={id} v={v} zoom={zoom} sel={sel} onPick={pick} />
+            </div>
+          ) : pagesOk && boxes ? (
             <>
               <div aria-label="Legend" className="flex flex-wrap gap-x-5 gap-y-2 px-1 text-[12px] leading-4 text-muted">
                 <span className="flex items-center gap-2">
@@ -162,7 +173,7 @@ export function DatasetDetail({ id }: { id: string }) {
                 </a>
               </div>
               <div className="box-border h-[calc(100vh-240px)] min-h-[560px] overflow-auto rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover px-5 py-6">
-                <DocPages key={id} v={v} boxes={boxes} photo={photo} zoom={zoom} sel={sel} onPick={pick} onMissing={() => setMissingAt(id)} />
+                <DocPages key={id} v={v} boxes={boxes} photo={look === "photo" && photoOk} zoom={zoom} sel={sel} onPick={pick} onMissing={() => setMissingAt(id)} />
               </div>
             </>
           ) : (

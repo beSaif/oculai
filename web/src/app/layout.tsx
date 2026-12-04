@@ -15,7 +15,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "To Pay, or Not to Pay",
+  title: "Oscar",
   description: "Accounts-payable review: read each invoice and decide whether to pay it.",
 };
 

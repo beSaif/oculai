@@ -286,6 +286,11 @@ async function showOnInvoice(a: Record<string, unknown>, env: ToolEnv): Promise<
     cmd.panel = panel;
     done.push(panel === "checks" ? "checks" : "extracted fields");
   }
+  const look = str(a.document_view);
+  if (look === "page" || look === "photo" || look === "standard") {
+    cmd.document_view = look;
+    done.push(look === "standard" ? "standardized view" : look === "photo" ? "photo" : "page as read");
+  }
   const packed = str(a.invoice_id).toLowerCase();
   const field = str(a.field) || FIELD_KEYS.find((k) => new RegExp(`\\b${k}\\b`).test(packed)) || "";
   if (field) {

@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Oscar — web app
 
-## Getting Started
+The invoice screen and assistant for the Artificialy challenge. It is a Next.js app that reads
+pre-built JSON from `src/data/generated/` and page images from `../cache/web-pages/`.
 
-First, run the development server:
+## Run it locally
+
+You need [Node](https://nodejs.org) 20 or newer and [pnpm](https://pnpm.io) 10
+(`corepack enable` installs the version pinned in `package.json`). Commands run from the repo root
+unless they say otherwise.
+
+### 1. Start the app
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+cd web
+pnpm install
+cp .env.example .env.local   # optional, see step 2
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. Everything except the original PDF works straight away: the data
+in `src/data/generated/` and the page images in `../cache/web-pages/` are committed.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 2. Connect the assistant to Apertus (optional)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Fill in `web/.env.local`:
 
-## Learn More
+```bash
+LLM_BASE_URL=https://your-endpoint/v1   # any OpenAI-compatible chat completions endpoint
+LLM_API_KEY=...
+LLM_NAME=swiss-ai/Apertus-v1.5-8B
+```
 
-To learn more about Next.js, take a look at the following resources:
+If these are empty, the assistant gives scripted demo replies. `.env.example` explains the
+optional `LLM_TOOL_MODE` and `LLM_EXTRA_BODY` settings. Never commit `.env.local`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 3. Get the original PDFs (optional)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The original PDF view reads the competition data, which is not in git. You need a Kaggle
+account that has joined [the competition](https://www.kaggle.com/competitions/hackapertus-artificialy)
+and a Kaggle API token in `~/.kaggle/kaggle.json`:
 
-## Deploy on Vercel
+```bash
+make install         # installs uv and the Python dependencies
+make download-data   # PDFs, elsinore.sqlite and the CSVs into data/
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Rebuilding the data (only if you changed the pipeline)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+make web-data        # CSVs + company database -> src/data/generated/{train,test,db}.json
+make web-layout      # page images and OCR layout (about 30 min), then src/data/generated/boxes.json
+```
+
+Both need the competition data from step 3. To redo the page images, delete `cache/web-pages/`
+and `cache/layout/` first: `make web-layout` skips invoices that already have both.
+
+## What reads what
+
+| The app shows | It reads | Committed? |
+| --- | --- | --- |
+| Inbox, fields, decisions, company records | `src/data/generated/*.json` | Yes |
+| Invoice page images | `../cache/web-pages/<id>/p<n>.jpg` | Yes |
+| Original PDF | `../data/{train,test}/<id>.pdf` | No, from `make download-data` |
+| Assistant replies | `LLM_*` in `.env.local` | No, ask the team for the key |

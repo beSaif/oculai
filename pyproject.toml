@@ -1,5 +1,5 @@
 [project]
-name = "to-pay-or-not-to-pay"
+name = "oscar"
 version = "0.1.0"
 description = "Hack Apertus Basel, the challenge of Artificialy: read the invoices and decide which ones to pay."
 readme = "README.md"
@@ -31,7 +31,7 @@ gpu = [
     "transformers>=5.25.0",
 ]
 vlm = ["qwen-vl-utils>=0.0.8"]
-all = ["to-pay-or-not-to-pay[api,gpu,vlm]"]
+all = ["oscar[api,gpu,vlm]"]
 
 [dependency-groups]
 dev = [
