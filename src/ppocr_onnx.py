@@ -252,6 +252,15 @@ class PPOCRv6InvoiceEngine:
         return out
 
 
+def lines_to_boxes(lines: list[LineRecognition], *, min_conf: float = 0.45) -> list[dict[str, Any]]:
+    """The recognized lines with their boxes (0..1 of the page image), for pointing at a value on the page."""
+    return [
+        {"t": ln.text.strip(), "b": [round(v, 4) for v in ln.bbox_norm], "c": round(ln.conf, 3)}
+        for ln in lines
+        if ln.text.strip() and ln.conf >= min_conf
+    ]
+
+
 def layout_lines_to_text(lines: list[LineRecognition], *, min_conf: float = 0.45) -> str:
     """Group bounding boxes on the same horizontal row and sort left-to-right."""
     items = []

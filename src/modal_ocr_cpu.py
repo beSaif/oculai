@@ -52,7 +52,7 @@ class PPOCRCPUWorker:
         sys.path.insert(0, "/root")
         import cv2
 
-        from src.ppocr_onnx import layout_lines_to_text
+        from src.ppocr_onnx import layout_lines_to_text, lines_to_boxes
 
         VOL.reload()
         out_dir = Path("/vol/kaggle_art/ocr_ppocr_v6")
@@ -71,6 +71,7 @@ class PPOCRCPUWorker:
         for doc in docs:
             pages_out: list[str] = []
             page_meta: list[dict[str, Any]] = []
+            page_boxes: list[list[dict[str, Any]]] = []
             for rel in doc["image_relpaths"]:
                 pt0 = time.perf_counter()
                 img = cv2.imread(str(pages_root / rel))
@@ -78,6 +79,7 @@ class PPOCRCPUWorker:
                 text = layout_lines_to_text(lines, min_conf=0.45)
                 rot180_cnt = sum(1 for ln in lines if ln.rotated_180)
                 pages_out.append(text)
+                page_boxes.append(lines_to_boxes(lines, min_conf=0.45))
                 total_pages += 1
                 page_meta.append({
                     "lines": len(lines),
@@ -91,6 +93,7 @@ class PPOCRCPUWorker:
                 "num_pages": doc["num_pages"],
                 "pages_text": pages_out,
                 "page_meta": page_meta,
+                "page_boxes": page_boxes,
             })
 
         total_s = round(time.perf_counter() - t0, 2)

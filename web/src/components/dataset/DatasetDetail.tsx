@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ArrowRight, Ban, BD, BP, BS, Check, ChevLeft, ChevRight, Svg } from "@/components/invoice/ui";
-import { findDoc, reasonOf, reviewOrder, sourceLabel, vendorId, viewOf, type DocCheck } from "@/lib/dataset";
+import { findDoc, reasonOf, reviewOrder, sourceLabel, vendorId, viewOf, type DocCheck, type DocField } from "@/lib/dataset";
+import { boxesOf, hasPhoto } from "@/lib/doc-boxes";
 import { useReviewOrder } from "@/lib/inbox-order";
 import { datasetActions, useDataset } from "@/lib/dataset-store";
 import { dmy, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { DocFields } from "./DocFields";
+import { DocPages } from "./DocPages";
 
 const CARD = "rounded-lg border border-[rgba(23,23,23,0.10)] bg-white px-5 py-4";
 const H2 = "m-0 text-[15px] leading-6 font-medium text-ink";
@@ -25,6 +27,11 @@ export function DatasetDetail({ id }: { id: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<"original" | "parsed">("original");
   const [tab, setTab] = useState<"checks" | "fields">("checks");
+  const [photo, setPhoto] = useState(false);
+  const [zoom, setZoom] = useState(100);
+  // Kept with the invoice they belong to, so Previous / Next start clean.
+  const [selAt, setSelAt] = useState<{ id: string; k: DocField } | null>(null);
+  const [missingAt, setMissingAt] = useState<string | null>(null);
 
   const doc = findDoc(id);
   // Previous / Next follow the inbox as it was last shown; opened from elsewhere, vendor then date.
@@ -33,6 +40,16 @@ export function DatasetDetail({ id }: { id: string }) {
   if (!doc) return null;
 
   const v = viewOf(doc.rec, doc.split, S.edits[id]);
+  const boxes = boxesOf(id);
+  const pagesOk = !!boxes && missingAt !== id;
+  const sel = selAt?.id === id ? selAt.k : null;
+  const select = (k: DocField) => setSelAt({ id, k });
+  const pick = (k: DocField) => {
+    select(k);
+    setTab("fields");
+  };
+  const nBoxed = boxes ? (Object.keys(boxes.f) as DocField[]).filter((k) => v.base[k] != null).length : 0;
+  const nValues = Object.values(v.base).filter((x) => x != null).length;
   const f = v.flat;
   const pos = order.indexOf(id);
   const prevId = pos > 0 ? order[pos - 1] : null;
@@ -93,23 +110,78 @@ export function DatasetDetail({ id }: { id: string }) {
                 <ChevRight />
               </button>
             </div>
-            <div role="group" aria-label="Show" className={SEG}>
-              <button onClick={() => setMode("original")} aria-pressed={mode === "original"} className={seg(mode === "original")}>
-                Original
-              </button>
-              <button onClick={() => setMode("parsed")} aria-pressed={mode === "parsed"} className={seg(mode === "parsed")}>
-                Parsed
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {mode === "original" && pagesOk && boxes && hasPhoto(boxes) && (
+                <div role="group" aria-label="Page as" className={SEG}>
+                  <button onClick={() => setPhoto(false)} aria-pressed={!photo} className={seg(!photo)}>
+                    Straightened
+                  </button>
+                  <button onClick={() => setPhoto(true)} aria-pressed={photo} className={seg(photo)}>
+                    Photo
+                  </button>
+                </div>
+              )}
+              {mode === "original" && pagesOk && (
+                <div role="group" aria-label="Zoom" className={SEG}>
+                  {[100, 150, 200].map((z) => (
+                    <button key={z} onClick={() => setZoom(z)} aria-pressed={zoom === z} className={`num min-w-11 ${seg(zoom === z)}`}>
+                      {z}%
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div role="group" aria-label="Show" className={SEG}>
+                <button onClick={() => setMode("original")} aria-pressed={mode === "original"} className={seg(mode === "original")}>
+                  Original
+                </button>
+                <button onClick={() => setMode("parsed")} aria-pressed={mode === "parsed"} className={seg(mode === "parsed")}>
+                  Parsed
+                </button>
+              </div>
             </div>
           </div>
 
-          {mode === "original" ? (
-            <iframe
-              key={id}
-              title={`Original invoice ${id}.pdf`}
-              src={`/api/docs/${id}#view=FitH&navpanes=0`}
-              className="box-border block h-[calc(100vh-200px)] min-h-[560px] w-full rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover"
-            />
+          {mode === "original" && pagesOk && boxes ? (
+            <>
+              <div aria-label="Legend" className="flex flex-wrap gap-x-5 gap-y-2 px-1 text-[12px] leading-4 text-muted">
+                <span className="flex items-center gap-2">
+                  <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border border-[#b45309] bg-[#fde68a]" />
+                  Where a value was read
+                </span>
+                <span className="flex items-center gap-2">
+                  <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border-2 border-[#b42318]" />
+                  A check failed on it
+                </span>
+                {train && (
+                  <span className="flex items-center gap-2">
+                    <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border-[1.5px] border-dashed border-[#c2410c] bg-[#fde68a]" />
+                    The model read it differently
+                  </span>
+                )}
+                <span>
+                  {nBoxed} of {nValues} values found on the page · click one to select it
+                </span>
+                <a className="lnk ml-auto" href={`/api/docs/${id}`} target="_blank" rel="noreferrer">
+                  Open the PDF
+                </a>
+              </div>
+              <div className="box-border h-[calc(100vh-240px)] min-h-[560px] overflow-auto rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover px-5 py-6">
+                <DocPages key={id} v={v} boxes={boxes} photo={photo} zoom={zoom} sel={sel} onPick={pick} onMissing={() => setMissingAt(id)} />
+              </div>
+            </>
+          ) : mode === "original" ? (
+            <>
+              <p className="m-0 px-1 text-[12px] leading-4 text-muted">
+                The page images and value positions are not built on this machine, so values are not marked on the page. Run{" "}
+                <span className="font-mono">make web-layout</span> in the repo root.
+              </p>
+              <iframe
+                key={id}
+                title={`Original invoice ${id}.pdf`}
+                src={`/api/docs/${id}#view=FitH&navpanes=0`}
+                className="box-border block h-[calc(100vh-220px)] min-h-[560px] w-full rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover"
+              />
+            </>
           ) : (
             <div className="box-border rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover px-5 py-6">
               <article aria-label="Parsed invoice" className="mx-auto box-border w-full max-w-[640px] bg-white px-8 pt-7 pb-8 shadow-[0_1px_2px_rgba(23,23,23,0.08),0_8px_24px_rgba(23,23,23,0.10)] max-[640px]:px-4">
@@ -118,7 +190,7 @@ export function DatasetDetail({ id }: { id: string }) {
                   {train ? "The right answer for" : "What the model read from"} <span className="font-mono">{id}.pdf</span>. Click a value to correct it.
                   {v.edited.length > 0 && ` ${v.edited.length} corrected by you.`}
                 </p>
-                <DocFields v={v} sectioned />
+                <DocFields v={v} sectioned sel={sel} onSelect={select} />
               </article>
             </div>
           )}
@@ -168,7 +240,7 @@ export function DatasetDetail({ id }: { id: string }) {
                       : "The model read all 15 fields as in the answer"
                     : "15 fields, as read by the model"}
                 </div>
-                <DocFields v={v} />
+                <DocFields v={v} boxes={pagesOk ? boxes : undefined} sel={sel} onSelect={select} />
               </section>
             )}
           </div>
