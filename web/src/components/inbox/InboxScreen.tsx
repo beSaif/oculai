@@ -7,8 +7,10 @@ import { INVOICES } from "@/data/invoices";
 import { AP_LEAD, CSV_FILE, INBOX_TABS, TAB_EMPTY, type InboxTab } from "@/data/inbox";
 import { chf, days, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
-import type { InvoiceStatus } from "@/lib/types";
 import { Check, DbOff, Download, InboxTray, Retry, Search, Send, Upload } from "./icons";
+import { useAssistantScreen } from "@/components/assistant/screen";
+import { liveStatus } from "@/components/assistant/status";
+import { actions, getDetailState, useDetailState } from "@/components/invoice/store";
 import { useOpenUpload } from "@/components/upload/UploadContext";
 import { RISE, ReleaseDialog, Toast, type ToastState } from "./InboxOverlays";
 import { InvoiceTable, type InboxRow, type Sort, type SortKey } from "./InvoiceTable";
@@ -42,7 +44,9 @@ export function InboxScreen() {
   const [sort, setSortState] = useState<Sort>(null);
   const [grouped, setGrouped] = useState(params.get("group") === "vendor");
   const [sel, setSel] = useState<Record<string, boolean>>({});
-  const [statuses, setStatuses] = useState<Record<string, InvoiceStatus>>({});
+  // Decisions live in the invoice store, so a release here, on the invoice page or
+  // through the assistant shows up everywhere.
+  const S = useDetailState();
   const [confirm, setConfirm] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [retry, setRetry] = useState<"loading" | "done" | null>(null);
@@ -67,7 +71,7 @@ export function InboxScreen() {
 
   const all: InboxRow[] = (view === "empty" ? [] : INVOICES).map((x) => ({
     ...x,
-    status: statuses[x.id] ?? x.status,
+    status: liveStatus(S, x.id),
     dueDays: days(x.due),
     chf: chf(x),
   }));
@@ -112,17 +116,13 @@ export function InboxScreen() {
   const relTotal = releasable.reduce((s, x) => s + x.chf, 0);
 
   const doRelease = () => {
-    const prev = { ...statuses };
-    const next = { ...prev };
-    releasable.forEach((x) => {
-      next[x.id] = "released";
-    });
+    const prev = getDetailState().dec;
     const n = releasable.length;
-    setStatuses(next);
+    actions.bulkRelease(INVOICES.filter((x) => releasable.some((r) => r.id === x.id)));
     setSel({});
     setConfirm(false);
     showToast(`Released ${plural(n, "payment", "payments")} · CHF ${fmt(relTotal)} · stamped 10:42 by Saif K.`, () => {
-      setStatuses(prev);
+      actions.restoreDec(prev);
       setToast(null);
     });
   };
@@ -147,6 +147,29 @@ export function InboxScreen() {
     showToast(`Exported ${plural(selCount, "row", "rows")} to ${CSV_FILE}`);
   };
 
+
+  // What the assistant sees of this screen, and what it may change on it.
+  useAssistantScreen({
+    id: "inbox",
+    label: `Inbox · ${INBOX_TABS.find(([k]) => k === tab)?.[1] ?? "All"}${query ? ` · “${q.trim()}”` : ""} · ${plural(list.length, "row", "rows")}`,
+    snapshot: () => ({
+      view,
+      tab,
+      search: q.trim() || null,
+      sort: sort ? `${sort.key} ${sort.dir}` : "newest first",
+      grouped_by_vendor: grouped,
+      rows_shown_in_order: list.map((x) => x.id),
+      selected: selected.map((x) => x.id),
+    }),
+    handle: (cmd) => {
+      if (typeof cmd.tab === "string" && cmd.tab in IN_TAB) {
+        setTab(cmd.tab as InboxTab);
+        setSel({});
+      }
+      if (typeof cmd.query === "string") setQ(cmd.query);
+      if (typeof cmd.grouped === "boolean") setGrouped(cmd.grouped);
+    },
+  });
 
   const showTable = view === "normal" || loading;
   const rows = loading ? [] : list;

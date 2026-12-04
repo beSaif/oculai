@@ -127,6 +127,11 @@ function subscribe(l: () => void) {
   return () => listeners.delete(l);
 }
 
+/** The current state, for code outside React (the assistant's tools). */
+export function getDetailState(): DetailState {
+  return state;
+}
+
 export function useDetailState(): DetailState {
   return useSyncExternalStore(
     subscribe,
@@ -180,6 +185,9 @@ export const actions = {
   toggleHl(k: string) {
     set((s) => ({ hl: s.hl === k ? null : k }));
   },
+  setHl(hl: string | null) {
+    set({ hl });
+  },
   setDocMode(docMode: DocMode) {
     set({ docMode, fieldEdit: null });
   },
@@ -214,6 +222,23 @@ export const actions = {
     const log = addLog(inv.id, `${f.label} corrected by Saif K.`, `${f.v} → ${res.v} · checks re-run`);
     set({ edits: { ...state.edits, [inv.id]: cur }, log, fieldEdit: null, clock: state.clock + 1 });
   },
+  /** Correct a field to an already validated value, without the editor (the assistant, after the user approved). */
+  applyFieldEdit(inv: Invoice, f: Field, v: string, via = "") {
+    if (v === f.v) return;
+    const first = f.orig ?? f.v;
+    const cur = { ...(state.edits[inv.id] || {}) };
+    if (v === first) delete cur[f.k];
+    else cur[f.k] = v;
+    const log = addLog(inv.id, `${f.label} corrected by Saif K.`, `${f.v} → ${v} · checks re-run` + (via ? ` · via ${via}` : ""));
+    set({ edits: { ...state.edits, [inv.id]: cur }, log, fieldEdit: null, hl: f.k, clock: state.clock + 1 });
+  },
+  /** Confirm the low-confidence total and due date exactly as they were read. */
+  confirmAsRead(inv: Invoice, via = "") {
+    const t = clockText(state.clock);
+    const confirmed = { ...state.confirmed, [inv.id]: { total: inv.total, due: dmy(inv.due), dueIso: inv.due, t } };
+    const log = addLog(inv.id, "Fields confirmed by Saif K.", "Total and due date confirmed as read" + (via ? ` · via ${via}` : ""));
+    set({ confirmed, log, editing: null, editErr: "", clock: state.clock + 1 });
+  },
   revertField(inv: Invoice, f: Field) {
     if (f.orig == null) return;
     const cur = { ...(state.edits[inv.id] || {}) };
@@ -226,7 +251,8 @@ export const actions = {
     set((s) => ({ tabSel: { ...s.tabSel, [id]: tab } }));
   },
 
-  decide(inv: Invoice, action: "released" | "blocked", override: boolean, reason = "") {
+  /** `via` names the channel when it was not a button on the invoice page ("assistant"). */
+  decide(inv: Invoice, action: "released" | "blocked", override: boolean, reason = "", via = "") {
     const lead = override && chf(inv) > 10000;
     const t = clockText(state.clock);
     const dec = { ...state.dec };
@@ -234,9 +260,27 @@ export const actions = {
     const what = lead
       ? "Sent to AP lead for approval by Saif K."
       : (action === "released" ? "Released for payment by Saif K." : "Blocked & flagged by Saif K.") + (override ? " (override)" : "");
-    const log = addLog(inv.id, what, override ? "Reason: " + reason : "Followed the recommendation");
+    const log = addLog(inv.id, what, (override ? "Reason: " + reason : "Followed the recommendation") + (via ? ` · via ${via}` : ""));
     set({ dec, log, undo: { id: inv.id, left: 5 }, ov: null, clock: state.clock + 1 });
     ensureTimer();
+  },
+  /** Release several invoices that follow the recommendation (inbox bulk release, assistant). */
+  bulkRelease(invs: Invoice[], via = "") {
+    if (!invs.length) return;
+    const t = clockText(state.clock);
+    const dec = { ...state.dec };
+    let log = state.log;
+    invs.forEach((inv) => {
+      dec[inv.id] = { action: "released", by: "Saif K.", t, day: "4 Dec", override: false, reason: "", fresh: true };
+      const entry = { t, what: "Released for payment by Saif K.", sub: "Followed the recommendation" + (via ? ` · via ${via}` : "") };
+      log = { ...log, [inv.id]: (log[inv.id] || []).concat([entry]) };
+    });
+    clearInterval(iv);
+    set({ dec, log, undo: null, clock: state.clock + 1 });
+  },
+  /** Undo of a bulk release: put the decisions back as they were. */
+  restoreDec(dec: DetailState["dec"]) {
+    set({ dec });
   },
   undoDec(id: string) {
     const dec = { ...state.dec };
