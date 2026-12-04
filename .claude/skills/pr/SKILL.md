@@ -59,10 +59,30 @@ Name what you did not test ("I didn't time Codex on the same clip"). An honest g
 
 ## Screenshots
 
-Every PR that changes something visible carries at least one image.
+Every PR that changes something visible carries a highlighted before/after pair.
 
 1. **Capture** the real app in the state that shows the change: on macOS `screencapture -l <windowID> out.png` for one window (find the ID with a short Swift/`osascript` snippet or `GetWindowID`), `screencapture -R x,y,w,h` for a region; for web apps use Playwright/the browser's screenshot. Capture each state worth comparing (default, error, empty, dark mode).
-2. **Host** them on an orphan `pr-assets` branch so they stay out of the code history:
+   For a UI change, always capture **before and after**: the same screen, same data and window size, once on `main` (or before the edit) and once with the change.
+2. **Highlight** what changed on both images, so a reviewer sees it without hunting. Draw boxes over the elements in question, plus one short label each, with Pillow:
+   - **Red** on the before image: what is removed, wrong or redundant.
+   - **Green** on the after image: what is new or fixed.
+   - **Blue** (optional, either image): unchanged context the change relies on.
+
+   ```python
+   from PIL import Image, ImageDraw, ImageFont
+   im = Image.open("before.png").convert("RGBA"); ov = Image.new("RGBA", im.size); d = ImageDraw.Draw(ov)
+   red = (220, 38, 38)
+   for box in [(294, 336, 450, 360)]:  # x0, y0, x1, y1 of each element
+       d.rounded_rectangle(box, radius=4, fill=red + (45,), outline=red + (255,), width=2)
+   out = Image.alpha_composite(im, ov); dd = ImageDraw.Draw(out)
+   f = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", 15)
+   b = dd.textbbox((470, 395), "Repeats the group header", font=f)
+   dd.rounded_rectangle((b[0] - 6, b[1] - 4, b[2] + 6, b[3] + 4), radius=4, fill=red)
+   dd.text((470, 395), "Repeats the group header", fill="white", font=f)
+   out.convert("RGB").save("before-highlighted.png")
+   ```
+   Open the result and check that the boxes sit on the right elements and labels cover nothing important. Put the pair in the Summary as a `| Before | After |` table.
+3. **Host** them on an orphan `pr-assets` branch so they stay out of the code history:
    ```bash
    git switch --orphan pr-assets   # first time only; later: git switch pr-assets
    cp /path/*.png . && git add *.png && git commit -m "Screenshots for <branch>" && git push -u origin pr-assets
@@ -70,7 +90,7 @@ Every PR that changes something visible carries at least one image.
    ```
    Then link `https://raw.githubusercontent.com/<owner>/<repo>/pr-assets/<file>.png`. Pin to the commit SHA instead of `pr-assets` when the files may be overwritten later.
    Private repo: raw links do not render for reviewers. Tell the user to drag the images into the PR on github.com instead.
-3. **Size** with HTML when a full-width image is too big: `<img src="URL" width="420" alt="Settings with the new Updates card" />`. Write alt text that says what the image proves.
+4. **Size** with HTML when a full-width image is too big: `<img src="URL" width="420" alt="Settings with the new Updates card" />`. Write alt text that says what the image proves.
 
 ## Merge Danger
 
