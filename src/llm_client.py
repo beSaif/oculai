@@ -12,7 +12,7 @@ from typing import Any, Protocol
 DEFAULT_BASE_MODEL = "swiss-ai/Apertus-v1.5-8B"
 DEFAULT_BASE_REV = "1519de0ae7f3d114879291810a58259966f64c99"
 DEFAULT_ADAPTER_ID = "RishyanthReddy/apertus-1.5-8b-basel-invoice-v3"
-DEFAULT_ADAPTER_REV = "765ba89bb47c7f40686a1a1b3e1f2b00fbfb3efb"
+DEFAULT_ADAPTER_REV = "ec732c3954bb4134046512a0ba81801de379153a"
 
 SYSTEM_PROMPT_V3 = """Extract the fields of this Swiss or European invoice as one valid JSON object matching the exact schema below and nothing else.
 Rules:

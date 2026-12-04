@@ -190,13 +190,16 @@ could not read. To see each value it could not read, run it with `-v`:
 ## Apertus v3 Backend (`feat/v3-backend`)
 
 ### Released Adapter & Provenance
-- **Hugging Face LoRA Adapter (`refit_s101_ep2`):** [`RishyanthReddy/apertus-1.5-8b-basel-invoice-v3`](https://huggingface.co/RishyanthReddy/apertus-1.5-8b-basel-invoice-v3) (`152.1 MiB`, pinned commit `765ba89bb47c7f40686a1a1b3e1f2b00fbfb3efb`)
+- **Hugging Face LoRA Adapter (`refit_s101_ep2`):** [`RishyanthReddy/apertus-1.5-8b-basel-invoice-v3`](https://huggingface.co/RishyanthReddy/apertus-1.5-8b-basel-invoice-v3) (`152.1 MiB`, pinned commit `ec732c3954bb4134046512a0ba81801de379153a`)
 - **Base Model:** [`swiss-ai/Apertus-v1.5-8B`](https://huggingface.co/swiss-ai/Apertus-v1.5-8B) (pinned revision `1519de0ae7f3d114879291810a58259966f64c99`)
 - **Pinned OCR Assets (`Apache-2.0`):** `PaddlePaddle/PP-OCRv6_medium_det_onnx`, `PP-OCRv6_medium_rec_onnx`, `PP-LCNet_x1_0_textline_ori_onnx` (auto-fetched & SHA-256 verified by `src/ocr_local.py`)
-- **Validation Summary:**
+- **Validation Summary (`0/705` test-ID training leakage):**
   - Unseen-vendor 5-fold CV (`n=400`, deterministic guards + Stage-2 VAT): **`0.9870`** (`extraction = 0.9981`, `classification = 0.9889`)
   - Noisy/redacted null-trap OOF (`5` folds): `mean_pres_field_acc = 0.9869`, `nulltrap recall = 119/120 (0.9917)`
-  - Kaggle Public Leaderboard: **`1.00000`** (`9`-checkpoint consensus); single HF LoRA (`refit_s101_ep2`) + base Stage-2 VAT reproduces **`200/200` byte-identical** test predictions with `0/705` training leakage.
+  - **Kaggle Public Leaderboard (`hackapertus-artificialy`):**
+    - **`1.00000`** (`ref: 59362036`, `results/submission.csv` — `9`-checkpoint `v3` consensus ensemble + Modal OCR/VLM + `ElsinoreDB` guards)
+    - **`0.99846`** (`ref: 59365082`) / **`0.99730`** (`ref: 59365877`) — Fresh-clone HF H200 single-LoRA (`refit_s101_ep2`) + base Stage-2 + `PP-OCRv6` ONNX + batched `Qwen2.5-VL-7B`
+    - **`0.98403`** (`ref: 59365083`) — Fresh-clone HF H200 single-LoRA **without VLM** (`PP-OCRv6` ONNX + QR only)
 
 ### Running End-to-End (`src/pipeline.py`)
 
