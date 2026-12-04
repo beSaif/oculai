@@ -1,5 +1,5 @@
 [project]
-name = "to-pay-or-not-to-pay"
+name = "oscar"
 version = "0.1.0"
 description = "Hack Apertus Basel, the challenge of Artificialy: read the invoices and decide which ones to pay."
 readme = "README.md"
