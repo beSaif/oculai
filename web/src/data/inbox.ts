@@ -1,6 +1,6 @@
 import type { CheckKey } from "@/lib/types";
 
-export type InboxTab = "all" | "pay" | "review" | "dontpay";
+export type InboxTab = "all" | "pay" | "review" | "dontpay" | "wrong";
 
 /** Saved views above the table (Queue.dc.html). */
 export const INBOX_TABS: ReadonlyArray<readonly [InboxTab, string]> = [
@@ -16,6 +16,7 @@ export const TAB_EMPTY: Record<InboxTab, string> = {
   pay: "No invoices marked Pay.",
   dontpay: "No invoices marked Don’t pay.",
   review: "Nothing needs review.",
+  wrong: "The model got every decision right.",
 };
 
 /** Short text for the Issue column, by failed check. */
