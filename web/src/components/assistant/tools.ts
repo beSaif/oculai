@@ -1,6 +1,6 @@
 "use client";
 
-import { DOC_FIELDS, findDoc, parseField, reasonOf, showField, sourceLabel, vendorId, viewOf, type DocCheckKey, type DocField, type DocRow, type DocView } from "@/lib/dataset";
+import { DOC_FIELDS, findDoc, parseField, reasonOf, showField, sourceLabel, vendorHistory, vendorId, viewOf, type DocCheckKey, type DocField, type DocRow, type DocView, type RiskBand } from "@/lib/dataset";
 import { datasetActions, getDataset, rowsOf, statusOf, type DocDecision, type LogEvent } from "@/lib/dataset-store";
 import { FIELD_KEYS, PAGES, type PageName } from "@/lib/assistant/tool-defs";
 import type { ToolCall } from "@/lib/assistant/protocol";
@@ -25,6 +25,8 @@ export interface InvoiceRow {
   rec: "pay" | "not_pay";
   status: string;
   issue: string;
+  riskScore?: number;
+  riskBand?: RiskBand;
 }
 
 export interface ToolOutput {
@@ -111,18 +113,59 @@ function invoiceFacts(row: DocRow, v: DocView) {
     vendor_id: v.vendor ? vendorId(v.vendor.vendor_key) : "not in the company database",
     number: row.number,
     amount: amountOf(row),
+    chf_amount: Math.round(row.chf * 100) / 100,
     issue_date: v.flat.issued_on ? dmy(v.flat.issued_on) : null,
     due_date: v.flat.due_on ? dmy(v.flat.due_on) : null,
     pages: v.rec.pages,
     recommendation: v.decision,
     recommendation_reason: reasonOf(v),
     recommendation_source: v.rechecked
-      ? "the checks, re-run after a correction"
+      ? "the 8 checks, re-run after a correction"
       : train
         ? "the known right answer (train set)"
         : "the model's answer (test set, no known answer)",
     ...(train ? { model_said: v.rec.modelDisp, model_wrong: v.modelWrong } : {}),
     status: statusOf(S, row.id),
+    risk: {
+      score: row.risks.score,
+      band: row.risks.band,
+      model: row.risks.model,
+      m_ocr: row.risks.mOcr,
+      m_llm: row.risks.mLlm,
+      payment: row.risks.payment,
+      p_due: row.risks.pDue,
+      p_size: row.risks.pSize,
+      ocr_note: row.risks.ocrNote,
+      llm_note: row.risks.llmNote,
+      due_note: row.risks.dueNote,
+      size_note: row.risks.sizeNote,
+      action_note: row.risks.actionNote,
+    },
+    ...(v.rec.diag
+      ? {
+          diag: {
+            scan: v.rec.diag.scan,
+            ocr_min: v.rec.diag.ocrMin,
+            ocr_low_lines: v.rec.diag.ocrLow,
+            vat_ok: v.rec.diag.vatOk,
+            vat_sum: v.rec.diag.vatSum,
+            qr_present: v.rec.diag.qrPresent,
+            guard: v.rec.diag.guard,
+          },
+        }
+      : {}),
+    ...(vendorHistory(v.flat.uid)
+      ? {
+          vendor_history: {
+            paid_count: vendorHistory(v.flat.uid)!.count,
+            avg_chf: Math.round(vendorHistory(v.flat.uid)!.avgChf * 100) / 100,
+            ratio_vs_avg:
+              vendorHistory(v.flat.uid)!.avgChf > 0
+                ? Math.round((row.chf / vendorHistory(v.flat.uid)!.avgChf) * 10) / 10
+                : null,
+          },
+        }
+      : { vendor_history: null }),
     checks: v.checks.map((c) => ({ check: c.key, label: c.label, result: c.st, detail: c.detail })),
     fields: DOC_FIELDS.map(({ k, label }) => ({
       field: k,
@@ -148,41 +191,90 @@ function findInvoices(a: Record<string, unknown>): ToolOutput {
   const S = getDataset();
   const q = str(a.query).toLowerCase();
   const check = str(a.failed_check) as DocCheckKey | "";
+  const minRisk = typeof a.min_risk === "number" ? a.min_risk : null;
+  const dueMonth = str(a.due_month);
+  const sortBy = str(a.sort_by);
   const rows = rowsOf(S)
     .filter((x) => {
       if (a.recommendation && x.decision !== a.recommendation) return false;
       if (a.status && x.status !== a.status) return false;
       if (a.model_wrong === true && !x.ds.modelSaid) return false;
+      if (minRisk !== null && x.risks.score < minRisk) return false;
+      if (a.overdue === true && !x.risks.overdue) return false;
+      if (dueMonth && !(x.ds.due ?? "").startsWith(dueMonth)) return false;
+      if (a.ocr_or_vat_risk === true && !x.risks.ocrRisk && !x.risks.llmRisk && x.risks.mOcr < 25 && x.risks.mLlm < 20) return false;
       if (check && !viewById(x.id)?.failing.some((c) => c.key === check)) return false;
       if (q && !`${x.vendor} ${x.number} ${x.id}`.toLowerCase().includes(q)) return false;
       return true;
     })
-    .sort((x, y) => y.chf - x.chf);
+    .sort((x, y) => {
+      if (sortBy === "risk") return y.risks.score - x.risks.score || x.dueDays - y.dueDays || y.chf - x.chf;
+      if (sortBy === "due") return x.dueDays - y.dueDays || y.risks.score - x.risks.score;
+      return y.chf - x.chf;
+    });
   const shown = rows.slice(0, LIST_MAX).map((x) => ({
     invoice_id: x.id,
     vendor: x.vendor,
     number: x.number,
     amount: amountOf(x),
     due: x.ds.due ? dmy(x.ds.due) : "no due date",
+    due_note: x.risks.dueNote,
     recommendation: x.decision,
     status: x.status,
     issue: x.ds.issue,
+    risk_score: x.risks.score,
+    risk_band: x.risks.band,
+    risk_model: x.risks.model,
+    risk_ocr: x.risks.mOcr,
+    risk_llm: x.risks.mLlm,
+    ocr_note: x.risks.ocrNote,
+    llm_note: x.risks.llmNote,
     ...(x.ds.modelSaid ? { model_said: x.ds.modelSaid } : {}),
   }));
   const count = (d: string) => rows.filter((x) => x.decision === d).length;
+  const issueMap = new Map<string, { issue: string; count: number; chf: number }>();
+  for (const r of rows) {
+    if (r.decision !== "not_pay") continue;
+    const key = r.failed ?? "document";
+    const cur = issueMap.get(key) ?? { issue: r.ds.issue, count: 0, chf: 0 };
+    cur.count += 1;
+    cur.chf += r.chf;
+    issueMap.set(key, cur);
+  }
+  const topIssues = [...issueMap.values()].sort((a, b) => b.count - a.count || b.chf - a.chf).slice(0, 5);
   return {
     ok: true,
-    label: `Looked through the ${sourceLabel(S.source).toLowerCase()} · ${rows.length} ${rows.length === 1 ? "match" : "matches"}`,
-    list: shown.map((r) => ({ id: r.invoice_id, vendor: r.vendor, number: r.number, amount: r.amount, due: r.due, rec: r.recommendation === "pay" ? "pay" : "not_pay", status: r.status, issue: r.issue })),
+    label: `Queried ${sourceLabel(S.source).toLowerCase()} · ${rows.length} ${rows.length === 1 ? "match" : "matches"}`,
+    list: shown.map((r) => ({
+      id: r.invoice_id,
+      vendor: r.vendor,
+      number: r.number,
+      amount: r.amount,
+      due: r.due,
+      rec: r.recommendation === "pay" ? "pay" : "not_pay",
+      status: r.status,
+      issue: r.issue,
+      riskScore: r.risk_score,
+      riskBand: r.risk_band,
+    })),
     result: {
       data_set: sourceLabel(S.source),
       count: rows.length,
       pay: count("pay"),
       not_pay: count("not_pay"),
+      pay_chf: Math.round(rows.filter((x) => x.decision === "pay").reduce((s, x) => s + x.chf, 0)),
+      not_pay_chf: Math.round(rows.filter((x) => x.decision === "not_pay").reduce((s, x) => s + x.chf, 0)),
       total_chf: Math.round(rows.reduce((s, x) => s + x.chf, 0)),
+      high_risk_count: rows.filter((x) => x.risks.score >= 70).length,
+      medium_risk_count: rows.filter((x) => x.risks.score >= 40 && x.risks.score < 70).length,
+      low_risk_count: rows.filter((x) => x.risks.score < 40).length,
+      overdue_count: rows.filter((x) => x.risks.overdue).length,
+      top_issues: topIssues,
+      due_month: dueMonth || null,
+      min_risk: minRisk,
       shown: shown.length,
       shown_to_user_as_list: true,
-      note: "The user already sees these rows as a list (largest amount first). Do not repeat them: say in two or three sentences what stands out and what to do first.",
+      note: "The user sees these rows as interactive cards. Summarize the Risk, Pay vs Don't pay CHF breakdown, top rule failures, and recommended first step.",
       invoices: shown,
     },
   };
@@ -209,6 +301,7 @@ function searchAudit(a: Record<string, unknown>): ToolOutput {
 
 const STATIC_ROUTES: Record<Exclude<PageName, "invoice">, string> = {
   inbox: routes.inbox,
+  overview: routes.overview,
   vendors: routes.vendors,
   audit: routes.audit,
   accuracy: routes.accuracy,

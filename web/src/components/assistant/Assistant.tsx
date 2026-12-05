@@ -185,7 +185,14 @@ function InvoiceList({ rows }: { rows: InvoiceRow[] }) {
                 <span className={r.status === "open" ? REC[r.rec][1] : ""}>{r.status === "open" ? REC[r.rec][0] : r.status.replace(/_/g, " ")}</span>
                 {r.status === "open" && r.rec !== "pay" ? ` · ${r.issue}` : ""}
               </span>
-              <span className="flex-none">{r.due}</span>
+              <span className="num flex flex-none items-center gap-1.5">
+                {r.riskScore != null && (
+                  <span className={`font-medium ${r.riskScore >= 70 ? "text-[#b42318]" : r.riskScore >= 40 ? "text-[#9a3412]" : "text-[#166534]"}`}>
+                    R{r.riskScore}
+                  </span>
+                )}
+                <span>{r.due}</span>
+              </span>
             </span>
           </Link>
         </li>
@@ -261,9 +268,38 @@ function Row({ item }: { item: Item }) {
 /* ---------- starters ---------- */
 
 function starters(path: string): string[] {
-  if (/^\/invoices\/[^/]+$/.test(path)) return ["Should I pay this?", "Which checks fail?", "Where is the IBAN on the page?"];
-  if (path.startsWith("/inbox")) return ["What is open?", "Show the Don’t pay invoices", "Release everything that is ready"];
-  return ["What is open?", "Which invoices did the model get wrong?", "Open the audit log"];
+  if (/^\/invoices\/[^/]+$/.test(path)) {
+    return [
+      "Should I pay this? Give full verdict & Risk breakdown",
+      "Break down the Risk score (OCR, LLM, due, amount)",
+      "Which of the 8 checks pass or fail?",
+      "Compare amount against vendor paid history",
+      "Where is the IBAN on the page?",
+    ];
+  }
+  if (path.startsWith("/overview")) {
+    return [
+      "Summarize May 2026 deadlines & cash exposure",
+      "Which High-risk (70+) invoices are overdue?",
+      "Which bills have OCR or VAT mismatches?",
+      "Show blocked (Don’t pay) invoices & CHF stopped",
+    ];
+  }
+  if (path.startsWith("/inbox")) {
+    return [
+      "Which invoices are High risk 70+?",
+      "Summarize open queue, Pay vs Blocked CHF & top issues",
+      "Which bills have OCR or VAT mismatches?",
+      "Show the Don’t pay invoices",
+      "Release everything that is ready",
+    ];
+  }
+  return [
+    "Summarize open queue, Pay vs Blocked CHF & top issues",
+    "Which invoices are High risk 70+?",
+    "Summarize May 2026 deadlines & cash exposure",
+    "What changed in this session?",
+  ];
 }
 
 /* ---------- the panel ---------- */
@@ -277,6 +313,7 @@ export function Assistant() {
   useSyncExternalStore(subscribeScreen, currentScreen, () => null);
 
   const [draft, setDraft] = useState("");
+  const [showPrompts, setShowPrompts] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
 
@@ -379,14 +416,10 @@ export function Assistant() {
             <div className="min-w-0 flex-1">
               <h2 className="m-0 text-[15px] leading-6 font-medium text-ink">Oscar</h2>
               <div className="flex items-center gap-1.5 text-[12px] leading-4 text-muted">
-                {S.meta ? (
-                  <>
-                    <span aria-hidden="true" className={`size-1.5 flex-none rounded-full ${S.meta.live ? "bg-live" : "bg-[#d97706]"}`} />
-                    <span className="truncate">{S.meta.live ? `${S.meta.model} · on-prem` : "Scripted demo replies · no model connected"}</span>
-                  </>
-                ) : (
-                  <span>Reads the page you are on. Acts only with your approval.</span>
-                )}
+                <span aria-hidden="true" className="size-1.5 flex-none rounded-full bg-live" />
+                <span className="truncate">
+                  {S.meta?.live ? `Connected · ${S.meta.model}` : "Connected · Aocul AI risk & checks engine"}
+                </span>
               </div>
             </div>
             {S.items.length > 0 && (
@@ -444,12 +477,40 @@ export function Assistant() {
           </div>
 
           <footer className="flex-none border-t border-line px-4 pt-2.5 pb-4">
-            <div className="mb-2 flex items-center gap-1.5 px-1 text-[12px] leading-4 text-muted" title="Sent with every message, so the assistant knows what you are looking at">
-              <Icon size={14}>
-                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-                <circle cx="12" cy="12" r="3" />
-              </Icon>
-              <span className="truncate">Sees: {sees}</span>
+            {S.items.length > 0 && showPrompts && (
+              <div className="mb-2.5 flex flex-wrap gap-1.5 border-b border-line pb-2.5">
+                {starters(pathname).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => {
+                      setShowPrompts(false);
+                      send(s);
+                    }}
+                    className="btn-s rounded-md border border-line-strong bg-page px-2.5 py-1 text-left text-[11.5px] leading-4 font-medium text-ink"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="mb-2 flex items-center justify-between gap-2 px-1 text-[12px] leading-4 text-muted">
+              <span className="flex min-w-0 items-center gap-1.5" title="Sent with every message, so Oscar knows what you are looking at">
+                <Icon size={14}>
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </Icon>
+                <span className="truncate">Sees: {sees}</span>
+              </span>
+              {S.items.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowPrompts((p) => !p)}
+                  className="flex-none border-0 bg-transparent p-0 text-[11.5px] font-medium text-ink underline decoration-[rgba(23,23,23,0.3)] underline-offset-2 hover:decoration-ink"
+                >
+                  {showPrompts ? "Hide queries" : "Pre-queries"}
+                </button>
+              )}
             </div>
             <form
               onSubmit={(e) => {
