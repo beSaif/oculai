@@ -180,3 +180,6 @@
 .pp-chip.pp-inv:hover { border-color: currentColor; }
 .pp-more { align-self: flex-start; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 11px; line-height: 16px; color: var(--pp-mut); cursor: pointer; }
 .pp-more:hover { color: var(--pp-ink); text-decoration: underline; }
+.pp-inv.is-movable { cursor: grab; }
+.pp-inv.is-movable:active { cursor: grabbing; }
+.pp-inv.is-moved { border-color: #166534; background: #dcfce7; }

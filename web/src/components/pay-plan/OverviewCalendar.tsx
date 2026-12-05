@@ -7,6 +7,7 @@ import { useRows } from "@/lib/dataset-store";
 import { routes } from "@/lib/routes";
 import "./pay-plan.css";
 import { D, MO, TODAY, add, daysBetween, iso, isBiz, money, shortName } from "./model";
+import { setPayDate, usePayDates } from "./pay-dates";
 
 /** Overview: every invoice of the data set shown in the Inbox, on its due date. */
 export function OverviewScreen() {
@@ -28,17 +29,22 @@ const monthKey = (d: Date) => iso(d).slice(0, 7);
 
 function DueCalendar() {
   const rows = useRows();
+  const payDates = usePayDates();
+  /** The Pay invoice being dragged. */
+  const [drag, setDrag] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
 
-  /** Invoices by due date (YYYY-MM-DD), largest amount first. */
+  /** Invoices by the day they sit on: the pay date set by dragging, else the due date. Largest amount first. */
   const { byDay, start } = useMemo(() => {
     const byDay = new Map<string, DocRow[]>();
     let latest: string | null = null;
     for (const r of rows) {
       const due = r.ds.due;
       if (!due) continue;
-      const list = byDay.get(due);
+      const day = (r.decision === "pay" && payDates[r.id]) || due;
+      const list = byDay.get(day);
       if (list) list.push(r);
-      else byDay.set(due, [r]);
+      else byDay.set(day, [r]);
       if (!latest || due > latest) latest = due;
     }
     byDay.forEach((l) => l.sort((a, b) => b.chf - a.chf));
@@ -48,7 +54,7 @@ function DueCalendar() {
     const months = [...perMonth.keys()].sort();
     const start = [...months].reverse().find((m) => (perMonth.get(m) ?? 0) >= 10) ?? latest?.slice(0, 7) ?? null;
     return { byDay, start };
-  }, [rows]);
+  }, [rows, payDates]);
 
   /** The month picked with the arrows; until then, this month, or the start month if this one has no invoices. */
   const [picked, setPicked] = useState<Date | null>(null);
@@ -67,7 +73,6 @@ function DueCalendar() {
   const weeks = Math.ceil((daysBetween(gridStart, monthEnd) + 1) / 7);
   const monthName = month.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 
-
   const cells = [];
   for (let r = 0; r < weeks; r++) {
     for (let c = 0; c < 7; c++) {
@@ -80,8 +85,30 @@ function DueCalendar() {
       if (d.getMonth() !== month.getMonth()) cls.push("is-out");
       if (!isBiz(d)) cls.push("is-off");
       if (+d === +TODAY) cls.push("is-today");
+      // A pay date can go on any business day.
+      const canDrop = !!drag && isBiz(d);
+      if (drag) cls.push(canDrop ? "can-drop" : "no-drop");
+      if (drag && over === k) cls.push("is-over");
       cells.push(
-        <div key={k} className={cls.join(" ")}>
+        <div
+          key={k}
+          className={cls.join(" ")}
+          onDragOver={(e) => {
+            if (!canDrop) return;
+            e.preventDefault();
+            if (over !== k) setOver(k);
+          }}
+          onDragLeave={() => over === k && setOver(null)}
+          onDrop={(e) => {
+            if (!drag || !canDrop) return;
+            e.preventDefault();
+            const x = rows.find((r) => r.id === drag);
+            // Dropped back on its due date: no separate pay date any more.
+            setPayDate(drag, x && x.ds.due === k ? null : k);
+            setDrag(null);
+            setOver(null);
+          }}
+        >
           <div className="pp-day-h">
             <span className="pp-day-n">
               {d.getDate()}
@@ -89,21 +116,39 @@ function DueCalendar() {
             </span>
             {+d === +TODAY && <span className="pp-tag">Today</span>}
           </div>
-          {shown.map((x) => (
-            <Link
-              key={x.id}
-              href={routes.invoice(x.id)}
-              className={`pp-chip pp-inv ${x.decision === "pay" ? "is-pay" : "is-stop"}${x.status !== "open" ? " is-done" : ""}`}
-              title={`${x.vendor} · ${x.number} · ${money(x.total, x.cur)} · ${x.decision === "pay" ? "Pay" : "Don't pay"} · ${STATUS_LABEL[x.status]}`}
-            >
-              <span className="pp-chip-v">{shortName(x.vendor)}</span>
-              <span className="pp-chip-a num">{x.ds.noTotal ? "No total" : money(x.total, x.cur)}</span>
-              <span className="pp-chip-a">
-                {x.decision === "pay" ? "Pay" : "Don’t pay"}
-                {x.status !== "open" && ` · ${STATUS_LABEL[x.status]}`}
-              </span>
-            </Link>
-          ))}
+          {shown.map((x) => {
+            const pay = x.decision === "pay";
+            // Only an open Pay invoice gets a pay date; released ones are paid, Don't pay ones never are.
+            const movable = pay && x.status === "open";
+            const due = x.ds.due ? D(x.ds.due) : null;
+            const moved = pay && !!payDates[x.id];
+            return (
+              <Link
+                key={x.id}
+                href={routes.invoice(x.id)}
+                draggable={movable}
+                onDragStart={(e) => {
+                  if (!movable) return e.preventDefault();
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", x.id);
+                  setDrag(x.id);
+                }}
+                onDragEnd={() => {
+                  setDrag(null);
+                  setOver(null);
+                }}
+                className={`pp-chip pp-inv ${pay ? "is-pay" : "is-stop"}${moved ? " is-moved" : ""}${movable ? " is-movable" : ""}${x.status !== "open" ? " is-done" : ""}`}
+                title={`${x.vendor} · ${x.number} · ${money(x.total, x.cur)} · ${pay ? "Pay" : "Don't pay"} · ${STATUS_LABEL[x.status]}${movable ? ". Drag to set the pay day." : ""}`}
+              >
+                <span className="pp-chip-v">{shortName(x.vendor)}</span>
+                <span className="pp-chip-a num">{x.ds.noTotal ? "No total" : money(x.total, x.cur)}</span>
+                <span className="pp-chip-a">
+                  {moved && due ? `Pay · due ${due.getDate()} ${MO[due.getMonth()]}` : pay ? "Pay" : "Don’t pay"}
+                  {x.status !== "open" && ` · ${STATUS_LABEL[x.status]}`}
+                </span>
+              </Link>
+            );
+          })}
           {here.length > PER_DAY && (
             <button type="button" className="pp-more" onClick={() => setOpenDay(open ? null : k)} aria-expanded={open}>
               {open ? "Show less" : `+${here.length - PER_DAY} more`}
@@ -115,7 +160,7 @@ function DueCalendar() {
   }
 
   return (
-    <section aria-labelledby="pp-c" className="pp-card pp-cal">
+    <section aria-labelledby="pp-c" className={"pp-card pp-cal" + (drag ? " is-dragging" : "")}>
       <div className="pp-head">
         <div>
           <div className="pp-cal-nav">
@@ -144,6 +189,7 @@ function DueCalendar() {
             <i className="pp-chip-k pp-inv is-stop" />
             Don’t pay
           </span>
+          <span className="pp-legend-i">Drag a Pay invoice to set its pay day</span>
         </div>
       </div>
       <div className="pp-cal-g" role="grid" aria-label={monthName}>
