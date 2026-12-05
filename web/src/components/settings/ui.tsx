@@ -1,5 +1,15 @@
 /** Small building blocks shared by the Settings sections. */
 
+import { Fragment, type ReactNode } from "react";
+
+/**
+ * Fills `{name}` slots in an already translated sentence with elements, so a sentence with inline
+ * markup stays one string and translators can move the pieces.
+ */
+export function rich(s: string, parts: Record<string, ReactNode>): ReactNode {
+  return s.split(/\{(\w+)\}/g).map((p, i) => (i % 2 ? <Fragment key={i}>{p in parts ? parts[p] : `{${p}}`}</Fragment> : p));
+}
+
 /** The design's `.tr` transition. */
 export const TR =
   "transition-[background-color,border-color,color,transform] duration-150 ease-out-soft motion-reduce:transition-none";

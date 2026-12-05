@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { RULE_CHECKS, type SettingKey, type SettingsValues } from "@/data/settings";
 import { FX_EUR_CHF } from "@/lib/constants";
-import { docsOf, sourceLabel, viewOf } from "@/lib/dataset";
+import { docsOf, viewOf, type DataSource } from "@/lib/dataset";
+import { useT, type T } from "@/lib/i18n";
 import { useDataset, useRows } from "@/lib/dataset-store";
 import { fmt } from "@/lib/format";
 import type { SettingsErrors } from "./model";
@@ -17,10 +18,13 @@ const ROW_DIVIDER = "border-t border-[rgba(23,23,23,0.10)]";
 export const PAD = "px-6 py-5 max-[720px]:p-4";
 
 /** "the 400 invoices of the train set": the data set the previews are counted on. */
-const ofSet = (n: number, source: Parameters<typeof sourceLabel>[0]) =>
-  `the ${fmtN(n, 0)} invoices of the ${sourceLabel(source).toLowerCase()}`;
+const ofSet = (t: T, n: number, source: DataSource) =>
+  source === "train"
+    ? t("the {n} invoices of the train set", { n: fmtN(n, 0) })
+    : t("the {n} invoices of the test set", { n: fmtN(n, 0) });
 
 export function RulesSection({ v, set, err }: SectionProps) {
+  const t = useT();
   const S = useDataset();
   const rows = useRows();
   const thr = parseNum(v.threshold);
@@ -40,14 +44,14 @@ export function RulesSection({ v, set, err }: SectionProps) {
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <label htmlFor="thr" className="font-medium text-ink">
-            Confidence threshold
+            {t("Confidence threshold")}
           </label>
           <span className="num text-xl leading-7 font-medium text-ink">{isNaN(thr) ? "—" : thr.toFixed(2)}</span>
         </div>
         <p className="mt-1 mb-3 max-w-[680px] text-body">
-          Every field is read with a confidence score from 0 to 1. If a field the decision depends on (vendor, IBAN, total,
-          due date, PO number) scores below this value, the invoice goes to Needs review and a person confirms that field.
-          Higher means more invoices are checked by a person; lower means more get an automatic recommendation.
+          {t(
+            "Every field is read with a confidence score from 0 to 1. If a field the decision depends on (vendor, IBAN, total, due date, PO number) scores below this value, the invoice goes to Needs review and a person confirms that field. Higher means more invoices are checked by a person; lower means more get an automatic recommendation.",
+          )}
         </p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <span className="num text-xs text-muted" aria-hidden="true">
@@ -67,7 +71,7 @@ export function RulesSection({ v, set, err }: SectionProps) {
             0.99
           </span>
           <label htmlFor="thr-num" className={SR}>
-            Threshold value
+            {t("Threshold value")}
           </label>
           <input
             id="thr-num"
@@ -80,12 +84,12 @@ export function RulesSection({ v, set, err }: SectionProps) {
             className={`${numInputClass(err.threshold)} w-[84px]`}
           />
         </div>
-        {err.threshold && <p className="mt-1.5 mb-0 text-[13px] text-stop">Enter a value between 0.50 and 0.99.</p>}
+        {err.threshold && <p className="mt-1.5 mb-0 text-[13px] text-stop">{t("Enter a value between 0.50 and 0.99.")}</p>}
       </div>
 
       <div>
-        <h3 className="mt-0 mb-1 text-[15px] leading-[22px] font-medium text-ink">Checks against company records</h3>
-        <p className="mt-0 mb-2 text-muted">A failed check turns the recommendation into Don&apos;t pay and marks the field on the invoice.</p>
+        <h3 className="mt-0 mb-1 text-[15px] leading-[22px] font-medium text-ink">{t("Checks against company records")}</h3>
+        <p className="mt-0 mb-2 text-muted">{t("A failed check turns the recommendation into Don’t pay and marks the field on the invoice.")}</p>
         {RULE_CHECKS.map(([k, title, desc]) => {
           const off = !v[k];
           return (
@@ -93,9 +97,9 @@ export function RulesSection({ v, set, err }: SectionProps) {
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <div id={"lbl-" + k} className="font-medium text-ink">
-                    {title}
+                    {t(title)}
                   </div>
-                  <div className="text-[13px] text-muted">{desc}</div>
+                  <div className="text-[13px] text-muted">{t(desc)}</div>
                 </div>
                 <Switch on={v[k]} onToggle={() => set(k, !v[k])} labelledBy={"lbl-" + k} />
               </div>
@@ -107,15 +111,17 @@ export function RulesSection({ v, set, err }: SectionProps) {
                     <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
                   </svg>
                   <span>
-                    This is the main protection against changed bank details. It stops {fmtN(ibanStops, 0)} of{" "}
-                    {ofSet(rows.length, S.source)}.
+                    {t("This is the main protection against changed bank details. It stops {n} of {set}.", {
+                      n: fmtN(ibanStops, 0),
+                      set: ofSet(t, rows.length, S.source),
+                    })}
                   </span>
                 </p>
               )}
               {k === "chkPo" && (
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   <label htmlFor="po-tol" className="text-[13px] text-body">
-                    Allowed difference above the PO
+                    {t("Allowed difference above the PO")}
                   </label>
                   <span className="inline-flex items-center gap-1.5">
                     <input
@@ -124,20 +130,19 @@ export function RulesSection({ v, set, err }: SectionProps) {
                       inputMode="decimal"
                       value={v.poTol}
                       onChange={(e) => set("poTol", e.target.value)}
-                      disabled={off}
                       aria-invalid={err.poTol}
-                      className={`${numInputClass(err.poTol, off)} w-[72px]`}
+                      className={`${numInputClass(err.poTol)} w-[72px]`}
                     />
                     <span className="text-body">%</span>
                   </span>
-                  {err.poTol && <span className="text-[13px] text-stop">Enter 0 to 50.</span>}
+                  {err.poTol && <span className="text-[13px] text-stop">{t("Enter 0 to 50.")}</span>}
                 </div>
               )}
               {k === "chkTotals" && (
                 <div className="mt-2.5 flex items-center gap-3">
-                  <Switch on={v.round5} onToggle={() => set("round5", !v.round5)} labelledBy="round-lbl" disabled={off} />
+                  <Switch on={v.round5} onToggle={() => set("round5", !v.round5)} labelledBy="round-lbl" />
                   <span id="round-lbl" className="text-[13px] text-body">
-                    Accept rounding to 5 Rappen (CHF 0.05) as a match
+                    {t("Accept rounding to 5 Rappen (CHF 0.05) as a match")}
                   </span>
                 </div>
               )}
@@ -150,18 +155,19 @@ export function RulesSection({ v, set, err }: SectionProps) {
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <div id="auto-lbl" className="font-medium text-ink">
-              Auto-release when all checks pass and amount below CHF {isNaN(am) ? "—" : fmtN(am, 0)}
+              {t("Auto-release when all checks pass and amount below CHF {amount}", { amount: isNaN(am) ? "—" : fmtN(am, 0) })}
             </div>
             <div className="text-[13px] text-muted">
-              Off: every invoice waits for a person. On: invoices with Pay, every check passed and every field above the
-              threshold are released without a click and stamped &quot;Auto-released&quot;.
+              {t(
+                "Off: every invoice waits for a person. On: invoices with Pay, every check passed and every field above the threshold are released without a click and stamped “Auto-released”.",
+              )}
             </div>
           </div>
           <Switch on={v.autoRelease} onToggle={() => set("autoRelease", !v.autoRelease)} labelledBy="auto-lbl" />
         </div>
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <label htmlFor="auto-max" className="text-[13px] text-body">
-            Limit
+            {t("Limit")}
           </label>
           <span className="text-body">CHF</span>
           <input
@@ -170,16 +176,15 @@ export function RulesSection({ v, set, err }: SectionProps) {
             inputMode="decimal"
             value={v.autoMax}
             onChange={(e) => set("autoMax", e.target.value)}
-            disabled={!v.autoRelease}
             aria-invalid={err.autoMax}
-            className={`${numInputClass(err.autoMax, !v.autoRelease)} w-[120px]`}
+            className={`${numInputClass(err.autoMax)} w-[120px]`}
           />
           <span className="num text-[13px] text-muted">
             {v.autoRelease && !isNaN(am)
-              ? `${fmtN(autoCount, 0)} of ${ofSet(rows.length, S.source)} would be released automatically.`
-              : "Off"}
+              ? t("{n} of {set} would be released automatically.", { n: fmtN(autoCount, 0), set: ofSet(t, rows.length, S.source) })
+              : t("Off")}
           </span>
-          {err.autoMax && <span className="text-[13px] text-stop">Enter an amount above 0, below the approval limit.</span>}
+          {err.autoMax && <span className="text-[13px] text-stop">{t("Enter an amount above 0, below the approval limit.")}</span>}
         </div>
       </div>
     </div>
@@ -187,31 +192,29 @@ export function RulesSection({ v, set, err }: SectionProps) {
 }
 
 export function ApprovalsSection({ v, set, err }: SectionProps) {
+  const t = useT();
   const { source } = useDataset();
   const rows = useRows();
   const ap = parseNum(v.approveAbove);
   const apText = isNaN(ap) ? "—" : "CHF " + fmtN(ap, 0);
   const overAp = rows.filter((x) => x.chf > ap).sort((a, b) => b.chf - a.chf);
   const top = overAp.slice(0, 3).map((x) => x.vendor + " " + x.cur + " " + fmt(x.total));
+  const impactVars = { n: fmtN(overAp.length, 0), set: ofSet(t, rows.length, source), amount: apText, top: top.join(", ") };
   const impact = isNaN(ap)
     ? ""
-    : fmtN(overAp.length, 0) +
-      " of " +
-      ofSet(rows.length, source) +
-      " are above " +
-      apText +
-      (top.length ? ", the largest " + top.join(", ") + "." : ".") +
-      " EUR converted at " +
-      FX_EUR_CHF +
-      ".";
+    : (top.length
+        ? t("{n} of {set} are above {amount}, the largest {top}.", impactVars)
+        : t("{n} of {set} are above {amount}.", impactVars)) +
+      " " +
+      t("EUR converted at {fx}.", { fx: FX_EUR_CHF });
 
   return (
     <div className={`${PAD} flex flex-col gap-0`}>
       <div className="pb-4">
-        <div className="font-medium text-ink">Large amounts</div>
+        <div className="font-medium text-ink">{t("Large amounts")}</div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <label htmlFor="appr-amt" className="text-body">
-            Amounts above CHF
+            {t("Amounts above CHF")}
           </label>
           <input
             id="appr-amt"
@@ -223,7 +226,7 @@ export function ApprovalsSection({ v, set, err }: SectionProps) {
             className={`${numInputClass(err.approveAbove)} w-[120px]`}
           />
           <label htmlFor="appr-who" className="text-body">
-            need
+            {t("need")}
           </label>
           <select
             id="appr-who"
@@ -231,28 +234,27 @@ export function ApprovalsSection({ v, set, err }: SectionProps) {
             onChange={(e) => set("approver", e.target.value as SettingsValues["approver"])}
             className={SELECT}
           >
-            <option value="lead">AP lead</option>
-            <option value="two">AP lead and Admin</option>
+            <option value="lead">{t("AP lead")}</option>
+            <option value="two">{t("AP lead and Admin")}</option>
           </select>
         </div>
         <p className="num mt-2 mb-0 text-[13px] text-muted">{impact}</p>
-        {err.approveAbove && <p className="mt-1.5 mb-0 text-[13px] text-stop">Enter an amount above 0.</p>}
+        {err.approveAbove && <p className="mt-1.5 mb-0 text-[13px] text-stop">{t("Enter an amount above 0.")}</p>}
       </div>
       <div className={`${ROW_DIVIDER} flex items-start justify-between gap-4 py-4`}>
         <div className="min-w-0">
           <div id="ovr-lbl" className="font-medium text-ink">
-            Overrides always require a reason
+            {t("Overrides always require a reason")}
           </div>
           <div className="text-[13px] text-muted">
-            When someone pays an invoice marked Don&apos;t pay, or blocks one marked Pay, they write why. The reason goes into
-            the audit log.
+            {t("When someone pays an invoice marked Don’t pay, or blocks one marked Pay, they write why. The reason goes into the audit log.")}
           </div>
           <div className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-muted">
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <rect x="4" y="11" width="16" height="10" rx="1" />
               <path d="M8 11V7a4 4 0 0 1 8 0v4" />
             </svg>
-            Locked on: needed for a complete audit trail
+            {t("Locked on: needed for a complete audit trail")}
           </div>
         </div>
         <button
@@ -261,7 +263,7 @@ export function ApprovalsSection({ v, set, err }: SectionProps) {
           aria-checked="true"
           aria-labelledby="ovr-lbl"
           disabled
-          className="flex h-6 w-11 flex-none cursor-not-allowed justify-end rounded-lg border-0 bg-line-strong p-0.5"
+          className="flex h-6 w-11 flex-none cursor-not-allowed justify-end rounded-lg border-0 bg-ink p-0.5"
         >
           <span className="h-5 w-5 rounded-[10px] bg-white" />
         </button>
@@ -269,10 +271,10 @@ export function ApprovalsSection({ v, set, err }: SectionProps) {
       <div className={`${ROW_DIVIDER} flex items-start justify-between gap-4 py-4`}>
         <div className="min-w-0">
           <div id="lead-lbl" className="font-medium text-ink">
-            Only an AP lead can pay a Don&apos;t pay invoice
+            {t("Only an AP lead can pay a Don’t pay invoice")}
           </div>
           <div className="text-[13px] text-muted">
-            AP clerks can block or send to the AP lead, but can&apos;t override a failed check themselves.
+            {t("AP clerks can block or send to the AP lead, but can’t override a failed check themselves.")}
           </div>
         </div>
         <Switch on={v.leadOnly} onToggle={() => set("leadOnly", !v.leadOnly)} labelledBy="lead-lbl" />
@@ -280,10 +282,10 @@ export function ApprovalsSection({ v, set, err }: SectionProps) {
       <div className={`${ROW_DIVIDER} flex items-start justify-between gap-4 pt-4`}>
         <div className="min-w-0">
           <div id="notify-lbl" className="font-medium text-ink">
-            Email the AP lead when an invoice is blocked
+            {t("Email the AP lead when an invoice is blocked")}
           </div>
           <div className="text-[13px] text-muted">
-            Sent through your own mail server, with a link to the invoice. No invoice data in the email body.
+            {t("Sent through your own mail server, with a link to the invoice. No invoice data in the email body.")}
           </div>
         </div>
         <Switch on={v.notifyLead} onToggle={() => set("notifyLead", !v.notifyLead)} labelledBy="notify-lbl" />

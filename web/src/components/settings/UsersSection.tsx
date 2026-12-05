@@ -1,5 +1,6 @@
 import { PERMS, ROLE_LABEL, type Role } from "@/data/settings";
 import { PAD, type SectionProps } from "./RuleSections";
+import { useT } from "@/lib/i18n";
 import { PILL_S, SR, fmtN, parseNum } from "./ui";
 
 const DIVIDER = "border-b border-[rgba(23,23,23,0.10)]";
@@ -20,11 +21,13 @@ export function UsersSection({
   inviteEmail: string;
   inviteRole: Role;
   inviteErr: boolean;
-  inviteOk: string;
+  /** Who was just added to the list, until the next change. */
+  inviteOk: { name: string; role: Role } | null;
   setInviteEmail: (s: string) => void;
   setInviteRole: (r: Role) => void;
   invite: () => void;
 }) {
+  const t = useT();
   const ap = parseNum(v.approveAbove);
   const apText = isNaN(ap) ? "—" : "CHF " + fmtN(ap, 0);
 
@@ -35,16 +38,16 @@ export function UsersSection({
           <thead>
             <tr className="text-left text-muted">
               <th scope="col" className={`${DIVIDER} py-2 pr-3 pl-0 font-medium`}>
-                Name
+                {t("Name")}
               </th>
               <th scope="col" className={`${DIVIDER} px-3 py-2 font-medium`}>
-                Role
+                {t("Role")}
               </th>
               <th scope="col" className={`${DIVIDER} px-3 py-2 font-medium`}>
-                Can release payments
+                {t("Can release payments")}
               </th>
               <th scope="col" className={`${DIVIDER} py-2 pr-0 pl-3 font-medium`}>
-                Last active
+                {t("Last active")}
               </th>
             </tr>
           </thead>
@@ -57,7 +60,7 @@ export function UsersSection({
                 .slice(0, 2)
                 .toUpperCase();
               const release =
-                u.role === "lead" || u.role === "admin" ? "Any amount" : u.role === "clerk" ? "Up to " + apText : "No";
+                u.role === "lead" || u.role === "admin" ? t("Any amount") : u.role === "clerk" ? t("Up to {amount}", { amount: apText }) : t("No");
               return (
                 <tr key={u.id}>
                   <td className={`${DIVIDER} py-2.5 pr-3 pl-0`}>
@@ -71,7 +74,7 @@ export function UsersSection({
                       <span className="min-w-0">
                         <span className="block font-medium text-ink">
                           {u.name}
-                          <span className="font-normal text-muted">{u.you ? " (you)" : ""}</span>
+                          <span className="font-normal text-muted">{u.you ? " " + t("(you)") : ""}</span>
                         </span>
                         <span className="block text-muted">{u.email}</span>
                       </span>
@@ -87,19 +90,18 @@ export function UsersSection({
                           v.users.map((x) => (x.id === u.id ? { ...x, role: r } : x)),
                         );
                       }}
-                      disabled={!!u.you}
-                      aria-label={"Role for " + u.name}
+                      aria-label={t("Role for {name}", { name: u.name })}
                       className={ROLE_SELECT}
                     >
                       {ROLES.map((r) => (
                         <option key={r} value={r}>
-                          {ROLE_LABEL[r]}
+                          {t(ROLE_LABEL[r])}
                         </option>
                       ))}
                     </select>
                   </td>
                   <td className={`${DIVIDER} num px-3 py-2.5 text-body`}>{release}</td>
-                  <td className={`${DIVIDER} num py-2.5 pr-0 pl-3 whitespace-nowrap text-muted`}>{u.last}</td>
+                  <td className={`${DIVIDER} num py-2.5 pr-0 pl-3 whitespace-nowrap text-muted`}>{t(u.last)}</td>
                 </tr>
               );
             })}
@@ -110,7 +112,7 @@ export function UsersSection({
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <div className="min-w-0 flex-[1_1_260px]">
           <label htmlFor="inv-email" className="mb-1 block font-medium text-ink">
-            Invite someone
+            {t("Invite someone")}
           </label>
           <input
             id="inv-email"
@@ -127,35 +129,37 @@ export function UsersSection({
         </div>
         <div>
           <label htmlFor="inv-role" className={SR}>
-            Role for the invite
+            {t("Role for the invite")}
           </label>
           <select id="inv-role" value={inviteRole} onChange={(e) => setInviteRole(e.target.value as Role)} className={ROLE_SELECT}>
             {ROLES.map((r) => (
               <option key={r} value={r}>
-                {ROLE_LABEL[r]}
+                {t(ROLE_LABEL[r])}
               </option>
             ))}
           </select>
         </div>
         <button type="button" onClick={invite} className={`${PILL_S} px-4`}>
-          Add to list
+          {t("Add to list")}
         </button>
         <div id="inv-msg" role="status" className={`flex-[1_1_100%] text-[13px] ${inviteErr ? "text-stop" : "text-pay"}`}>
-          {inviteErr ? "Enter a work email address, for example name@yourcompany.ch." : inviteOk}
+          {inviteErr
+            ? t("Enter a work email address, for example {email}.", { email: "name@yourcompany.ch" })
+            : inviteOk && t("{name} added as {role}. The invite is sent when you save.", { name: inviteOk.name, role: t(ROLE_LABEL[inviteOk.role]) })}
         </div>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] border-collapse text-[13px]">
-          <caption className="pb-2 text-left text-sm font-medium text-ink">What each role can do</caption>
+          <caption className="pb-2 text-left text-sm font-medium text-ink">{t("What each role can do")}</caption>
           <thead>
             <tr className="text-muted">
               <th scope="col" className={`${DIVIDER} py-2 pr-3 pl-0 text-left font-medium`}>
-                Action
+                {t("Action")}
               </th>
               {["AP clerk", "AP lead", "Auditor", "Admin"].map((h) => (
                 <th key={h} scope="col" className={`${DIVIDER} p-2 font-medium`}>
-                  {h}
+                  {t(h)}
                 </th>
               ))}
             </tr>
@@ -164,18 +168,18 @@ export function UsersSection({
             {PERMS.map(([action, cells]) => (
               <tr key={action}>
                 <th scope="row" className={`${DIVIDER} py-2 pr-3 pl-0 text-left font-normal text-body`}>
-                  {action}
+                  {t(action)}
                 </th>
                 {cells.map((yes, i) => (
                   <td key={i} className={`${DIVIDER} p-2 text-center`}>
                     {yes ? (
-                      <svg role="img" aria-label="Allowed" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#166534" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="inline">
+                      <svg role="img" aria-label={t("Allowed")} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#166534" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="inline">
                         <path d="M20 6 9 17l-5-5" />
                       </svg>
                     ) : (
                       <span className="text-muted">
                         <span aria-hidden="true">–</span>
-                        <span className={SR}>Not allowed</span>
+                        <span className={SR}>{t("Not allowed")}</span>
                       </span>
                     )}
                   </td>

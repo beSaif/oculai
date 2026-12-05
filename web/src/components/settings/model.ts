@@ -1,7 +1,7 @@
 import type { SettingKey, SettingsValues } from "@/data/settings";
 import { parseNum } from "./ui";
 
-export type SettingsErrors = Record<"threshold" | "poTol" | "autoMax" | "approveAbove" | "dbPath", boolean>;
+export type SettingsErrors = Record<"threshold" | "poTol" | "autoMax" | "approveAbove" | "dbPath" | "payCoolDays", boolean>;
 
 /** Validation, as in the design: which fields would block a save. */
 export function validate(v: SettingsValues): SettingsErrors {
@@ -15,6 +15,7 @@ export function validate(v: SettingsValues): SettingsErrors {
     autoMax: v.autoRelease && !(am > 0 && (isNaN(ap) || am < ap)),
     approveAbove: !(ap > 0),
     dbPath: !String(v.dbPath).trim(),
+    payCoolDays: !/^\d{1,2}$/.test(v.payCoolDays.trim()) || parseNum(v.payCoolDays) > 30,
   };
 }
 

@@ -4,7 +4,7 @@ export type Role = "clerk" | "lead" | "auditor" | "admin";
 
 /** The person signed in: shown in the sidebar and written on every audit-log entry. */
 export const CURRENT_USER = { name: "Michael Scout", title: "Regional Manager", initials: "MS", email: "michael.scout@yourcompany.ch" } as const;
-export type SectionId = "dataset" | "demo" | "models" | "rules" | "approvals" | "vendor" | "retention" | "users" | "integrations";
+export type SectionId = "dataset" | "demo" | "language" | "models" | "rules" | "payment" | "approvals" | "vendor" | "retention" | "users" | "integrations";
 export type ExportFormat = "csv" | "pain" | "abacus";
 
 export interface SettingsUser {
@@ -28,6 +28,16 @@ export interface SettingsValues {
   chkTamper: boolean;
   autoRelease: boolean;
   autoMax: string;
+  /** IBAN (mod-97) and payment reference (QR mod-10, RF mod-97) checksums. */
+  payChecksums: boolean;
+  /** What happens when the Swiss QR code and the printed text disagree. */
+  payQrMismatch: "trust" | "review" | "stop";
+  /** Days the first payment to a bank account that isn't on file waits. "0" = no wait. */
+  payCoolDays: string;
+  /** A change of bank details is confirmed by phone, on the number in the vendor master. */
+  payCallback: boolean;
+  /** IBAN country differs from the vendor's country (CH and LI count as one). */
+  payCountry: boolean;
   approveAbove: string;
   approver: "lead" | "two";
   leadOnly: boolean;
@@ -58,6 +68,11 @@ export const DEFAULT_SETTINGS: SettingsValues = {
   chkTamper: true,
   autoRelease: false,
   autoMax: "2000",
+  payChecksums: true,
+  payQrMismatch: "review",
+  payCoolDays: "5",
+  payCallback: true,
+  payCountry: true,
   approveAbove: "10000",
   approver: "lead",
   leadOnly: true,
@@ -79,16 +94,28 @@ export const DEFAULT_SETTINGS: SettingsValues = {
   debtorIban: "CH93 0076 2011 6238 5295 7",
 };
 
-/** [id, label, intro, setting keys that belong to the section] */
+/** [id, label, intro, setting keys that belong to the section]. Labels stay English; the screen translates them. */
 export const SECTIONS: ReadonlyArray<readonly [SectionId, string, string, readonly SettingKey[]]> = [
   ["dataset", "Data set", "Which invoices the inbox and the invoice pages show. Applies at once, on this browser only.", []],
   ["demo", "Demo mode", "A guided tour over the real screens, for presenting. Applies at once, on this browser only.", []],
+  [
+    "language",
+    "Language",
+    "The language of the interface. Applies at once and is remembered in this browser. Oscar answers in the language you write in.",
+    [],
+  ],
   ["models", "Models & privacy", "Which models read and decide, and where they run.", []],
   [
     "rules",
     "Decision rules",
     "When an invoice gets Pay, Needs review or Don't pay.",
     ["threshold", "chkVendor", "chkIban", "chkDup", "chkPo", "poTol", "chkTotals", "round5", "chkTamper", "autoRelease", "autoMax"],
+  ],
+  [
+    "payment",
+    "Payment details",
+    "QR-bill and bank changes.",
+    ["payChecksums", "payQrMismatch", "payCoolDays", "payCallback", "payCountry"],
   ],
   ["approvals", "Approvals", "Who has to sign off before money moves.", ["approveAbove", "approver", "leadOnly", "notifyLead"]],
   ["vendor", "Vendor data source", "The company records every invoice is checked against.", ["dbPath", "syncEvery"]],
@@ -150,5 +177,5 @@ export const PERMS: ReadonlyArray<readonly [string, readonly [boolean, boolean, 
 export const EXPORT_FORMATS: ReadonlyArray<readonly [ExportFormat, string, string, boolean]> = [
   ["csv", "CSV", "One row per payment, semicolon separated.", false],
   ["pain", "pain.001 payment file", "ISO 20022 file for your bank, Swiss Payment Standards.", false],
-  ["abacus", "Abacus", "Direct connector. Not set up yet: ask your Abacus partner.", true],
+  ["abacus", "Abacus", "Direct connector: payments land in Abacus as open items.", false],
 ];

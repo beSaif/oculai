@@ -2,6 +2,7 @@
 
 import { SOURCES } from "@/lib/dataset";
 import { datasetActions, useDataset } from "@/lib/dataset-store";
+import { useT } from "@/lib/i18n";
 import { TR } from "./ui";
 
 /**
@@ -10,6 +11,7 @@ import { TR } from "./ui";
  */
 export function DataSetSection() {
   const { source } = useDataset();
+  const t = useT();
   return (
     <div className="px-6 py-5 max-[720px]:p-4">
       <div role="radiogroup" aria-labelledby="sec-title" className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]">
@@ -27,11 +29,11 @@ export function DataSetSection() {
               }`}
             >
               <span className="flex w-full items-baseline justify-between gap-2">
-                <span className="text-[15px] font-medium text-ink">{s.label}</span>
-                <span className="num text-[13px] text-muted">{s.n} invoices</span>
+                <span className="text-[15px] font-medium text-ink">{t(s.label)}</span>
+                <span className="num text-[13px] text-muted">{s.n === 1 ? t("1 invoice") : t("{n} invoices", { n: s.n })}</span>
               </span>
-              <span className="text-[13px] leading-5 text-body">{s.note}</span>
-              {on && <span className="mt-auto pt-1 text-xs font-medium text-ink">Showing now</span>}
+              <span className="text-[13px] leading-5 text-body">{t(s.note)}</span>
+              {on && <span className="mt-auto pt-1 text-xs font-medium text-ink">{t("Showing now")}</span>}
             </button>
           );
         })}
