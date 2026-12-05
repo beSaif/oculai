@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CSV_FILE, INBOX_TABS, TAB_EMPTY, type InboxTab } from "@/data/inbox";
-import { SOURCES } from "@/lib/dataset";
 import { datasetActions, useDataset, useRows } from "@/lib/dataset-store";
 import { fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
@@ -70,7 +69,6 @@ export function InboxScreen() {
   // here, on the invoice page or through the assistant shows up everywhere.
   const ds = useDataset();
   const source = ds.source;
-  const src = SOURCES.find((s) => s.key === source) ?? SOURCES[0];
   const real = useRows();
   const all: InboxRow[] = view === "empty" ? [] : real;
   // Invoices are pay or don't pay; the train set adds the model's wrong calls.
@@ -194,12 +192,6 @@ export function InboxScreen() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Inbox</h1>
-            <p className="m-0 mt-1 text-[13px] leading-5 text-muted">
-              {src.label} · {src.n} invoices · {source === "train" ? "answers known" : "model answers only"} ·{" "}
-              <Link href={routes.settings} className="lnk">
-                Change in Settings
-              </Link>
-            </p>
           </div>
         </div>
 

@@ -163,12 +163,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={openAssistant}
-              aria-label="Ask Oscar"
-              title="Ask Oscar (⌘K)"
               aria-keyshortcuts="Meta+K Control+K"
               className="hidden h-10 w-full items-center gap-2.5 rounded-lg border border-[rgba(23,23,23,0.12)] bg-surface pr-2 pl-1.5 text-[14px] font-medium text-ink shadow-[0_1px_2px_rgba(23,23,23,0.04)] hover:bg-hover min-[901px]:flex"
             >
               <OscarAvatar pose="hello" size={26} />
+              Ask Oscar
               <kbd className="mono ml-auto rounded border border-line-strong px-1 text-[11px] leading-4 font-normal text-muted">⌘K</kbd>
             </button>
             <div className="flex items-center gap-2.5 min-[901px]:mt-1 min-[901px]:border-t min-[901px]:border-line min-[901px]:px-1.5 min-[901px]:pt-3">
