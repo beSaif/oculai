@@ -170,10 +170,11 @@ def p_rest():
 
 
 def p_hello():
+    # Open arms, both low. A single straight arm raised beside the head reads as a salute.
     set_mouth("open")
-    aim_arm(1, (1.05, -0.25, 2.75))
-    aim_arm(-1, (-0.78, -0.1, 0.95))
-    head(-3, 9, 7)
+    aim_arm(1, (1.25, -0.5, 1.35))
+    aim_arm(-1, (-1.25, -0.5, 1.35))
+    head(-4, 6, 0)
     for sx in (1, -1):
         brows[sx].location.z = 0.25
 

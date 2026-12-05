@@ -358,11 +358,9 @@ export function Assistant() {
           aria-label="Ask Oscar"
           title="Ask Oscar (⌘K)"
           aria-keyshortcuts="Meta+K Control+K"
-          className={`${RISE} fixed right-4 bottom-4 z-40 inline-flex min-[901px]:hidden h-10 items-center gap-2 rounded-full border border-[rgba(23,23,23,0.12)] bg-surface py-0 pr-3 pl-1.5 text-[14px] font-medium text-ink shadow-[0_2px_10px_rgba(23,23,23,0.10)] transition-[transform,box-shadow] duration-150 hover:shadow-[0_4px_14px_rgba(23,23,23,0.14)] active:scale-[0.97] motion-reduce:transition-none`}
+          className={`${RISE} fixed right-4 bottom-4 z-40 inline-flex min-[901px]:hidden size-10 items-center justify-center rounded-full border border-[rgba(23,23,23,0.12)] bg-surface p-0 text-[14px] font-medium text-ink shadow-[0_2px_10px_rgba(23,23,23,0.10)] transition-[transform,box-shadow] duration-150 hover:shadow-[0_4px_14px_rgba(23,23,23,0.14)] active:scale-[0.97] motion-reduce:transition-none`}
         >
           <OscarAvatar pose="hello" size={28} />
-          Ask Oscar
-          <kbd className="mono rounded border border-line-strong px-1 text-[11px] leading-4 font-normal text-muted max-[640px]:hidden">⌘K</kbd>
         </button>
       )}
 
