@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { sourceLabel, type DocRow } from "@/lib/dataset";
-import { useDataset, useRows } from "@/lib/dataset-store";
+import type { DocRow } from "@/lib/dataset";
+import { useRows } from "@/lib/dataset-store";
 import { routes } from "@/lib/routes";
 import "./pay-plan.css";
 import { D, MO, TODAY, add, daysBetween, iso, isBiz, money, shortName } from "./model";
@@ -27,20 +27,15 @@ const firstOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
 const monthKey = (d: Date) => iso(d).slice(0, 7);
 
 function DueCalendar() {
-  const { source } = useDataset();
   const rows = useRows();
 
   /** Invoices by due date (YYYY-MM-DD), largest amount first. */
-  const { byDay, noDue, start } = useMemo(() => {
+  const { byDay, start } = useMemo(() => {
     const byDay = new Map<string, DocRow[]>();
-    let noDue = 0;
     let latest: string | null = null;
     for (const r of rows) {
       const due = r.ds.due;
-      if (!due) {
-        noDue++;
-        continue;
-      }
+      if (!due) continue;
       const list = byDay.get(due);
       if (list) list.push(r);
       else byDay.set(due, [r]);
@@ -52,7 +47,7 @@ function DueCalendar() {
     byDay.forEach((l, k) => perMonth.set(k.slice(0, 7), (perMonth.get(k.slice(0, 7)) ?? 0) + l.length));
     const months = [...perMonth.keys()].sort();
     const start = [...months].reverse().find((m) => (perMonth.get(m) ?? 0) >= 10) ?? latest?.slice(0, 7) ?? null;
-    return { byDay, noDue, start };
+    return { byDay, start };
   }, [rows]);
 
   /** The month picked with the arrows; until then, this month, or the start month if this one has no invoices. */
@@ -72,9 +67,6 @@ function DueCalendar() {
   const weeks = Math.ceil((daysBetween(gridStart, monthEnd) + 1) / 7);
   const monthName = month.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 
-  const inMonth = [...byDay.entries()].filter(([k]) => k.startsWith(monthKey(month))).flatMap(([, l]) => l);
-  const toPay = inMonth.filter((r) => r.decision === "pay");
-  const toPayChf = toPay.reduce((a, r) => a + r.chf, 0);
 
   const cells = [];
   for (let r = 0; r < weeks; r++) {
@@ -142,12 +134,6 @@ function DueCalendar() {
               </button>
             )}
           </div>
-          <p className="pp-p num">
-            {inMonth.length
-              ? `${inMonth.length} invoice${inMonth.length === 1 ? "" : "s"} due, ${toPay.length} to pay (${money(toPayChf)})`
-              : "No invoices due this month"}
-            . The {sourceLabel(source).toLowerCase()}, as in the Inbox{noDue > 0 ? `; ${noDue} have no due date` : ""}.
-          </p>
         </div>
         <div className="pp-cal-tools">
           <span className="pp-legend-i">
