@@ -245,107 +245,110 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
 .chips span { font-size: 28px; font-weight: 700; padding: 12px 24px; background: #fff; border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); }
 .chips span::before { content: "✓ "; color: var(--calm); }
 
-/* ---------- 6 interactive solution architecture (Office style) ---------- */
-.arch-badge-row { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
-.stamp-blue { font-family: var(--font-stamp); font-size: 24px; font-weight: 700; color: var(--pay); border: 5px double var(--pay); border-radius: 8px; padding: 4px 16px 1px; transform: rotate(-1.5deg); background: #fff; white-space: nowrap; }
-.arch-flow { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1.15fr 34px 1fr; align-items: stretch; margin-top: 22px; }
-.arch-step { text-align: left; background: var(--card); border: var(--line); box-shadow: 6px 6px 0 var(--ink); padding: 14px 18px; display: flex; flex-direction: column; justify-content: space-between; opacity: .78; }
-.arch-step:hover { transform: translate(-2px, -2px); opacity: 1; }
-.arch-step .tag { display: inline-block; align-self: flex-start; font-family: var(--font-mono); font-size: 15px; font-weight: 800; border: 2px solid currentColor; padding: 2px 8px; letter-spacing: .06em; }
-.arch-step b { display: block; font-family: var(--font-display); font-size: 24px; margin-top: 8px; line-height: 1.12; }
-.arch-step small { display: block; font-family: var(--font-mono); font-size: 15px; font-weight: 700; margin-top: 6px; opacity: .88; }
-.arch-step.is-on { opacity: 1; background: var(--pay); color: #fff; transform: translate(-3px, -3px); box-shadow: 9px 9px 0 var(--ink); }
-.arch-step.gate.is-on { background: var(--manila); color: var(--ink); }
-.arch-arrow { display: grid; place-items: center; font-family: var(--font-mono); font-size: 28px; font-weight: 800; }
-.arch-detail { margin-top: 24px; flex: 1; min-height: 0; display: grid; grid-template-columns: 1.32fr 0.68fr; gap: 26px; }
-.arch-main { padding: 26px 32px; display: flex; flex-direction: column; justify-content: space-between; }
-.arch-main .k { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--pay); letter-spacing: .08em; text-transform: uppercase; }
-.arch-main h3 { margin: 8px 0 0; font-family: var(--font-display); font-size: 36px; line-height: 1.12; }
-.arch-main p { margin: 12px 0 0; font-size: 23px; line-height: 1.38; font-weight: 500; color: var(--text-2); }
-.arch-specs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
-.arch-spec { background: var(--paper-2); border: 3px solid var(--ink); padding: 12px 14px; }
-.arch-spec b { display: block; font-family: var(--font-display); font-size: 20px; }
-.arch-spec span { display: block; font-family: var(--font-mono); font-size: 15px; font-weight: 700; margin-top: 4px; color: var(--text-2); }
-.arch-side { padding: 26px 30px; background: var(--manila); display: flex; flex-direction: column; justify-content: space-between; }
-.arch-side.is-sage { background: var(--sage); }
-.arch-side .k { font-family: var(--font-mono); font-size: 16px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.arch-side .big { font-family: var(--font-num); font-size: 74px; line-height: 1; margin: 12px 0 6px; }
-.arch-side .sub { font-size: 22px; font-weight: 700; line-height: 1.25; }
-.arch-side ul { list-style: none; margin: 16px 0 0; padding: 14px 0 0; border-top: 3px solid var(--ink); display: grid; gap: 8px; font-family: var(--font-mono); font-size: 16px; font-weight: 700; }
+/* ---------- Part II Tech Slides (Slides 5–10: zero mood HUD, minimal text, pure visuals & charts) ---------- */
+.tech-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 10px; }
+.tech-k { font-family: var(--font-mono); font-size: 18px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: var(--ink); color: var(--manila); padding: 6px 14px; }
+.stamp-blue { font-family: var(--font-stamp); font-size: 23px; font-weight: 700; color: var(--pay); border: 5px double var(--pay); border-radius: 8px; padding: 4px 16px 1px; transform: rotate(-1.2deg); background: #fff; white-space: nowrap; }
+.tech-sub-badge { font-family: var(--font-mono); font-size: 17px; font-weight: 800; background: var(--manila); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 6px 14px; white-space: nowrap; }
+.tech-h2 { font-size: 56px; line-height: 1.06; }
 
-/* ---------- Shared slide tabs + rich benchmark/deployment panels ---------- */
-.slide-head-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
-.tabs { display: flex; gap: 10px; flex: none; }
-.tab-btn { font-family: var(--font-mono); font-size: 17px; font-weight: 800; padding: 10px 16px; background: var(--card); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
-.tab-btn:hover { transform: translate(-1px, -1px); }
-.tab-btn.is-on { background: var(--ink); color: var(--manila); }
-.tab-pane { display: none; flex: 1; min-height: 0; margin-top: 26px; flex-direction: column; }
-.tab-pane.is-on { display: flex; }
+/* Slide 5 SVG Architecture Box */
+.arch-canvas { margin-top: 20px; flex: 1; min-height: 0; background: var(--card); border: var(--line); box-shadow: var(--shadow-lg); padding: 14px 20px; display: flex; flex-direction: column; justify-content: space-between; }
+.arch-svg { width: 100%; height: 100%; max-height: 580px; }
+.arch-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+.arch-pill { background: #fff; border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono); font-size: 19px; font-weight: 800; }
+.arch-pill b { font-family: var(--font-num); font-size: 32px; color: var(--pay); }
+.arch-pill.sage { background: var(--sage); }
+.arch-pill.sage b { color: var(--calm); }
 
-/* Kaggle leaderboard + 3 KPI row */
-.kpi3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.kpi-card { padding: 18px 24px; }
-.kpi-card.hi { background: var(--manila); }
-.kpi-card b { display: block; font-family: var(--font-num); font-size: 62px; line-height: 1; }
-.kpi-card span { display: block; font-size: 21px; font-weight: 700; margin-top: 6px; }
-.lb-card { margin-top: 20px; flex: 1; padding: 20px 28px; display: flex; flex-direction: column; justify-content: space-between; }
-.lb-card h3 { margin: 0; font-family: var(--font-display); font-size: 29px; }
-.lb-rows { display: grid; gap: 11px; margin: 12px 0; }
-.lb-row { display: grid; grid-template-columns: 400px 1fr 116px 128px; gap: 16px; align-items: center; font-size: 20px; font-weight: 700; }
-.lb-row .track { height: 22px; background: var(--paper-2); border: 3px solid var(--ink); }
+/* Slide 6 Two-Column Benchmarks (Kaggle + Pareto) */
+.two-charts { margin-top: 22px; flex: 1; min-height: 0; display: grid; grid-template-columns: 0.94fr 1.06fr; gap: 28px; }
+.viz-card { background: var(--card); border: var(--line); box-shadow: var(--shadow-lg); padding: 22px 26px; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
+.viz-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.viz-head h3 { margin: 0; font-family: var(--font-display); font-size: 31px; }
+.viz-tag { font-family: var(--font-mono); font-size: 16px; font-weight: 800; background: var(--manila); border: 2px solid var(--ink); padding: 3px 10px; white-space: nowrap; }
+.viz-foot { font-family: var(--font-mono); font-size: 16px; font-weight: 700; color: var(--text-3); margin-top: 8px; }
+
+.lb-rows { display: grid; gap: 14px; margin: 12px 0; }
+.lb-row { display: grid; grid-template-columns: 285px 1fr 94px 104px; gap: 12px; align-items: center; font-size: 19px; font-weight: 700; }
+.lb-row .track { height: 26px; background: var(--paper-2); border: 3px solid var(--ink); }
 .lb-row .track i { display: block; height: 100%; background: #8b8a96; }
 .lb-row.pay .track i { background: var(--pay); }
 .lb-row.ens .track i { background: var(--ink); }
 .lb-row.pay .sc { color: var(--pay); }
 .lb-row .sc, .lb-row .cs { font-family: var(--font-mono); text-align: right; font-weight: 800; }
-.lb-row .cs { color: var(--text-3); font-size: 18px; }
-.lb-foot { font-family: var(--font-mono); font-size: 17px; font-weight: 700; color: var(--text-2); }
+.lb-row .cs { color: var(--text-3); font-size: 16px; }
+.pareto-svg { width: 100%; height: 470px; overflow: visible; }
 
-/* Pareto + EU transfer pane */
-.pareto-grid { flex: 1; display: grid; grid-template-columns: 1.38fr 0.62fr; gap: 24px; min-height: 0; }
-.pareto-card { padding: 20px 26px; display: flex; flex-direction: column; justify-content: space-between; }
-.pareto-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.pareto-top h3 { margin: 0; font-family: var(--font-display); font-size: 28px; }
-.pareto-pill { font-family: var(--font-mono); font-size: 16px; font-weight: 800; background: var(--manila); border: 3px solid var(--ink); padding: 4px 12px; }
-.pareto-svg { width: 100%; height: 420px; overflow: visible; }
-.transfer-card { padding: 22px 26px; background: var(--sage); display: flex; flex-direction: column; justify-content: space-between; }
-.transfer-card .k { font-family: var(--font-mono); font-size: 16px; font-weight: 800; color: var(--pay); }
-.transfer-card h3 { margin: 6px 0 0; font-family: var(--font-display); font-size: 28px; line-height: 1.15; }
-.tr-stat { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
-.tr-box { background: #fff; border: 3px solid var(--ink); padding: 12px 14px; }
-.tr-box b { display: block; font-family: var(--font-num); font-size: 42px; line-height: 1; }
-.tr-box.hi b { color: var(--calm); }
-.tr-box small { display: block; font-family: var(--font-mono); font-size: 14px; font-weight: 700; margin-top: 6px; color: var(--text-2); }
-.tr-note { font-size: 18px; font-weight: 600; line-height: 1.34; color: var(--text-2); margin: 12px 0 0; }
+/* Slide 7 2x2 Hardware, SLA, Latency & Cost Visuals */
+.grid-2x2 { margin-top: 20px; flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 22px; }
+.gcard { background: var(--card); border: var(--line); box-shadow: var(--shadow); padding: 18px 24px; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
+.gcard h3 { margin: 0; font-family: var(--font-display); font-size: 28px; display: flex; justify-content: space-between; align-items: center; }
+.gcard h3 span { font-family: var(--font-mono); font-size: 16px; font-weight: 800; color: var(--pay); }
 
-/* Slide 8 top KPI strip + charts adjustment + Practice/Roadmap cards */
-.sla-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.sla-pill { background: var(--card); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 12px 16px; }
-.sla-pill.hi { background: var(--manila); }
-.sla-pill .k { font-family: var(--font-mono); font-size: 14px; font-weight: 800; letter-spacing: .06em; color: var(--text-3); text-transform: uppercase; }
-.sla-pill b { display: block; font-family: var(--font-num); font-size: 38px; line-height: 1.05; margin-top: 4px; }
-.sla-pill span { display: block; font-size: 16px; font-weight: 600; color: var(--text-2); margin-top: 2px; }
-.charts.compact { margin-top: 20px; gap: 28px; }
-.charts.compact .chart { padding: 20px 28px 22px; }
-.charts.compact .chart h3 { font-size: 32px; }
-.charts.compact .chart .sub { font-size: 20px; }
-.charts.compact .stack { height: 56px; margin-top: 18px; }
-.charts.compact .legend { margin-top: 18px; gap: 9px; }
-.charts.compact .legend li { font-size: 23px; }
-.charts.compact .bars { margin-top: 16px; gap: 14px; }
-.charts.compact .bars .b .lb { font-size: 22px; margin-bottom: 4px; }
-.charts.compact .bars .b .tr { height: 28px; }
+.vram-rows { display: grid; gap: 14px; margin-top: 10px; }
+.vram-lbl { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 17px; font-weight: 800; margin-bottom: 5px; }
+.vram-bar { height: 34px; border: 3px solid var(--ink); background: var(--paper-2); display: flex; overflow: hidden; }
+.vram-bar i { display: block; height: 100%; margin-top: 0; }
+.vram-key { display: flex; gap: 18px; font-family: var(--font-mono); font-size: 15px; font-weight: 700; color: var(--text-2); }
+.vram-key span::before { content: "■ "; }
 
-.gtm-grid { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; min-height: 0; }
-.gtm-card { padding: 24px 26px; display: flex; flex-direction: column; justify-content: space-between; }
-.gtm-card.hi { background: var(--manila); }
+.sla-chart { position: relative; display: grid; gap: 14px; margin-top: 10px; }
+.sla-row { display: grid; grid-template-columns: 230px 1fr 118px; gap: 12px; align-items: center; font-size: 18px; font-weight: 700; }
+.sla-tr { position: relative; height: 30px; background: var(--paper-2); border: 3px solid var(--ink); }
+.sla-tr i { display: block; height: 100%; background: #8b8a96; }
+.sla-row.us .sla-tr i { background: var(--calm); }
+.sla-row.us b { color: var(--calm); }
+.sla-row b { font-family: var(--font-mono); text-align: right; font-weight: 800; font-size: 18px; }
+
+.lat-bars { display: grid; gap: 12px; margin-top: 10px; }
+.lat-row { display: grid; grid-template-columns: 150px 1fr 90px; gap: 12px; align-items: center; font-size: 18px; font-weight: 700; }
+.lat-st { height: 32px; display: flex; border: 3px solid var(--ink); background: var(--paper-2); overflow: hidden; }
+.lat-st i { display: block; height: 100%; margin-top: 0; }
+.lat-st i + i { border-left: 2px solid #fff; }
+.lat-leg { display: flex; flex-wrap: wrap; gap: 16px; font-family: var(--font-mono); font-size: 15px; font-weight: 700; }
+.lat-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.lat-leg i { width: 14px; height: 14px; border: 2px solid var(--ink); display: inline-block; }
+
+.cost-mini { display: grid; gap: 9px; margin-top: 8px; }
+.cost-mini .b { display: grid; grid-template-columns: 235px 1fr 96px; gap: 12px; align-items: center; font-size: 18px; font-weight: 700; }
+.cost-mini .tr { height: 24px; background: var(--paper-2); border: 2px solid var(--ink); }
+.cost-mini .tr i { display: block; height: 100%; background: var(--text-3); }
+.cost-mini .b.us .tr i { background: var(--calm); }
+.cost-mini .b.us span:last-child, .cost-mini .b.us span:first-child { color: var(--calm); font-weight: 800; }
+.cost-mini span:last-child { font-family: var(--font-mono); text-align: right; font-weight: 800; }
+
+/* Slide 8 Generalization & Ablation Charts */
+.ab-rows { display: grid; gap: 18px; margin: 14px 0; }
+.ab-group { display: grid; gap: 6px; }
+.ab-lbl { display: flex; justify-content: space-between; font-size: 20px; font-weight: 700; }
+.ab-lbl b { font-family: var(--font-mono); color: var(--pay); }
+.ab-pair { display: grid; gap: 5px; }
+.ab-bar { display: grid; grid-template-columns: 120px 1fr 84px; gap: 10px; align-items: center; font-family: var(--font-mono); font-size: 16px; font-weight: 700; }
+.ab-tr { height: 22px; background: var(--paper-2); border: 2px solid var(--ink); }
+.ab-tr i { display: block; height: 100%; background: #8b8a96; }
+.ab-bar.after .ab-tr i { background: var(--calm); }
+.ab-bar.raw .ab-tr i { background: var(--refuse); }
+.ab-bar.ocr .ab-tr i { background: var(--pay); }
+
+/* Slide 9 In Practice / Roadmap / Commercialize (compact visual blocks) */
+.gtm-grid { margin-top: 22px; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.gtm-card { background: var(--card); border: var(--line); box-shadow: var(--shadow-lg); padding: 26px 28px; display: flex; flex-direction: column; justify-content: space-between; }
 .gtm-card.sec { background: var(--sage); }
-.gtm-card .k { font-family: var(--font-mono); font-size: 16px; font-weight: 800; letter-spacing: .08em; color: var(--pay); text-transform: uppercase; }
-.gtm-card h3 { margin: 8px 0 0; font-family: var(--font-display); font-size: 31px; line-height: 1.15; }
-.gtm-card ul { margin: 14px 0 0; padding-left: 20px; display: grid; gap: 10px; font-size: 21px; line-height: 1.32; font-weight: 500; }
-.gtm-foot { border-top: 3px solid var(--ink); padding-top: 12px; font-family: var(--font-mono); font-size: 16px; font-weight: 800; }
+.gtm-card.hi { background: var(--manila); }
+.gtm-card .k { font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: var(--pay); letter-spacing: .08em; }
+.gtm-card h3 { margin: 8px 0 0; font-family: var(--font-display); font-size: 34px; line-height: 1.1; }
+.gtm-steps { margin: 20px 0; display: grid; gap: 18px; flex: 1; align-content: start; }
+.gtm-step { background: #fff; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 18px 18px; display: grid; grid-template-columns: 46px 1fr; gap: 14px; align-items: center; }
+.gtm-step b { display: grid; place-items: center; width: 44px; height: 44px; background: var(--ink); color: var(--manila); font-family: var(--font-mono); font-size: 20px; font-weight: 800; }
+.gtm-step span { font-size: 21px; font-weight: 700; line-height: 1.2; }
+.gtm-foot { border-top: 3px solid var(--ink); padding-top: 12px; font-family: var(--font-mono); font-size: 17px; font-weight: 800; }
 
-/* ---------- 10/11 benchmarks ---------- */
+/* Slide 10 Close KPI strip */
+.close-kpis { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 20px; }
+.close-kpis span { font-family: var(--font-mono); font-size: 20px; font-weight: 800; padding: 8px 16px; background: #fff; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+
+/* ---------- Shared verdict / existing styles ---------- */
 .mockflag { display: none; position: absolute; right: 104px; top: 140px; z-index: 6; font-family: var(--font-stamp); font-size: 34px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--refuse); border: 6px double var(--refuse); padding: 6px 20px 2px; transform: rotate(5deg); background: rgba(255,255,255,.75); }
 .is-mock .mockflag { display: block; }
 .mocknote { display: none; margin-top: 18px; font-family: var(--font-mono); font-size: 21px; font-weight: 700; color: var(--refuse); }
@@ -443,7 +446,7 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
     <span class="nav">
       <button id="prev" aria-label="Previous slide">‹</button>
       <button id="next" aria-label="Next slide">›</button>
-      <span class="slide-number" data-current="1" data-total="11"></span>
+      <span class="slide-number" data-current="1" data-total="10"></span>
     </span>
     <span class="keys">
       <span><kbd>←</kbd><kbd>→</kbd>move</span>
@@ -520,240 +523,356 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
     <div class="print-only"><h2>Live demo</h2><p style="margin-top:40px">Shown live in the room, running at <span class="code" data-demo-url></span>.</p></div>
   </section>
 
-  <!-- 8 · nothing paid without Michael -->
-  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="09:00" data-mood="82" data-title="Nothing paid without him">
-    <h2><span class="when">Thursday, 09:00</span>Nothing gets paid until Michael says so.</h2>
-    <p class="big" style="margin-top:22px;max-width:31em">He can open every step the AI took, and check it against the paper, before a single franc moves.</p>
-    <div class="chain">
-      <div class="lk card" data-anim="fade-up"><b>The original</b>OCR highlights drawn on the paper itself.<span class="eye" data-eye>review</span></div>
-      <div class="lk card" data-anim="fade-up"><b>The fields</b>Each one linked to where it is printed.<span class="eye" data-eye>review</span></div>
-      <div class="lk card" data-anim="fade-up"><b>The checks</b>Every pass and fail, next to the record it was checked against.<span class="eye" data-eye>review</span></div>
-      <div class="lk card" data-anim="fade-up"><b>The decision</b>The reason, in plain words.<span class="eye" data-eye>review</span></div>
-      <div class="lk card gate" data-anim="zoom-pop"><img src="memes/faces/face-mon-pm.jpg" alt="Michael Scott, looking hard at it"><b>Michael decides</b><div class="stamps"><span class="stamp">pay</span><span class="stamp no">not pay</span></div></div>
-      <div class="lk card paid" data-anim="fade-up"><b>Paid</b>Only now.</div>
-    </div>
-    <div class="chips"><span>Override any field</span><span>Reject any decision</span><span>Every action in the audit log</span></div>
-    <div class="notes">This is what makes him trust it. The AI never pays anything. He can open the original, every field, every check, and the reason. He stamps pay or not pay. Only then is anything paid.</div>
-  </section>
-
-  <!-- 6 · interactive solution architecture -->
-  <section class="slide" data-act="Act III · Architecture" data-day="3" data-time="14:00" data-mood="70" data-title="Our solution architecture">
-    <div class="arch-badge-row">
-      <h2><span class="when">Thursday, 14:00</span>Under the hood: how OculAI works.</h2>
+  <!-- 5 · visual system architecture -->
+  <section class="slide plain-top" data-title="System architecture">
+    <div class="tech-top">
+      <span class="tech-k">SYSTEM ARCHITECTURE</span>
       <span class="stamp-blue">100% ON-PREM · 0 BYTES EGRESS</span>
     </div>
-    <div class="arch-flow" id="archFlow">
-      <button type="button" class="arch-step" data-arch="0">
-        <span class="tag">01 · INGEST</span>
-        <b>PDF, Scan &amp; Photo</b>
-        <small>DE · FR · IT · EN bills</small>
-      </button>
-      <div class="arch-arrow" aria-hidden="true">→</div>
-      <button type="button" class="arch-step" data-arch="1">
-        <span class="tag">02 · LOCAL CPU</span>
-        <b>PP-OCRv6 + Swiss QR</b>
-        <small>0.26 s PDF · 6.64 s scan</small>
-      </button>
-      <div class="arch-arrow" aria-hidden="true">→</div>
-      <button type="button" class="arch-step is-on" data-arch="2">
-        <span class="tag">03 · TWO-STAGE 8B</span>
-        <b>Apertus-8B LoRA + Base</b>
-        <small>19.05 GB VRAM · 152 MB LoRA</small>
-      </button>
-      <div class="arch-arrow" aria-hidden="true">→</div>
-      <button type="button" class="arch-step gate" data-arch="3">
-        <span class="tag">04 · CODE GATE</span>
-        <b>23 ElsinoreDB Rules</b>
-        <small>PAY / NOT PAY + reason</small>
-      </button>
+    <h2 class="tech-h2">OCR grounds it. Two-stage LoRA reads it. Code decides it.</h2>
+    <div class="arch-canvas">
+      <svg class="arch-svg" viewBox="0 0 1660 510" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+            <path d="M1,1 L11,6 L1,11 Z" fill="#1d1d1b"/>
+          </marker>
+          <marker id="arrG" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+            <path d="M1,1 L11,6 L1,11 Z" fill="#2f8f5e"/>
+          </marker>
+          <marker id="arrR" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+            <path d="M1,1 L11,6 L1,11 Z" fill="#e0261b"/>
+          </marker>
+        </defs>
+
+        <!-- 01 INGEST -->
+        <g transform="translate(18,36)">
+          <rect x="6" y="6" width="290" height="430" fill="#1d1d1b"/>
+          <rect x="0" y="0" width="290" height="430" fill="#ebe6d6" stroke="#1d1d1b" stroke-width="4"/>
+          <rect x="20" y="20" width="120" height="32" fill="#1d1d1b"/>
+          <text x="80" y="42" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="16" font-weight="800" fill="#e6cf8f">01 · INTAKE</text>
+          <!-- Tilted document graphic -->
+          <g transform="translate(88,82)">
+            <rect x="28" y="8" width="96" height="122" fill="#fff" stroke="#1d1d1b" stroke-width="3" transform="rotate(-7 76 69)"/>
+            <rect x="10" y="18" width="96" height="122" fill="#fffdf7" stroke="#1d1d1b" stroke-width="3"/>
+            <line x1="26" y1="42" x2="90" y2="42" stroke="#1d1d1b" stroke-width="4"/>
+            <line x1="26" y1="60" x2="82" y2="60" stroke="#8b8a96" stroke-width="3"/>
+            <line x1="26" y1="76" x2="88" y2="76" stroke="#8b8a96" stroke-width="3"/>
+            <rect x="26" y="96" width="32" height="32" fill="none" stroke="#1f46d6" stroke-width="3"/>
+            <rect x="34" y="104" width="16" height="16" fill="#1f46d6"/>
+          </g>
+          <text x="145" y="272" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-size="28" font-weight="700" fill="#1d1d1b">PDF, Scan &amp; Photo</text>
+          <rect x="22" y="294" width="246" height="44" fill="#fff" stroke="#1d1d1b" stroke-width="3"/>
+          <text x="145" y="322" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="18" font-weight="700" fill="#1d1d1b">60 PDF · 540 Scans</text>
+          <rect x="22" y="352" width="246" height="54" fill="#e6cf8f" stroke="#1d1d1b" stroke-width="3"/>
+          <text x="145" y="385" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="18" font-weight="800" fill="#1d1d1b">OpenCV Quad Dewarp</text>
+        </g>
+
+        <line x1="318" y1="250" x2="366" y2="250" stroke="#1d1d1b" stroke-width="5" marker-end="url(#arr)"/>
+
+        <!-- 02 LOCAL CPU -->
+        <g transform="translate(376,36)">
+          <rect x="6" y="6" width="320" height="430" fill="#1d1d1b"/>
+          <rect x="0" y="0" width="320" height="430" fill="#fffdf7" stroke="#1d1d1b" stroke-width="4"/>
+          <rect x="20" y="20" width="150" height="32" fill="#1d1d1b"/>
+          <text x="95" y="42" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="16" font-weight="800" fill="#fff">02 · LOCAL CPU</text>
+          <text x="20" y="92" font-family="Space Grotesk,sans-serif" font-size="28" font-weight="700" fill="#1d1d1b">Sight &amp; Barcodes</text>
+
+          <rect x="20" y="114" width="280" height="84" fill="#ebe6d6" stroke="#1d1d1b" stroke-width="3"/>
+          <text x="34" y="148" font-family="Space Grotesk,sans-serif" font-size="23" font-weight="700" fill="#1d1d1b">PP-OCRv6 ONNX</text>
+          <text x="34" y="178" font-family="JetBrains Mono,monospace" font-size="15.5" font-weight="700" fill="#5d5a52">det · 180° ori · rec ONNX</text>
+
+          <rect x="20" y="212" width="280" height="84" fill="#e3eedf" stroke="#1d1d1b" stroke-width="3"/>
+          <text x="34" y="246" font-family="Space Grotesk,sans-serif" font-size="23" font-weight="700" fill="#1d1d1b">Swiss QR · zxing-cpp</text>
+          <text x="34" y="276" font-family="JetBrains Mono,monospace" font-size="14.5" font-weight="700" fill="#2f8f5e">SPC 0200 · IBAN · Ref · Total</text>
+
+          <rect x="20" y="314" width="280" height="92" fill="#1d1d1b"/>
+          <text x="160" y="352" text-anchor="middle" font-family="Archivo Black,sans-serif" font-size="30" fill="#e6cf8f">0.26s / 6.64s</text>
+          <text x="160" y="384" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="16" font-weight="700" fill="#fff">PDF / Scan CPU · +$0.05/1k</text>
+        </g>
+
+        <line x1="706" y1="250" x2="754" y2="250" stroke="#1d1d1b" stroke-width="5" marker-end="url(#arr)"/>
+
+        <!-- 03 SINGLE GPU TWO-STAGE APERTUS-8B -->
+        <g transform="translate(764,20)">
+          <rect x="8" y="8" width="460" height="462" fill="#1d1d1b"/>
+          <rect x="0" y="0" width="460" height="462" fill="#1f46d6" stroke="#1d1d1b" stroke-width="4"/>
+          <rect x="22" y="20" width="290" height="34" fill="#fff"/>
+          <text x="167" y="43" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="15.5" font-weight="800" fill="#1f46d6">03 · 1× GPU (18.46 GB BF16)</text>
+          <text x="22" y="96" font-family="Space Grotesk,sans-serif" font-size="32" font-weight="700" fill="#fff">swiss-ai/Apertus-v1.5-8B</text>
+          <text x="22" y="124" font-family="JetBrains Mono,monospace" font-size="15" font-weight="700" fill="#dbe6ff">1× weights load · LoRA toggles in-place</text>
+
+          <!-- Pass 1 -->
+          <rect x="22" y="146" width="416" height="102" fill="#e6cf8f" stroke="#1d1d1b" stroke-width="3"/>
+          <rect x="38" y="162" width="166" height="28" fill="#1d1d1b"/>
+          <text x="121" y="182" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="15" font-weight="800" fill="#e6cf8f">PASS 1 · LoRA ON</text>
+          <text x="216" y="182" font-family="JetBrains Mono,monospace" font-size="15.5" font-weight="800" fill="#1d1d1b">152 MB · r=16 (SFT)</text>
+          <text x="38" y="226" font-family="Space Grotesk,sans-serif" font-size="25" font-weight="700" fill="#1d1d1b">15 Fields Verbatim JSON</text>
+
+          <!-- Pass 2 -->
+          <rect x="22" y="264" width="416" height="96" fill="#fff" stroke="#1d1d1b" stroke-width="3"/>
+          <rect x="38" y="280" width="166" height="28" fill="#2f8f5e"/>
+          <text x="121" y="300" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="15" font-weight="800" fill="#fff">PASS 2 · LoRA OFF</text>
+          <text x="216" y="300" font-family="JetBrains Mono,monospace" font-size="14.5" font-weight="800" fill="#2f8f5e">disable_adapter() · +0 GB</text>
+          <text x="38" y="340" font-family="Space Grotesk,sans-serif" font-size="25" font-weight="700" fill="#1d1d1b">Printed VAT Math Audit</text>
+
+          <!-- Grounding Shield Bar -->
+          <rect x="22" y="376" width="416" height="64" fill="#e3eedf" stroke="#1d1d1b" stroke-width="3"/>
+          <text x="230" y="415" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="17" font-weight="800" fill="#1d1d1b">✓ OCR Grounding Guards · Mod-97 · UID</text>
+        </g>
+
+        <line x1="1236" y1="250" x2="1282" y2="250" stroke="#1d1d1b" stroke-width="5" marker-end="url(#arr)"/>
+
+        <!-- 04 CODE GATE + FORK -->
+        <g transform="translate(1292,36)">
+          <rect x="6" y="6" width="344" height="196" fill="#1d1d1b"/>
+          <rect x="0" y="0" width="344" height="196" fill="#e6cf8f" stroke="#1d1d1b" stroke-width="4"/>
+          <rect x="20" y="18" width="166" height="32" fill="#1d1d1b"/>
+          <text x="103" y="40" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="16" font-weight="800" fill="#e6cf8f">04 · CODE GATE</text>
+          <text x="20" y="92" font-family="Space Grotesk,sans-serif" font-size="30" font-weight="700" fill="#1d1d1b">23 SQLite Rules</text>
+          <text x="20" y="126" font-family="JetBrains Mono,monospace" font-size="17" font-weight="700" fill="#1d1d1b">140 Vendors · 632 Paid</text>
+          <text x="20" y="158" font-family="JetBrains Mono,monospace" font-size="17" font-weight="700" fill="#5d5a52">&lt; 0.01s · 0 ML guesswork</text>
+
+          <!-- Fork lines -->
+          <line x1="86" y1="202" x2="86" y2="256" stroke="#2f8f5e" stroke-width="5" marker-end="url(#arrG)"/>
+          <line x1="258" y1="202" x2="258" y2="256" stroke="#e0261b" stroke-width="5" marker-end="url(#arrR)"/>
+
+          <!-- PAY stamp card -->
+          <rect x="6" y="272" width="156" height="158" fill="#1d1d1b"/>
+          <rect x="0" y="266" width="156" height="158" fill="#e3eedf" stroke="#1d1d1b" stroke-width="4"/>
+          <rect x="16" y="286" width="124" height="58" rx="6" fill="#fff" stroke="#2f8f5e" stroke-width="4"/>
+          <text x="78" y="326" text-anchor="middle" font-family="Courier New,monospace" font-size="34" font-weight="800" fill="#2f8f5e">PAY</text>
+          <text x="78" y="378" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="17" font-weight="800" fill="#1d1d1b">0 False Pays</text>
+          <text x="78" y="402" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="15" font-weight="700" fill="#5d5a52">(n=400 Eval)</text>
+
+          <!-- NOT PAY stamp card -->
+          <rect x="194" y="272" width="156" height="158" fill="#1d1d1b"/>
+          <rect x="188" y="266" width="156" height="158" fill="#fffdf7" stroke="#1d1d1b" stroke-width="4"/>
+          <rect x="200" y="286" width="132" height="58" rx="6" fill="#fff" stroke="#e0261b" stroke-width="4"/>
+          <text x="266" y="324" text-anchor="middle" font-family="Courier New,monospace" font-size="25" font-weight="800" fill="#e0261b">NOT PAY</text>
+          <text x="266" y="376" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="16" font-weight="800" fill="#1d1d1b">+ SQLite Reason</text>
+          <text x="266" y="400" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="14" font-weight="700" fill="#5d5a52">IBAN · Dups · VAT</text>
+        </g>
+      </svg>
     </div>
-    <div class="arch-detail">
-      <div class="arch-main card" id="archMain"></div>
-      <div class="arch-side card" id="archSide"></div>
+    <div class="arch-pills">
+      <div class="arch-pill"><span>SFT Dataset Leakage Test Overlap</span><b>0 / 200</b></div>
+      <div class="arch-pill sage"><span>Lift Over Untrained Apertus-8B</span><b>+44.7 pp</b></div>
+      <div class="arch-pill"><span>Open-Source Stack</span><b>Apache-2.0</b></div>
     </div>
-    <div class="notes">Interactive pipeline (click any card or press 1–4): Stage 01 normalizes PDFs & angled photos; Stage 02 runs PP-OCRv6 ONNX + Swiss QR offline on CPU; Stage 03 uses ONE 18.46 GB Apertus-8B load in VRAM — LoRA enabled for Stage 1 extraction, then disable_adapter() for Stage 2 VAT math + OCR grounding; Stage 04 runs 23 deterministic SQLite rules.</div>
+    <div class="notes">Pure visual schematic: Intake Dewarp -> CPU PP-OCRv6 &amp; Swiss QR -> One Apertus-8B GPU weights block toggling LoRA Stage 1 vs Base Stage 2 -> 23 deterministic SQLite policy checks.</div>
   </section>
 
-  <!-- 7 · interactive benchmarks: doubts answered + leaderboard + pareto/transfer -->
-  <section class="slide bench-slide" data-act="Act III · Proof" data-day="3" data-time="16:20" data-mood="82" data-title="Benchmarks & Accuracy">
-    <div class="slide-head-row">
-      <h2><span class="when">Thursday, 16:20</span>What we measured: 0.5513 → 1.00000.</h2>
-      <div class="tabs" data-tabs="bench7">
-        <button type="button" class="tab-btn is-on" data-tab="overview">Doubts &amp; KPIs</button>
-        <button type="button" class="tab-btn" data-tab="leaderboard">Kaggle Lift</button>
-        <button type="button" class="tab-btn" data-tab="pareto">Pareto &amp; EU</button>
-      </div>
+  <!-- 6 · benchmark 1: Kaggle accuracy + Pareto frontier charts -->
+  <section class="slide plain-top" data-title="Accuracy & Pareto Frontier">
+    <div class="tech-top">
+      <span class="tech-k">BENCHMARKS · ACCURACY &amp; ECONOMICS</span>
+      <span class="tech-sub-badge">Kaggle Public (n=100) · Disjoint Vendors OOF (n=200)</span>
     </div>
-
-    <div class="tab-pane is-on" data-pane="bench7:overview">
-      <div class="answers-wrap" style="margin-top:0">
-        <div>
-          <div class="answers">
-            <div class="ans card sec"><span class="k">SECURITY<span>“Someone else’s cloud?”</span></span><b data-bench="security.value"></b><span><span class="lbl" data-bench="security.label"></span><span class="vs" data-bench="security.vs"></span></span></div>
-            <div class="ans card"><span class="k">COST<span>“What does it cost?”</span></span><b data-bench="cost.value"></b><span><span class="lbl" data-bench="cost.label"></span><span class="vs" data-bench="cost.vs"></span></span></div>
-            <div class="ans card"><span class="k">SPEED<span>“A spinner all day?”</span></span><b data-bench="latency.value"></b><span><span class="lbl" data-bench="latency.label"></span><span class="vs" data-bench="latency.vs"></span></span></div>
-          </div>
-        </div>
-        <figure class="meme"><img src="memes/michael-explain-five.jpg" alt="Michael Scott: Why don't you explain this to me like I'm five."></figure>
-      </div>
-    </div>
-
-    <div class="tab-pane" data-pane="bench7:leaderboard">
-      <div class="kpi3">
-        <div class="kpi-card card"><b>99.8%</b><span>fields extracted accurately (CV)</span></div>
-        <div class="kpi-card card"><b>0</b><span>false pays on train eval (n=400)</span></div>
-        <div class="kpi-card card hi"><b>1.00000</b><span>Kaggle Public (9-ckpt) · 0.99846 Single LoRA</span></div>
-      </div>
-      <div class="lb-card card">
-        <h3>Kaggle Public Leaderboard (n=100 of 200) &amp; Steady $/1k Cost</h3>
+    <h2 class="tech-h2">From 0.5513 to 1.00000 — frontier accuracy at 1/10th cost.</h2>
+    <div class="two-charts">
+      <div class="viz-card">
+        <div class="viz-head"><h3>Kaggle Public Leaderboard</h3><span class="viz-tag">Score × Balanced Acc</span></div>
         <div class="lb-rows" id="kaggleRows"></div>
-        <div class="lb-foot">Single HF LoRA +VLM (0.99846) matches GPT-6.1 Sol (0.99838) at ~9× lower LLM+OCR cost · +44.72 pp over Apertus-8B Base · Disjoint 5-fold OOF CV = 0.9873.</div>
+        <div class="viz-foot">Single HF LoRA +VLM (0.99846) matches GPT-6.1 Sol (0.99838) at ~9× lower API cost.</div>
+      </div>
+      <div class="viz-card">
+        <div class="viz-head"><h3>Unseen Vendors Cost vs Accuracy</h3><span class="viz-tag">40×–99× Cheaper</span></div>
+        <svg class="pareto-svg" id="paretoSvg" viewBox="0 0 860 450"></svg>
+        <div class="viz-foot">Statistically ties Claude Opus 5.5 ($33.57/1k) &amp; Gemini 4 Carbon ($83.39/1k) · p_holm ≥ 0.184.</div>
       </div>
     </div>
+    <div class="notes">Two visual charts side by side: Kaggle test bars on left (0.5513 Base -&gt; 0.99846 Single LoRA -&gt; 1.00000 9-ckpt consensus), and n=200 vendor-disjoint log-cost Pareto frontier on right.</div>
+  </section>
 
-    <div class="tab-pane" data-pane="bench7:pareto">
-      <div class="pareto-grid">
-        <div class="pareto-card card">
-          <div class="pareto-top">
-            <h3>Unseen Vendors (n=200 Disjoint OOF) · Cost vs Accuracy Frontier</h3>
-            <span class="pareto-pill">Ties Opus 5.5 · 40×–99× cheaper</span>
-          </div>
-          <svg class="pareto-svg" id="paretoSvg" viewBox="0 0 1120 430"></svg>
-          <div class="lb-foot">Arm A (PP-OCRv6 + QR) beats raw 180-DPI Vision APIs (Arm B): 1.26×–5.53× cheaper &amp; 2.5×–7.8× faster (even raising Opus 5.5 +1.89 pp).</div>
-        </div>
-        <div class="transfer-card card">
+  <!-- 7 · benchmark 2: 2x2 VRAM, SLA Throughput, Latency & Cost charts -->
+  <section class="slide plain-top" data-title="VRAM, Speed & 3,471/hr SLA">
+    <div class="tech-top">
+      <span class="tech-k">BENCHMARKS · HARDWARE, LATENCY &amp; SCALE</span>
+      <span class="tech-sub-badge">1× NVIDIA RTX PRO 6000 · Benchmarks.md</span>
+    </div>
+    <h2 class="tech-h2">1 GPU. 19.05 GB VRAM. 3.47× the 1,000 docs/hr target.</h2>
+    <div class="grid-2x2">
+      <!-- 1. VRAM Gauge -->
+      <div class="gcard">
+        <h3>VRAM Footprint <span>Stage 2 VAT = +0 GB extra</span></h3>
+        <div class="vram-rows">
           <div>
-            <span class="k">ZERO-OVERLAP TRANSFER · 200 EU INVOICES</span>
-            <h3>MIT InvoiceBenchmark (n=200)</h3>
-            <div class="tr-stat">
-              <div class="tr-box"><b>0.905</b><small>Apertus-8B Base</small></div>
-              <div class="tr-box hi"><b>0.995</b><small>Apertus-8B v3 (199/200)</small></div>
+            <div class="vram-lbl"><span>Single-Stream GPU (24 GB card, b=1)</span><span>19.05 / 24 GB</span></div>
+            <div class="vram-bar"><i style="width:76.9%;background:#1f46d6" title="Base 18.46 GB"></i><i style="width:0.6%;background:#e6cf8f" title="LoRA 0.15 GB"></i><i style="width:1.9%;background:#2f8f5e" title="KV b=1"></i></div>
+          </div>
+          <div>
+            <div class="vram-lbl"><span>Max-Throughput Batch (48 GB card, b=24)</span><span>43.65 / 48 GB</span></div>
+            <div class="vram-bar"><i style="width:38.5%;background:#1f46d6" title="Base 18.46 GB"></i><i style="width:0.3%;background:#e6cf8f"></i><i style="width:52.1%;background:#2f8f5e" title="KV b=24"></i></div>
+          </div>
+        </div>
+        <div class="vram-key">
+          <span style="color:#1f46d6">18.46 GB Base 8B</span>
+          <span style="color:#b89226">0.15 GB LoRA</span>
+          <span style="color:#2f8f5e">KV Cache</span>
+        </div>
+      </div>
+
+      <!-- 2. Throughput vs 1,000/hr SLA -->
+      <div class="gcard">
+        <h3>Hourly Throughput <span>1,000/hr SLA</span></h3>
+        <div class="sla-chart" id="slaChart"></div>
+        <div class="viz-foot">1.037 s/doc batched on 1 GPU = 3,471 docs/hr (3.47× above 1k/hr requirement).</div>
+      </div>
+
+      <!-- 3. Single-Doc Latency Stacked Bars -->
+      <div class="gcard">
+        <h3>Single-Doc E2E Latency (batch=1) <span>Scanned vs Digital</span></h3>
+        <div class="lat-bars">
+          <div class="lat-row"><span>Scanned PDF</span><div class="lat-st"><i style="width:36.4%;background:#8b8a96"></i><i style="width:40.3%;background:#1f46d6"></i><i style="width:23.2%;background:#e6cf8f"></i><i style="width:0.1%;background:#2f8f5e"></i></div><b>18.23 s</b></div>
+          <div class="lat-row"><span>Digital PDF</span><div class="lat-st"><i style="width:1.4%;background:#8b8a96"></i><i style="width:40.3%;background:#1f46d6"></i><i style="width:23.2%;background:#e6cf8f"></i><i style="width:0.1%;background:#2f8f5e"></i></div><b>11.84 s</b></div>
+        </div>
+        <div class="lat-leg">
+          <span><i style="background:#8b8a96"></i>CPU OCR/QR (0.26s / 6.64s)</span>
+          <span><i style="background:#1f46d6"></i>S1 LoRA (7.35s)</span>
+          <span><i style="background:#e6cf8f"></i>S2 VAT (4.23s)</span>
+          <span><i style="background:#2f8f5e"></i>Rules (0.01s)</span>
+        </div>
+      </div>
+
+      <!-- 4. Cost per 1,000 Invoices -->
+      <div class="gcard">
+        <h3>USD per 1,000 Invoices <span>Log Scale</span></h3>
+        <div class="cost-mini" id="costMini"></div>
+        <div class="viz-foot">58× cheaper than GPT-6.1 Vision ($48.38/1k) · 113× cheaper than Opus Vision.</div>
+      </div>
+    </div>
+    <div class="notes">Answers every Artificialy hardware question visually: 19.05 GB VRAM (b=1), 11.8s PDF / 18.2s scan E2E, 3,471 docs/hr on 1 GPU, and $0.84 per 1,000 invoices.</div>
+  </section>
+
+  <!-- 8 · benchmark 3: EU generalisation & OCR-first ablation charts -->
+  <section class="slide plain-top" data-title="EU Transfer & Raw Vision Ablation">
+    <div class="tech-top">
+      <span class="tech-k">BENCHMARKS · TRANSFER &amp; ABLATION</span>
+      <span class="tech-sub-badge">Zero Elsinore Overlap · Arm A vs Arm B</span>
+    </div>
+    <h2 class="tech-h2">Unseen EU invoices (+26.9 pp DE) &amp; why OCR beats raw Vision.</h2>
+    <div class="two-charts">
+      <div class="viz-card">
+        <div class="viz-head"><h3>MIT InvoiceBenchmark (n=200)</h3><span class="viz-tag">$0.81 / 1k · 0 Overlap</span></div>
+        <div class="ab-rows">
+          <div class="ab-group">
+            <div class="ab-lbl"><span>All Unseen EU Invoices (n=200)</span><b>+9.0 pp</b></div>
+            <div class="ab-pair">
+              <div class="ab-bar"><span>Base 8B</span><div class="ab-tr"><i style="width:90.5%"></i></div><span>0.905</span></div>
+              <div class="ab-bar after"><span>LoRA v3</span><div class="ab-tr"><i style="width:99.5%"></i></div><span>0.995</span></div>
             </div>
-            <p class="tr-note">Lifts German <b>1.234,56</b> printed totals from <b>71.64% → 98.51% (+26.87 pp)</b> at <b>$0.81 / 1k</b> (100% on EN &amp; CH).</p>
           </div>
-          <p class="tr-note" style="border-top:3px solid var(--ink);padding-top:10px;font-size:17px"><b>Honest note:</b> Single-schema SFT reduces unprompted line-item overwrite flagging on Condition B (0/200); next roadmap adds multi-schema VAT/line-item SFT.</p>
+          <div class="ab-group">
+            <div class="ab-lbl"><span>German Decimals (1.234,56)</span><b>+26.9 pp</b></div>
+            <div class="ab-pair">
+              <div class="ab-bar"><span>Base 8B</span><div class="ab-tr"><i style="width:71.64%"></i></div><span>71.64%</span></div>
+              <div class="ab-bar after"><span>LoRA v3</span><div class="ab-tr"><i style="width:98.51%"></i></div><span>98.51%</span></div>
+            </div>
+          </div>
+          <div class="ab-group">
+            <div class="ab-lbl"><span>English &amp; Swiss Invoices</span><b>100% Exact</b></div>
+            <div class="ab-pair">
+              <div class="ab-bar after"><span>LoRA v3</span><div class="ab-tr"><i style="width:100%"></i></div><span>100.0%</span></div>
+            </div>
+          </div>
         </div>
+        <div class="viz-foot">Honest limit: Condition B overwrite flags = 0/200 from single-schema SFT.</div>
+      </div>
+
+      <div class="viz-card">
+        <div class="viz-head"><h3>OCR+QR (Arm A) vs Raw Vision (Arm B)</h3><span class="viz-tag">2.5×–7.8× Faster</span></div>
+        <div class="ab-rows">
+          <div class="ab-group">
+            <div class="ab-lbl"><span>Claude Opus 5.5 (Accuracy drops 99.98% → 98.09% on raw Vision!)</span><b>2.8× cost</b></div>
+            <div class="ab-pair">
+              <div class="ab-bar ocr"><span>Arm A OCR</span><div class="ab-tr"><i style="width:35.4%"></i></div><span>$33.57</span></div>
+              <div class="ab-bar raw"><span>Arm B Img</span><div class="ab-tr"><i style="width:100%"></i></div><span>$94.88</span></div>
+            </div>
+          </div>
+          <div class="ab-group">
+            <div class="ab-lbl"><span>GPT-6.1 Sol (Latency jumps 6.7s → 52.3s = 7.8× slower!)</span><b>5.5× cost</b></div>
+            <div class="ab-pair">
+              <div class="ab-bar ocr"><span>Arm A OCR</span><div class="ab-tr"><i style="width:9.2%"></i></div><span>$8.75</span></div>
+              <div class="ab-bar raw"><span>Arm B Img</span><div class="ab-tr"><i style="width:51.0%"></i></div><span>$48.38</span></div>
+            </div>
+          </div>
+          <div class="ab-group">
+            <div class="ab-lbl"><span>Claude Haiku 5.5 (5.5× slower raw Vision)</span><b>2.6× cost</b></div>
+            <div class="ab-pair">
+              <div class="ab-bar ocr"><span>Arm A OCR</span><div class="ab-tr"><i style="width:1.0%"></i></div><span>$0.90</span></div>
+              <div class="ab-bar raw"><span>Arm B Img</span><div class="ab-tr"><i style="width:2.5%"></i></div><span>$2.33</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="viz-foot">Sending raw images inflates cost 1.26×–5.53× and degrades verbatim OCR accuracy.</div>
       </div>
     </div>
-    <div class="notes">Three views in one slide: default answers Michael's 3 fears; Tab 2 proves +44.72 pp Kaggle lift &amp; 0.99846 single-LoRA vs 1.00000 9-ckpt consensus; Tab 3 shows the n=200 vendor-disjoint Pareto frontier &amp; +26.87 pp German EU transfer.</div>
+    <div class="notes">Left shows MIT InvoiceBenchmark generalization (+26.87 pp on German decimals, 199/200 overall). Right shows why OCR+QR beats full-page 180-DPI Vision APIs on cost, speed, and Opus accuracy.</div>
   </section>
 
-  <!-- 8 · deployment, VRAM, 3,471 docs/hr SLA, time & cost + practice/GTM -->
-  <section class="slide bench-slide" data-act="Act III · Deploy" data-day="3" data-time="16:25" data-mood="88" data-title="Deployment, Speed & Commercial">
-    <div class="slide-head-row">
-      <h2><span class="when">Thursday, 16:25</span>1 GPU. 19.05 GB VRAM. 3,471 docs/hr.</h2>
-      <div class="tabs" data-tabs="deploy8">
-        <button type="button" class="tab-btn is-on" data-tab="charts">VRAM, Speed &amp; Cost</button>
-        <button type="button" class="tab-btn" data-tab="gtm">In Practice &amp; Sell It</button>
-      </div>
+  <!-- 9 · practical workflow, extensions & commercial edge -->
+  <section class="slide plain-top" data-title="Production, Roadmap & Commercial">
+    <div class="tech-top">
+      <span class="tech-k">PRACTICE · ROADMAP · COMMERCIAL</span>
+      <span class="tech-sub-badge">Enterprise Deployment</span>
     </div>
+    <h2 class="tech-h2">Built for daily AP teams — engineered for Artificialy to sell.</h2>
+    <div class="gtm-grid">
+      <div class="gtm-card sec">
+        <div>
+          <span class="k">01 · IN PRODUCTION</span>
+          <h3>Daily AP Workflow</h3>
+          <div class="gtm-steps">
+            <div class="gtm-step"><b>1</b><span>Overdue &amp; Risk triage surfaces urgent flags</span></div>
+            <div class="gtm-step"><b>2</b><span>Click any field → paper crop + OCR highlights</span></div>
+            <div class="gtm-step"><b>3</b><span>Ask Oscar why blocked before signing off</span></div>
+          </div>
+        </div>
+        <div class="gtm-foot">Clerks review exceptions, not transcriptions</div>
+      </div>
 
-    <div class="tab-pane is-on" data-pane="deploy8:charts">
-      <div class="sla-strip">
-        <div class="sla-pill"><span class="k">Single-Doc Peak VRAM</span><b>19.05 GB</b><span>Weights 18.46 GB · 43.65 GB at b=24</span></div>
-        <div class="sla-pill"><span class="k">Single-Doc E2E (b=1)</span><b>11.8s / 18.2s</b><span>0.26s PDF · 6.64s scan + 11.58s 8B</span></div>
-        <div class="sla-pill hi"><span class="k">Throughput (1 GPU b=24)</span><b>3,471 / hr</b><span>1.037 s/doc · 3.47× over 1,000/hr SLA</span></div>
-        <div class="sla-pill"><span class="k">Target Hosting</span><b>On-Prem / CH</b><span>Air-gapped · Sovereign Swiss Cloud · 0 egress</span></div>
-      </div>
-      <div class="charts compact">
-        <div class="chart card">
-          <h3>Seconds per invoice</h3>
-          <span class="sub">Median scanned E2E (batch=1); 1.04 s/doc GPU at batch=24</span>
-          <div class="stack" id="stack"></div>
-          <ul class="legend" id="legend"></ul>
+      <div class="gtm-card">
+        <div>
+          <span class="k">02 · EXTEND &amp; OPTIMIZE</span>
+          <h3>Engineering Roadmap</h3>
+          <div class="gtm-steps">
+            <div class="gtm-step"><b>→</b><span>SEPA pain.001 XML &amp; Abacus / Bexio / SAP sync</span></div>
+            <div class="gtm-step"><b>↻</b><span>152 MB per-tenant LoRA updates from clerk edits</span></div>
+            <div class="gtm-step"><b>⚡</b><span>vLLM batching + multi-schema line-item SFT</span></div>
+          </div>
         </div>
-        <div class="chart card">
-          <h3>USD per 1,000 invoices</h3>
-          <span class="sub">Metered cost across open peers &amp; APIs (log scale)</span>
-          <div class="bars" id="costbars"></div>
-          <p class="foot">Answers judges' 1,000 docs/hr, VRAM &amp; latency SLA cleanly on 1× 24–48 GB GPU.</p>
-        </div>
+        <div class="gtm-foot">Specs &amp; benchmarks ready in docs/</div>
       </div>
-    </div>
 
-    <div class="tab-pane" data-pane="deploy8:gtm">
-      <div class="gtm-grid">
-        <div class="gtm-card card sec">
-          <div>
-            <span class="k">1 · DAILY PRACTICE</span>
-            <h3>How AP clerks use OculAI</h3>
-            <ul>
-              <li>Drop mixed PDFs, scans &amp; angled phone photos into the queue — sorted Overdue &amp; Risk first.</li>
-              <li>Click any extracted field to see its exact paper crop + purple highlight when OCR confidence &lt; 0.85.</li>
-              <li>Ask <b>Oscar</b> why any invoice is blocked before approving payment runs.</li>
-            </ul>
+      <div class="gtm-card hi">
+        <div>
+          <span class="k">03 · SELL IT</span>
+          <h3>Best Open-Weight ROI</h3>
+          <div class="gtm-steps">
+            <div class="gtm-step"><b>#1</b><span>Top cost-efficiency open model (0.9873 OOF)</span></div>
+            <div class="gtm-step"><b>⚡</b><span>2.3× faster than GPT-6 Luna (11.6s vs 27.1s)</span></div>
+            <div class="gtm-step"><b>CH</b><span>$0.84/1k · 0 cloud egress · Apache-2.0 On-Prem</span></div>
           </div>
-          <div class="gtm-foot">Clerk never transcribes — only reviews exceptions</div>
         </div>
-        <div class="gtm-card card">
-          <div>
-            <span class="k">2 · EXTEND &amp; OPTIMIZE</span>
-            <h3>Technical roadmap</h3>
-            <ul>
-              <li>Direct <b>SEPA pain.001</b> XML &amp; Swiss ERP connectors (Abacus, Bexio, SAP).</li>
-              <li>Tenant feedback loop: human field edits fine-tune a 152 MB LoRA overnight.</li>
-              <li>vLLM continuous batching + multi-schema VAT &amp; line-item verification.</li>
-            </ul>
-          </div>
-          <div class="gtm-foot">Docs &amp; Technical Report updated in docs/</div>
-        </div>
-        <div class="gtm-card card hi">
-          <div>
-            <span class="k">3 · SELL IT</span>
-            <h3>Swiss commercial wedge</h3>
-            <ul>
-              <li>Sovereign On-Prem appliance or Swiss Cloud SaaS for Treuhand, SMEs &amp; regulated ops.</li>
-              <li>Eliminates sensitive IBAN/supplier data egress that blocks US/cloud OCR APIs.</li>
-              <li><b>$0.84 / 1k invoices</b> vs $9–$95/1k commercial APIs → immediate margin &amp; ROI.</li>
-            </ul>
-          </div>
-          <div class="gtm-foot">Apache-2.0 stack · Zero vendor lock-in</div>
-        </div>
+        <div class="gtm-foot">Ties frontier APIs at 10×–99× lower cost</div>
       </div>
     </div>
-    <div class="notes">Answers all technical &amp; business judging questions: 19.05 GB VRAM (b=1), 11.8s/18.2s E2E, 3,471 docs/hr on 1 GPU, plus interactive tab covering daily clerk UX, pain.001/vLLM roadmap, and Swiss zero-egress commercialization.</div>
+    <div class="notes">Directly answers Judging Session 1 &amp; 2: real AP clerk workflow, pain.001/vLLM extensions, and why Artificialy can sell OculAI immediately — #1 open-weight cost-efficiency, 2.3x faster than GPT-6 Luna, and 0 bytes cloud egress.</div>
   </section>
 
-  <!-- 12 · Friday -->
-  <section class="slide sun" data-act="Act IV · Friday" data-day="4" data-time="16:30" data-mood="97" data-title="Michael goes home early">
-    <h2><span class="when">Friday, 16:30</span>Michael goes home early.</h2>
-    <div class="peace">
-      <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-love-you-guys.jpg" alt="Michael Scott holding Pam's and Jim's hands: I... love you guys so much."></figure>
+  <!-- 10 · closing verdict (plain-top, crisp KPI summary + interactive stamps) -->
+  <section class="slide yellow plain-top" data-title="Verdict">
+    <h2 class="type" style="font-size:108px">Thank you. Questions?</h2>
+    <div class="close-kpis">
+      <span>1.00000 Kaggle (9×) · 0.99846 Single LoRA</span>
+      <span>19.05 GB VRAM (b=1)</span>
+      <span>3,471 docs/hr</span>
+      <span>$0.84 / 1k</span>
+      <span>0 Cloud Egress</span>
+    </div>
+    <div class="end" style="margin-top:18px">
       <div>
-        <div class="done card" data-anim="fade-left">
-          <header>Accounts payable <b>0 to review</b></header>
-          <ul>
-            <li>Payment run sent at 11:02</li>
-            <li>Every refusal has a reason he read</li>
-            <li>Nothing paid he didn’t approve</li>
-          </ul>
-        </div>
-        <p class="quote" data-anim="fade-up">“I don’t process invoices any more. I review decisions.”<small>Michael Scott, five days in</small></p>
-      </div>
-    </div>
-    <div class="notes">Friday afternoon. The payment run went out before lunch. He leaves early, and he is actually nice to people. That's the product: not a robot that pays, a clerk that does the reading so a person can do the deciding.</div>
-  </section>
-
-  <!-- 13 · every team has a Michael -->
-  <section class="slide yellow close plain-top" data-title="Every finance team has a Michael">
-    <h1 data-anim="fade-up">Every finance team has a Michael.</h1>
-    <p class="lede" data-anim="fade-up">Let’s give him his evenings back.</p>
-    <div class="journey">
-      <div><img src="memes/faces/face-mon-am.jpg" alt="">Mon 08:57<em>614 unread</em></div>
-      <div><img src="memes/faces/face-mon-pm.jpg" alt="">Mon 14:30<em>no idea what to do</em></div>
-      <div><img src="memes/faces/face-tue.jpg" alt="">Tue 22:40<em>crying inside</em></div>
-      <div><img src="memes/faces/face-wed.jpg" alt="">Wed 10:14<em>it’s happening</em></div>
-      <div><img src="memes/faces/face-fri.jpg" alt="">Fri 16:30<em>home early</em></div>
-    </div>
-    <div class="notes">Close on the journey: shock, confusion, tears, hope, peace. Every finance team has a Michael.</div>
-  </section>
-
-  <!-- 14 · verdict -->
-  <section class="slide yellow" data-title="Thank you">
-    <h2 class="type" style="font-size:118px">Thank you.<br>Questions?</h2>
-    <div class="end">
-      <div>
-        <p class="big" style="max-width:19em">Judges, stamp your verdict on us:</p>
+        <p class="big" style="max-width:19em">Judges, stamp your verdict on OculAI:</p>
         <div class="verdict">
           <button data-verdict="pay">Pay</button>
           <button class="no" data-verdict="no">Not pay</button>
@@ -763,7 +882,7 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
     </div>
     <figure class="meme" id="nogod" aria-hidden="true"><img src="memes/office-michael-notpay.png" alt="Meme, Michael Scott: judges stamp not pay. No, God! No God please no!"></figure>
     <p class="byline small"><span data-team></span><span data-repo></span></p>
-    <div class="notes">Press P or N, or click a stamp. Not pay gets a reaction from Michael.</div>
+    <div class="notes">10 slides total matching competition rules. Press P or N, or click Pay / Not pay.</div>
   </section>
 
 </div>
@@ -835,106 +954,14 @@ function fitNumbers() {
 }
 if (document.fonts) document.fonts.ready.then(fitNumbers); else addEventListener("load", fitNumbers);
 $$("[data-eye]").forEach(el => el.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 34 22" aria-hidden="true"><path d="M2 11 Q17 -4 32 11 Q17 26 2 11 Z" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="17" cy="11" r="5" fill="currentColor"/></svg>`));
-(function charts() {
-  const colors = ["#8b8a96", "#e6cf8f", "#1f46d6", "#2f8f5e", "#1d1d1b"];
-  const total = B.stages.reduce((a, [, v]) => a + v, 0);
-  $("#stack").innerHTML = B.stages.map(([n, v], i) => `<i title="${n}: ${v} s" style="flex:${v} 0 0;background:${colors[i % colors.length]}"></i>`).join("");
-  $("#legend").innerHTML = B.stages.map(([n, v], i) => `<li><i style="background:${colors[i % colors.length]}"></i><span>${n}</span><span>${v} s</span></li>`).join("")
-    + `<li class="total"><span></span><span>Total</span><span>${+total.toFixed(2)} s</span></li>`;
-  const max = Math.max(...B.costPer1000.map(([, v]) => v));
-  const w = v => Math.max(3, Math.log10(v + 1) / Math.log10(max + 1) * 100);
-  const last = B.costPer1000.length - 1;
-  $("#costbars").innerHTML = B.costPer1000.map(([n, v], i) =>
-    `<div class="b${i === last ? " us" : ""}"><div class="lb"><span>${n}</span><span>$${v < 10 ? v.toFixed(2) : v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div><div class="tr"><i style="width:${w(v).toFixed(1)}%"></i></div></div>`).join("");
-})();
-
-/* ---------- Slide 6 Interactive Solution Architecture ---------- */
-const ARCH_STAGES = [
-  {
-    k: "STEP 01 · DOCUMENT INTAKE & DEWARP (src/prep.py)",
-    h: "Normalize digital PDFs, scans & angled desk photos cleanly.",
-    p: "PyMuPDF reads selectable text verbatim (>=50 chars, 0 image conversions). For phone photos and scans, OpenCV detects dark desk borders (median < 170) and runs a 4-corner Otsu contour perspective quad warp before OCR.",
-    specs: [
-      ["Corpus Mix", "60 PDF + 540 Scans"],
-      ["Languages", "DE · FR · IT · EN"],
-      ["Desk Warp", "1.015× margin pad"],
-    ],
-    sideClass: "",
-    sideK: "FORMAT RESILIENCE",
-    big: "1,092",
-    sub: "pages prepped & geometry-corrected across train + test.",
-    bullets: ["MAX_LONG_EDGE = 1600 px", "180 DPI raster · JPEG q=92", "Rejects distorted aspect warps"],
-  },
-  {
-    k: "STEP 02 · LOCAL CPU VISION & BARCODES (ppocr_onnx.py + qr_extract.py)",
-    h: "PP-OCRv6 ONNX + Swiss SPC 0200 QR barcode decoding — 0 cloud APIs.",
-    p: "Pinned Apache-2.0 PP-OCRv6 ONNX detects, de-rotates (0°/180°), and reads text while tilt-aware layout reconstruction preserves columns (' | '). zxing-cpp reads Swiss QR slips directly; optional Qwen2.5-VL crops rescue clipped headers.",
-    specs: [
-      ["Digital / Scan CPU", "0.26s / 6.64s p50"],
-      ["Swiss QR (SPC 0200)", "Exact IBAN, ref & CHF"],
-      ["vs Raw Vision APIs", "1.26×–5.53× cheaper"],
-    ],
-    sideClass: "",
-    sideK: "WHY OCR+QR WINS",
-    big: "2.5–7.8×",
-    sub: "faster than sending raw 180-DPI pages into Vision APIs.",
-    bullets: ["SHA-256 verified ONNX weights", "CPU cost: +$0.05 / 1k docs", "42% head / 58% tail trim"],
-  },
-  {
-    k: "STEP 03 · TWO-STAGE APERTUS-8B (llm_client.py + eval_pathb.py)",
-    h: "One 18.46 GB Apertus-8B weights load: LoRA Stage 1 + Base VAT Stage 2.",
-    p: "Stage 1 enables our r=16 PEFT LoRA (152.1 MiB, 705 vendor-disjoint SFT rows, 0 test overlap) to extract 15 fields verbatim. Stage 2 calls disable_adapter() in-place—zero extra VRAM—for clean VAT tables, then runs non-VLM OCR grounding.",
-    specs: [
-      ["HF Adapter (r=16)", "152.1 MiB · Apache-2.0"],
-      ["Stage 2 Toggle", "0 extra GB VRAM"],
-      ["Grounding Guards", "Mod-97 + UID + Snap"],
-    ],
-    sideClass: "is-sage",
-    sideK: "VERBATIM LIFT VS BASE 8B",
-    big: "+44.7pp",
-    sub: "0.5513 Base → 0.99846 Single LoRA (+VLM) / 1.00000 9-ckpt.",
-    bullets: ["Keeps optical typos verbatim", "Blocks Buyer CHE-030.006.295", "Checks totals against raw OCR"],
-  },
-  {
-    k: "STEP 04 · DETERMINISTIC POLICY GATE (src/rules.py · ElsinoreDB)",
-    h: "23 SQLite, checksum & arithmetic checks decide PAY or NOT PAY.",
-    p: "Zero LLM guesswork on compliance: deterministic Python verifies blacklist matches (3), required fields (7), vendor IBAN & paid duplicates (3), Mod-97 IBAN/QRR/RF rules (4), and date/VAT conservation (6).",
-    specs: [
-      ["Ledger Coverage", "140 vendors · 632 paid"],
-      ["Rule Latency", "< 0.01 s / invoice"],
-      ["False Pays (n=400)", "0 false accepts (FP=0)"],
-    ],
-    sideClass: "",
-    sideK: "EXPLAINABLE AUDIT",
-    big: "23",
-    sub: "deterministic rules — every block cites its exact database reason.",
-    bullets: ["VAT ratio <= 1.15 check", "|subtotal + VAT - total| <= 0.05", "399 / 400 train decisions right"],
-  },
-];
-
-function setArchStage(idx) {
-  const s = ARCH_STAGES[idx] || ARCH_STAGES[2];
-  $$("#archFlow .arch-step").forEach((b, i) => b.classList.toggle("is-on", i === idx));
-  $("#archMain").innerHTML = `<div><span class="k">${s.k}</span><h3>${s.h}</h3><p>${s.p}</p></div>
-    <div class="arch-specs">${s.specs.map(([a, b]) => `<div class="arch-spec"><b>${b}</b><span>${a}</span></div>`).join("")}</div>`;
-  const side = $("#archSide");
-  side.className = "arch-side card" + (s.sideClass ? " " + s.sideClass : "");
-  side.innerHTML = `<div><span class="k">${s.sideK}</span><div class="big">${s.big}</div><div class="sub">${s.sub}</div></div>
-    <ul>${s.bullets.map(x => `<li>✓ ${x}</li>`).join("")}</ul>`;
-}
-$$("#archFlow .arch-step").forEach(b => {
-  b.onclick = e => { e.stopPropagation(); setArchStage(+b.dataset.arch); };
-});
-setArchStage(2);
-
-/* ---------- Slide 7 Kaggle Leaderboard + SVG Pareto Frontier ---------- */
+/* ---------- Render Benchmark Charts (Slides 6 & 7) ---------- */
 const KAGGLE_DATA = [
-  ["Apertus-8B-Artificialy (9-ckpt Consensus)", 1.00000, "Pick #1 (9×)", "ens"],
-  ["Apertus-8B-Artificialy (Single HF LoRA +VLM)", 0.99846, "~$1.04 / 1k", "pay"],
-  ["GPT-6.1 Sol (Cloud API Arm A)", 0.99838, "$9.12 / 1k", ""],
-  ["Apertus-8B-Artificialy (CPU OCR only)", 0.98403, "$0.84 / 1k", "pay"],
-  ["Apertus-70B Base (2× H200)", 0.82667, "$14.48 / 1k", ""],
-  ["Apertus-8B Base (H200)", 0.55130, "$1.15 / 1k", ""],
+  ["Apertus-8B (9-ckpt Consensus)", 1.00000, "Pick #1", "ens"],
+  ["Apertus-8B (Single LoRA +VLM)", 0.99846, "$1.04/1k", "pay"],
+  ["GPT-6.1 Sol (Cloud Arm A)", 0.99838, "$9.12/1k", ""],
+  ["Apertus-8B (CPU OCR Only)", 0.98403, "$0.84/1k", "pay"],
+  ["Apertus-70B Base (2× H200)", 0.82667, "$14.48/1k", ""],
+  ["Apertus-8B Base (H200)", 0.55130, "$1.15/1k", ""],
 ];
 $("#kaggleRows").innerHTML = KAGGLE_DATA.map(([lbl, sc, cost, cls]) =>
   `<div class="lb-row ${cls}"><span>${lbl}</span><div class="track"><i style="width:${(sc * 100).toFixed(2)}%"></i></div><span class="sc">${sc.toFixed(5)}</span><span class="cs">${cost}</span></div>`
@@ -942,28 +969,28 @@ $("#kaggleRows").innerHTML = KAGGLE_DATA.map(([lbl, sc, cost, cls]) =>
 
 (function renderPareto() {
   const pts = [
-    ["Apertus-8B v3 (0.987 · $0.84)", 0.84, 98.73, "#1f46d6", 20, 44, "start", true],
-    ["Haiku 5.5 (0.994 · $0.90)", 0.90, 99.41, "#2f2f2c", 14, -14, "start", false],
-    ["Gemma-4-12B (0.974 · $1.94)", 1.94, 97.35, "#2f2f2c", 14, 18, "start", false],
-    ["Apertus-8B Base (0.625 · $1.55)", 1.55, 62.45, "#8b8a96", 14, 5, "start", false],
-    ["Apertus-70B Base (0.897 · $14.39)", 14.39, 89.73, "#5d5a52", 14, 5, "start", false],
-    ["GPT-6.1 Sol (0.999 · $8.75)", 8.75, 99.92, "#2f2f2c", 10, -14, "start", false],
-    ["Opus 5.5 (1.000 · $33.57)", 33.57, 99.98, "#2f2f2c", 12, -14, "start", false],
-    ["Gemini 4 Carbon (0.999 · $83.39)", 83.39, 99.92, "#2f2f2c", 0, 26, "end", false],
+    ["OculAI 8B LoRA (98.7% · $0.84)", 0.84, 98.73, "#1f46d6", 18, 42, "start", true],
+    ["Haiku 5.5 (99.4% · $0.90)", 0.90, 99.41, "#2f2f2c", 12, -14, "start", false],
+    ["Gemma-4-12B (97.4% · $1.94)", 1.94, 97.35, "#2f2f2c", 14, 18, "start", false],
+    ["Apertus-8B Base (62.5% · $1.55)", 1.55, 62.45, "#8b8a96", 14, 5, "start", false],
+    ["Apertus-70B (89.7% · $14.39)", 14.39, 89.73, "#5d5a52", 14, 5, "start", false],
+    ["GPT-6.1 Sol (99.9% · $8.75)", 8.75, 99.92, "#2f2f2c", 0, -16, "middle", false],
+    ["Opus 5.5 (100% · $33.57)", 33.57, 99.98, "#2f2f2c", 10, -16, "start", false],
+    ["Gemini Carbon (99.9% · $83.39)", 83.39, 99.92, "#2f2f2c", 0, 26, "end", false],
   ];
-  const X = 76, Y = 24, W = 990, H = 335, lmin = Math.log10(0.5), lmax = Math.log10(110);
+  const X = 68, Y = 26, W = 740, H = 350, lmin = Math.log10(0.5), lmax = Math.log10(110);
   const px = c => X + ((Math.log10(c) - lmin) / (lmax - lmin)) * W;
   const py = a => Y + ((101 - a) / (101 - 55)) * H;
   let g = "";
   for (const yv of [60, 70, 80, 90, 95, 100]) {
     const y = py(yv);
     g += `<line x1="${X}" y1="${y}" x2="${X + W}" y2="${y}" stroke="rgba(29,29,27,.16)" stroke-width="1.5"/>
-          <text x="${X - 10}" y="${y + 5}" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="15" font-weight="700" fill="#1d1d1b">${yv}%</text>`;
+          <text x="${X - 10}" y="${y + 5}" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="14" font-weight="700" fill="#1d1d1b">${yv}%</text>`;
   }
   for (const xv of [0.5, 1, 2, 5, 10, 25, 50, 100]) {
     const x = px(xv);
     g += `<line x1="${x}" y1="${Y}" x2="${x}" y2="${Y + H}" stroke="rgba(29,29,27,.14)" stroke-dasharray="4 4" stroke-width="1.5"/>
-          <text x="${x}" y="${Y + H + 24}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="15" font-weight="700" fill="#1d1d1b">$${xv}</text>`;
+          <text x="${x}" y="${Y + H + 24}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="14" font-weight="700" fill="#1d1d1b">$${xv}</text>`;
   }
   g += `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="none" stroke="#1d1d1b" stroke-width="3"/>`;
   const frontier = [[0.84, 98.73], [0.90, 99.41], [33.57, 99.98]].map(([cx, cy]) => `${px(cx)},${py(cy)}`).join(" ");
@@ -971,29 +998,35 @@ $("#kaggleRows").innerHTML = KAGGLE_DATA.map(([lbl, sc, cost, cls]) =>
   for (const [lbl, c, a, col, dx, dy, anc, bold] of pts) {
     const cx = px(c), cy = py(a);
     if (bold) {
-      g += `<circle cx="${cx}" cy="${cy}" r="18" fill="#e6cf8f" stroke="#1d1d1b" stroke-width="3"/>
-            <line x1="${cx}" y1="${cy + 18}" x2="${cx + dx}" y2="${cy + dy - 16}" stroke="#1d1d1b" stroke-width="2"/>`;
+      g += `<circle cx="${cx}" cy="${cy}" r="16" fill="#e6cf8f" stroke="#1d1d1b" stroke-width="3"/>
+            <line x1="${cx}" y1="${cy + 16}" x2="${cx + dx}" y2="${cy + dy - 16}" stroke="#1d1d1b" stroke-width="2"/>`;
     }
-    g += `<circle cx="${cx}" cy="${cy}" r="${bold ? 8 : 6}" fill="${col}" stroke="#1d1d1b" stroke-width="2"/>
-          <text x="${cx + dx}" y="${cy + dy}" text-anchor="${anc}" font-family="${bold ? "Space Grotesk,sans-serif" : "JetBrains Mono,monospace"}" font-size="${bold ? 18 : 14}" font-weight="700" fill="#1d1d1b">${lbl}</text>`;
+    g += `<circle cx="${cx}" cy="${cy}" r="${bold ? 7 : 5.5}" fill="${col}" stroke="#1d1d1b" stroke-width="2"/>
+          <text x="${cx + dx}" y="${cy + dy}" text-anchor="${anc}" font-family="${bold ? "Space Grotesk,sans-serif" : "JetBrains Mono,monospace"}" font-size="${bold ? 16 : 13}" font-weight="700" fill="#1d1d1b">${lbl}</text>`;
   }
-  g += `<text x="${X + W / 2}" y="${Y + H + 52}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="15" font-weight="700" fill="#5d5a52">Steady Cost per 1,000 Invoices (USD, log scale)</text>`;
+  g += `<text x="${X + W / 2}" y="${Y + H + 54}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="14" font-weight="700" fill="#5d5a52">Steady Cost per 1,000 Invoices (USD, log scale)</text>`;
   $("#paretoSvg").innerHTML = g;
 })();
 
-/* ---------- Interactive Tab Groups (Slides 7 & 8) ---------- */
-$$("[data-tabs]").forEach(group => {
-  const name = group.dataset.tabs;
-  $$("[data-tab]", group).forEach(btn => {
-    btn.onclick = e => {
-      e.stopPropagation();
-      const target = btn.dataset.tab;
-      $$("[data-tab]", group).forEach(b => b.classList.toggle("is-on", b === btn));
-      $$(`[data-pane^="${name}:"]`).forEach(p => p.classList.toggle("is-on", p.dataset.pane === `${name}:${target}`));
-      if (target === "overview") setTimeout(fitNumbers, 10);
-    };
-  });
-});
+(function renderDeployCharts() {
+  const slaRows = [
+    ["OculAI (1 GPU b=24)", 3471, "3,471 / hr", true],
+    ["Enterprise SLA Target", 1000, "1,000 / hr", false],
+    ["Apertus-70B (2× H200)", 698, "698 / hr", false],
+  ];
+  const maxSla = 3600;
+  const slaLine = (1000 / maxSla) * 100;
+  $("#slaChart").innerHTML = slaRows.map(([lbl, val, txt, us]) =>
+    `<div class="sla-row ${us ? "us" : ""}"><span>${lbl}</span><div class="sla-tr"><i style="width:${(val / maxSla * 100).toFixed(1)}%"></i><span style="position:absolute;left:${slaLine.toFixed(1)}%;top:-4px;bottom:-4px;border-left:3px dashed #e0261b"></span></div><b>${txt}</b></div>`
+  ).join("");
+
+  const maxC = Math.max(...B.costPer1000.map(([, v]) => v));
+  const wc = v => Math.max(4, Math.log10(v + 1) / Math.log10(maxC + 1) * 100);
+  const lastC = B.costPer1000.length - 1;
+  $("#costMini").innerHTML = B.costPer1000.map(([n, v], i) =>
+    `<div class="b${i === lastC ? " us" : ""}"><span>${n}</span><div class="tr"><i style="width:${wc(v).toFixed(1)}%"></i></div><span>$${v < 10 ? v.toFixed(2) : v.toFixed(2)}</span></div>`
+  ).join("");
+})();
 
 /* ---------- Live demo (same mechanism as v1) ---------- */
 const frame = $("#frame"), urlBox = $("#demoUrl"), statusEl = $("#demoStatus"), off = $("#demoOff");
@@ -1073,8 +1106,7 @@ addEventListener("keydown", e => {
     e.stopPropagation(); return;
   }
   if (t.matches && t.matches("button") && (k === " " || k === "enter")) { e.stopPropagation(); return; }
-  if ((k === "1" || k === "2" || k === "3" || k === "4") && slides[at()].querySelector("#archFlow")) { setArchStage(+k - 1); }
-  else if ((k === "arrowright" || k === " " || k === "pagedown" || k === "enter") && step()) { /* revealed a step */ }
+  if ((k === "arrowright" || k === " " || k === "pagedown" || k === "enter") && step()) { /* revealed a step */ }
   else if (k === "d") startDemo();
   else if (k === "p") stamp(false);
   else if (k === "n") stamp(true);
