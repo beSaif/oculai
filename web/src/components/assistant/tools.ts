@@ -275,7 +275,16 @@ function findInvoices(a: Record<string, unknown>): ToolOutput {
       shown: shown.length,
       shown_to_user_as_list: true,
       note: "The user sees these rows as interactive cards. Summarize the Risk, Pay vs Don't pay CHF breakdown, top rule failures, and recommended first step.",
-      invoices: shown,
+      invoices: shown.slice(0, 10).map((r) => ({
+        invoice_id: r.invoice_id,
+        vendor: r.vendor,
+        number: r.number,
+        amount: r.amount,
+        recommendation: r.recommendation,
+        issue: r.issue,
+        risk_score: r.risk_score,
+        risk_band: r.risk_band,
+      })),
     },
   };
 }

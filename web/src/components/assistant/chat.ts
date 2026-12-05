@@ -30,7 +30,7 @@ export interface ChatState {
 }
 
 const MAX_STEPS = 6;
-const MAX_RESULT_CHARS = 6000;
+const MAX_RESULT_CHARS = 7500;
 const EMPTY: ChatState = { items: [], busy: false, waiting: null, meta: null };
 
 let state = EMPTY;
