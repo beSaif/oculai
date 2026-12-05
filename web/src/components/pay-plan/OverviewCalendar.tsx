@@ -45,7 +45,8 @@ function PayCalendar() {
       const d = add(gridStart, r * 7 + c);
       const k = iso(d);
       const here = items.filter((x) => x.day && +x.day === +d);
-      const dues = R.acc.filter((x) => +x.dueD === +d);
+      // A due date gets its own line only when the invoice has no card on the calendar.
+      const dues = R.acc.filter((x) => +x.dueD === +d && !items.includes(x));
       const cls = ["pp-day"];
       if (d.getMonth() !== month.getMonth()) cls.push("is-out");
       if (!isBiz(d)) cls.push("is-off");
@@ -99,6 +100,9 @@ function PayCalendar() {
             >
               <span className="pp-chip-v">{shortName(x.v)}</span>
               <span className="pp-chip-a num">{money(x.amt, x.cur)}</span>
+              <span className="pp-chip-a num">
+                Due {x.dueD.getDate()} {MO[x.dueD.getMonth()]}
+              </span>
             </Link>
           ))}
           {dues.map((x) => (
@@ -140,10 +144,6 @@ function PayCalendar() {
             <i className="pp-chip-k" />
             Suggested
           </label>
-          <span className="pp-legend-i">
-            <i className="pp-due-k" />
-            Due date
-          </span>
         </div>
       </div>
       <div className="pp-cal-g" role="grid" aria-label={monthName}>
