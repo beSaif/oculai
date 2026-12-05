@@ -25,6 +25,14 @@ export const timeOf = (t: string) => {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 };
 
+const initialsOf = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+
 function Value({ k, v }: { k: DocField; v: string | null }) {
   return <span className={`font-medium ${isMono(k) ? "mono text-[13px]" : ""}`}>{showField(k, v)}</span>;
 }
@@ -64,12 +72,12 @@ function What({ e }: { e: LogEvent }) {
 
 type Props = { e: LogEvent; invoice: { label: string; note: string | null } };
 
-/** One thing the person did in this session, with the invoice it was done on. */
+/** One thing a person did in this session: who did it, and the invoice it was done on. */
 export function AuditEventRow({ e, invoice }: Props) {
   const kind = kindOf(e);
   return (
     <li className="border-t border-[rgba(23,23,23,0.06)]">
-      <div className="grid min-h-[52px] grid-cols-[80px_minmax(0,1fr)_minmax(0,320px)] items-center gap-4 py-2 pr-4 pl-4 transition-colors duration-150 ease-out-soft hover:bg-page motion-reduce:transition-none max-[720px]:grid-cols-[64px_minmax(0,1fr)] max-[720px]:gap-y-1">
+      <div className="grid min-h-[52px] grid-cols-[80px_minmax(0,1fr)_minmax(0,180px)_minmax(0,320px)] items-center gap-4 py-2 pr-4 pl-4 transition-colors duration-150 ease-out-soft hover:bg-page motion-reduce:transition-none max-[720px]:grid-cols-[64px_minmax(0,1fr)] max-[720px]:gap-y-1">
         <span className="mono num text-[13px] text-body">{timeOf(e.t)}</span>
         <span className="inline-flex min-w-0 items-center gap-2.5">
           <span
@@ -80,6 +88,18 @@ export function AuditEventRow({ e, invoice }: Props) {
           </span>
           <span className="[overflow-wrap:anywhere] text-ink">
             <What e={e} />
+          </span>
+        </span>
+        <span className="inline-flex min-w-0 items-center gap-2 text-sm text-body max-[720px]:col-start-2">
+          <span
+            aria-hidden="true"
+            className="inline-flex size-6 flex-none items-center justify-center rounded-md border border-line bg-hover text-[11px] font-medium text-ink"
+          >
+            {initialsOf(e.by)}
+          </span>
+          <span className="min-w-0 truncate">
+            <span className="sr-only">By </span>
+            {e.by}
           </span>
         </span>
         <Link

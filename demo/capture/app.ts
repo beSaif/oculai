@@ -1,5 +1,5 @@
 /**
- * Starts Oscar for filming. The app keeps all its state in the browser (localStorage), so there is no
+ * Starts Oculai for filming. The app keeps all its state in the browser (localStorage), so there is no
  * database to clone: a fresh browser context per run is the clean state.
  *
  * To leave the developer's own `web/.next` (and any dev server on :3000) alone, web/ is APFS-cloned once
@@ -24,7 +24,7 @@ const READY = `http://127.0.0.1:${PORT}/inbox`
 
 function pristine() {
   if (existsSync(join(APP, '.next', 'BUILD_ID'))) return
-  console.log('building Oscar for filming (once)…')
+  console.log('building Oculai for filming (once)…')
   rmSync(PRISTINE, { recursive: true, force: true })
   mkdirSync(PRISTINE, { recursive: true })
   execFileSync('rsync', ['-a', '--exclude', '.next', '--exclude', 'node_modules', join(REPO, 'web') + '/', APP + '/'])

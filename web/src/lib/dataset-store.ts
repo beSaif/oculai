@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
+import { CURRENT_USER } from "@/data/settings";
 import { docsOf, rowOf, viewOf, type DataSource, type DocField, type DocRow, type FlatEdits } from "./dataset";
 
 /**
@@ -10,10 +11,11 @@ import { docsOf, rowOf, viewOf, type DataSource, type DocField, type DocRow, typ
 export type DocDecision = "released" | "blocked";
 
 /** One thing a person did, for the audit log. */
-export type LogEvent =
-  | { t: string; id: string; kind: "edit"; k: DocField; from: string | null; to: string | null }
-  | { t: string; id: string; kind: "decide"; dec: DocDecision; against: boolean }
-  | { t: string; id: string; kind: "reopen" };
+export type LogEvent = { t: string; id: string; by: string } & (
+  | { kind: "edit"; k: DocField; from: string | null; to: string | null }
+  | { kind: "decide"; dec: DocDecision; against: boolean }
+  | { kind: "reopen" }
+);
 
 export interface DatasetState {
   source: DataSource;
@@ -79,7 +81,7 @@ export const datasetActions = {
     if (from === v) return;
     if (v === base) delete cur[k];
     else cur[k] = v;
-    set({ edits: { ...state.edits, [id]: cur }, log: [...state.log, { t: now(), id, kind: "edit", k, from, to: v }] });
+    set({ edits: { ...state.edits, [id]: cur }, log: [...state.log, { t: now(), id, by: CURRENT_USER.name, kind: "edit", k, from, to: v }] });
   },
   /**
    * Releases or blocks an invoice; null reopens it. `recommended` is what the checks
@@ -90,7 +92,7 @@ export const datasetActions = {
     if (d) dec[id] = d;
     else if (!dec[id]) return;
     else delete dec[id];
-    const ev: LogEvent = d ? { t: now(), id, kind: "decide", dec: d, against: !!recommended && recommended !== d } : { t: now(), id, kind: "reopen" };
+    const ev: LogEvent = d ? { t: now(), id, by: CURRENT_USER.name, kind: "decide", dec: d, against: !!recommended && recommended !== d } : { t: now(), id, by: CURRENT_USER.name, kind: "reopen" };
     set({ dec, log: [...state.log, ev] });
   },
 };

@@ -73,7 +73,7 @@ export function AuditScreen() {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-[rgba(23,23,23,0.10)] bg-surface px-4 py-3">
         <Clock size={20} stroke="#262626" className="flex-none" />
         <p className="m-0 flex-[1_1_360px] text-sm leading-5 text-body">
-          Every release, block, reopen and correction you make is written here. The log lives in memory for this browser
+          Every release, block, reopen and correction is written here, with who made it. The log lives in memory for this browser
           session: reloading or closing the page clears it.
         </p>
         <span role="status" className="num text-[13px] leading-5 text-muted">
@@ -87,8 +87,8 @@ export function AuditScreen() {
             <EmptyDoc size={40} stroke="#525252" />
             <h2 className="m-0 mt-2 text-xl leading-7 font-medium text-ink">Nothing done in this session yet</h2>
             <p className="m-0 max-w-[480px] text-sm leading-[22px] text-muted">
-              When you release, block or reopen an invoice, or correct a value read from it, it shows up here with the time
-              and the invoice.
+              When you release, block or reopen an invoice, or correct a value read from it, it shows up here with the time,
+              who did it and the invoice.
             </p>
             <Link
               href={routes.inbox}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  CURRENT_USER,
   DEFAULT_SETTINGS,
   ROLE_LABEL,
   SECTIONS,
@@ -143,8 +144,8 @@ export function SettingsScreen() {
   const showToast = view === "saved" || toast;
   const toastNote =
     view === "saved" && !toast
-      ? "· 09:44 by Saif K. · logged in the audit log"
-      : "· just now by Saif K. · logged in the audit log";
+      ? `· 09:44 by ${CURRENT_USER.name} · logged in the audit log`
+      : `· just now by ${CURRENT_USER.name} · logged in the audit log`;
 
   let dirtyText = "No unsaved changes";
   let dirtyColor = "text-muted";

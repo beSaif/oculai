@@ -6,6 +6,7 @@ import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { useRows } from "@/lib/dataset-store";
 import { ASSISTANT_WIDTH, openAssistant, useAssistantOpen } from "@/components/assistant/Assistant";
 import { OscarAvatar } from "@/components/assistant/OscarAvatar";
+import { CURRENT_USER } from "@/data/settings";
 import { routes } from "@/lib/routes";
 
 type NavItem = { href: string; label: string; icon: ReactNode; /** Shows the number of open invoices. */ badge?: boolean; match?: (p: string) => boolean };
@@ -147,7 +148,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13" />
               </svg>
             </span>
-            Oscar
+            Oculai
           </Link>
 
           <nav aria-label="Main" className="flex flex-wrap gap-0.5 min-[901px]:flex-none min-[901px]:flex-col min-[901px]:flex-nowrap">
@@ -172,13 +173,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-2.5 min-[901px]:mt-1 min-[901px]:border-t min-[901px]:border-line min-[901px]:px-1.5 min-[901px]:pt-3">
               <span
                 role="img"
-                aria-label="Signed in as Saif K."
+                aria-label={`Signed in as ${CURRENT_USER.name}`}
                 className="flex size-8 flex-none items-center justify-center rounded-lg border border-line bg-hover text-[13px] font-medium text-ink"
               >
-                SK
+                {CURRENT_USER.initials}
               </span>
               <span aria-hidden="true" className="hidden min-w-0 flex-col min-[901px]:flex">
-                <span className="truncate text-[13px] leading-[18px] font-medium text-ink">Saif K.</span>
+                <span className="truncate text-[13px] leading-[18px] font-medium text-ink">{CURRENT_USER.name}</span>
                 <span className="truncate text-xs leading-4 text-subtle">Accounts payable</span>
               </span>
             </div>

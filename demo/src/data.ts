@@ -12,7 +12,7 @@ import { C } from './theme'
 export const VIDEO = 'rec/screen.mp4'
 
 // --- end card ---------------------------------------------------------------------------------
-export const TITLE = 'Oscar'
+export const TITLE = 'Oculai'
 export const TAGLINE = 'Reads every invoice and tells you whether to pay it, and why.'
 export const CREDIT = 'Hack Apertus Basel · Artificialy challenge'
 /** The product's own logo in public/ (e.g. 'brand/logo.png'), shown in place of TITLE; '' for the text title. */

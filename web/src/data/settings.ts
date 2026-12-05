@@ -1,6 +1,9 @@
 /** Mock settings for the Settings screen (Settings.dc.html). */
 
 export type Role = "clerk" | "lead" | "auditor" | "admin";
+
+/** The person signed in: shown in the sidebar and written on every audit-log entry. */
+export const CURRENT_USER = { name: "Michael Scout", initials: "MS", email: "michael.scout@yourcompany.ch" } as const;
 export type SectionId = "dataset" | "demo" | "models" | "rules" | "approvals" | "vendor" | "retention" | "users" | "integrations";
 export type ExportFormat = "csv" | "pain" | "abacus";
 
@@ -65,7 +68,7 @@ export const DEFAULT_SETTINGS: SettingsValues = {
   keepLogs: "90",
   archivePath: "/srv/ap/archive",
   users: [
-    { id: "u1", name: "Saif K.", email: "saif.kader@yourcompany.ch", role: "admin", last: "Now", you: true },
+    { id: "u1", name: CURRENT_USER.name, email: CURRENT_USER.email, role: "admin", last: "Now", you: true },
     { id: "u2", name: "Nadia Bühler", email: "nadia.buehler@yourcompany.ch", role: "clerk", last: "04.12.2026 09:31" },
     { id: "u3", name: "Lea Meier", email: "lea.meier@yourcompany.ch", role: "lead", last: "04.12.2026 08:47" },
     { id: "u4", name: "Marco Brunner", email: "marco.brunner@yourcompany.ch", role: "auditor", last: "02.12.2026 16:10" },
