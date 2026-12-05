@@ -42,3 +42,6 @@ submission*.csv
 
 # The log files of your runs
 /logs/
+
+# Over GitHub's 100 MB file limit; the app uses motion-studio/oculai-invoice/out/aocul_invoice.mp4
+motion-studio/final.mp4

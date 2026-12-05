@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Oculai: 400 invoices</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="film"></canvas>
+<script type="module">
+// Render contract: window.seek(t) paints the exact frame for time t. Nothing else moves the picture:
+// no timers, no CSS animation, no requestAnimationFrame, no state carried between frames.
+import { init, paint, W, H } from './lib/film.js';
+const q = new URLSearchParams(location.search);
+const scale = +(q.get('scale') || 1);
+const canvas = document.getElementById('film');
+canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale);
+const ctx = canvas.getContext('2d');
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+window.ready = (async () => {
+  const [timeline, voices, lines, demo, logo] = await Promise.all([
+    fetch('timeline.json').then(r => r.json()),
+    fetch('audio/env/voices.json').then(r => r.json()),
+    fetch('lines.json').then(r => r.json()),
+    loadImg('refs/demo.png'), loadImg('refs/logo.svg'),
+  ]);
+  for (const id of Object.keys(voices)) voices[id].subtitle = lines.lines[id].subtitle;
+  await document.fonts.load('700 40px Futura'); await document.fonts.load('600 40px "Avenir Next"'); await document.fonts.load('700 34px "Marker Felt"');
+  await document.fonts.ready;
+  init({ timeline, voices, images: { demo, logo } });
+  window.seek = t => paint(ctx, t, scale);
+  window.seek(+(q.get('t') || 0));
+})();
+</script>
+</body>
+</html>

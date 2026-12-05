@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Rig sheet</title>
+<style>html,body{margin:0;background:#222}canvas{display:block}</style></head>
+<body><canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+import { G, face, drawDana, drawGreg, drawMilo, miloHands, headMilo, MILO } from './lib/rigs.js';
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const expressions = {
+  neutral: face(),
+  deadpan: face({ blinkL: 0.32, blinkR: 0.32, browH: -0.3, mouthW: 0.8 }),
+  lens: face({ turn: 0.1, blinkL: 0.35, blinkR: 0.35, mouthW: 0.75, browH: -0.2 }),
+  breezy: face({ turn: -0.55, pupilX: -0.9, pupilY: -0.5, browH: 0.8, mouthCurve: 0.8, mouthW: 1.2, mouthOpen: 0.4 }),
+  grin: face({ mouthW: 2.0, mouthCurve: 1, mouthOpen: 0.5, teeth: true, browA: 0.6, browH: 0.5 }),
+  tearful: face({ mouthW: 2.15, mouthCurve: 1, mouthOpen: 0.45, teeth: true, browA: 1, browH: 0.7, wet: 1, tear: 0.6, lowerLidL: 0.3, blinkL: 0.25 }),
+};
+window.paint = (mode) => {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#e9dfcd'; ctx.fillRect(0, 0, 1920, 1080);
+  G.lw = 3;
+  if (mode === 'bodies') {
+    ctx.save(); ctx.translate(300, 980); ctx.scale(1.25, 1.25); drawDana(ctx, { face: expressions.deadpan, carry: 1, walk: null, t: 0, facing: 1 }); ctx.restore();
+    ctx.save(); ctx.translate(900, 980); ctx.scale(1.25, 1.25); drawDana(ctx, { face: face({ turn: 0.55, blinkL: 0.3, blinkR: 0.3 }), carry: 1, walk: 0.25, t: 0.3, stackWobble: 1, facing: 1 }); ctx.restore();
+    ctx.save(); ctx.translate(1300, 820); drawGreg(ctx, { face: expressions.breezy, toss: 0.6 }); ctx.restore();
+    ctx.save(); ctx.translate(1700, 820); drawMilo(ctx, { face: expressions.grin }); ctx.fillStyle = '#a77b55'; ctx.fillRect(-160, -100, 320, 300); miloHands(ctx, {}); ctx.restore();
+  } else if (mode === 'faces') {
+    const names = Object.keys(expressions);
+    import('./lib/rigs.js').then(() => {});
+    names.forEach((n, i) => {
+      for (const [row, fn] of [[0, 'headDana'], [1, 'headGreg'], [2, 'headMilo']]) {
+        ctx.save(); ctx.translate(170 + i * 310, 190 + row * 330); ctx.scale(1.9, 1.9);
+        window.R[fn](ctx, expressions[n]); ctx.restore();
+      }
+      ctx.fillStyle = '#3a2b25'; ctx.font = '600 24px "Avenir Next"'; ctx.textAlign = 'center'; ctx.fillText(n, 170 + i * 310, 1060);
+    });
+  } else if (mode.startsWith('eye')) {
+    const z = +mode.slice(3) || 40;
+    // zoom about Milo's right pupil (screen-left eye), aim slightly below-left of centre
+    const f = face({ wet: 0.6 });
+    const ex = -22, ey = 2, aim = [ex - 0.4, ey + 0.55];
+    G.lw = 3 / Math.sqrt(z);
+    ctx.setTransform(z, 0, 0, z, 960 - aim[0] * z, 540 - aim[1] * z);
+    window.R.headMilo(ctx, f);
+  }
+};
+import * as R from './lib/rigs.js'; window.R = R;
+window.ready = document.fonts.ready;
+</script></body></html>

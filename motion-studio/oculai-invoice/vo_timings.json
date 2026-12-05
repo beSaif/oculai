@@ -1,0 +1,261 @@
+{
+  "voice_id": "SAz9YHcvj6GT2YYXdXww",
+  "model_id": "eleven_multilingual_v2",
+  "lines": [
+    {
+      "id": "vo_01",
+      "file": "audio/vo_01.mp3",
+      "text": "An invoice lands on your desk.",
+      "target": 0.3,
+      "duration": 2.043,
+      "speech_start": 0,
+      "speech_end": 1.589,
+      "words": [
+        {
+          "word": "An",
+          "start": 0,
+          "end": 0.151
+        },
+        {
+          "word": "invoice",
+          "start": 0.209,
+          "end": 0.615
+        },
+        {
+          "word": "lands",
+          "start": 0.662,
+          "end": 0.94
+        },
+        {
+          "word": "on",
+          "start": 0.975,
+          "end": 1.045
+        },
+        {
+          "word": "your",
+          "start": 1.08,
+          "end": 1.184
+        },
+        {
+          "word": "desk",
+          "start": 1.231,
+          "end": 1.556
+        }
+      ]
+    },
+    {
+      "id": "vo_02",
+      "file": "audio/vo_02.mp3",
+      "text": "Oculai reads it: every field, every column, on your own hardware.",
+      "target": 2.8,
+      "duration": 4.737,
+      "speech_start": 0.051,
+      "speech_end": 4.151,
+      "words": [
+        {
+          "word": "Oculai",
+          "start": 0,
+          "end": 0.511
+        },
+        {
+          "word": "reads",
+          "start": 0.58,
+          "end": 0.824
+        },
+        {
+          "word": "it",
+          "start": 0.882,
+          "end": 1.01
+        },
+        {
+          "word": "every",
+          "start": 1.289,
+          "end": 1.614
+        },
+        {
+          "word": "field",
+          "start": 1.683,
+          "end": 2.032
+        },
+        {
+          "word": "every",
+          "start": 2.136,
+          "end": 2.426
+        },
+        {
+          "word": "column",
+          "start": 2.496,
+          "end": 2.926
+        },
+        {
+          "word": "on",
+          "start": 3.111,
+          "end": 3.239
+        },
+        {
+          "word": "your",
+          "start": 3.286,
+          "end": 3.402
+        },
+        {
+          "word": "own",
+          "start": 3.46,
+          "end": 3.646
+        },
+        {
+          "word": "hardware",
+          "start": 3.704,
+          "end": 4.203
+        }
+      ]
+    },
+    {
+      "id": "vo_03",
+      "file": "audio/vo_03.mp3",
+      "text": "Apertus checks it against the document. Vendor, fine. IBAN, fine. Total... missing.",
+      "target": 6.8,
+      "duration": 5.48,
+      "speech_start": 0.073,
+      "speech_end": 5.041,
+      "words": [
+        {
+          "word": "Apertus",
+          "start": 0,
+          "end": 0.488
+        },
+        {
+          "word": "checks",
+          "start": 0.534,
+          "end": 0.766
+        },
+        {
+          "word": "it",
+          "start": 0.789,
+          "end": 0.848
+        },
+        {
+          "word": "against",
+          "start": 0.871,
+          "end": 1.091
+        },
+        {
+          "word": "the",
+          "start": 1.126,
+          "end": 1.196
+        },
+        {
+          "word": "document",
+          "start": 1.231,
+          "end": 1.707
+        },
+        {
+          "word": "Vendor",
+          "start": 2.02,
+          "end": 2.345
+        },
+        {
+          "word": "fine",
+          "start": 2.403,
+          "end": 2.752
+        },
+        {
+          "word": "IBAN",
+          "start": 3.019,
+          "end": 3.402
+        },
+        {
+          "word": "fine",
+          "start": 3.46,
+          "end": 3.796
+        },
+        {
+          "word": "Total",
+          "start": 4.075,
+          "end": 4.412
+        },
+        {
+          "word": "missing",
+          "start": 4.679,
+          "end": 5.05
+        }
+      ]
+    },
+    {
+      "id": "vo_04",
+      "file": "audio/vo_04.mp3",
+      "text": "Risk fifty-two. Don't pay.",
+      "target": 11.8,
+      "duration": 2.368,
+      "speech_start": 0,
+      "speech_end": 1.936,
+      "words": [
+        {
+          "word": "Risk",
+          "start": 0,
+          "end": 0.325
+        },
+        {
+          "word": "fifty-two",
+          "start": 0.395,
+          "end": 0.94
+        },
+        {
+          "word": "Don't",
+          "start": 1.347,
+          "end": 1.602
+        },
+        {
+          "word": "pay",
+          "start": 1.66,
+          "end": 1.939
+        }
+      ]
+    },
+    {
+      "id": "vo_05",
+      "file": "audio/vo_05.mp3",
+      "text": "One decision, filed where your team works.",
+      "target": 15,
+      "duration": 2.368,
+      "speech_start": 0,
+      "speech_end": 2.075,
+      "words": [
+        {
+          "word": "One",
+          "start": 0,
+          "end": 0.244
+        },
+        {
+          "word": "decision",
+          "start": 0.279,
+          "end": 0.72
+        },
+        {
+          "word": "filed",
+          "start": 0.801,
+          "end": 1.115
+        },
+        {
+          "word": "where",
+          "start": 1.138,
+          "end": 1.265
+        },
+        {
+          "word": "your",
+          "start": 1.3,
+          "end": 1.405
+        },
+        {
+          "word": "team",
+          "start": 1.44,
+          "end": 1.637
+        },
+        {
+          "word": "works",
+          "start": 1.683,
+          "end": 2.02
+        }
+      ]
+    }
+  ]
+}

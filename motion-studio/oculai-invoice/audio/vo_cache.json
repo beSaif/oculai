@@ -1,0 +1,42 @@
+{
+  "vo_01": {
+    "hash": "5c8b197f37cf68f3",
+    "takes": 1,
+    "seed": 2026,
+    "text": "An invoice lands on your desk.",
+    "voice_id": "SAz9YHcvj6GT2YYXdXww",
+    "model_id": "eleven_multilingual_v2"
+  },
+  "vo_02": {
+    "hash": "4830df1dcaeb5ada",
+    "takes": 1,
+    "seed": 2127,
+    "text": "Oculai reads it: every field, every column, on your own hardware.",
+    "voice_id": "SAz9YHcvj6GT2YYXdXww",
+    "model_id": "eleven_multilingual_v2"
+  },
+  "vo_03": {
+    "hash": "0ea8da1cad0aad69",
+    "takes": 1,
+    "seed": 2228,
+    "text": "Apertus checks it against the document. Vendor, fine. IBAN, fine. Total... missing.",
+    "voice_id": "SAz9YHcvj6GT2YYXdXww",
+    "model_id": "eleven_multilingual_v2"
+  },
+  "vo_04": {
+    "hash": "747b10a575200cb5",
+    "takes": 1,
+    "seed": 2329,
+    "text": "Risk fifty-two. Don't pay.",
+    "voice_id": "SAz9YHcvj6GT2YYXdXww",
+    "model_id": "eleven_multilingual_v2"
+  },
+  "vo_05": {
+    "hash": "f03597199bc33e48",
+    "takes": 1,
+    "seed": 2430,
+    "text": "One decision, filed where your team works.",
+    "voice_id": "SAz9YHcvj6GT2YYXdXww",
+    "model_id": "eleven_multilingual_v2"
+  }
+}

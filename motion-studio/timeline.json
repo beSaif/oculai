@@ -1,0 +1,102 @@
+{
+  "fps": 30,
+  "duration": 30,
+  "scenes": [
+    {
+      "id": "s1_hook",
+      "start": 0,
+      "end": 2
+    },
+    {
+      "id": "s2_walk",
+      "start": 2,
+      "end": 4.5
+    },
+    {
+      "id": "s3_greg",
+      "start": 4.5,
+      "end": 11
+    },
+    {
+      "id": "s4_dana_look",
+      "start": 11,
+      "end": 13
+    },
+    {
+      "id": "s5_milo",
+      "start": 13,
+      "end": 18.5
+    },
+    {
+      "id": "s6_pushin",
+      "start": 18.5,
+      "end": 24
+    },
+    {
+      "id": "s7_eye",
+      "start": 24,
+      "end": 26
+    },
+    {
+      "id": "s8_reveal",
+      "start": 26,
+      "end": 30
+    }
+  ],
+  "lines": {
+    "dana": {
+      "at": 4.75,
+      "dur": 4.089,
+      "speaker": "DANA"
+    },
+    "greg": {
+      "at": 9.039,
+      "dur": 1.545,
+      "speaker": "GREG"
+    },
+    "milo": {
+      "at": 14.55,
+      "dur": 2.049,
+      "speaker": "MILO"
+    }
+  },
+  "walk": {
+    "start": 0,
+    "stop": 4.32,
+    "period": 0.5,
+    "startX": 0,
+    "endX": 2250
+  },
+  "events": {
+    "snapOut": 0.72,
+    "stamp": 0.72,
+    "swish": 4.92,
+    "toss2": 6.35,
+    "bankToss": 7.6,
+    "bank": 7.98,
+    "bankLand": 8.53,
+    "sheet": 15.35,
+    "sheetLand": 16.35,
+    "pushStart": 17.7,
+    "rimToss": 9.924000000000001,
+    "rim": 10.544,
+    "whip1": 11,
+    "lensLook": 11.45,
+    "slowBlink": 12.15,
+    "whip2": 13,
+    "lowerThirdIn": 13.32,
+    "lowerThirdOut": 16.3,
+    "danaIn": 13.34,
+    "slam": 13.75,
+    "tidy": 17.25,
+    "twitch1": 19.55,
+    "twitch2": 20.05,
+    "well": 20.6,
+    "tear": 21.7,
+    "lens2": 22.35,
+    "eyeZoom": 24,
+    "iris": 26.04,
+    "pan": 26.95,
+    "endCard": 28.8
+  }
+}

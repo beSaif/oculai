@@ -1,0 +1,50 @@
+{
+  "model_id": "eleven_multilingual_v2",
+  "lines": {
+    "dana": {
+      "speaker": "DANA",
+      "subtitle": "400 invoices. Each one needs a pay or don't-pay decision.",
+      "voice_id": "XrExE9yKIg1WjnnlVkGX",
+      "voice_name": "Matilda",
+      "text": "Four hundred invoices. Each one needs a pay or don't-pay decision.",
+      "voice_settings": {
+        "stability": 0.95,
+        "similarity_boost": 0.75,
+        "style": 0,
+        "use_speaker_boost": true,
+        "speed": 0.97
+      },
+      "seed": 4004
+    },
+    "greg": {
+      "speaker": "GREG",
+      "subtitle": "Can't. I'm extremely busy.",
+      "voice_id": "CwhRBWXzGAHq8TQ4Fs17",
+      "voice_name": "Roger",
+      "text": "Can't! I'm extremely busy!",
+      "voice_settings": {
+        "stability": 0.35,
+        "similarity_boost": 0.75,
+        "style": 0.55,
+        "use_speaker_boost": true,
+        "speed": 1.08
+      },
+      "seed": 9104
+    },
+    "milo": {
+      "speaker": "MILO",
+      "subtitle": "Of course. Happy to help.",
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "voice_name": "George",
+      "text": "Of course! Happy to... help.",
+      "voice_settings": {
+        "stability": 0.3,
+        "similarity_boost": 0.8,
+        "style": 0.45,
+        "use_speaker_boost": true,
+        "speed": 0.95
+      },
+      "seed": 1300
+    }
+  }
+}

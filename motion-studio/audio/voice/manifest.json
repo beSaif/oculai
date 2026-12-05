@@ -1,0 +1,85 @@
+{
+  "dana": {
+    "takes": [
+      {
+        "n": 1,
+        "file": "dana_t1.mp3",
+        "hash": "5f35689440ae",
+        "seed": 4004,
+        "text": "Four hundred invoices. Each one needs a pay, or don't-pay, decision.",
+        "voice": "Matilda",
+        "model": "eleven_multilingual_v2",
+        "settings": {
+          "stability": 0.8,
+          "similarity_boost": 0.75,
+          "style": 0,
+          "use_speaker_boost": true,
+          "speed": 1
+        },
+        "at": "2026-12-05T02:02:39.424Z"
+      },
+      {
+        "n": 2,
+        "file": "dana_t2.mp3",
+        "hash": "067be8939dce",
+        "seed": 4004,
+        "text": "Four hundred invoices. Each one needs a pay or don't-pay decision.",
+        "voice": "Matilda",
+        "model": "eleven_multilingual_v2",
+        "settings": {
+          "stability": 0.95,
+          "similarity_boost": 0.75,
+          "style": 0,
+          "use_speaker_boost": true,
+          "speed": 0.97
+        },
+        "at": "2026-12-05T02:03:19.449Z"
+      }
+    ],
+    "selected": 2
+  },
+  "greg": {
+    "takes": [
+      {
+        "n": 1,
+        "file": "greg_t1.mp3",
+        "hash": "61e195a9bbe6",
+        "seed": 9104,
+        "text": "Can't! I'm extremely busy!",
+        "voice": "Roger",
+        "model": "eleven_multilingual_v2",
+        "settings": {
+          "stability": 0.35,
+          "similarity_boost": 0.75,
+          "style": 0.55,
+          "use_speaker_boost": true,
+          "speed": 1.08
+        },
+        "at": "2026-12-05T02:02:39.747Z"
+      }
+    ],
+    "selected": 1
+  },
+  "milo": {
+    "takes": [
+      {
+        "n": 1,
+        "file": "milo_t1.mp3",
+        "hash": "3b8538fe0d96",
+        "seed": 1300,
+        "text": "Of course! Happy to... help.",
+        "voice": "George",
+        "model": "eleven_multilingual_v2",
+        "settings": {
+          "stability": 0.3,
+          "similarity_boost": 0.8,
+          "style": 0.45,
+          "use_speaker_boost": true,
+          "speed": 0.95
+        },
+        "at": "2026-12-05T02:02:40.041Z"
+      }
+    ],
+    "selected": 1
+  }
+}
