@@ -3,7 +3,6 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
 import { chat } from "@/components/assistant/chat";
-import { currentScreen, whenScreen } from "@/components/assistant/screen";
 import { setPayDate } from "@/components/pay-plan/pay-dates";
 import { planActions } from "@/components/pay-plan/store";
 import { datasetActions, getDataset } from "@/lib/dataset-store";
@@ -19,11 +18,6 @@ import { routes } from "@/lib/routes";
  * Each beat sets up its own state, so jumping between beats is safe.
  */
 
-/** A train invoice that shows the whole story: a phone photo, an unknown vendor, a Don't pay. */
-const DEMO_ID = "doc-00aa7906af32";
-const DEMO_SEARCH = "Auttomatisme";
-/** Pause between two beats when the demo plays on by itself. */
-const NEXT_PAUSE = 900;
 
 type El = Element | null | undefined;
 type Getter = () => El;
@@ -65,14 +59,6 @@ const visible = (el: Element) => el.getClientRects().length > 0;
 /* ---------- finders ---------- */
 const oscar = () => $("aside[aria-label=Oscar]");
 const risk = () => $(`main section${aria("Invoice risk score")}`);
-/** The "MODEL" half of the expanded risk card: how sure the model is about what it read. */
-const modelPart = () => {
-  const r = risk();
-  const h = r && $$("*", r).find((e) => e.children.length === 0 && /^MODEL\b/i.test(txt(e)));
-  return h ? (h.closest("div:has(> * + *)") ?? h.parentElement) : null;
-};
-const decision = () => $("main section[aria-labelledby=ddec-h]");
-const ppRow = (i: number) => $$("main .pp-list > li")[i];
 /** A Pay invoice on the Overview calendar that can be dragged, and a free business day next to it. */
 function dragPick(): { card: HTMLElement; to: HTMLElement; via?: HTMLElement } | null {
   const days = $$("main section[aria-labelledby=pp-c] .pp-day") as HTMLElement[];
@@ -103,153 +89,233 @@ function setInput(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-/** On the demo invoice, standardized sheet and field list, nothing open. */
-async function onDemoInvoice(T: T) {
-  closeOscar();
-  await T.go(routes.invoice(DEMO_ID));
-  await whenScreen(`invoice:${DEMO_ID}`);
-  // Opening an invoice plays photo → straightened → standardized; let it finish.
-  await T.until(() => !$("main div.cursor-pointer[title]"), 15000);
-  currentScreen()?.handle?.({ document_view: "standard", panel: "fields" });
-  const open = risk() && $("button[aria-expanded=true]", risk()!);
-  (open as HTMLElement | null)?.click();
-  await T.wait(250);
+/** The inbox list, its search box, and the first row the search leaves. */
+const list = () => $(`main section${aria("Invoices")}`);
+const searchBox = () => list() && ($("input", list()!) as HTMLInputElement | null);
+const firstRow = () => list() && $$("tbody tr", list()!).find(visible);
+const rowLink = () => {
+  const r = firstRow();
+  return r && ($("a[href^='/invoices/']", r) ?? r);
+};
+/** The Comptabilité Léman SA card on the Overview calendar, and Tuesday the 2nd before it. */
+function lemanDrag(): { card: HTMLElement; to: HTMLElement; via?: HTMLElement } | null {
+  const cal = $("main section[aria-labelledby=pp-c]");
+  if (!cal) return null;
+  const card = $$(".pp-inv", cal).find((c) => /Comptabilit/i.test(c.getAttribute("title") ?? "")) as HTMLElement | undefined;
+  if (!card) return dragPick();
+  const days = $$(".pp-day", cal) as HTMLElement[];
+  const i = days.indexOf(card.closest(".pp-day") as HTMLElement);
+  for (let j = i - 1; j >= 0 && j >= i - 10; j--) {
+    if ((days[j].dataset.day ?? "").endsWith("-02")) return { card, to: days[j], via: days[j + 1] !== card.closest(".pp-day") ? days[j + 1] : undefined };
+  }
+  return dragPick();
 }
+const fieldsPanel = () => $("main [role=tabpanel]");
+const nowGroup = () => $("main section[data-group=now]");
+const nowRows = () => (nowGroup() ? $$(".pp-list > li", nowGroup()!) : []);
+const customRule = () =>
+  $$("main section[aria-labelledby=sec-title] li").find((li) => /second approval|Zweitfreigabe|seconde approbation/i.test(txt(li))) ??
+  $$("main section[aria-labelledby=sec-title] li")[0];
 
+/** One arrow press = one step. Each holds where it ends until the next press. */
 const STEPS: Step[] = [
   {
-    // Inbox: the cursor takes the sidebar to it, then a quick scroll down the list and back.
+    // 1. Inbox: slowly down the list and back up.
     async run(T) {
       closeOscar();
       await T.nav(routes.inbox);
-      const search = $(`main section${aria("Invoices")} input`) as HTMLInputElement | null;
-      if (search?.value) setInput(search, "");
-      const list = () => $(`main section${aria("Invoices")}`);
-      await T.point(() => list() && $$("tbody tr", list()!)[6]);
-      await T.wait(400);
-      await T.scroll(Math.min(2600, document.documentElement.scrollHeight - innerHeight), 1300);
+      const s = searchBox();
+      if (s?.value) setInput(s, "");
+      await T.point(() => list() && $$("tbody tr", list()!)[3]);
       await T.wait(300);
-      await T.scroll(0, 900);
-      await T.wait(500);
+      await T.scroll(Math.min(1800, document.documentElement.scrollHeight - innerHeight), 2600);
+      await T.wait(600);
+      await T.scroll(0, 2200);
     },
   },
   {
-    // Open one the checks stopped: Auttomatisme Perret SA. The phone photo is found and pulled flat,
-    // the values read light up, then each flies to its place on the standardized sheet.
+    // 2. Search for PL.
     async run(T) {
-      closeOscar();
-      await T.nav(routes.inbox);
-      await T.type(() => $(`main section${aria("Invoices")} input`), DEMO_SEARCH);
-      await T.wait(500);
-      await T.click(() => $(`main a[href='/invoices/${DEMO_ID}']`));
-      T.hide();
-      await T.go(routes.invoice(DEMO_ID));
-      await whenScreen(`invoice:${DEMO_ID}`);
+      await T.go(routes.inbox);
+      await T.type(searchBox, "PL");
+      (document.activeElement as HTMLElement | null)?.blur();
+    },
+  },
+  {
+    // 3. Rest on the first row: the IBAN that fails a check.
+    async run(T) {
+      await T.point(rowLink);
+    },
+  },
+  {
+    // 4. Open it; let the photo straighten and the fields land.
+    async run(T) {
+      await T.click(rowLink);
+      await T.until(() => location.pathname.startsWith("/invoices/"), 5000);
       await T.wait(400);
       await T.until(() => !$("main div.cursor-pointer[title]"), 15000);
-      await T.wait(1600);
     },
   },
   {
-    // Confidence: the risk score opens on how sure the model is (OCR extraction, LLM reasoning).
+    // 5. The extracted fields.
     async run(T) {
-      await onDemoInvoice(T);
+      await T.point(fieldsPanel);
+    },
+  },
+  {
+    // 6. Edit the IBAN: the pencil opens the correction form.
+    async run(T) {
+      const pencil = () => $(`main [role=tabpanel] [data-field='iban'] button${aria("Correct IBAN")}`) ?? $("main [role=tabpanel] [data-field='iban'] button:last-of-type");
+      await T.point(() => $("main [role=tabpanel] [data-field='iban']"));
+      const p = pencil() as HTMLElement | null;
+      if (p) p.style.opacity = "1";
+      await T.wait(300);
+      await T.click(pencil);
+      await T.wait(300);
+      if (p) p.style.opacity = "";
+    },
+  },
+  {
+    // 7. Cancel the edit.
+    async run(T) {
+      await T.click(byText("main [role=tabpanel] form[data-field] button", ["Cancel"]));
+      (document.activeElement as HTMLElement | null)?.blur();
+    },
+  },
+  {
+    // 8. Hover the IBAN on the standardized sheet: the cut-out of where it is printed on the original.
+    async run(T) {
+      const el = () => $("main [data-sheet='iban']") ?? $("main [data-sheet]");
+      await T.point(el);
+      // The cut-out closes on any scroll, so let scrolling settle, then hover until it shows.
+      let last = Date.now();
+      const onScroll = () => (last = Date.now());
+      window.addEventListener("scroll", onScroll, true);
+      try {
+        await T.until(() => Date.now() - last > 400, 2500);
+        const peek = () => $$("body > [role=tooltip]").some((d) => /original|check failed|Original|Prüfung|contrôle/i.test(txt(d)));
+        for (let i = 0; i < 8 && !peek(); i++) {
+          el()?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: null }));
+          await T.wait(250);
+        }
+      } finally {
+        window.removeEventListener("scroll", onScroll, true);
+      }
+    },
+  },
+  {
+    // 9. The risk score: open it.
+    async run(T) {
+      $("main [data-sheet='iban']")?.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));
       await T.point(risk);
-      await T.wait(700);
-      await T.click(() => risk() && $("button[aria-expanded]", risk()!));
-      await T.wait(1400);
-      await T.point(modelPart);
-      await T.wait(2200);
+      await T.wait(400);
+      if (!$("button[aria-expanded=true]", risk() ?? document.body)) {
+        await T.click(() => risk() && $("button[aria-expanded]", risk()!));
+      }
     },
   },
   {
-    // Fields: each one shows where it is printed. This UID is the one a check failed on.
+    // 10. How it's calculated.
     async run(T) {
-      await onDemoInvoice(T);
-      await T.point(() => $("main [role=tabpanel]"));
-      await T.wait(1000);
-      await T.click(() => $("main [role=tabpanel] [data-field='uid'] button"));
-      await T.wait(2000);
+      await T.click(byText(`main section${aria("Invoice risk score")} button`, ["▸ How it’s calculated", "How it’s calculated"]));
     },
   },
   {
-    // Ask Oscar: "Should I pay this?", then where the IBAN is printed.
+    // 11. Close the formula, then the whole risk card.
     async run(T) {
-      await onDemoInvoice(T);
+      await T.click(byText(`main section${aria("Invoice risk score")} button`, ["▾ Hide formula", "Hide formula"]));
+      await T.wait(500);
+      await T.click(() => risk() && $("button[aria-expanded=true]", risk()!));
+    },
+  },
+  {
+    // 12. Ask Oscar.
+    async run(T) {
       chat.reset();
       await T.click(() => $$("button[aria-keyshortcuts]:not([data-assistant])").find(visible));
       await T.until(() => !!oscar());
-      await T.wait(800);
-      await T.click(() => oscar() && byText("aside[aria-label=Oscar] button", ["Should I pay this?"])());
-      await T.until(oscarBusy, 2000);
-      await T.until(() => !oscarBusy(), 30000);
-      await T.wait(2400);
-      await T.type(() => oscar() && $("textarea", oscar()!), "Where is the IBAN on the page?");
+    },
+  },
+  {
+    // 13. Why does the check fail?
+    async run(T) {
+      await T.type(() => oscar() && $("textarea", oscar()!), "Why does the check fail?");
       await T.click(() => oscar() && $(aria("Send"), oscar()!));
       await T.until(oscarBusy, 2000);
       await T.until(() => !oscarBusy(), 30000);
-      await T.wait(600);
-      await T.point(() => $("main [data-sheet='iban']") ?? $("main [role=tabpanel] [data-field='iban']"));
-      await T.wait(2800);
     },
   },
   {
-    // Checks against the company database. One fails, so the answer is Don't pay: Block & flag.
+    // 14. Close Oscar.
     async run(T) {
-      if (getDataset().dec[DEMO_ID]) datasetActions.decide(DEMO_ID, null);
-      await onDemoInvoice(T);
-      await T.click(() => byText("main [role=tab]", ["Checks"])() ?? $$("main [role=tab]")[1]);
-      await T.point(() => $("main [role=tabpanel]"));
-      await T.wait(1800);
-      await T.point(decision);
-      await T.wait(1000);
-      await T.click(() => decision() && byText("main section[aria-labelledby=ddec-h] button", ["Block & flag", "Block anyway", "Block"])());
-      await T.wait(1200);
+      await T.click(() => oscar() && $(aria("Close Oscar"), oscar()!));
     },
   },
   {
-    // Overview: every invoice on its due date. Press and hold a Pay invoice and drag it to the day to pay it.
+    // 15. Back to the Inbox.
     async run(T) {
       closeOscar();
+      await T.nav(routes.inbox);
+    },
+  },
+  {
+    // 16. Overview.
+    async run(T) {
       if (movedByDemo) setPayDate(movedByDemo, null);
       movedByDemo = null;
       await T.nav(routes.overview);
       await T.point(() => $("main section[aria-labelledby=pp-c]"));
-      await T.wait(900);
-      const p = dragPick();
-      if (p) await T.drag(p);
-      await T.wait(1400);
     },
   },
   {
-    // Vendors: the vendor master every invoice is checked against, a record and its past payments.
+    // 17. Comptabilité Léman SA: Friday 5th → Tuesday 2nd.
     async run(T) {
-      await T.nav(routes.vendors);
-      await T.point(() => $("main section[aria-labelledby=vl-title]"));
-      await T.wait(800);
-      await T.click(() => $$("main section[aria-labelledby=vl-title] button[aria-label*=', V-']")[5]);
-      await T.wait(1400);
-      await T.click(() => $$(`main ${aria("Vendor record sections")} button`)[1]);
-      await T.wait(1200);
+      await T.go(routes.overview);
+      const p = lemanDrag();
+      if (p) await T.drag(p);
     },
   },
   {
-    // Pay plan: pay only what's due. What has to go out this week, and the cash that can wait.
-    // Then Schedule on one of this week's.
+    // 18. Pay plan.
     async run(T) {
       planActions.reset();
       await T.nav(routes.payPlan);
-      for (const [g, ms] of [
-        ["now", 2000],
-        ["wait", 2400],
-      ] as const) {
-        await T.point(() => $(`main [data-fig=${g}]`));
-        await T.wait(ms);
+    },
+  },
+  {
+    // 19. Pay this week.
+    async run(T) {
+      await T.point(() => $("main #pp-now"));
+      await T.wait(500);
+      await T.point(() => $("main [data-fig=now]"));
+    },
+  },
+  {
+    // 20. Down into its invoices.
+    async run(T) {
+      const rows = nowRows();
+      for (const r of rows.slice(0, 3)) {
+        await T.point(() => r);
+        await T.wait(700);
       }
-      await T.click(() => ppRow(0) && $$("button", ppRow(0)).find((b) => txt(b) === L("Schedule")));
-      await T.wait(1200);
-      T.hide();
-      await T.wait(1400);
+    },
+  },
+  {
+    // 21. Settings.
+    async run(T) {
+      await T.nav(routes.settings);
+    },
+  },
+  {
+    // 22. Custom checks.
+    async run(T) {
+      await T.click(byText("main nav button, main aside button, main button", ["Custom checks"]));
+    },
+  },
+  {
+    // 23. Large payment: second approval.
+    async run(T) {
+      await T.point(customRule);
     },
   },
 ];
@@ -468,7 +534,11 @@ export function Tour() {
     [router],
   );
 
-  const goStep = useCallback(
+  const running = useRef(false);
+  const pending = useRef(0);
+
+  /** Plays one step, then holds. A press during a step is kept and played after it. */
+  const runStep = useCallback(
     async (i: number) => {
       if (!active.current) return;
       if (i >= STEPS.length) {
@@ -476,43 +546,48 @@ export function Tour() {
         return stop();
       }
       i = Math.max(0, i);
-      finished.current = false;
       idx.current = i;
+      running.current = true;
       const tok = ++token.current;
       try {
         await STEPS[i].run(makeT(tok));
       } catch (e) {
-        if (e === CANCEL) return;
-        console.error(e);
+        if (e !== CANCEL) console.error(e);
+      } finally {
+        if (tok === token.current) running.current = false;
       }
-      // Plays on by itself: a short pause, then the next beat.
-      await sleep(NEXT_PAUSE);
-      if (active.current && tok === token.current) void goStep(i + 1);
+      if (tok === token.current && active.current && pending.current > 0) {
+        pending.current--;
+        void runStep(idx.current + 1);
+      }
     },
     [makeT, stop],
   );
 
-  const start = useCallback(
-    (i: number) => {
-      // The story is told on the train set, where the right answers are known.
-      if (getDataset().source !== "train") datasetActions.setSource("train");
-      active.current = true;
-      if (rootRef.current) rootRef.current.hidden = false;
-      void goStep(i);
-    },
-    [goStep],
-  );
-  /** Where D picks up: the beat Esc stopped on, or the start once the demo has run to the end. */
-  const resumeAt = () => (finished.current || idx.current < 0 ? 0 : idx.current);
+  /** D: arms the demo. Nothing shows until the first arrow press. */
+  const arm = useCallback(() => {
+    if (getDataset().source !== "train") datasetActions.setSource("train");
+    if (movedByDemo) setPayDate(movedByDemo, null);
+    movedByDemo = null;
+    chat.reset();
+    active.current = true;
+    finished.current = false;
+    idx.current = -1;
+    pending.current = 0;
+    running.current = false;
+    if (rootRef.current) rootRef.current.hidden = false;
+  }, []);
 
-  // Started from Settings.
+  // Started from Settings: arm and play that step.
   useEffect(() => {
-    const on = (e: Event) => start(Number((e as CustomEvent).detail) || 0);
+    const on = (e: Event) => {
+      arm();
+      void runStep(Number((e as CustomEvent).detail) || 0);
+    };
     window.addEventListener(START_EVENT, on);
     return () => window.removeEventListener(START_EVENT, on);
-  }, [start]);
+  }, [arm, runStep]);
 
-  // Keys: D starts while demo mode is on; arrows, Space and Esc drive a running demo.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
@@ -520,24 +595,32 @@ export function Tour() {
       if (!active.current) {
         if (enabled && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "d" || e.key === "D")) {
           e.preventDefault();
-          start(resumeAt());
+          arm();
         }
         return;
       }
-      if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key) && !typing) {
+      const next = ["ArrowRight", "PageDown"].includes(e.key) || ([" ", "Enter"].includes(e.key) && !typing);
+      const back = ["ArrowLeft", "PageUp"].includes(e.key);
+      if (next) {
         e.preventDefault();
-        void goStep(idx.current + 1);
-      } else if (["ArrowLeft", "PageUp"].includes(e.key) && !typing) {
+        e.stopPropagation();
+        if (running.current) pending.current = Math.min(1, pending.current + 1);
+        else void runStep(idx.current + 1);
+      } else if (back) {
         e.preventDefault();
-        void goStep(idx.current - 1);
+        e.stopPropagation();
+        // Plays the last step again.
+        if (!running.current && idx.current >= 0) void runStep(idx.current);
       } else if (e.key === "Escape") {
         e.preventDefault();
+        pending.current = 0;
+        running.current = false;
         stop();
       }
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [enabled, goStep, start, stop]);
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [enabled, arm, runStep, stop]);
 
   return (
     <>
