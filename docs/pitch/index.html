@@ -445,7 +445,7 @@ function thatsWhatSheSaid() {
 
 /* Live demo */
 const frame = $("#frame"), urlBox = $("#demoUrl"), statusEl = $("#demoStatus"), off = $("#demoOff");
-let loaded = null;
+let loaded = null, frameReady = false, startPending = false;
 function say(text, bad) { statusEl.textContent = text; statusEl.classList.toggle("bad", !!bad); }
 function loadDemo(force) {
   const url = urlBox.value.trim();
@@ -453,6 +453,7 @@ function loadDemo(force) {
   loaded = url;
   store.set("demoUrl", url);
   off.classList.remove("on");
+  frameReady = false;
   frame.src = url;
   say(`Loading ${url}`);
   // The page cannot read another origin's response, only whether something answered.
@@ -471,8 +472,36 @@ new MutationObserver(() => {
   const on = slides[demoIdx].classList.contains("is-active");
   deck.classList.toggle("on-demo", on);
   if (on) loadDemo(false);
+  else takeKeys();
 })
   .observe(slides[demoIdx], { attributes: true, attributeFilter: ["class"] });
+/* A click inside the demo gives it the keyboard, and keys pressed there never reach
+   this page. The demo (demo-showcase) posts {type:"deck-nav", dir} for slide keys when
+   its guided demo is not running; dir 0 (Esc) only hands the keyboard back. */
+function takeKeys() {
+  if (document.activeElement === frame) { frame.blur(); window.focus(); }
+}
+/* D: go to the demo slide and start its guided demo. The frame only gets its address once
+   the slide is shown, so the start waits for the page to load. */
+frame.addEventListener("load", () => {
+  frameReady = !!frame.src && frame.src !== "about:blank";
+  if (frameReady && startPending) setTimeout(sendStart, 400);
+});
+function sendStart() {
+  startPending = false;
+  frame.focus();
+  frame.contentWindow.postMessage({ type: "demo-start" }, "*");
+}
+function startDemo() {
+  go(demoIdx);
+  if (frameReady && loaded === urlBox.value.trim()) sendStart();
+  else startPending = true;
+}
+addEventListener("message", e => {
+  if (e.source !== frame.contentWindow || !e.data || e.data.type !== "deck-nav") return;
+  takeKeys();
+  if (e.data.dir) go(at() + Math.sign(e.data.dir));
+});
 
 $$(".check").forEach(b => b.onclick = () => b.setAttribute("aria-expanded", b.getAttribute("aria-expanded") !== "true"));
 $$("[data-verdict]").forEach(b => b.onclick = () => stamp(b.dataset.verdict === "no"));
@@ -517,7 +546,7 @@ addEventListener("keydown", e => {
     e.stopPropagation(); return;
   }
   if (t.matches && t.matches("button") && (k === " " || k === "enter")) { e.stopPropagation(); return; }
-  if (k === "d") go(demoIdx);
+  if (k === "d") startDemo();
   else if (k === "p") stamp(false);
   else if (k === "n") stamp(true);
   else if (k === "c") clearStamps();
