@@ -9,6 +9,7 @@ import {
   parseField,
   showField,
   type DocField,
+  type DocRisks,
   type DocView,
 } from "@/lib/dataset";
 import { datasetActions } from "@/lib/dataset-store";
@@ -29,11 +30,13 @@ const SHORT: Partial<Record<DocField, string>> = { house_number: "No." };
  */
 export function DocFields({
   v,
+  risks,
   boxes,
   sel = null,
   onSelect,
 }: {
   v: DocView;
+  risks?: DocRisks;
   boxes?: DocBoxes;
   sel?: DocField | null;
   onSelect?: (k: DocField) => void;
@@ -142,11 +145,18 @@ export function DocFields({
         )}
       </>
     );
+    const showOcrTag =
+      risks &&
+      risks.mOcr >= 15 &&
+      (bad || modelDiff || (val == null && (k === "iban" || k === "uid" || k === "total" || k === "number" || k === "due_on")));
     const caption = (
-      <span className={`block text-[11px] leading-4 ${bad ? "text-[#b42318]" : strong ? "text-ink" : "text-muted"} ${strong ? "font-medium" : ""}`}>
-        {short}
-        {bad && <span className="text-[#b42318]"> · check failed</span>}
-        {wasEdited && <span className="font-medium text-pay"> · you</span>}
+      <span className={`flex flex-wrap items-baseline justify-between gap-x-2 text-[11px] leading-4 ${bad ? "text-[#b42318]" : strong ? "text-ink" : "text-muted"} ${strong ? "font-medium" : ""}`}>
+        <span>
+          {short}
+          {bad && <span className="text-[#b42318]"> · check failed</span>}
+          {wasEdited && <span className="font-medium text-pay"> · you</span>}
+        </span>
+        {showOcrTag && <span className="num font-medium text-[#7c3aed]">Model risk · OCR {risks.mOcr}</span>}
       </span>
     );
     return (

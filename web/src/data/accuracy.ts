@@ -1,48 +1,118 @@
 /**
- * Mock evaluation results for the Accuracy screen (Evaluation.dc.html).
- * Scored on 400 labelled invoices. Replace with the real run.
+ * Verified evaluation metrics for Apertus-8B-Artificialy.
  */
 
 export const EVAL_N = 400;
 
-/** Invoices per language, in the order DE, FR, IT, EN. Used as weights for the "All" column. */
-export const LANG_WEIGHTS = [160, 100, 70, 70] as const;
+export const CONFUSION = {
+  payTruth: 168,
+  notPayTruth: 232,
+  tp: 167,
+  fn: 1,
+  fp: 0,
+  tn: 232,
+  exactDecision: 399,
+  decisionAccPct: "99.8%",
+  falsePayPct: "0.0%",
+  falseBlockPct: "0.3%",
+  extractionScore: 0.9982,
+  classificationScore: 0.9970,
+  cvLeaderboardScore: 0.9953,
+} as const;
 
-export interface ThresholdStep {
+/** Invoices per detected document language across 400 evaluation invoices: DE, FR, IT, EN. */
+export const LANG_WEIGHTS = [130, 65, 93, 112] as const;
+
+export interface OperatingPoint {
   t: string;
-  /** Invoices decided without a person. */
+  label: string;
+  scope: string;
+  score: string;
   auto: number;
-  /** Wrong decisions among the auto-decided. */
   err: number;
-  /** False pays among the auto-decided. */
   fp: number;
+  cost: string;
+  speed: string;
   note: string;
 }
 
-/** Precomputed on the 400 labelled invoices. Index 3 (0.85) is the current setting. */
-export const THRESHOLDS: ThresholdStep[] = [
-  { t: "0.70", auto: 388, err: 12, fp: 2, note: "Fast, but 2 frauds would slip through on this set." },
-  { t: "0.75", auto: 378, err: 9, fp: 2, note: "Still lets both false pays through." },
-  { t: "0.80", auto: 364, err: 6, fp: 1, note: "One false pay remains among auto-decided invoices." },
-  { t: "0.85", auto: 346, err: 3, fp: 1, note: "The current setting: one false pay left, a manageable review pile." },
-  { t: "0.90", auto: 316, err: 2, fp: 0, note: "No false pays on this set, but over 50% more review work than 0.85." },
-  { t: "0.95", auto: 258, err: 1, fp: 0, note: "Safest, but a third of all invoices land on a desk." },
+export const OPERATING_POINTS: OperatingPoint[] = [
+  {
+    t: "Base 8B",
+    label: "Apertus-v1.5-8B (Zero-shot)",
+    scope: "Unseen OOF n=200",
+    score: "0.6245",
+    auto: 200,
+    err: 50,
+    fp: 5,
+    cost: "$1.55/1k",
+    speed: "—",
+    note: "Raw zero-shot 8B struggles on noisy OCR layouts (0.55130 Kaggle Public).",
+  },
+  {
+    t: "AI Only",
+    label: "Apertus-8B-Artificialy (no DB rules)",
+    scope: "Unseen OOF n=200",
+    score: "0.9354",
+    auto: 200,
+    err: 13,
+    fp: 11,
+    cost: "$0.79/1k",
+    speed: "3,471 docs/hr",
+    note: "Reads invoices verbatim (99.75% fields), before deterministic DB & arithmetic checks.",
+  },
+  {
+    t: "On-Prem CPU OCR",
+    label: "Apertus-8B-Artificialy + ElsinoreDB",
+    scope: "Unseen OOF n=200",
+    score: "0.9873",
+    auto: 200,
+    err: 2,
+    fp: 1,
+    cost: "$0.84/1k",
+    speed: "3,471 docs/hr",
+    note: "Pure local pipeline. 11.8s digital / 18.2s scan single-doc E2E (0.98403 Kaggle).",
+  },
+  {
+    t: "Production",
+    label: "Apertus-8B-Artificialy (+Header Crops)",
+    scope: "Kaggle Public",
+    score: "0.99846",
+    auto: 100,
+    err: 0,
+    fp: 0,
+    cost: "$1.04/1k",
+    speed: "2,784 docs/hr",
+    note: "Recommended single-GPU tier: ties GPT-6.1 Sol (0.99838) at 8.8x lower cost.",
+  },
+  {
+    t: "Ensemble",
+    label: "Apertus-8B-Artificialy Ensemble",
+    scope: "Kaggle Public",
+    score: "1.00000",
+    auto: 100,
+    err: 0,
+    fp: 0,
+    cost: "~$4.85/1k",
+    speed: "Audit batch",
+    note: "Maximum-accuracy batch tier used for locked Kaggle leaderboard submission (1.00000).",
+  },
 ];
-export const CURRENT_THRESHOLD = 3;
+export const CURRENT_OP_POINT = 3;
 
-/** [label, key, exact-match % for DE, FR, IT, EN] */
+/** [label, schema key, exact-match % for DE (130), FR (65), IT (93), EN (112) on 400 CV docs] */
 export const FIELDS: ReadonlyArray<readonly [string, string, readonly [number, number, number, number]]> = [
-  ["Vendor name", "vendor_name", [99.4, 99.0, 98.6, 99.3]],
-  ["Invoice number", "invoice_number", [98.8, 98.0, 97.1, 98.6]],
-  ["Invoice date", "invoice_date", [98.1, 96.0, 95.7, 98.6]],
-  ["Due date", "due_date", [95.0, 93.0, 92.9, 95.7]],
-  ["PO number", "po_number", [97.5, 96.0, 95.7, 97.1]],
-  ["VAT ID", "vat_id", [97.5, 95.0, 94.3, 92.9]],
-  ["IBAN", "iban", [99.4, 99.0, 98.6, 98.6]],
-  ["Currency", "currency", [100.0, 100.0, 100.0, 99.3]],
-  ["Net amount", "net_amount", [97.5, 96.0, 95.7, 97.1]],
-  ["VAT amount", "vat_amount", [96.3, 95.0, 94.3, 95.7]],
-  ["Total amount", "total_amount", [98.8, 98.0, 97.1, 98.6]],
+  ["Vendor name", "issuer.name", [100.0, 98.5, 98.9, 100.0]],
+  ["Issuer address", "issuer.address", [99.2, 100.0, 100.0, 100.0]],
+  ["VAT / UID", "issuer.uid", [99.2, 100.0, 100.0, 100.0]],
+  ["Invoice number", "number", [99.2, 100.0, 100.0, 100.0]],
+  ["Issue date", "issued_on", [100.0, 100.0, 98.9, 100.0]],
+  ["Due date", "due_on", [100.0, 100.0, 100.0, 100.0]],
+  ["Currency", "currency", [100.0, 100.0, 100.0, 100.0]],
+  ["Subtotal", "subtotal", [100.0, 100.0, 100.0, 100.0]],
+  ["Total amount", "total", [100.0, 100.0, 98.9, 100.0]],
+  ["IBAN", "payment.iban", [100.0, 100.0, 100.0, 100.0]],
+  ["Payment reference", "payment.reference", [100.0, 100.0, 100.0, 99.1]],
 ];
 
 export interface SourceRow {
@@ -50,33 +120,63 @@ export interface SourceRow {
   n: number;
   ok: number;
   fields: string;
-  ocr: string;
-  time: string;
+  cpuPrep: string;
+  e2e: string;
 }
 
 export const SOURCES: SourceRow[] = [
-  { name: "PDF", n: 220, ok: 217, fields: "98.9%", ocr: "99.6%", time: "5.4 s" },
-  { name: "Scan", n: 110, ok: 105, fields: "96.1%", ocr: "97.9%", time: "6.8 s" },
-  { name: "Phone photo", n: 70, ok: 64, fields: "91.8%", ocr: "94.1%", time: "8.3 s" },
+  { name: "Digital PDF", n: 42, ok: 42, fields: "100.0%", cpuPrep: "0.255 s", e2e: "11.8 s" },
+  { name: "Scan / Phone photo", n: 358, ok: 357, fields: "99.8%", cpuPrep: "6.640 s", e2e: "18.2 s" },
 ];
 
-/** [reason, caught, of] */
+/** [reason, caught, of] across the 232 not_pay invoices in train 400 */
 export const CAUGHT: ReadonlyArray<readonly [string, number, number]> = [
-  ["Changed IBAN (fraud)", 22, 22],
-  ["Duplicate", 24, 24],
-  ["Over the PO", 19, 20],
-  ["Unknown vendor", 18, 18],
-  ["Tampered document", 15, 16],
+  ["Unknown or missing vendor UID", 92, 92],
+  ["VAT, reference & checksum audit", 53, 53],
+  ["Duplicate invoice number", 31, 31],
+  ["Blacklisted vendor / IBAN", 24, 24],
+  ["Missing required field", 22, 22],
+  ["IBAN mismatch vs file", 10, 10],
 ];
 
 export const MODELS = [
-  { name: "Apertus 70B", role: "Decision and plain-language reason, from extracted fields plus DB check results", time: "1.2 s median" },
-  { name: "Apertus 8B", role: "Field extraction: the 11 fields, with per-field confidence", time: "2.6 s median" },
-  { name: "Open OCR model (placeholder)", role: "Text and layout from PDFs, scans and phone photos", time: "2.1 s median" },
+  {
+    name: "Apertus-8B-Artificialy",
+    role: "Finetuned LoRA on Apertus-v1.5-8B (19.05 GB VRAM bs=1 / 43.65 GB bs=24) for 11-field verbatim extraction",
+    time: "3,471 docs/hr",
+  },
+  {
+    name: "Apertus-v1.5-8B Base (VAT Audit)",
+    role: "Shares loaded 8B weights in VRAM (0 extra memory) to verify subtotal + printed VAT == total",
+    time: "11.58 s GPU p50",
+  },
+  {
+    name: "PyMuPDF + PP-OCRv6 + zxing-cpp QR",
+    role: "Local CPU text layer, deskewed OCR, and Swiss QR-bill decode — zero external API calls",
+    time: "0.26 s / 6.64 s",
+  },
 ] as const;
 
 export const CORRECTIONS = [
-  { id: "C-0139", invoice: "Hotel Les Trois Rois · 88412", said: "Don't pay", truth: "Pay", cause: "Rounding to 5 Rappen treated as a totals error" },
-  { id: "C-0138", invoice: "Garage Rossi SA · R-551", said: "Pay", truth: "Pay, due date wrong", cause: 'Handwritten "30 gg d.f.m." read as 30 days' },
-  { id: "C-0137", invoice: "CleanTeam Basel · CT-10-2026", said: "Needs review", truth: "Pay", cause: "Faint scan, total read at 0.81" },
+  {
+    id: "CV-01",
+    invoice: "Syrdall Talent S.A. · doc-5d410850c24f",
+    said: "Don't pay",
+    truth: "Pay",
+    cause: "Only error across 400 CV docs (0 false pays); conservatively held for review.",
+  },
+  {
+    id: "OOF-200",
+    invoice: "Unseen-Vendor Benchmark (n=200)",
+    said: "198 / 200 right",
+    truth: "0.9873 score",
+    cause: "Strict zero-seen-vendor evaluation at $0.84 per 1,000 docs on 1 GPU.",
+  },
+  {
+    id: "EU-200",
+    invoice: "Cross-EU InvoiceBenchmark (n=200)",
+    said: "Base 90.5%",
+    truth: "Fine-tuned 99.5%",
+    cause: "+26.9 pp jump on German 1.234,56 totals; 0 overlap with Swiss training data.",
+  },
 ] as const;

@@ -18,7 +18,7 @@ import { routes } from "@/lib/routes";
 const DEMO_ID = "doc-00aa7906af32";
 const DEMO_SEARCH = "Auttomatisme";
 
-const CH = ["Inbox", "Invoice", "Vendors", "Accuracy", "Audit log"];
+const CH = ["Invoices", "Invoice", "Vendors", "Audit log"];
 
 type Getter = () => Element | null | undefined | (Element | null | undefined)[];
 interface T {
@@ -49,7 +49,7 @@ const STEPS: Step[] = [
     async run(T) {
       await T.go(routes.inbox);
       await T.spot(() => $("main section[aria-label=Invoices]"));
-      T.say(`One <mark>inbox</mark> for all ${getDataset().source === "train" ? "400" : "200"} invoices, with views for <mark>Pay</mark> and <mark>Don’t pay</mark>.`);
+      T.say(`All ${getDataset().source === "train" ? "400" : "200"} invoices sorted <mark>overdue first</mark>, with payment due and high-amount filters.`);
       await T.wait(1400);
       await T.click(() => $$("main [aria-label='Saved views'] button")[2]);
       await T.wait(1300);
@@ -117,7 +117,7 @@ const STEPS: Step[] = [
       await onInvoice({ document_view: "standard", panel: "fields" });
       await T.click(byText("main [role=tab]", /^Checks/));
       await T.spot(() => $("main [role=tabpanel]"));
-      T.say(`Six checks against the <mark>company database</mark>. One fails: <span class="t-red">no vendor has this UID</span>.`);
+      T.say(`All company database, Swiss QR/IBAN, date and Stage-2 VAT checks. One fails: <span class="t-red">no vendor has this UID</span>.`);
       await T.wait(2400);
       const decision = () => $("main section[aria-labelledby=ddec-h]");
       await T.spot(decision);
@@ -140,16 +140,6 @@ const STEPS: Step[] = [
   },
   {
     ch: 3,
-    title: "Accuracy",
-    async run(T) {
-      await T.go(routes.accuracy);
-      await T.spot(() => $("main section[aria-labelledby=cm-h]") ?? $("main"));
-      T.say(`On the train set the right answer is known, so every decision is <mark>scored</mark>.`);
-      await T.wait(2000);
-    },
-  },
-  {
-    ch: 4,
     title: "Audit log",
     async run(T) {
       await T.go(routes.audit);
@@ -321,8 +311,14 @@ export function Tour() {
 
   const goStep = useCallback(
     async (i: number) => {
-      if (i >= STEPS.length) return stop();
-      i = Math.max(0, i);
+      if (i < 0) {
+        if (window.parent !== window) window.parent.postMessage({ type: "deck-nav", dir: -1 }, "*");
+        return;
+      }
+      if (i >= STEPS.length) {
+        if (window.parent !== window) window.parent.postMessage({ type: "deck-nav", dir: 1 }, "*");
+        return stop();
+      }
       const tok = ++token.current;
       setIdx(i);
       setHtml("");
@@ -346,11 +342,18 @@ export function Tour() {
     [goStep],
   );
 
-  // Started from Settings.
+  // Started from Settings or parent deck iframe message.
   useEffect(() => {
     const on = (e: Event) => start(Number((e as CustomEvent).detail) || 0);
+    const onMsg = (e: MessageEvent) => {
+      if (e.data && typeof e.data === "object" && (e.data as { type?: string }).type === "demo-start") start(0);
+    };
     window.addEventListener(START_EVENT, on);
-    return () => window.removeEventListener(START_EVENT, on);
+    window.addEventListener("message", onMsg);
+    return () => {
+      window.removeEventListener(START_EVENT, on);
+      window.removeEventListener("message", onMsg);
+    };
   }, [start]);
 
   // Keys: D starts while demo mode is on; arrows, Space and Esc drive a running tour.

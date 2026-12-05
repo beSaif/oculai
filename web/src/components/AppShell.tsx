@@ -27,6 +27,18 @@ const svg = (children: ReactNode) => (
 
 const NAV: NavItem[] = [
   {
+    href: routes.inbox,
+    label: "Invoices",
+    badge: true,
+    match: (p) => p.startsWith("/inbox") || p.startsWith("/invoices"),
+    icon: svg(
+      <>
+        <path d="M22 12h-6l-2 3h-4l-2-3H2" />
+        <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+      </>,
+    ),
+  },
+  {
     href: routes.overview,
     label: "Overview",
     icon: svg(
@@ -35,18 +47,6 @@ const NAV: NavItem[] = [
         <rect x="14" y="3" width="7" height="5" rx="1" />
         <rect x="14" y="12" width="7" height="9" rx="1" />
         <rect x="3" y="16" width="7" height="5" rx="1" />
-      </>,
-    ),
-  },
-  {
-    href: routes.inbox,
-    label: "Inbox",
-    badge: true,
-    match: (p) => p.startsWith("/inbox") || p.startsWith("/invoices"),
-    icon: svg(
-      <>
-        <path d="M22 12h-6l-2 3h-4l-2-3H2" />
-        <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
       </>,
     ),
   },
@@ -88,16 +88,6 @@ const NAV: NavItem[] = [
     ),
   },
   {
-    href: routes.accuracy,
-    label: "Accuracy",
-    icon: svg(
-      <>
-        <path d="M3 3v18h18" />
-        <path d="M7 15l4-4 3 3 5-6" />
-      </>,
-    ),
-  },
-  {
     href: routes.settings,
     label: "Settings",
     icon: svg(
@@ -121,7 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-page text-body min-[901px]:pl-[232px]">
       <header className="border-b border-line bg-surface min-[901px]:fixed min-[901px]:inset-y-0 min-[901px]:left-0 min-[901px]:z-30 min-[901px]:w-[232px] min-[901px]:overflow-y-auto min-[901px]:border-r min-[901px]:border-b-0">
-        <div className="flex flex-wrap items-center gap-0.5 px-3 py-4 min-[901px]:min-h-full min-[901px]:flex-col min-[901px]:flex-nowrap min-[901px]:items-stretch">
+        <div className="flex flex-wrap items-center gap-0.5 px-3 py-4 max-[900px]:pr-[168px] min-[901px]:min-h-full min-[901px]:flex-col min-[901px]:flex-nowrap min-[901px]:items-stretch">
           <Link
             href={routes.inbox}
             className="flex min-h-10 items-center gap-2.5 px-2 pt-1 pb-1 text-[15px] font-medium whitespace-nowrap text-ink no-underline min-[901px]:pb-5"
@@ -133,7 +123,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13" />
               </svg>
             </span>
-            Oscar
+            Aocul AI
           </Link>
 
           <nav aria-label="Main" className="flex flex-wrap gap-0.5 min-[901px]:flex-none min-[901px]:flex-col min-[901px]:flex-nowrap">
@@ -148,9 +138,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="hidden max-w-[190px] text-xs leading-4 text-subtle min-[901px]:block">
               Built for the Artificialy challenge. Runs on-prem, in the spirit of their PrivateAI Suite.
             </span>
-            <span className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[rgba(23,23,23,0.1)] px-2.5 text-[13px] whitespace-nowrap text-muted">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-live" />
-              On-prem · Apertus 70B
+            <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-lg border border-[rgba(23,23,23,0.1)] px-2 text-xs whitespace-nowrap text-muted">
+              <span aria-hidden="true" className="size-1.5 flex-none rounded-full bg-live" />
+              <span className="truncate">On-prem · Apertus-8B-Artificialy</span>
             </span>
             <span
               role="img"

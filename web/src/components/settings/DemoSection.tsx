@@ -4,10 +4,10 @@ import { demoMode, useDemoMode } from "@/lib/demo-mode";
 import { PILL_P, Switch } from "./ui";
 
 const BEATS = [
-  ["Inbox", "Every invoice, with views for Pay and Don’t pay."],
-  ["Invoice", "A phone photo straightened, the standardized sheet, the fields and where each is printed, the checks and the decision."],
+  ["Invoices", "Every invoice sorted overdue-first, with Pay / Don’t pay views and model/payment risk filters."],
+  ["Invoice", "A phone photo straightened, the standardized sheet, the fields and where each is printed, the checks and telemetry."],
   ["Vendors", "The vendor master every invoice is checked against."],
-  ["Accuracy", "How the decisions score on the train set."],
+  ["Accuracy", "How the decisions score on the train set and held-out benchmarks."],
   ["Audit log", "Every correction and decision, with who and when."],
 ] as const;
 

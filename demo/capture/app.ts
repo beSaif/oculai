@@ -31,7 +31,8 @@ function pristine() {
   execFileSync('cp', ['-c', '-R', join(REPO, 'web', 'node_modules'), join(APP, 'node_modules')])
   symlinkSync(join(REPO, 'data'), join(PRISTINE, 'data'))
   symlinkSync(join(REPO, 'cache'), join(PRISTINE, 'cache')) // page images for /api/docs/[id]/page
-  execFileSync('pnpm', ['build'], { cwd: APP, stdio: 'inherit', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } })
+  const nextBin = join(APP, 'node_modules', '.bin', 'next')
+  execFileSync(nextBin, ['build'], { cwd: APP, stdio: 'inherit', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } })
 }
 
 async function up(url: string, ms: number) {
@@ -55,7 +56,8 @@ export async function startApp(): Promise<() => void> {
   }
   // no LLM_* env: the assistant uses its scripted replies, so the ⌘K answer is the same every take
   const env = { ...process.env, LLM_BASE_URL: '', LLM_NAME: '', LLM_API_KEY: '', NEXT_TELEMETRY_DISABLED: '1' }
-  const server = spawn('pnpm', ['start', '--port', String(PORT)], { cwd: APP, env, stdio: ['ignore', 'ignore', 'inherit'] })
+  const nextBin = join(APP, 'node_modules', '.bin', 'next')
+  const server = spawn(nextBin, ['start', '--port', String(PORT)], { cwd: APP, env, stdio: ['ignore', 'ignore', 'inherit'] })
   const stop = () => {
     if (server.exitCode === null) server.kill('SIGTERM')
   }

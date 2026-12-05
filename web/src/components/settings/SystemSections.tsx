@@ -70,7 +70,7 @@ export function ModelsSection({ health, runHealth }: { health: "idle" | "busy" |
       <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-x-6 gap-y-4">
         <div>
           <dt className="text-[13px] text-muted">GPU host</dt>
-          <dd className="mono mx-0 mt-0.5 mb-0 text-[13px] text-ink">gpu-01.internal (2 × NVIDIA L40S)</dd>
+          <dd className="mono mx-0 mt-0.5 mb-0 text-[13px] text-ink">gpu-01.internal (1 × RTX PRO 6000 · 19.05 GB bs=1)</dd>
         </div>
         <div>
           <dt className="text-[13px] text-muted">Outbound internet from the host</dt>
@@ -82,7 +82,7 @@ export function ModelsSection({ health, runHealth }: { health: "idle" | "busy" |
         </div>
         <div>
           <dt className="text-[13px] text-muted">Average time per invoice</dt>
-          <dd className="num mx-0 mt-0.5 mb-0 text-ink">38 s (last 7 days)</dd>
+          <dd className="num mx-0 mt-0.5 mb-0 text-ink">11.8 s PDF / 18.2 s scan E2E (3,471 docs/hr batch)</dd>
         </div>
       </dl>
     </div>

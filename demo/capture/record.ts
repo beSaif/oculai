@@ -9,7 +9,7 @@
  * `pnpm make` films only the clips that changed. By hand: `pnpm record`, or `ONLY=checks,ask pnpm record`.
  */
 import 'dotenv/config'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { chromium, type Page } from 'playwright'
 import { startApp } from './app'
 import { DPR, SIZE, StopEarly, click, cut, drain, fillTo, finish, hold, moveTo, point, prepare, roll, type } from './film'
@@ -21,9 +21,10 @@ type Line = { id: string; clip: string; offset?: number; after?: string; text: s
 const LINES: Line[] = JSON.parse(readFileSync(new URL('../voice/lines.json', import.meta.url), 'utf8'))
 const VOICE: Record<string, { seconds: number }> = JSON.parse(readFileSync(new URL('../voice/manifest.json', import.meta.url), 'utf8'))
 const TAIL = 0.35
+const SILENT = !process.env.ELEVENLABS_API_KEY || process.env.DEMO_SILENT === '1'
 function need(clip: string) {
   return LINES.filter((l) => l.clip === clip && !l.after).reduce((a, l) => {
-    const s = VOICE[l.id]?.seconds ?? l.text.split(/\s+/).length / 2.5
+    const s = !SILENT && VOICE[l.id]?.seconds ? VOICE[l.id].seconds : Math.min(7.5, l.text.split(/\s+/).length / 3.0)
     return Math.max(a, (l.offset ?? 0.3) + s + TAIL)
   }, 0)
 }
@@ -44,7 +45,9 @@ async function imagesLoaded(page: Page) {
 
 async function main() {
   const stopApp = await startApp()
-  const browser = await chromium.launch()
+  const browser = existsSync(chromium.executablePath())
+    ? await chromium.launch()
+    : await chromium.launch({ channel: 'chrome' })
   try {
     const ctx = await browser.newContext({ viewport: SIZE, deviceScaleFactor: DPR })
     await prepare(ctx)

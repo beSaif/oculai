@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useAssistantScreen } from "@/components/assistant/screen";
 import { ArrowRight, Ban, BD, BP, BS, Check, ChevLeft, ChevRight, Svg } from "@/components/ui";
-import { DOC_FIELDS, findDoc, reasonOf, reviewOrder, vendorId, viewOf, type DocCheck, type DocField } from "@/lib/dataset";
+import { DOC_FIELDS, findDoc, reasonOf, reviewOrder, rowOf, vendorId, viewOf, type DocCheck, type DocField } from "@/lib/dataset";
 import { boxesOf, hasPhoto } from "@/lib/doc-boxes";
 import { useReviewOrder } from "@/lib/inbox-order";
 import { datasetActions, useDataset } from "@/lib/dataset-store";
 import { dmy, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
+import { DetailRiskCard } from "@/components/risk/DetailRiskCard";
+import { riskPillClasses } from "@/components/risk/RiskVisuals";
 import { DocFields } from "./DocFields";
 import { DocPages } from "./DocPages";
 import { StandardSheet } from "./StandardSheet";
@@ -28,8 +30,9 @@ export function DatasetDetail({ id }: { id: string }) {
   const S = useDataset();
   const router = useRouter();
   const [tab, setTab] = useState<"checks" | "fields">("fields");
-  // How the document shows: the page as read (straightened when it was a photo), the photo, or the standard sheet.
-  const [look, setLook] = useState<"page" | "photo" | "standard">("page");
+  // How the document shows: straightened page, raw photo, split compare wipe, or standardized sheet.
+  const [look, setLook] = useState<"page" | "photo" | "compare" | "standard">("page");
+  const [enhance, setEnhance] = useState(true);
   const [zoom, setZoom] = useState(100);
   // Kept with the invoice they belong to, so Previous / Next start clean.
   const [selAt, setSelAt] = useState<{ id: string; k: DocField } | null>(null);
@@ -72,6 +75,7 @@ export function DatasetDetail({ id }: { id: string }) {
   const nextId = pos < order.length - 1 ? order[pos + 1] : null;
   const go = (to: string) => router.push(routes.invoice(to));
   const dec = S.dec[id];
+  const row = rowOf(v, dec ?? "open");
   const train = v.split === "train";
   const cur = f.currency ?? "";
   const [word, ink] = WORD[v.decision];
@@ -85,7 +89,7 @@ export function DatasetDetail({ id }: { id: string }) {
     <main className="mx-auto box-border max-w-[1520px] px-8 pt-6 pb-12 text-[14px] leading-5 text-body max-[640px]:p-4">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[13px] leading-5 text-muted">
         <Link className="lnk" href={routes.inbox}>
-          Inbox
+          Invoices
         </Link>
         <span aria-hidden="true">/</span>
         <span aria-current="page" className="text-body">
@@ -103,8 +107,13 @@ export function DatasetDetail({ id }: { id: string }) {
             <span>{v.vendor ? `Vendor ${vendorId(v.vendor.vendor_key)}` : "Not in the company database"}</span>
           </div>
         </div>
-        <div className="text-[13px] text-muted">
-          {pos + 1} of {order.length}
+        <div className="flex items-center gap-2.5 text-[13px] text-muted">
+          <span className={`num rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${riskPillClasses(row.risks.band)}`}>
+            {row.risks.score} {row.risks.band} risk
+          </span>
+          <span>
+            {pos + 1} of {order.length}
+          </span>
         </div>
       </div>
 
@@ -130,11 +139,26 @@ export function DatasetDetail({ id }: { id: string }) {
                   {photoOk ? "Straightened" : "Original"}
                 </button>
                 {photoOk && (
-                  <button onClick={() => setLook("photo")} aria-pressed={look === "photo"} className={seg(look === "photo")}>
-                    Photo
-                  </button>
+                  <>
+                    <button onClick={() => setLook("compare")} aria-pressed={look === "compare"} className={seg(look === "compare")}>
+                      Compare
+                    </button>
+                    <button onClick={() => setLook("photo")} aria-pressed={look === "photo"} className={seg(look === "photo")}>
+                      Photo
+                    </button>
+                  </>
                 )}
               </div>
+              {pagesOk && look !== "standard" && (
+                <button
+                  type="button"
+                  onClick={() => setEnhance((e) => !e)}
+                  aria-pressed={enhance}
+                  className={`min-h-8 rounded-lg border px-2.5 text-[13px] font-medium ${enhance ? "border-ink bg-ink text-white" : "border-line-strong bg-white text-body"}`}
+                >
+                  Enhance scan
+                </button>
+              )}
               {(pagesOk || look === "standard") && (
                 <div role="group" aria-label="Zoom" className={SEG}>
                   {[100, 150, 200].map((z) => (
@@ -162,10 +186,10 @@ export function DatasetDetail({ id }: { id: string }) {
                   <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border-2 border-[#b42318]" />
                   A check failed on it
                 </span>
-                {train && (
+                {(train || (v.rec.diag?.ocrLowBoxes?.length ?? 0) > 0) && (
                   <span className="flex items-center gap-2">
-                    <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border-[1.5px] border-dashed border-[#c2410c] bg-[#fde68a]" />
-                    The model read it differently
+                    <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border-[1.5px] border-dashed border-[#7c3aed] bg-[#f3e8ff]" />
+                    Model / OCR risk
                   </span>
                 )}
                 <a className="lnk ml-auto" href={`/api/docs/${id}`} target="_blank" rel="noreferrer">
@@ -173,7 +197,18 @@ export function DatasetDetail({ id }: { id: string }) {
                 </a>
               </div>
               <div className="box-border h-[calc(100vh-240px)] min-h-[560px] overflow-auto rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover px-5 py-6">
-                <DocPages key={id} v={v} boxes={boxes} photo={look === "photo" && photoOk} zoom={zoom} sel={sel} onPick={pick} onMissing={() => setMissingAt(id)} />
+                <DocPages
+                  key={id}
+                  v={v}
+                  boxes={boxes}
+                  photo={look === "photo" && photoOk}
+                  compare={look === "compare" && photoOk}
+                  enhance={enhance}
+                  zoom={zoom}
+                  sel={sel}
+                  onPick={pick}
+                  onMissing={() => setMissingAt(id)}
+                />
               </div>
             </>
           ) : (
@@ -186,7 +221,9 @@ export function DatasetDetail({ id }: { id: string }) {
           )}
         </section>
 
-        <div className="sticky top-6 flex min-w-0 flex-col gap-4 max-[960px]:static">
+        <div className="@container sticky top-6 flex max-h-[calc(100vh-36px)] min-w-0 flex-col gap-3 overflow-y-auto pr-0.5 max-[960px]:static max-[960px]:max-h-none">
+          <DetailRiskCard risks={row.risks} />
+
           <div role="tablist" aria-label="Invoice details" className="flex gap-1 rounded-[10px] bg-hover p-1">
             {(
               [
@@ -206,11 +243,11 @@ export function DatasetDetail({ id }: { id: string }) {
             ))}
           </div>
 
-          <div role="tabpanel" className="max-h-[calc(100vh-360px)] min-h-[200px] overflow-auto rounded-lg">
+          <div role="tabpanel" className="rounded-lg">
             {tab === "checks" ? (
               <section aria-labelledby="dchk-h" className={CARD}>
                 <h2 id="dchk-h" className={H2}>
-                  Checks against the company database
+                  Checks against company records ({v.checks.filter((c) => c.st === "pass").length}/{v.checks.length})
                 </h2>
                 <ul className="m-0 mt-2 list-none p-0">
                   {v.checks.map((c) => (
@@ -223,7 +260,7 @@ export function DatasetDetail({ id }: { id: string }) {
                 <h2 id="dfld-h" className={H2}>
                   Extracted fields
                 </h2>
-                <DocFields v={v} boxes={pagesOk ? boxes : undefined} sel={sel} onSelect={select} />
+                <DocFields v={v} risks={row.risks} boxes={pagesOk ? boxes : undefined} sel={sel} onSelect={select} />
               </section>
             )}
           </div>

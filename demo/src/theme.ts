@@ -1,11 +1,16 @@
-/** Take these from the product's own CSS (variables / Tailwind config) so the video and the app read as one thing. */
+/** Office neo-brutalist pitch design tokens from docs/pitch/index.html. */
 export const C = {
-  paper: '#ececed', // background behind the screen box and the end card
-  ink: '#171717', // end card title, shadows
-  body: '#262626', // end card tagline
-  muted: '#525252', // end card credit line
-  accent: '#a8321f', // first role's tag
-  navy: '#2f4b6e', // second role's tag
+  paper: '#f4f1e8', // copier paper
+  paperSoft: '#ebe6d6', // expanded surface
+  surface: '#fffdf7', // brutalist card fill
+  yellow: '#e6cf8f', // manila folder highlight
+  ink: '#1d1d1b', // primary black ink & borders
+  body: '#2f2f2c', // body copy
+  muted: '#5d5a52', // captions & notes
+  pay: '#1f46d6', // PAY cobalt blue
+  refuse: '#e0261b', // NOT PAY crimson red
+  accent: '#a8321f',
+  navy: '#2f4b6e',
 }
 
 export const W = 1920
@@ -13,7 +18,8 @@ export const H = 1080
 export const FPS = 30
 
 export const font = {
-  sans: "'IBM Plex Sans', system-ui, sans-serif",
-  mono: "'IBM Plex Mono', ui-monospace, monospace",
-  display: "'Instrument Serif', Georgia, serif",
+  sans: "'Space Grotesk', 'Helvetica Neue', Arial, sans-serif",
+  mono: "'JetBrains Mono', Menlo, Consolas, monospace",
+  display: "'American Typewriter', 'Archivo Black', 'Courier New', serif",
+  stamp: "'American Typewriter', 'Courier New', monospace",
 }

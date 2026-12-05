@@ -5,7 +5,7 @@ import { docsOf, sourceLabel, viewOf } from "@/lib/dataset";
 import { useDataset, useRows } from "@/lib/dataset-store";
 import { fmt } from "@/lib/format";
 import type { SettingsErrors } from "./model";
-import { SELECT, SR, Switch, fmtN, numInputClass, parseNum } from "./ui";
+import { SELECT, Switch, fmtN, numInputClass, parseNum } from "./ui";
 
 export interface SectionProps {
   v: SettingsValues;
@@ -23,9 +23,7 @@ const ofSet = (n: number, source: Parameters<typeof sourceLabel>[0]) =>
 export function RulesSection({ v, set, err }: SectionProps) {
   const S = useDataset();
   const rows = useRows();
-  const thr = parseNum(v.threshold);
   const am = parseNum(v.autoMax);
-  // The real invoices carry no per-field confidence, so the threshold has no preview; the rest is counted on them.
   const autoCount = rows.filter((x) => x.decision === "pay" && !x.failed && x.chf < am).length;
   const ibanStops = useMemo(
     () =>
@@ -38,54 +36,8 @@ export function RulesSection({ v, set, err }: SectionProps) {
   return (
     <div className={`${PAD} flex flex-col gap-6`}>
       <div>
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <label htmlFor="thr" className="font-medium text-ink">
-            Confidence threshold
-          </label>
-          <span className="num text-xl leading-7 font-medium text-ink">{isNaN(thr) ? "—" : thr.toFixed(2)}</span>
-        </div>
-        <p className="mt-1 mb-3 max-w-[680px] text-body">
-          Every field is read with a confidence score from 0 to 1. If a field the decision depends on (vendor, IBAN, total,
-          due date, PO number) scores below this value, the invoice goes to Needs review and a person confirms that field.
-          Higher means more invoices are checked by a person; lower means more get an automatic recommendation.
-        </p>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <span className="num text-xs text-muted" aria-hidden="true">
-            0.50
-          </span>
-          <input
-            id="thr"
-            type="range"
-            min="0.5"
-            max="0.99"
-            step="0.01"
-            value={v.threshold}
-            onChange={(e) => set("threshold", e.target.value)}
-            className="max-w-[480px] min-w-0 flex-[1_1_260px] accent-ink"
-          />
-          <span className="num text-xs text-muted" aria-hidden="true">
-            0.99
-          </span>
-          <label htmlFor="thr-num" className={SR}>
-            Threshold value
-          </label>
-          <input
-            id="thr-num"
-            type="number"
-            min="0.5"
-            max="0.99"
-            step="0.01"
-            value={v.threshold}
-            onChange={(e) => set("threshold", e.target.value)}
-            className={`${numInputClass(err.threshold)} w-[84px]`}
-          />
-        </div>
-        {err.threshold && <p className="mt-1.5 mb-0 text-[13px] text-stop">Enter a value between 0.50 and 0.99.</p>}
-      </div>
-
-      <div>
         <h3 className="mt-0 mb-1 text-[15px] leading-[22px] font-medium text-ink">Checks against company records</h3>
-        <p className="mt-0 mb-2 text-muted">A failed check turns the recommendation into Don&apos;t pay and marks the field on the invoice.</p>
+        <p className="mt-0 mb-2 text-muted">Deterministic ElsinoreDB, Swiss QR/IBAN, and Stage-2 VAT rules run locally on every invoice.</p>
         {RULE_CHECKS.map(([k, title, desc]) => {
           const off = !v[k];
           return (
@@ -112,27 +64,6 @@ export function RulesSection({ v, set, err }: SectionProps) {
                   </span>
                 </p>
               )}
-              {k === "chkPo" && (
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  <label htmlFor="po-tol" className="text-[13px] text-body">
-                    Allowed difference above the PO
-                  </label>
-                  <span className="inline-flex items-center gap-1.5">
-                    <input
-                      id="po-tol"
-                      type="text"
-                      inputMode="decimal"
-                      value={v.poTol}
-                      onChange={(e) => set("poTol", e.target.value)}
-                      disabled={off}
-                      aria-invalid={err.poTol}
-                      className={`${numInputClass(err.poTol, off)} w-[72px]`}
-                    />
-                    <span className="text-body">%</span>
-                  </span>
-                  {err.poTol && <span className="text-[13px] text-stop">Enter 0 to 50.</span>}
-                </div>
-              )}
               {k === "chkTotals" && (
                 <div className="mt-2.5 flex items-center gap-3">
                   <Switch on={v.round5} onToggle={() => set("round5", !v.round5)} labelledBy="round-lbl" disabled={off} />
@@ -153,8 +84,7 @@ export function RulesSection({ v, set, err }: SectionProps) {
               Auto-release when all checks pass and amount below CHF {isNaN(am) ? "—" : fmtN(am, 0)}
             </div>
             <div className="text-[13px] text-muted">
-              Off: every invoice waits for a person. On: invoices with Pay, every check passed and every field above the
-              threshold are released without a click and stamped &quot;Auto-released&quot;.
+              Off: every invoice waits for a person. On: invoices with Pay and every check passed are released without a click and stamped &quot;Auto-released&quot;.
             </div>
           </div>
           <Switch on={v.autoRelease} onToggle={() => set("autoRelease", !v.autoRelease)} labelledBy="auto-lbl" />

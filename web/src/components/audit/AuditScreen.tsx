@@ -63,7 +63,7 @@ export function AuditScreen() {
   const isEmpty = all.length === 0;
 
   return (
-    <main className="mx-auto box-border flex max-w-[1520px] flex-col gap-4 px-8 pt-6 pb-12 max-[720px]:p-4">
+    <main className="mx-auto box-border flex max-w-[1520px] flex-col gap-4 px-8 pt-6 pb-24 max-[720px]:p-4 max-[720px]:pb-24">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Audit log</h1>
@@ -94,7 +94,7 @@ export function AuditScreen() {
               href={routes.inbox}
               className="btn-p mt-4 box-border inline-flex min-h-11 items-center rounded-lg border-0 bg-ink px-5 text-sm font-medium text-white"
             >
-              Go to the inbox
+              Go to invoices
             </Link>
           </div>
         ) : (

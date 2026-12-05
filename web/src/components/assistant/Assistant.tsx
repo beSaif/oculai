@@ -341,16 +341,9 @@ export function Assistant() {
     <>
       <style>{`@keyframes as-rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@keyframes as-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}`}</style>
 
-      {/* The mascot: a die-cut sticker in the corner with a speech bubble; a click opens the panel. */}
+      {/* Sidebar-docked on desktop, header-bar corner below 900px so tables and Save actions are never covered. */}
       {!open && (
-        <div className="pointer-events-none fixed right-4 bottom-3 z-40 flex items-end gap-1">
-          <div className={`${RISE} relative mr-1 mb-20 rounded-[16px_14px_16px_12px] border-[1.5px] border-ink bg-surface px-3 py-2 text-[13px] leading-5 font-medium text-ink shadow-[0_2px_8px_rgba(23,23,23,0.08)] max-[640px]:hidden`}>
-            Actually… let me check that.
-            <kbd className="mono ml-1.5 rounded border border-line-strong px-1 text-[11px] leading-4 font-normal text-muted">⌘K</kbd>
-            <svg aria-hidden="true" className="absolute -right-[14px] bottom-2" width="17" height="15" viewBox="0 0 18 16">
-              <path d="M1 2 C 7 4, 12 8, 17 15 C 11 12, 6 11, 1 11" fill="#ffffff" stroke="#171717" strokeWidth="1.5" strokeLinejoin="round" />
-            </svg>
-          </div>
+        <div className="fixed top-3 right-3 z-40 min-[901px]:top-auto min-[901px]:right-auto min-[901px]:bottom-[164px] min-[901px]:left-3 min-[901px]:w-[208px]">
           <button
             type="button"
             data-assistant
@@ -358,10 +351,15 @@ export function Assistant() {
             aria-label="Ask Oscar"
             title="Ask Oscar (⌘K)"
             aria-keyshortcuts="Meta+K Control+K"
-            className="pointer-events-auto block rotate-2 border-0 bg-transparent p-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-rotate-3 hover:scale-105 active:scale-[0.97] motion-reduce:transition-none"
+            className="btn-s flex w-full items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 py-2 text-left text-ink shadow-[0_1px_3px_rgba(23,23,23,0.06)] max-[900px]:w-auto max-[900px]:py-1 max-[900px]:pr-2.5"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/oscar-sticker.png" alt="" draggable={false} className="h-[136px] w-auto select-none drop-shadow-[0_3px_6px_rgba(23,23,23,0.22)] max-[640px]:h-[96px]" />
+            <img src="/oscar-sticker.png" alt="" draggable={false} className="h-9 w-auto flex-none select-none max-[900px]:h-6" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] leading-4 font-medium text-ink">Ask Oscar</span>
+              <span className="block text-[11px] leading-4 text-muted max-[900px]:hidden">Explain or act</span>
+            </span>
+            <kbd className="mono rounded border border-line-strong px-1.5 py-0.5 text-[11px] leading-4 font-normal text-muted">⌘K</kbd>
           </button>
         </div>
       )}

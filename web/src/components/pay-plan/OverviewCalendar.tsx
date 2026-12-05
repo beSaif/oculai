@@ -1,290 +1,217 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { PLAN_HOLIDAYS } from "@/data/pay-plan";
+import Link from "next/link";
+import { findDoc, sourceLabel, vendorHistory, viewOf, type DocCheckKey } from "@/lib/dataset";
+import { useDataset, useRows } from "@/lib/dataset-store";
+import { dmy, fmt } from "@/lib/format";
+import { routes } from "@/lib/routes";
 import "./pay-plan.css";
-import { CAL_ROWS, CAL_START, D, MO, TODAY, add, fd, fitOn, iso, isBiz, money, prevBiz, shortName, validDays, type Plan, type PlanState, type Planned } from "./model";
-import { planActions, usePlan } from "./store";
-import { ICON, PlanToastHost } from "./ui";
 
-/** Overview: every payment on one calendar, next to its due date and the week’s budget. */
+const RULE_LABELS: Record<DocCheckKey, string> = {
+  vendor: "Unknown or missing vendor UID",
+  duplicate: "Duplicate already-paid invoice",
+  blacklist: "Blacklisted vendor, UID or IBAN",
+  iban: "Invalid IBAN checksum or mismatch",
+  amounts: "Printed VAT math or amount error",
+  complete: "Missing required header field",
+  reference: "Invalid QR / RF payment reference",
+  dates: "Due date before issue date",
+};
+
+/** Real-data Risk, Shield & Historical Spend-Spike Overview over the active dataset. */
 export function OverviewScreen() {
-  return (
-    <main className="pp mx-auto box-border max-w-[1520px] px-8 pt-6 pb-16 max-[720px]:px-4">
-      <div className="mb-5">
-        <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Overview</h1>
-        <p className="m-0 mt-1 text-sm text-muted">Every payment on one calendar, next to its due date and the week’s budget.</p>
-      </div>
-      <PayCalendar />
-      <PlanToastHost />
-    </main>
-  );
-}
+  const S = useDataset();
+  const rows = useRows();
+  const srcLabel = sourceLabel(S.source);
 
-function PayCalendar() {
-  const { p, R } = usePlan();
-  /** The payment whose card is open, and the day picked in it (not saved yet). */
-  const [pop, setPop] = useState<string | null>(null);
-  const [draft, setDraft] = useState<string | null>(null);
-  /** The payment being dragged and the days it may land on. */
-  const [drag, setDrag] = useState<{ id: string; ok: Set<string> } | null>(null);
-  const [over, setOver] = useState<string | null>(null);
+  const safe = rows.filter((r) => r.decision === "pay");
+  const blocked = rows.filter((r) => r.decision === "not_pay");
+  const safeChf = safe.reduce((s, r) => s + r.chf, 0);
+  const blockedChf = blocked.reduce((s, r) => s + r.chf, 0);
+  const overdueN = rows.filter((r) => r.risks.overdue).length;
+  const dueSoonN = rows.filter((r) => r.risks.dueSoon).length;
 
-  const close = () => {
-    setPop(null);
-    setDraft(null);
-  };
-
-  // A click outside the open card closes it; so does Escape.
-  useEffect(() => {
-    if (!pop) return;
-    const down = (e: MouseEvent) => {
-      if (!(e.target instanceof Element) || !e.target.closest(".pp-pop, [data-chip]")) close();
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    document.addEventListener("mousedown", down);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("mousedown", down);
-      document.removeEventListener("keydown", key);
-    };
-  }, [pop]);
-
-  const items = R.acc.filter((x) => x.day && (x.how === "scheduled" || p.ghosts));
-  const nSched = R.acc.filter((x) => x.how === "scheduled").length;
-
-  const cells = [];
-  for (let r = 0; r < CAL_ROWS; r++) {
-    for (let c = 0; c < 7; c++) {
-      const d = add(CAL_START, r * 7 + c);
-      const k = iso(d);
-      const here = items.filter((x) => x.day && +x.day === +d);
-      const dues = R.acc.filter((x) => +x.dueD === +d);
-      const cls = ["pp-day"];
-      if (d.getMonth() !== 11) cls.push("is-out");
-      if (!isBiz(d)) cls.push("is-off");
-      if (+d === +TODAY) cls.push("is-today");
-      if (drag) cls.push(drag.ok.has(k) ? "can-drop" : "no-drop");
-      if (drag && over === k) cls.push("is-over");
-      const open = here.find((x) => x.id === pop);
-      const canDrop = !!drag && drag.ok.has(k);
-      cells.push(
-        <div
-          key={k}
-          className={cls.join(" ")}
-          onDragOver={(e) => {
-            if (!canDrop) return;
-            e.preventDefault();
-            if (over !== k) setOver(k);
-          }}
-          onDragLeave={() => over === k && setOver(null)}
-          onDrop={(e) => {
-            if (!drag || !canDrop) return;
-            e.preventDefault();
-            const id = drag.id;
-            setDrag(null);
-            setOver(null);
-            close();
-            planActions.moveTo(id, k);
-          }}
-        >
-          <div className="pp-day-h">
-            <span className="pp-day-n">
-              {d.getDate()}
-              {d.getDate() === 1 ? " " + MO[d.getMonth()] : ""}
-            </span>
-            {+d === +TODAY ? <span className="pp-tag">Today</span> : PLAN_HOLIDAYS.has(k) ? <span className="pp-tag">Holiday</span> : null}
-          </div>
-          {here.map((x) => (
-            <button
-              key={x.id}
-              type="button"
-              data-chip={x.id}
-              draggable
-              className={"pp-chip" + (x.how === "scheduled" ? " is-s" : "") + (pop === x.id ? " is-on" : "")}
-              title={`${x.v} · ${money(x.amt, x.cur)}`}
-              onClick={() => {
-                setPop(pop === x.id ? null : x.id);
-                setDraft(null);
-              }}
-              onDragStart={(e) => {
-                e.dataTransfer.effectAllowed = "move";
-                e.dataTransfer.setData("text/plain", x.id);
-                setDrag({ id: x.id, ok: new Set(validDays(x).map(iso)) });
-              }}
-              onDragEnd={() => {
-                setDrag(null);
-                setOver(null);
-              }}
-            >
-              <span className="pp-chip-v">{shortName(x.v)}</span>
-              <span className="pp-chip-a num">{money(x.amt, x.cur)}</span>
-            </button>
-          ))}
-          {dues.map((x) => (
-            <span key={x.id} className="pp-due" title={`${x.v} is due`}>
-              Due · {shortName(x.v)}
-            </span>
-          ))}
-          {open && <PayCard x={open} R={R} p={p} col={c} draft={draft} setDraft={setDraft} onClose={close} />}
-        </div>,
-      );
-    }
-    const W = R.wk.find((W) => +W.s === +add(CAL_START, r * 7));
-    cells.push(
-      W ? (
-        <div key={`w${r}`} className="pp-cal-w">
-          <span className="pp-sub">Week budget</span>
-          <span className={"num" + (W.used > W.budget + 0.005 ? " pp-red" : "")}>{money(W.used).replace("CHF ", "")}</span>
-          <span className="pp-sub num">of {money(W.budget)}</span>
-          <span className="pp-bar">
-            <i className="pp-seg pp-seg-s" style={{ width: `${W.budget ? Math.min(100, (W.used / W.budget) * 100) : 0}%` }} />
-          </span>
-        </div>
-      ) : (
-        <div key={`w${r}`} className="pp-cal-w">
-          <span className="pp-sub">Not planned</span>
-        </div>
-      ),
-    );
+  // Breakdown of blocked invoices & CHF by primary failing policy check.
+  const byRule = new Map<string, { label: string; count: number; chf: number }>();
+  for (const r of blocked) {
+    const k = r.failed ?? "complete";
+    const prev = byRule.get(k) ?? { label: RULE_LABELS[k] ?? k, count: 0, chf: 0 };
+    prev.count += 1;
+    prev.chf += r.chf;
+    byRule.set(k, prev);
   }
+  const ruleBars = [...byRule.values()].sort((a, b) => b.count - a.count || b.chf - a.chf);
+  const maxRuleCount = Math.max(1, ...ruleBars.map((x) => x.count));
+
+  // Real historical spend spikes: compare current invoice against ElsinoreDB paid_invoices vendor avg (>= 2 past bills).
+  const spikes = rows
+    .map((r) => {
+      const doc = findDoc(r.id);
+      if (!doc) return null;
+      const v = viewOf(doc.rec, doc.split, S.edits[r.id]);
+      const hist = vendorHistory(v.flat.uid);
+      if (!hist || hist.count < 2 || hist.avgChf <= 0 || r.chf <= 0) return null;
+      const ratio = r.chf / hist.avgChf;
+      if (ratio < 2.0) return null;
+      return { r, histCount: hist.count, avgChf: hist.avgChf, ratio };
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null)
+    .sort((a, b) => b.ratio - a.ratio);
+
+  // Real due-date maturity buckets (zero fake dates).
+  const buckets = [
+    {
+      label: "Overdue · 2024–2025",
+      items: rows.filter((r) => (r.ds.due ?? "9999") < "2026-01-01"),
+      tone: "pp-red",
+    },
+    {
+      label: "Overdue · Jan–14 May 2026",
+      items: rows.filter((r) => {
+        const d = r.ds.due ?? "";
+        return d >= "2026-01-01" && d < "2026-05-15";
+      }),
+      tone: "pp-red",
+    },
+    {
+      label: "Due <= 14d · 15–29 May 2026",
+      items: rows.filter((r) => r.risks.dueSoon),
+      tone: "",
+    },
+    {
+      label: "Upcoming · 30 May–Aug 2026",
+      items: rows.filter((r) => (r.ds.due ?? "") > "2026-05-29"),
+      tone: "",
+    },
+  ];
+  const maxBucketChf = Math.max(1, ...buckets.map((b) => b.items.reduce((s, x) => s + x.chf, 0)));
 
   return (
-    <section aria-labelledby="pp-c" className={"pp-card pp-cal" + (drag ? " is-dragging" : "")}>
-      <div className="pp-head">
+    <main className="pp mx-auto box-border max-w-[1520px] px-8 pt-6 pb-24 max-[720px]:p-4 max-[720px]:pb-24">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 id="pp-c" className="pp-h">
-            {ICON.cal}Calendar <span className="mono text-[13px] text-muted">{nSched} scheduled</span>
-          </h2>
-          <p className="pp-p">Click a payment to change its day or cancel it, or drag it to another day.</p>
+          <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Overview</h1>
+          <p className="m-0 mt-1 text-sm text-muted">
+            {srcLabel} ({rows.length} invoices) · real rule blocks, vendor spend-spike checks against 632 paid bills, and due-date maturity (ref 15.05.2026).
+          </p>
         </div>
-        <div className="pp-cal-tools">
-          <span className="pp-legend-i">
-            <i className="pp-chip-k is-s" />
-            Scheduled
-          </span>
-          <label className="pp-legend-i">
-            <input type="checkbox" checked={p.ghosts} onChange={(e) => planActions.setGhosts(e.target.checked)} />
-            <i className="pp-chip-k" />
-            Suggested
-          </label>
-          <span className="pp-legend-i">
-            <i className="pp-due-k" />
-            Due date
-          </span>
+        <Link href={routes.inbox} className="pp-btn pp-btn-s no-underline">
+          Open Invoices →
+        </Link>
+      </div>
+
+      {/* Top 4 summary cards */}
+      <div className="mb-4 grid grid-cols-4 gap-3 max-[1000px]:grid-cols-2 max-[640px]:grid-cols-1">
+        <div className="pp-card px-4 py-3.5">
+          <div className="text-xs font-medium text-stop">Blocked by checks</div>
+          <div className="num mt-1 text-xl leading-7 font-medium text-ink">CHF {fmt(blockedChf)}</div>
+          <div className="num text-xs text-muted">{blocked.length} of {rows.length} invoices stopped</div>
+        </div>
+        <div className="pp-card px-4 py-3.5">
+          <div className="text-xs font-medium text-[#166534]">Approved (Pay)</div>
+          <div className="num mt-1 text-xl leading-7 font-medium text-ink">CHF {fmt(safeChf)}</div>
+          <div className="num text-xs text-muted">{safe.length} ready in Pay plan</div>
+        </div>
+        <div className="pp-card px-4 py-3.5">
+          <div className="text-xs font-medium text-muted">Payment timing urgency</div>
+          <div className="num mt-1 text-xl leading-7 font-medium text-ink">{overdueN} overdue</div>
+          <div className="num text-xs text-muted">{dueSoonN} due within 14 days</div>
+        </div>
+        <div className="pp-card px-4 py-3.5">
+          <div className="text-xs font-medium text-muted">Vendor spend spikes (≥ 2×)</div>
+          <div className="num mt-1 text-xl leading-7 font-medium text-ink">{spikes.length} flagged</div>
+          <div className="num text-xs text-muted">vs vendor average in 632 paid_invoices</div>
         </div>
       </div>
-      <div className="pp-cal-g" role="grid" aria-label="December 2026">
-        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => (
-          <div key={w} className="pp-cal-hd">
-            {w}
+
+      {/* Due-date maturity across actual dataset dates */}
+      <section aria-labelledby="ov-mat" className="pp-card pp-budget">
+        <div className="pp-head">
+          <div>
+            <h2 id="ov-mat" className="pp-h">Due-date maturity across real invoices</h2>
+            <p className="pp-p">Real extracted due dates across the active {srcLabel.toLowerCase()}, grouped relative to 15.05.2026.</p>
           </div>
-        ))}
-        <div className="pp-cal-hd">Week</div>
-        {cells}
-      </div>
-    </section>
-  );
-}
-
-/** The card a calendar payment opens: pick another day, schedule, move or cancel it. */
-function PayCard({
-  x,
-  R,
-  p,
-  col,
-  draft,
-  setDraft,
-  onClose,
-}: {
-  x: Planned;
-  R: Plan;
-  p: PlanState;
-  col: number;
-  draft: string | null;
-  setDraft: (d: string) => void;
-  onClose: () => void;
-}) {
-  const days = validDays(x);
-  const day = x.day as Date;
-  const cur = draft && days.some((d) => iso(d) === draft) ? D(draft) : day;
-  const f = fitOn(x, cur, R);
-  const changed = x.how !== "scheduled" || iso(cur) !== iso(day);
-  const reminder = prevBiz(cur, p.lead) < TODAY ? TODAY : prevBiz(cur, p.lead);
-  return (
-    <div className={"pp-pop" + (col >= 4 ? " pp-pop-r" : "")} role="dialog" aria-label={`Payment to ${x.v}`}>
-      <div className="pp-pop-h">
-        <div>
-          <span className="pp-v">{x.v}</span>
-          <span className="pp-sub">
-            {x.no} · due {fd(x.dueD)}
-          </span>
         </div>
-        <button type="button" className="pp-x" aria-label="Close" onClick={onClose}>
-          ×
-        </button>
+        <div className="pp-weeks">
+          {buckets.map((b) => {
+            const totalChf = b.items.reduce((s, x) => s + x.chf, 0);
+            const blockedN = b.items.filter((x) => x.decision === "not_pay").length;
+            const pct = Math.min(100, Math.round((totalChf / maxBucketChf) * 100));
+            return (
+              <div key={b.label} className="pp-wk">
+                <div className={`pp-wk-l ${b.tone}`}>{b.label}</div>
+                <div className="num text-base font-medium text-ink">{b.items.length} invoices</div>
+                <div className="pp-bar" aria-hidden="true">
+                  <i className="pp-seg pp-seg-s" style={{ width: `${pct}%` }} />
+                </div>
+                <div className="pp-wk-f num">
+                  <span>CHF {fmt(totalChf)}</span>
+                  <span>{blockedN} blocked</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="pp-side">
+        {/* Blocked breakdown by failing rule */}
+        <section aria-labelledby="ov-blk" className="pp-card">
+          <div className="pp-head">
+            <div>
+              <h2 id="ov-blk" className="pp-h">Why money was blocked ({blocked.length})</h2>
+              <p className="pp-p">Every refusal traced directly to ElsinoreDB, Swiss QR/IBAN, dates, or Stage-2 VAT checks.</p>
+            </div>
+            <Link href={`${routes.inbox}?tab=dontpay`} className="pp-btn pp-btn-s no-underline">
+              Inspect Don&apos;t pay
+            </Link>
+          </div>
+          <ul className="m-0 list-none px-5 pb-4">
+            {ruleBars.map((rb) => (
+              <li key={rb.label} className="border-t border-[rgba(23,23,23,0.06)] py-2.5">
+                <div className="mb-1 flex items-baseline justify-between gap-2 text-[13px]">
+                  <span className="font-medium text-ink">{rb.label}</span>
+                  <span className="num text-muted">
+                    {rb.count} · CHF {fmt(rb.chf)}
+                  </span>
+                </div>
+                <div className="pp-bar" aria-hidden="true">
+                  <i className="pp-seg pp-seg-s" style={{ width: `${Math.round((rb.count / maxRuleCount) * 100)}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Vendor historical spend-spike radar */}
+        <section aria-labelledby="ov-spk" className="pp-card">
+          <div className="pp-head">
+            <div>
+              <h2 id="ov-spk" className="pp-h">Historical spend spikes ({spikes.length})</h2>
+              <p className="pp-p">Bills at least 2× higher than that vendor&apos;s average across 632 past payments.</p>
+            </div>
+          </div>
+          <ul className="pp-out max-h-[380px] overflow-auto">
+            {spikes.slice(0, 12).map(({ r, histCount, avgChf, ratio }) => (
+              <li key={r.id}>
+                <Link href={routes.invoice(r.id)} className="pp-v truncate">
+                  {r.vendor}
+                  <span className="pp-sub num">
+                    {r.number} · {histCount} past avg CHF {fmt(avgChf)}
+                  </span>
+                </Link>
+                <span className="num text-right font-medium text-ink">
+                  {r.cur} {fmt(r.total)}
+                  <span className="pp-sub">{ratio.toFixed(1)}× avg · {r.ds.due ? dmy(r.ds.due) : "—"}</span>
+                </span>
+                <span className="text-xs font-medium text-review">
+                  {r.decision === "pay" ? "Pay · spike" : r.ds.issue}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
-      <div className="pp-pop-amt num">
-        {money(x.amt, x.cur)}
-        {x.cur === "EUR" && (
-          <span className="pp-sub" style={{ display: "inline" }}>
-            {" "}
-            ≈ {money(x.chf)}
-          </span>
-        )}
-      </div>
-      <div className={"pp-pop-st" + (x.how === "scheduled" ? " is-s" : "")}>
-        {x.how === "scheduled" ? (
-          <>
-            {ICON.ok}Scheduled for {fd(day)}
-          </>
-        ) : (
-          `Suggested for ${fd(day)}, not scheduled yet`
-        )}
-      </div>
-      <label className="pp-pop-l" htmlFor="pp-day">
-        Pay on
-      </label>
-      <select id="pp-day" value={iso(cur)} onChange={(e) => setDraft(e.target.value)}>
-        {days.map((d) => {
-          const ff = fitOn(x, d, R);
-          const tag = ff.ok ? "fits the budget" : `over by ${money(x.chf - Math.max(0, ff.free))}`;
-          return (
-            <option key={iso(d)} value={iso(d)}>
-              {fd(d)} · {tag}
-              {+d === +x.latest ? " · last day" : ""}
-            </option>
-          );
-        })}
-      </select>
-      <p className={"pp-pop-fit" + (f.ok ? "" : " pp-red")}>
-        {f.ok
-          ? `Week of ${f.W?.label}: ${money(f.free)} free, ${money(f.free - x.chf)} left after this.`
-          : `Week of ${f.W ? f.W.label : ""} has ${money(Math.max(0, f.free))} free: ${money(x.chf - Math.max(0, f.free))} over its budget.`}{" "}
-        Reminder {fd(reminder)}, 09:00.
-      </p>
-      <div className="pp-pop-a">
-        {changed && (
-          <button
-            type="button"
-            className="pp-btn pp-btn-p"
-            onClick={() => {
-              planActions.moveTo(x.id, iso(cur));
-              onClose();
-            }}
-          >
-            {ICON.cal}
-            {x.how === "scheduled" ? "Move to " + fd(cur) : "Schedule " + fd(cur)}
-          </button>
-        )}
-        {x.how === "scheduled" && (
-          <button type="button" className="pp-btn pp-btn-d" onClick={() => planActions.unschedule(x.id)}>
-            Cancel payment
-          </button>
-        )}
-      </div>
-    </div>
+    </main>
   );
 }

@@ -42,7 +42,7 @@ export function VendorsScreen() {
   const entry = sel && sel !== UNKNOWN ? entryOf(sel) : undefined;
 
   return (
-    <main className="mx-auto box-border max-w-[1520px] px-8 pt-6 pb-12 max-[640px]:px-4">
+    <main className="mx-auto box-border max-w-[1520px] px-8 pt-6 pb-24 max-[640px]:px-4 max-[640px]:pb-24">
       <style>{FADE_KEYFRAMES}</style>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <h1 className="m-0 text-[24px] leading-[1.25] font-medium text-ink">Vendors</h1>

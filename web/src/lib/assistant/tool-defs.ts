@@ -74,7 +74,7 @@ export const TOOLS: ToolDef[] = [
       properties: {
         recommendation: { type: "string", enum: ["pay", "not_pay"], description: "The recommendation shown for the invoice." },
         status: { type: "string", enum: ["open", "released", "blocked"], description: "Open until someone releases or blocks it." },
-        failed_check: { type: "string", enum: ["vendor", "blacklist", "iban", "duplicate", "complete", "amounts"], description: "Only invoices where this check fails." },
+        failed_check: { type: "string", enum: ["vendor", "blacklist", "iban", "reference", "duplicate", "complete", "dates", "amounts"], description: "Only invoices where this check fails." },
         model_wrong: { type: "boolean", description: "Train set only: invoices where the model's decision is not the right answer." },
         query: { type: "string", description: "Text to match against vendor name, invoice number or id." },
       },

@@ -76,7 +76,7 @@ const FIELD_WORDS: [RegExp, string, string][] = [
 const fieldIn = (t: string) => FIELD_WORDS.find(([re]) => re.test(t));
 
 const PAGE_WORDS: [RegExp, PageName][] = [
-  [/\binbox\b|\bqueue\b/, "inbox"],
+  [/\b(invoices?|inbox|queue)\b/, "inbox"],
   [/\bvendors?\b|supplier (list|master)/, "vendors"],
   [/\baudit\b/, "audit"],
   [/\baccuracy\b|\bevaluation\b|\bmetrics\b/, "accuracy"],
