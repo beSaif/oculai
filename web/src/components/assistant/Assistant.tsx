@@ -6,6 +6,7 @@ import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type CSSPr
 import { findDoc } from "@/lib/dataset";
 import { routes } from "@/lib/routes";
 import { chat, setToolEnv, useChat, type Item } from "./chat";
+import { OscarAvatar, oscarPose } from "./OscarAvatar";
 import { currentScreen, screenLabel, subscribeScreen } from "./screen";
 import type { InvoiceRow, Proposal } from "./tools";
 
@@ -342,6 +343,7 @@ export function Assistant() {
   const canType = !S.busy || S.waiting !== null;
   const thinking = S.busy && !S.waiting && !S.items.some((x) => (x.kind === "assistant" && x.streaming) || (x.kind === "step" && x.running));
   const sees = screenLabel(pathname);
+  const pose = oscarPose(S, thinking);
 
   return (
     <>
@@ -358,7 +360,7 @@ export function Assistant() {
           aria-keyshortcuts="Meta+K Control+K"
           className={`${RISE} fixed right-4 bottom-4 z-40 inline-flex min-[901px]:hidden h-10 items-center gap-2 rounded-full border border-[rgba(23,23,23,0.12)] bg-surface py-0 pr-3 pl-1.5 text-[14px] font-medium text-ink shadow-[0_2px_10px_rgba(23,23,23,0.10)] transition-[transform,box-shadow] duration-150 hover:shadow-[0_4px_14px_rgba(23,23,23,0.14)] active:scale-[0.97] motion-reduce:transition-none`}
         >
-          <OscarMark size={28} />
+          <OscarAvatar pose="hello" size={28} />
           Ask Oscar
           <kbd className="mono rounded border border-line-strong px-1 text-[11px] leading-4 font-normal text-muted max-[640px]:hidden">⌘K</kbd>
         </button>
@@ -375,7 +377,7 @@ export function Assistant() {
           className="fixed inset-y-0 right-0 z-40 flex w-[400px] max-w-full animate-[as-in_220ms_cubic-bezier(0.22,1,0.36,1)_both] flex-col border-l border-[rgba(23,23,23,0.10)] bg-surface shadow-[-12px_0_32px_rgba(23,23,23,0.10)] motion-reduce:animate-none max-[640px]:w-full min-[901px]:right-auto min-[901px]:left-0 min-[901px]:w-(--as-w) min-[901px]:animate-[as-in-l_220ms_cubic-bezier(0.22,1,0.36,1)_both] min-[901px]:border-r min-[901px]:border-l-0 min-[901px]:shadow-none"
         >
           <header className="flex flex-none items-center gap-2 border-b border-line py-3 pr-3 pl-4">
-            <OscarMark size={32} />
+            <OscarAvatar pose={pose} size={40} />
             <div className="min-w-0 flex-1">
               <h2 className="m-0 text-[15px] leading-6 font-medium text-ink">Oscar</h2>
               <div className="flex items-center gap-1.5 text-[12px] leading-4 text-muted">
@@ -408,6 +410,9 @@ export function Assistant() {
           <div ref={log} role="log" aria-live="polite" aria-label="Conversation" className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-4">
             {S.items.length === 0 ? (
               <div className="flex flex-col gap-4">
+                <div className="pt-6">
+                  <OscarAvatar pose="hello" size={96} />
+                </div>
                 <p className="m-0 text-[14px] leading-[22px] text-body">
                   Ask about an invoice, the queue or this page. I can look things up, show you where they are, and prepare a release, a block, a
                   reopen or a correction for you to approve.
