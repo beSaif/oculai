@@ -12,26 +12,44 @@ const CONFIG = {
   repo: null,                       // "github.com/you/repo"
   demoUrl: "http://localhost:3000", // also settable on the demo slide, or with ?demo=http://127.0.0.1:8790
 
-  /* BENCHMARKS: ALL MOCK NUMBERS FOR NOW.
-     Replace the values with real measurements, then set mock: false to drop the "mock data" stamps. */
+  /* BENCHMARKS: real numbers from docs/BENCHMARKS.md (commit 40f2038), the same ones as the
+     benchmark dashboard. Out-of-fold = 200 training invoices scored by models that never saw their vendor.
+     Costs are US$ per 1,000 invoices: APIs metered; self-hosted = rented GPU kept busy with batches. */
   bench: {
-    mock: true,
-    security: { value: "0",         label: "invoices sent to a third-party cloud", vs: "OCR, Apertus and the checks run on hardware the company controls." },
-    cost:     { value: "CHF 0.004", label: "per invoice, on our own GPU",          vs: "CHF 9.20 when a person does it by hand" },
-    latency:  { value: "6.2 s",     label: "per invoice, median",                  vs: "614 invoices in 41 minutes on one GPU" },
-    /* seconds per invoice, by pipeline stage */
+    mock: false,
+    security: { value: "0",     label: "invoices sent to a third-party cloud",  vs: "OCR, Apertus and the checks run on one GPU the company controls." },
+    cost:     { value: "$0.84", label: "per 1,000 invoices, on one rented GPU", vs: "GPT-6.1 Sol: $8.75 · Claude Opus 5.5: $33.57" },
+    latency:  { value: "3,471", label: "invoices an hour, on one GPU",          vs: "Michael’s 614 invoices in about 11 minutes" },
+    /* median seconds for one scanned invoice, by step (0 = milliseconds, not measured) */
     stages: [
-      ["Page cleanup", 0.4],
-      ["OCR + Swiss QR", 1.9],
-      ["Apertus reads the fields", 3.6],
-      ["23 checks against the records", 0.05],
-      ["Decision and reason", 0.25],
+      ["Clean the page + OCR (CPU)", 6.64],
+      ["Apertus reads the fields", 7.35],
+      ["Apertus reads the VAT lines", 4.23],
+      ["Checks against the records", 0],
     ],
-    /* CHF per 1,000 invoices; the last row is ours */
+    /* US$ per 1,000 invoices; the last row is ours */
     costPer1000: [
-      ["By hand, 12 min each", 9200],
-      ["Cloud LLM API", 38],
-      ["Our stack, on-prem", 4],
+      ["Claude Opus 5.5 (API)", 33.57],
+      ["Apertus-70B, not fine-tuned (2 GPUs)", 14.39],
+      ["GPT-6.1 Sol (API)", 8.75],
+      ["Claude Haiku 5.5 (API)", 0.90],
+      ["Apertus-8B fine-tuned, one GPU", 0.84],
+    ],
+    /* out-of-fold score, 200 invoices; [name, score, ours?] */
+    oof: [
+      ["Apertus-8B, not fine-tuned", 0.6245],
+      ["Apertus-70B, not fine-tuned", 0.8973],
+      ["Apertus-8B fine-tuned (ours)", 0.9873, true],
+      ["GPT-6.1 Sol", 0.9992],
+      ["Claude Opus 5.5", 0.9998],
+    ],
+    /* Kaggle public leaderboard, 100 test invoices */
+    kaggle: [
+      ["Apertus-8B, not fine-tuned", 0.55130],
+      ["Apertus-70B, not fine-tuned", 0.82667],
+      ["GPT-6.1 Sol", 0.99838],
+      ["Apertus-8B fine-tuned, one model", 0.99846, true],
+      ["Apertus-8B fine-tuned, 9 checkpoints", 1.00000, true],
     ],
   },
 };
@@ -292,6 +310,71 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
 .bars .b.us .lb { color: var(--calm); }
 .chart .foot { margin-top: auto; padding-top: 18px; font-size: 21px; font-weight: 500; color: var(--text-3); }
 
+/* ---------- architecture ---------- */
+.arch { display: grid; grid-template-columns: 140px 165px 205px 165px 290px 185px 190px 150px; gap: 30px; margin-top: 44px; align-items: center; }
+.arch > * { position: relative; }
+.arch > *:not(:last-child)::after { content: "→"; position: absolute; right: -15px; top: 50%; translate: 50% -50%; font-size: 30px; font-weight: 700; }
+.arch .col { display: grid; gap: 12px; }
+.arch .col::after { right: -15px; }
+.node { padding: 14px 16px 16px; font-size: 19px; line-height: 1.28; font-weight: 500; }
+.node b { display: block; font-family: var(--font-display); font-size: 24px; line-height: 1.12; font-weight: 700; margin-bottom: 4px; }
+.node .t { display: block; margin-top: 6px; font-family: var(--font-mono); font-size: 16px; font-weight: 700; opacity: .75; }
+.node.sm { padding: 10px 14px 12px; }
+.node.sm b { font-size: 21px; margin-bottom: 2px; }
+.node.ai { background: var(--pay); color: #fff; }
+.node.opt { border-style: dashed; box-shadow: none; background: transparent; }
+.node.go { background: var(--sage); }
+.node.end { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.node.end .stamp { font-size: 22px; }
+.arch-note { margin-top: 30px; display: flex; gap: 34px; font-size: 22px; font-weight: 600; color: var(--text-2); }
+.arch-note i { display: inline-block; width: 26px; height: 18px; margin-right: 10px; vertical-align: -2px; border: 3px solid var(--ink); }
+.arch-note i.ai { background: var(--pay); }
+.arch-note i.opt { border-style: dashed; }
+
+/* ---------- model comparison ---------- */
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 34px; flex: 1; min-height: 0; }
+.bars.tight { gap: 14px; margin-top: 22px; }
+.bars.tight .b .lb { font-size: 24px; margin-bottom: 4px; }
+.bars.tight .b .tr { height: 30px; }
+.bars.dense { gap: 10px; margin-top: 18px; }
+.bars.dense .b .lb { font-size: 22px; margin-bottom: 3px; }
+.bars.dense .b .tr { height: 22px; }
+.bars .b.big .tr i { background: var(--pay); }
+.bars .b.big .lb { color: var(--pay); }
+.callouts { display: flex; gap: 18px; margin-top: 20px; flex-wrap: wrap; }
+.callouts span { font-family: var(--font-num); font-size: 30px; padding: 8px 18px 10px; background: var(--sage); border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); }
+.callouts span small { font-family: var(--font-sans); font-size: 21px; font-weight: 600; margin-left: 8px; }
+
+/* ---------- price tags ---------- */
+.prices { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 32px; margin-top: 34px; flex: 1; min-height: 0; align-items: start; }
+.ptable { width: 100%; border-collapse: collapse; font-size: 25px; }
+.ptable th { font-family: var(--font-mono); font-size: 19px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; text-align: right; padding: 14px 14px; border-bottom: var(--line); }
+.ptable td { padding: 15px 14px; border-bottom: 2px solid #ddd8c8; text-align: right; font-family: var(--font-mono); font-weight: 700; white-space: nowrap; }
+.ptable th:first-child, .ptable td:first-child { text-align: left; font-family: var(--font-sans); }
+.ptable td:first-child { font-weight: 600; }
+.ptable td.where { font-family: var(--font-sans); font-weight: 500; font-size: 23px; color: var(--text-3); text-align: left; }
+.ptable th.where { text-align: left; }
+.ptable tr.us td { background: var(--sage); }
+.ptable tr.us td:first-child { font-weight: 800; }
+.ptable tr:last-child td { border-bottom: 0; }
+.savings { display: grid; gap: 18px; }
+.save { display: grid; grid-template-columns: 190px 1fr; gap: 20px; align-items: center; padding: 16px 24px 18px; }
+.save b { font-family: var(--font-num); font-weight: 400; font-size: 68px; line-height: 1; color: var(--calm); }
+.save span { font-size: 25px; font-weight: 600; line-height: 1.25; }
+.prices .foot { margin-top: 26px; font-size: 22px; font-weight: 500; color: var(--text-3); }
+
+/* ---------- fine-tuning ---------- */
+.ft { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 40px; margin-top: 34px; flex: 1; min-height: 0; align-items: start; }
+.recipe { display: grid; grid-template-columns: 200px 1fr; margin: 18px 0 0; }
+.recipe dt { font-family: var(--font-mono); font-size: 19px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 12px 0; border-bottom: 2px solid #ddd8c8; }
+.recipe dd { margin: 0; font-size: 24px; line-height: 1.3; font-weight: 500; padding: 10px 0; border-bottom: 2px solid #ddd8c8; }
+.ba { display: grid; gap: 16px; margin-top: 18px; }
+.ba div { display: grid; grid-template-columns: 1fr auto 40px auto; gap: 14px; align-items: baseline; padding: 14px 24px 16px; }
+.ba .k { font-size: 26px; font-weight: 700; }
+.ba s { font-family: var(--font-num); font-size: 40px; color: var(--text-3); text-decoration-color: var(--refuse); text-decoration-thickness: 4px; }
+.ba em { font-style: normal; font-size: 30px; font-weight: 700; text-align: center; }
+.ba b { font-family: var(--font-num); font-weight: 400; font-size: 60px; line-height: 1; color: var(--calm); }
+
 /* ---------- 12 Friday ---------- */
 .peace { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 64px; margin-top: 34px; align-items: center; flex: 1; min-height: 0; }
 .peace .meme { --w: 688px; --tilt: -1.4deg; }
@@ -353,7 +436,7 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
     <span class="nav">
       <button id="prev" aria-label="Previous slide">‹</button>
       <button id="next" aria-label="Next slide">›</button>
-      <span class="slide-number" data-current="1" data-total="11"></span>
+      <span class="slide-number" data-current="1" data-total="15"></span>
     </span>
     <span class="keys">
       <span><kbd>←</kbd><kbd>→</kbd>move</span>
@@ -475,7 +558,7 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
       </div>
       <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-explain-five.jpg" alt="Michael Scott: Why don't you explain this to me like I'm five."></figure>
     </div>
-    <div class="notes">"Why don't you explain this to me like I'm five." One number for each fear. (These are placeholders until the real benchmark numbers are in.)</div>
+    <div class="notes">"Why don't you explain this to me like I'm five." One number for each fear. Security: not one invoice leaves the building; OCR, Apertus and the checks all run on one GPU. Cost: 84 cents per thousand invoices, against $8.75 for GPT-6.1 Sol and $33.57 for Claude Opus. Speed: one GPU clears 3,471 invoices an hour, so Michael's whole pile takes about eleven minutes.</div>
   </section>
 
   <!-- 11 · where time and money go -->
@@ -485,19 +568,123 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
     <div class="charts">
       <div class="chart card" data-anim="fade-up">
         <h3>Seconds per invoice</h3>
-        <span class="sub">Median, one GPU, by step</span>
+        <span class="sub">Median, one scanned invoice, one GPU, by step</span>
         <div class="stack" id="stack"></div>
         <ul class="legend" id="legend"></ul>
       </div>
       <div class="chart card" data-anim="fade-up">
-        <h3>CHF per 1,000 invoices</h3>
+        <h3>US$ per 1,000 invoices</h3>
         <span class="sub">Bar length on a log scale</span>
-        <div class="bars" id="costbars"></div>
-        <p class="foot">Reading is the only step that needs a GPU. The checks are plain code and cost next to nothing.</p>
+        <div class="bars tight" id="costbars"></div>
+        <p class="foot">A digital PDF skips OCR: 11.8 s. Batched, one GPU reads 24 invoices at once, about a second each. The checks are plain code and cost next to nothing.</p>
       </div>
     </div>
     <p class="mocknote">Placeholder numbers for now. The real benchmarks replace them before the final pitch.</p>
-    <div class="notes">Where the time goes: most of it is Apertus reading. The checks are instant. And the cost compared with doing it by hand, or sending it to a cloud API.</div>
+    <div class="notes">Where the time goes: a scanned invoice takes 18 seconds end to end, most of it Apertus reading, in two passes. The checks are instant. And the bill: 84 cents per thousand on our own GPU, about the price of Claude Haiku, a tenth of GPT-6.1 Sol and a fortieth of Claude Opus.</div>
+  </section>
+
+  <!-- 12 · architecture -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:30" data-mood="88" data-title="What happens to one invoice">
+    <h2><span class="when">Thursday, 16:30</span>What happens to one invoice.</h2>
+    <div class="arch">
+      <div class="node card" data-anim="fade-up"><b>Invoice</b>PDF, scan or a photo of a desk</div>
+      <div class="node card" data-anim="fade-up"><b>Clean the page</b>Find the paper, straighten it<span class="t">prep.py</span></div>
+      <div class="col">
+        <div class="node sm card" data-anim="fade-up"><b>Text layer</b>digital PDFs</div>
+        <div class="node sm card" data-anim="fade-up"><b>PP-OCRv6</b>offline, on the CPU</div>
+        <div class="node sm card" data-anim="fade-up"><b>Swiss QR bill</b>decoded exactly</div>
+        <div class="node sm card opt" data-anim="fade-up"><b>Zoomed crops</b>optional VLM</div>
+      </div>
+      <div class="node card" data-anim="fade-up"><b>Rebuild the layout</b>rows, columns, totals kept<span class="t">layout_v3.py</span></div>
+      <div class="col">
+        <div class="node card ai" data-anim="fade-up"><b>Stage 1 · Apertus-8B + our adapter</b>15 fields as JSON<span class="t">7.35 s</span></div>
+        <div class="node card ai" data-anim="fade-up"><b>Stage 2 · same weights, adapter off</b>the printed VAT lines<span class="t">4.23 s</span></div>
+      </div>
+      <div class="node card" data-anim="fade-up"><b>Check against the page</b>no value that isn’t printed<span class="t">eval_pathb.py</span></div>
+      <div class="node card go" data-anim="fade-up"><b>23 checks</b>vendors, blacklist, already paid, IBAN, VAT</div>
+      <div class="node card end" data-anim="zoom-pop"><b>Michael</b><span class="stamp">pay</span><span class="stamp no">not pay</span></div>
+    </div>
+    <div class="arch-note"><span><i class="ai"></i>Apertus on the GPU: one model, two passes, 19 GB</span><span><i></i>Plain code, milliseconds</span><span><i class="opt"></i>Optional</span></div>
+    <div class="chips"><span>No cloud API anywhere</span><span>Every model pinned and checksummed</span><span>Every refusal has a written reason</span></div>
+    <div class="notes">Under the hood. The page is cleaned and read by OCR on the CPU, and Swiss QR bills are decoded exactly. Apertus-8B with our fine-tuned adapter reads the fields; the same weights, with the adapter switched off, read the VAT lines, so it's one model in memory doing two jobs. Then plain code takes over: any value that isn't actually printed on the page is thrown out, and 23 checks against the company records decide pay or not pay. And Michael still has the last word.</div>
+  </section>
+
+  <!-- 13 · model comparison -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:40" data-mood="91" data-title="The small model that did its homework">
+    <h2><span class="when">Thursday, 16:40</span>The small Swiss model that did its homework.</h2>
+    <div class="vs">
+      <div class="chart card" data-anim="fade-up">
+        <h3>Invoices it has never seen</h3>
+        <span class="sub">200 invoices, vendors unseen in training · axis from 0.50</span>
+        <div class="bars tight" id="oofbars"></div>
+        <div class="callouts"><span>+36 pts<small>over Apertus-8B as it ships</small></span><span>+9 pts<small>over the 70B</small></span></div>
+      </div>
+      <div class="chart card" data-anim="fade-up">
+        <h3>Kaggle public leaderboard</h3>
+        <span class="sub">100 test invoices · axis from 0.50</span>
+        <div class="bars tight" id="kagglebars"></div>
+        <p class="foot">One fine-tuned 8B model ties GPT-6.1 Sol. Nine checkpoints voting together scored a perfect 1.000.</p>
+      </div>
+    </div>
+    <div class="notes">Does a small model really do the job? Out of the box, Apertus-8B scores 0.62 on invoices from vendors it has never seen. Fine-tuned, 0.987: 36 points better, and 9 points better than the 70B model, which is almost nine times its size. It sits within about a point of the frontier APIs. On the Kaggle leaderboard a single fine-tuned model scores 0.998, level with GPT-6.1 Sol, and our nine-checkpoint ensemble scored a perfect 1.000.</div>
+  </section>
+
+  <!-- 14 · price tags -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:50" data-mood="94" data-title="Same answers, a fraction of the bill">
+    <h2><span class="when">Thursday, 16:50</span>Near-frontier answers, a fraction of the bill.</h2>
+    <div class="prices">
+      <div>
+        <div class="card" data-anim="fade-up">
+          <table class="ptable">
+            <thead><tr><th>Model</th><th>Score</th><th>$/1k</th><th>Sec</th><th class="where">Runs on</th></tr></thead>
+            <tbody>
+              <tr class="us"><td>Apertus-8B fine-tuned</td><td>0.9873</td><td>$0.84</td><td>11.6</td><td class="where">own GPU</td></tr>
+              <tr><td>GPT-6.1 Sol</td><td>0.9992</td><td>$8.75</td><td>6.7</td><td class="where">their cloud</td></tr>
+              <tr><td>Gemini 4 Hydrogen</td><td>0.9998</td><td>$15.32</td><td>10.5</td><td class="where">their cloud</td></tr>
+              <tr><td>Claude Opus 5.5</td><td>0.9998</td><td>$33.57</td><td>8.2</td><td class="where">their cloud</td></tr>
+              <tr><td>Apertus-70B, not fine-tuned</td><td>0.8973</td><td>$14.39</td><td>45.4</td><td class="where">2 big GPUs</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="foot">Score: 200 unseen-vendor invoices. $/1k: US$ per 1,000 invoices. Sec: median for one invoice. Self-hosted cost assumes the GPU is kept busy with batches.</p>
+      </div>
+      <div class="savings">
+        <div class="save card" data-anim="fade-left"><b>10×</b><span>cheaper than GPT-6.1 Sol</span></div>
+        <div class="save card" data-anim="fade-left"><b>40×</b><span>cheaper than Claude Opus 5.5</span></div>
+        <div class="save card" data-anim="fade-left"><b>17×</b><span>cheaper and 4× faster than Apertus-70B</span></div>
+        <div class="save card" data-anim="fade-left"><b>1.3–5.5×</b><span>what the APIs charge when sent page images instead of our OCR text</span></div>
+      </div>
+    </div>
+    <div class="notes">Here's the price tag next to the accuracy. The frontier APIs are a point or so more accurate, and they charge ten to forty times more, and every invoice, with its bank details, leaves the building. The untrained 70B is less accurate, seventeen times more expensive and four times slower. And reading the OCR text instead of the images is what keeps everyone's bill down: send page images to the same APIs and they cost up to five and a half times more.</div>
+  </section>
+
+  <!-- 15 · fine-tuning -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="17:00" data-mood="96" data-title="How Apertus learned Angela's job">
+    <h2><span class="when">Thursday, 17:00</span>How Apertus learned Angela’s job.</h2>
+    <div class="ft">
+      <div class="chart card" data-anim="fade-up">
+        <h3>The recipe</h3>
+        <dl class="recipe">
+          <dt>Start from</dt><dd>Apertus-v1.5-8B, open weights, Apache-2.0</dd>
+          <dt>Method</dt><dd>LoRA adapter, rank 16, on attention and MLP layers; base weights untouched</dd>
+          <dt>Examples</dt><dd>705, built only from the 400 training invoices; zero test overlap</dd>
+          <dt>Taught to</dt><dd>answer “null” when a value is redacted, ignore the buyer’s own UID, keep the vendor’s typos, read wrapped references</dd>
+          <dt>Training</dt><dd>AdamW 1e-4, cosine schedule, 3 epochs; epoch 2 shipped</dd>
+          <dt>Result</dt><dd>a 152 MB adapter that runs on one GPU</dd>
+        </dl>
+      </div>
+      <div class="chart card" data-anim="fade-up">
+        <h3>Before and after</h3>
+        <span class="sub">Same 200 invoices, vendors never seen in training</span>
+        <div class="ba">
+          <div class="card"><span class="k">Score</span><s>0.62</s><em>→</em><b>0.99</b></div>
+          <div class="card"><span class="k">Paid by mistake</span><s>5</s><em>→</em><b>1</b></div>
+          <div class="card"><span class="k">Held by mistake</span><s>45</s><em>→</em><b>1</b></div>
+        </div>
+        <p class="foot">Five folds split by vendor, so it is scored only on suppliers it has never met.</p>
+      </div>
+    </div>
+    <div class="notes">How did a small model get this good? We didn't retrain Apertus, we taught it. A small adapter, 152 megabytes, trained on 705 examples built only from the training invoices. Most of them teach it what not to do: say null when a number is blacked out, never copy our own company's UID, keep the vendor's typos as printed. Scored only on vendors it had never seen: the score goes from 0.62 to 0.99, invoices paid by mistake from 5 to 1, and invoices wrongly held from 45 to 1.</div>
   </section>
 
   <!-- 12 · Friday -->
@@ -625,13 +812,20 @@ $$("[data-eye]").forEach(el => el.insertAdjacentHTML("afterbegin", `<svg viewBox
   const colors = ["#8b8a96", "#e6cf8f", "#1f46d6", "#2f8f5e", "#1d1d1b"];
   const total = B.stages.reduce((a, [, v]) => a + v, 0);
   $("#stack").innerHTML = B.stages.map(([n, v], i) => `<i title="${n}: ${v} s" style="flex:${v} 0 0;background:${colors[i % colors.length]}"></i>`).join("");
-  $("#legend").innerHTML = B.stages.map(([n, v], i) => `<li><i style="background:${colors[i % colors.length]}"></i><span>${n}</span><span>${v} s</span></li>`).join("")
+  $("#legend").innerHTML = B.stages.map(([n, v], i) => `<li><i style="background:${colors[i % colors.length]}"></i><span>${n}</span><span>${v ? v + " s" : "instant"}</span></li>`).join("")
     + `<li class="total"><span></span><span>Total</span><span>${+total.toFixed(2)} s</span></li>`;
   const max = Math.max(...B.costPer1000.map(([, v]) => v));
   const w = v => Math.max(3, Math.log10(v + 1) / Math.log10(max + 1) * 100);
   const last = B.costPer1000.length - 1;
   $("#costbars").innerHTML = B.costPer1000.map(([n, v], i) =>
-    `<div class="b${i === last ? " us" : ""}"><div class="lb"><span>${n}</span><span>CHF ${v.toLocaleString("de-CH")}</span></div><div class="tr"><i style="width:${w(v).toFixed(1)}%"></i></div></div>`).join("");
+    `<div class="b${i === last ? " us" : ""}"><div class="lb"><span>${n}</span><span>$${v.toFixed(2)}</span></div><div class="tr"><i style="width:${w(v).toFixed(1)}%"></i></div></div>`).join("");
+  /* score bars from 0.50 to 1.00; ours in green */
+  const scoreBars = (id, rows, digits) => {
+    const el = $(id); if (!el) return;
+    el.innerHTML = rows.map(([n, v, us]) => `<div class="b${us ? " us" : ""}"><div class="lb"><span>${n}</span><span>${v.toFixed(digits)}</span></div><div class="tr"><i style="width:${Math.max(2, (v - 0.5) / 0.5 * 100).toFixed(1)}%"></i></div></div>`).join("");
+  };
+  scoreBars("#oofbars", B.oof, 4);
+  scoreBars("#kagglebars", B.kaggle, 5);
 })();
 
 /* ---------- Live demo (same mechanism as v1) ---------- */
