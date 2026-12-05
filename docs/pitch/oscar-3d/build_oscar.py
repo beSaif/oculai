@@ -7,8 +7,12 @@ OscarMark logo. 5 s loop: waves, stamps a paper, gives a knowing brow raise.
 Run:
   blender -b -P build_oscar.py -- [--still FRAME] [--render] [--out DIR]
 """
-import bpy, bmesh, math, sys, os
-from mathutils import Vector, Matrix
+import math
+import os
+import sys
+
+import bmesh
+import bpy
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.dirname(os.path.abspath(__file__))
