@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { PLAN_HOLIDAYS } from "@/data/pay-plan";
 import "./pay-plan.css";
-import { CAL_ROWS, CAL_START, D, MO, TODAY, add, fd, fitOn, iso, isBiz, money, prevBiz, shortName, validDays, type Plan, type PlanState, type Planned } from "./model";
+import { D, MO, TODAY, add, daysBetween, fd, fitOn, iso, isBiz, money, prevBiz, shortName, validDays, type Plan, type PlanState, type Planned } from "./model";
 import { planActions, usePlan } from "./store";
 import { ICON, PlanToastHost } from "./ui";
 
@@ -11,10 +11,7 @@ import { ICON, PlanToastHost } from "./ui";
 export function OverviewScreen() {
   return (
     <main className="pp mx-auto box-border max-w-[1520px] px-8 pt-6 pb-16 max-[720px]:px-4">
-      <div className="mb-5">
-        <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Overview</h1>
-        <p className="m-0 mt-1 text-sm text-muted">Every payment on one calendar, next to its due date and the week’s budget.</p>
-      </div>
+      <h1 className="m-0 mb-5 text-[28px] leading-9 font-medium text-ink">Overview</h1>
       <PayCalendar />
       <PlanToastHost />
     </main>
@@ -29,6 +26,18 @@ function PayCalendar() {
   /** The payment being dragged and the days it may land on. */
   const [drag, setDrag] = useState<{ id: string; ok: Set<string> } | null>(null);
   const [over, setOver] = useState<string | null>(null);
+  /** The month on screen, as its first day. Opens on this month. */
+  const [month, setMonth] = useState(() => new Date(TODAY.getFullYear(), TODAY.getMonth(), 1));
+  const goMonth = (n: number) => {
+    setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+    close();
+  };
+  const isThisMonth = month.getFullYear() === TODAY.getFullYear() && month.getMonth() === TODAY.getMonth();
+  // The grid starts on the Monday on or before the 1st and runs to the Sunday after the last day.
+  const gridStart = add(month, -((month.getDay() + 6) % 7));
+  const monthEnd = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+  const rows = Math.ceil((daysBetween(gridStart, monthEnd) + 1) / 7);
+  const monthName = month.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 
   const close = () => {
     setPop(null);
@@ -56,14 +65,14 @@ function PayCalendar() {
   const nSched = R.acc.filter((x) => x.how === "scheduled").length;
 
   const cells = [];
-  for (let r = 0; r < CAL_ROWS; r++) {
+  for (let r = 0; r < rows; r++) {
     for (let c = 0; c < 7; c++) {
-      const d = add(CAL_START, r * 7 + c);
+      const d = add(gridStart, r * 7 + c);
       const k = iso(d);
       const here = items.filter((x) => x.day && +x.day === +d);
       const dues = R.acc.filter((x) => +x.dueD === +d);
       const cls = ["pp-day"];
-      if (d.getMonth() !== 11) cls.push("is-out");
+      if (d.getMonth() !== month.getMonth()) cls.push("is-out");
       if (!isBiz(d)) cls.push("is-off");
       if (+d === +TODAY) cls.push("is-today");
       if (drag) cls.push(drag.ok.has(k) ? "can-drop" : "no-drop");
@@ -132,7 +141,7 @@ function PayCalendar() {
         </div>,
       );
     }
-    const W = R.wk.find((W) => +W.s === +add(CAL_START, r * 7));
+    const W = R.wk.find((W) => +W.s === +add(gridStart, r * 7));
     cells.push(
       W ? (
         <div key={`w${r}`} className="pp-cal-w">
@@ -154,11 +163,21 @@ function PayCalendar() {
   return (
     <section aria-labelledby="pp-c" className={"pp-card pp-cal" + (drag ? " is-dragging" : "")}>
       <div className="pp-head">
-        <div>
+        <div className="pp-cal-nav">
           <h2 id="pp-c" className="pp-h">
-            {ICON.cal}Calendar <span className="mono text-[13px] text-muted">{nSched} scheduled</span>
+            {monthName} <span className="mono text-[13px] text-muted">{nSched} scheduled</span>
           </h2>
-          <p className="pp-p">Click a payment to change its day or cancel it, or drag it to another day.</p>
+          <button type="button" className="pp-btn pp-nav-b" aria-label="Previous month" onClick={() => goMonth(-1)}>
+            ‹
+          </button>
+          <button type="button" className="pp-btn pp-nav-b" aria-label="Next month" onClick={() => goMonth(1)}>
+            ›
+          </button>
+          {!isThisMonth && (
+            <button type="button" className="pp-btn pp-nav-b" onClick={() => goMonth((TODAY.getFullYear() - month.getFullYear()) * 12 + TODAY.getMonth() - month.getMonth())}>
+              Today
+            </button>
+          )}
         </div>
         <div className="pp-cal-tools">
           <span className="pp-legend-i">
@@ -176,7 +195,7 @@ function PayCalendar() {
           </span>
         </div>
       </div>
-      <div className="pp-cal-g" role="grid" aria-label="December 2026">
+      <div className="pp-cal-g" role="grid" aria-label={monthName}>
         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => (
           <div key={w} className="pp-cal-hd">
             {w}

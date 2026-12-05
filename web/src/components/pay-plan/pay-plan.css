@@ -114,6 +114,10 @@
 }
 
 /* calendar */
+.pp-cal-nav { display: flex; align-items: center; gap: 4px; }
+.pp-cal-nav .pp-h { margin-right: 8px; }
+.pp-nav-b { justify-content: center; min-width: 32px; border: 1px solid var(--pp-line); background: #fff; color: var(--pp-ink); font-size: 13px; }
+.pp-nav-b:hover { background: #f4f4f5; }
 .pp-cal-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 12px; color: var(--pp-mut); }
 .pp-legend-i { display: inline-flex; align-items: center; gap: 6px; }
 .pp-legend-i input { margin: 0; accent-color: var(--pp-ink); }

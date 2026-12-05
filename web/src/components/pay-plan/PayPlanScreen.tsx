@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import "./pay-plan.css";
-import { MO, TODAY, fd, fdd, inWeeks, money, prevBiz, reasoning, reminders, type Plan, type PlanState, type Planned } from "./model";
+import { TODAY, fd, fdd, inWeeks, money, prevBiz, reasoning, reminders, type Plan, type PlanState, type Planned } from "./model";
 import { planActions, usePlan } from "./store";
 import { AmountInput, ICON, PlanToastHost } from "./ui";
 
@@ -18,10 +18,7 @@ export function PayPlanScreen() {
   return (
     <main className="pp mx-auto box-border max-w-[1520px] px-8 pt-6 pb-16 max-[720px]:px-4">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Pay plan</h1>
-          <p className="m-0 mt-1 text-sm text-muted">When to pay each approved invoice, within the budget you set. Planned {fd(TODAY)}.</p>
-        </div>
+        <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Pay plan</h1>
         <div className="pp-weights" aria-label="Priority weights">
           <span>Priority =</span>
           <b>{p.wDue}% due date</b>
@@ -40,12 +37,9 @@ export function PayPlanScreen() {
 
       <section aria-labelledby="pp-bud" className="pp-card pp-budget">
         <div className="pp-head">
-          <div>
-            <h2 id="pp-bud" className="pp-h">
-              Budget
-            </h2>
-            <p className="pp-p">What you can pay out each week. The plan never spends more than this.</p>
-          </div>
+          <h2 id="pp-bud" className="pp-h">
+            Budget
+          </h2>
           <div className="pp-month">
             <label htmlFor="pp-m">December</label>
             <AmountInput id="pp-m" value={p.monthly} step={500} onCommit={planActions.setMonthly} />
@@ -100,14 +94,9 @@ export function PayPlanScreen() {
       <div className="pp-cols">
         <section aria-labelledby="pp-q" className="pp-card pp-queue">
           <div className="pp-head">
-            <div>
-              <h2 id="pp-q" className="pp-h">
-                Priority queue <span className="mono text-[13px] text-muted">{R.acc.length}</span>
-              </h2>
-              <p className="pp-p">
-                Only invoices the checks cleared. Highest priority picks its week first, then each gets the latest pay day that is on time and in budget.
-              </p>
-            </div>
+            <h2 id="pp-q" className="pp-h">
+              Priority queue <span className="mono text-[13px] text-muted">{R.acc.length}</span>
+            </h2>
             {unscheduled.length > 0 && (
               <button type="button" className="pp-btn pp-btn-s" onClick={planActions.scheduleAll}>
                 {ICON.cal}Schedule all {unscheduled.length}
@@ -133,12 +122,9 @@ export function PayPlanScreen() {
         <aside className="pp-side">
           <section aria-labelledby="pp-r" className="pp-card">
             <div className="pp-head">
-              <div>
-                <h2 id="pp-r" className="pp-h">
-                  {ICON.bell}Reminders
-                </h2>
-                <p className="pp-p">By email and in the app, to you and Lea M. (AP lead).</p>
-              </div>
+              <h2 id="pp-r" className="pp-h">
+                {ICON.bell}Reminders
+              </h2>
             </div>
             <label className="pp-lead">
               Send
@@ -183,12 +169,9 @@ export function PayPlanScreen() {
           </section>
           <section aria-labelledby="pp-o" className="pp-card">
             <div className="pp-head">
-              <div>
-                <h2 id="pp-o" className="pp-h">
-                  Not in the plan <span className="mono text-[13px] text-muted">{R.out.length}</span>
-                </h2>
-                <p className="pp-p">Never scheduled until a decision clears them.</p>
-              </div>
+              <h2 id="pp-o" className="pp-h">
+                Not in the plan <span className="mono text-[13px] text-muted">{R.out.length}</span>
+              </h2>
             </div>
             <ul className="pp-out">
               {R.out.map((x) => (
@@ -224,13 +207,10 @@ function QueueRow({ x, R, p, open, onToggle }: { x: Planned; R: Plan; p: PlanSta
       </button>
     );
   } else {
-    const winTxt =
-      +x.winFrom === +x.day ? `${x.day.getDate()} ${MO[x.day.getMonth()]} only` : `${x.winFrom.getDate()}–${x.day.getDate()} ${MO[x.day.getMonth()]}`;
     when = (
       <>
         <span className="pp-date">{fd(x.day)}</span>
         <span className="pp-sub">{inWeeks(x.day)}</span>
-        <span className="pp-sub">window {winTxt}</span>
       </>
     );
     act =

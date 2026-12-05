@@ -314,9 +314,6 @@ export function reminders(R: Plan, p: PlanState): Reminder[] {
 }
 
 /* ---------------- calendar ---------------- */
-/** Monday before 1 Dec. */
-export const CAL_START = D("2026-11-30");
-export const CAL_ROWS = 5;
 const PLAN_DAYS = PLAN_WEEKS.flatMap((W) => [0, 1, 2, 3, 4].map((k) => add(D(W.start), k))).filter(isBiz);
 /** Business days this invoice can be paid on: inside the plan and on time. */
 export const validDays = (x: Planned) => PLAN_DAYS.filter((d) => d <= x.latest);
