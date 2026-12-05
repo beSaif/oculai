@@ -389,10 +389,10 @@ export function Assistant() {
             <div className="min-w-0 flex-1">
               <h2 className="m-0 text-[15px] leading-6 font-medium text-ink">Oscar</h2>
               <div className="flex items-center gap-1.5 text-[12px] leading-4 text-muted">
-                {S.meta ? (
+                {S.meta?.live ? (
                   <>
-                    <span aria-hidden="true" className={`size-1.5 flex-none rounded-full ${S.meta.live ? "bg-live" : "bg-[#d97706]"}`} />
-                    <span className="truncate">{S.meta.live ? `${S.meta.model} · on-prem` : "Scripted demo replies · no model connected"}</span>
+                    <span aria-hidden="true" className="size-1.5 flex-none rounded-full bg-live" />
+                    <span className="truncate">{`${S.meta.model} · on-prem`}</span>
                   </>
                 ) : (
                   <span>Reads the page you are on. Acts only with your approval.</span>

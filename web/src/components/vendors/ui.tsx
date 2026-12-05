@@ -77,7 +77,7 @@ export const H3 = "m-0 text-[15px] font-medium text-ink";
 
 export const TH = "px-3 text-left text-[13px] font-medium text-body";
 
-const STATUS = { open: "Open", released: "Released", blocked: "Blocked" } as const;
+export const STATUS = { open: "Open", released: "Released", blocked: "Blocked" } as const;
 
 /**
  * The current data set's invoices, each linking to its page. With `ibanOnFile`, an invoice
@@ -130,11 +130,9 @@ export function DocTable({ docs, S, ibanOnFile }: { docs: readonly DocView[]; S:
                   <Pill tone={pay ? "green" : "red"} icon={pay ? <IconOk /> : <IconNo />}>
                     {pay ? "Pay" : "Don't pay"}
                   </Pill>
+                  {!pay && <span className="mt-1 block text-[13px] text-muted">{reasonOf(d)}</span>}
                 </td>
-                <td className="px-3 py-2.5 text-body">
-                  {STATUS[status]}
-                  {!pay && <span className="block text-[13px] text-muted">{reasonOf(d)}</span>}
-                </td>
+                <td className="px-3 py-2.5 text-body">{STATUS[status]}</td>
               </tr>
             );
           })}

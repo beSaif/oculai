@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Michael's first week</title>
+<title>Oculai pitch</title>
 <script>
 /* Everything the deck cannot know by itself. Edit here, reload the page. */
 const CONFIG = {
-  team: null,                       // "Team Yorick"
+  team: "Invincible",
   members: [],                      // ["Ada", "Linus"]
   repo: null,                       // "github.com/you/repo"
   demoUrl: "http://localhost:3000", // also settable on the demo slide, or with ?demo=http://127.0.0.1:8790
@@ -35,7 +35,7 @@ const CONFIG = {
     ],
   },
 };
-/* v3-michael.html#7 is the deep link; the html-ppt runtime spells it #/7. */
+/* v3-michael.html#6 (the demo) is the deep link; the html-ppt runtime spells it #/7. */
 (function () {
   const fix = () => { const m = /^#(\d+)$/.exec(location.hash); if (m) location.replace("#/" + m[1]); };
   const m = /^#(\d+)$/.exec(location.hash);
@@ -128,40 +128,36 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
 .hud .mood b i { position: absolute; inset: 0 auto 0 0; background: var(--mood-c); }
 
 /* ---------- 1 cover ---------- */
-.cover h1 { margin-top: 40px; max-width: 8.6em; }
-.cover .lede { margin-top: 36px; max-width: 17em; font-size: 38px; }
-.cover .meme { position: absolute; right: 110px; top: 140px; --w: 640px; --tilt: 3deg; }
-.cover .paper { position: absolute; right: 130px; top: 150px; width: 560px; height: 370px; background: #fff; border: 4px solid var(--ink); transform: rotate(-2deg); box-shadow: 6px 6px 0 rgba(0,0,0,.2); }
-.cover .paper.p2 { right: 110px; top: 170px; transform: rotate(-4deg); }
-.cover .badge { position: absolute; right: 84px; top: 112px; z-index: 3; background: var(--refuse); color: #fff; font-family: var(--font-num); font-size: 40px; padding: 8px 22px; transform: rotate(4deg); border: 4px solid var(--ink); }
-.cover .chyron { right: 250px; top: 570px; }
-.cover .byline { position: absolute; left: 104px; bottom: calc(var(--bar-h) + 40px); }
+.cover .title-block { position: absolute; left: 104px; top: 50%; translate: 0 -50%; width: 860px; }
+.cover h1 { max-width: 7em; }
+.cover .team-name { margin-top: 40px; font-size: 44px; line-height: 1.2; }
+.cover .team-name b { display: block; font-weight: 600; }
+.cover .team-name b.placeholder { opacity: .4; font-style: italic; }
+.cover .team-name span { display: block; margin-top: 10px; font-size: 30px; font-weight: 500; opacity: .75; }
+.cover .meme { position: absolute; right: 110px; top: 320px; --w: 640px; --tilt: 3deg; }
+.cover .paper { position: absolute; right: 130px; top: 330px; width: 560px; height: 370px; background: #fff; border: 4px solid var(--ink); transform: rotate(-2deg); box-shadow: 6px 6px 0 rgba(0,0,0,.2); }
+.cover .paper.p2 { right: 110px; top: 350px; transform: rotate(-4deg); }
+.cover .badge { position: absolute; right: 84px; top: 292px; z-index: 3; background: var(--refuse); color: #fff; font-family: var(--font-num); font-size: 40px; padding: 8px 22px; transform: rotate(4deg); border: 4px solid var(--ink); }
 
-/* ---------- 2 monday ---------- */
-.mon { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 60px; align-items: center; margin-top: 34px; flex: 1; min-height: 0; }
-.mon .left { position: relative; }
-.inbox { width: 820px; }
+/* ---------- 2 monday: the inbox, each question pinned to its row ---------- */
+.pile { position: relative; flex: 1; min-height: 0; margin-top: 30px; }
+.inbox { width: 780px; overflow: visible; }
 .inbox header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: var(--line); background: var(--paper-2); font-family: var(--font-display); font-weight: 700; font-size: 32px; }
 .inbox header b { font-family: var(--font-mono); font-size: 22px; background: var(--refuse); color: #fff; padding: 4px 14px; }
 .inbox ul { list-style: none; margin: 0; padding: 0; }
-.inbox li { display: grid; grid-template-columns: 270px 1fr auto; gap: 16px; align-items: center; padding: 11px 24px; border-bottom: 2px solid #ddd8c8; font-size: 24px; font-weight: 500; }
+.inbox li { position: relative; display: grid; grid-template-columns: 250px 1fr auto; gap: 16px; align-items: center; height: 76px; padding: 0 24px; border-bottom: 2px solid #ddd8c8; font-size: 24px; font-weight: 500; }
 .inbox li b { font-weight: 700; }
 .inbox li .tag { font-family: var(--font-mono); font-size: 17px; font-weight: 700; border: 2px solid var(--ink); padding: 2px 10px; }
 .inbox li .tag.ph { background: var(--ink); color: #fff; }
-.inbox li.more { color: var(--text-3); font-style: italic; border-bottom: 0; }
-.sticky { position: absolute; right: -60px; bottom: -40px; width: 470px; padding: 22px 26px 24px; background: #ffe680; color: var(--ink); transform: rotate(-1.5deg); box-shadow: 6px 8px 0 rgba(0,0,0,.25); font-size: 27px; line-height: 1.32; font-weight: 600; z-index: 3; }
-.sticky small { display: block; margin-top: 10px; font-size: 21px; font-weight: 500; text-align: right; }
-
-/* ---------- 3 puzzle ---------- */
-.puzzle { position: relative; flex: 1; min-height: 0; margin-top: 16px; }
-.puzzle .center { position: absolute; inset: 0 450px; display: grid; place-items: center; }
-.puzzle .meme { --w: 560px; --tilt: -1deg; }
-.bubble { position: absolute; width: 410px; padding: 18px 24px; background: #fff; color: var(--ink); border: 4px solid var(--ink); border-radius: 28px; font-size: 27px; line-height: 1.28; font-weight: 600; box-shadow: 6px 6px 0 rgba(0,0,0,.18); }
-.bubble::after { content: ""; position: absolute; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 4px solid var(--ink); top: 50%; }
-.puzzle .l { left: 0; } .puzzle .l::after { right: -30px; }
-.puzzle .r { right: 0; } .puzzle .r::after { left: -30px; }
-.puzzle .t { top: 0; } .puzzle .m { top: 37%; } .puzzle .b { bottom: 0; }
-.puzzle .note { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); white-space: nowrap; }
+.inbox li.more { height: 58px; color: var(--text-3); font-style: italic; border-bottom: 0; }
+/* a question bubble hangs off the right edge of its row (past the card's padding), joined by a rule */
+.bubble { position: absolute; left: calc(100% + 72px); top: 50%; translate: 0 -50%; white-space: nowrap; padding: 12px 22px; background: #fff; color: var(--ink); border: 4px solid var(--ink); border-radius: 26px; font-size: 25px; line-height: 1.2; font-weight: 600; font-style: normal; box-shadow: 5px 5px 0 rgba(0,0,0,.18); z-index: 2; }
+.bubble::before { content: ""; position: absolute; right: 100%; top: 50%; width: 72px; border-top: 4px solid var(--ink); }
+.pile .meme { position: absolute; right: 0; bottom: 0; --w: 400px; --tilt: 2deg; z-index: 4; }
+/* click-to-reveal: [data-step] stays hidden until the presenter advances */
+[data-step]:not(.shown) { visibility: hidden; }
+.bubble.shown { animation: kf-zoom .6s cubic-bezier(.22,1.3,.36,1) both; animation-delay: calc(var(--i, 0) * .45s); }
+.meme.shown { animation: kf-zoom .7s cubic-bezier(.22,1.3,.36,1) both; }
 
 /* ---------- 4 outside / inside ---------- */
 .two { display: grid; grid-template-columns: 1fr 1fr; margin-top: 36px; flex: 1; min-height: 0; border: 4px solid #000; }
@@ -345,7 +341,8 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
   .stamp.thrown, .dbar, .stagebox { display: none !important; }
   .slide.demo { padding: 76px 104px; background: var(--paper); justify-content: center; }
   .print-only { display: block; }
-  [data-anim] { animation: none !important; }
+  [data-anim], [data-step] { animation: none !important; }
+  [data-step] { visibility: visible !important; }
 }
 </style>
 </head>
@@ -356,7 +353,7 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
     <span class="nav">
       <button id="prev" aria-label="Previous slide">‹</button>
       <button id="next" aria-label="Next slide">›</button>
-      <span class="slide-number" data-current="1" data-total="14"></span>
+      <span class="slide-number" data-current="1" data-total="13"></span>
     </span>
     <span class="keys">
       <span><kbd>←</kbd><kbd>→</kbd>move</span>
@@ -365,54 +362,38 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
     </span>
   </div>
 
-  <!-- 1 · cover -->
-  <section class="slide yellow cover plain-top" data-title="Michael's first week">
-    <h1 data-anim="fade-up">Michael’s first week in accounts payable.</h1>
-    <p class="lede" data-anim="fade-up">614 invoices, four languages, one regional manager. A story about how he got his evenings back.</p>
+  <!-- 1 · cover: project name, team name, meme. Team and members come from CONFIG. -->
+  <section class="slide yellow cover plain-top" data-title="Oculai">
+    <div class="title-block">
+      <h1 data-anim="fade-up">Oculai</h1>
+      <p class="team-name" data-anim="fade-up"><b data-team-name></b><span data-team-members></span></p>
+    </div>
     <div class="paper p2" aria-hidden="true"></div><div class="paper" aria-hidden="true"></div>
     <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-614.jpg" alt="Michael Scott, mouth wide open: 614 unread invoices, in four languages?!"></figure>
     <span class="badge" aria-hidden="true">614</span>
-    <div class="chyron" data-anim="fade-up"><b>Michael Scott</b><span>Regional Manager, now also Accounts Payable</span></div>
-    <p class="byline small"><span data-team></span>To Pay, or Not to Pay · Hack Apertus Basel, Artificialy challenge</p>
     <div class="notes">This is a story about one week at Dunder Mifflin. Angela quit, and corporate needs someone to cover accounts payable. That someone is Michael.</div>
   </section>
 
-  <!-- 2 · Monday morning -->
-  <section class="slide" data-act="Act I · The pile" data-day="0" data-time="08:57" data-mood="58" data-title="Monday morning">
-    <h2><span class="when">Monday, 08:57</span>Angela quit. Michael now runs accounts payable.</h2>
-    <div class="mon">
-      <div class="left">
-        <div class="inbox card" data-anim="fade-right">
-          <header>Accounts payable <b>614 unread</b></header>
-          <ul>
-            <li><b>Müller Bau AG</b><span>Rechnung 2026-0412</span><span class="tag">PDF</span></li>
-            <li><b>Bureau Lemaire SA</b><span>Facture n° 2026-118</span><span class="tag">scan</span></li>
-            <li><b>Tipografia Ticino</b><span>Fattura FT 2026/118</span><span class="tag">PDF</span></li>
-            <li><b>Garage Rossi</b><span>IMG_4471.jpg</span><span class="tag ph">photo</span></li>
-            <li><b>(no sender)</b><span>scan0032.pdf</span><span class="tag">scan</span></li>
-            <li class="more"><span>… and 608 more</span><span></span><span></span></li>
-          </ul>
-        </div>
-        <div class="sticky" data-anim="drop-in">Michael, Angela’s invoices are yours until we hire someone. The payment run is on Friday.<small>David Wallace, CFO</small></div>
+  <!-- 2 · Monday: the pile and its puzzles (two clicks: questions, then the meme) -->
+  <section class="slide" data-act="Act I · The pile" data-day="0" data-time="08:57" data-mood="40" data-title="Monday: the pile">
+    <h2><span class="when">Monday, 08:57</span>614 invoices. Every one is a little puzzle.</h2>
+    <div class="pile">
+      <div class="inbox card" data-anim="fade-right">
+        <header>Accounts payable <b>614 unread</b></header>
+        <ul>
+          <li><b>Müller Bau AG</b><span>Rechnung 2026-0412</span><span class="tag">PDF</span><span class="bubble" data-step="1" style="--i:0">Subtotal + VAT isn’t the total. Pay it?</span></li>
+          <li><b>Bureau Lemaire SA</b><span>Facture n° 2026-118</span><span class="tag">scan</span><span class="bubble" data-step="1" style="--i:1">Is this the IBAN we have on file?</span></li>
+          <li><b>Tipografia Ticino</b><span>Fattura FT 2026/118</span><span class="tag">PDF</span><span class="bubble" data-step="1" style="--i:2">Didn’t we already pay this one?</span></li>
+          <li><b>Garage Rossi</b><span>IMG_4471.jpg</span><span class="tag ph">photo</span><span class="bubble" data-step="1" style="--i:3">A photo. Of a desk. At an angle.</span></li>
+          <li><b>(no sender)</b><span>scan0032.pdf</span><span class="tag">scan</span><span class="bubble" data-step="1" style="--i:4">Is this vendor on a blacklist?</span></li>
+          <li class="more"><span>… and 609 more</span><span></span><span></span></li>
+        </ul>
       </div>
-      <figure class="meme" style="--w:608px;--tilt:1.6deg" data-anim="zoom-pop"><img src="memes/office-michael-rules.png" alt="Meme, Michael Scott screaming: the clerk who knew the rules quit, and wrote nothing down"></figure>
+      <figure class="meme" data-step="2"><img src="memes/michael-no-idea.jpg" alt="Michael Scott: I knew exactly what to do. But in a much more real sense, I had no idea what to do."></figure>
     </div>
-    <div class="notes">Monday morning. Angela knew which invoices to pay and which to refuse. She didn't write any of it down. The inbox: German, French, Italian, English. Clean PDFs, scans, photos taken on a desk.</div>
-  </section>
-
-  <!-- 3 · the questions -->
-  <section class="slide" data-act="Act I · The pile" data-day="0" data-time="14:30" data-mood="32" data-title="Every invoice is a puzzle">
-    <h2><span class="when">Monday, 14:30</span>Every invoice is a little puzzle.</h2>
-    <div class="puzzle">
-      <div class="bubble l t" data-anim="zoom-pop">Rechnung, facture, fattura… which number is the total?</div>
-      <div class="bubble l m" data-anim="zoom-pop">Didn’t we already pay FT&nbsp;2026/118?</div>
-      <div class="bubble l b" data-anim="zoom-pop">Subtotal plus VAT isn’t the total. Do I pay it?</div>
-      <div class="bubble r t" data-anim="zoom-pop">Is this IBAN the one we have on file?</div>
-      <div class="bubble r m" data-anim="zoom-pop">Is this vendor on some blacklist?</div>
-      <div class="bubble r b" data-anim="zoom-pop">It’s a photo. Of a desk. At an angle.</div>
-      <div class="center"><figure class="meme" data-anim="fade-up"><img src="memes/michael-no-idea.jpg" alt="Michael Scott: I knew exactly what to do. But in a much more real sense, I had no idea what to do."></figure></div>
-    </div>
-    <div class="notes">By the afternoon the questions pile up faster than the invoices go down. Wrong IBAN, a duplicate, a blacklisted vendor, totals that don't add up. Pay the wrong one and the money is gone.</div>
+    <div class="notes">Monday morning. Angela, who ran accounts payable, quit, and Michael now owns it. 614 invoices, payment run on Friday.
+(click) And every one is a puzzle. Subtotal plus VAT doesn't add up, so do I pay it? Is that the IBAN we have on file? Didn't we already pay this one? This one's a photo of a desk. Is this vendor on a blacklist?
+(click) Angela knew all of this and wrote none of it down. Get one wrong and the money is gone.</div>
   </section>
 
   <!-- 4 · outside / inside -->
@@ -450,7 +431,7 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
         <div class="msgs">
           <div class="msg"><b class="who">Oscar</b>Michael. Are you doing those BY HAND?</div>
           <div class="msg"><b class="who">Oscar</b>Try this. It reads them, checks them against our records and says pay or don’t pay. You just review.</div>
-          <div class="linkcard"><div class="ico">PAY<br>?</div><div><b>To Pay, or Not to Pay</b>An accounts-payable clerk that shows its work. Runs on Apertus.</div></div>
+          <div class="linkcard"><div class="ico">PAY<br>?</div><div><b>Oculai</b>An accounts-payable clerk that shows its work. Runs on Apertus.</div></div>
         </div>
       </div>
       <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-its-happening.jpg" alt="Michael Scott: Oh my god, okay, it's happening, everybody stay calm."></figure>
@@ -668,6 +649,8 @@ $$("[data-verdict]").forEach(b => b.onclick = () => stamp(b.dataset.verdict === 
 
 /* ---------- Team ---------- */
 $$("[data-team]").forEach(el => el.textContent = CONFIG.team ? `${[CONFIG.team, ...CONFIG.members].join(", ")}. ` : "");
+$$("[data-team-name]").forEach(el => { el.textContent = CONFIG.team ? `from team ${CONFIG.team}` : "Team name"; el.classList.toggle("placeholder", !CONFIG.team); });
+$$("[data-team-members]").forEach(el => el.textContent = CONFIG.members.join(" · "));
 $$("[data-repo]").forEach(el => el.textContent = CONFIG.repo || "");
 
 /* ---------- Benchmarks (mock until CONFIG.bench.mock is false) ---------- */
@@ -743,10 +726,28 @@ addEventListener("message", e => {
   if (e.data.dir) go(at() + Math.sign(e.data.dir));
 });
 
+/* ---------- Click-to-reveal steps. Elements with data-step="n" show one group per
+   forward key or click; entering a slide forwards hides them, entering it backwards shows them all. */
+const pending = () => $$("[data-step]:not(.shown)", slides[at()]);
+function step() {
+  const left = pending();
+  if (!left.length) return false;
+  const n = left[0].dataset.step;
+  left.filter(el => el.dataset.step === n).forEach(el => el.classList.add("shown"));
+  return true;
+}
+const hashIdx = () => { const m = /^#\/(\d+)/.exec(location.hash); return m ? +m[1] - 1 : 0; };
+let lastIdx = hashIdx();
+function resetSteps(n, forward) {
+  if (slides[n]) $$("[data-step]", slides[n]).forEach(el => el.classList.toggle("shown", !forward));
+}
+resetSteps(lastIdx, true);
+addEventListener("hashchange", () => { const n = hashIdx(); if (n !== lastIdx) resetSteps(n, n > lastIdx); lastIdx = n; });
+
 /* ---------- Navigation. The runtime handles arrows, space, Home/End and F;
    this runs first (capture) to add D, P, N, C, W and keep typing in a field from moving slides. */
 $("#prev").onclick = () => go(at() - 1);
-$("#next").onclick = () => go(at() + 1);
+$("#next").onclick = () => step() || go(at() + 1);
 $("#demoPrev").onclick = () => go(at() - 1);
 $("#demoNext").onclick = () => go(at() + 1);
 addEventListener("keydown", e => {
@@ -757,7 +758,8 @@ addEventListener("keydown", e => {
     e.stopPropagation(); return;
   }
   if (t.matches && t.matches("button") && (k === " " || k === "enter")) { e.stopPropagation(); return; }
-  if (k === "d") startDemo();
+  if ((k === "arrowright" || k === " " || k === "pagedown" || k === "enter") && step()) { /* revealed a step */ }
+  else if (k === "d") startDemo();
   else if (k === "p") stamp(false);
   else if (k === "n") stamp(true);
   else if (k === "c") clearStamps();
