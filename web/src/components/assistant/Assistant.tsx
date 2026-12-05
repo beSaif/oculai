@@ -380,16 +380,12 @@ export function Assistant() {
             <OscarAvatar pose={pose} size={40} />
             <div className="min-w-0 flex-1">
               <h2 className="m-0 text-[15px] leading-6 font-medium text-ink">Oscar</h2>
-              <div className="flex items-center gap-1.5 text-[12px] leading-4 text-muted">
-                {S.meta?.live ? (
-                  <>
-                    <span aria-hidden="true" className="size-1.5 flex-none rounded-full bg-live" />
-                    <span className="truncate">{`${S.meta.model} · on-prem`}</span>
-                  </>
-                ) : (
-                  <span>Reads the page you are on. Acts only with your approval.</span>
-                )}
-              </div>
+              {S.meta?.live && (
+                <div className="flex items-center gap-1.5 text-[12px] leading-4 text-muted">
+                  <span aria-hidden="true" className="size-1.5 flex-none rounded-full bg-live" />
+                  <span className="truncate">{`${S.meta.model} · on-prem`}</span>
+                </div>
+              )}
             </div>
             {S.items.length > 0 && (
               <button type="button" onClick={() => chat.reset()} className={ICON_BTN} aria-label="New chat" title="New chat">

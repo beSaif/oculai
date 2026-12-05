@@ -132,7 +132,7 @@ def reset():
         gaze[sx].location = (0, 0, 0)
         lids[sx].location.z = 0.075
         lids[sx].rotation_euler = (0, 0, 0)
-        eyeballs[sx].scale = (1, 1, 1)
+        eyeballs[sx].scale = (1.12, 1.12, 1.12)
     for o in set_dressing:
         o.hide_render = True
     for group in props.values():
@@ -205,7 +205,7 @@ def p_search():
     glass.location = lens_c
     bottom = lens_c + Vector((0, 0, -0.26))
     cyl_between(handle, bottom - glass.location, hand - glass.location)
-    eyeballs[-1].scale = (1.35, 1.35, 1.35)  # magnified behind the lens
+    eyeballs[-1].scale = (1.5, 1.5, 1.5)  # magnified behind the lens
     look(0, -0.02)
     for sx in (1, -1):
         brows[sx].location.z = 0.26
@@ -234,7 +234,7 @@ def p_worried():
         brows[sx].location.z = 0.25
         brows[sx].rotation_euler = (R(-10), R(18 * sx), 0)
         lids[sx].location.z = 0.11
-        eyeballs[sx].scale = (1.05, 1.05, 1.08)
+        eyeballs[sx].scale = (1.18, 1.18, 1.2)
 
 
 def p_talk():

@@ -46,14 +46,33 @@ def mat(name, color, rough=0.5, sss=0.0, emit=None):
     return m
 
 
-SKIN = mat("Skin", (0.3, 0.155, 0.085), 0.45, sss=0.15)
+SKIN = mat("Skin", (0.3, 0.14, 0.07), 0.42, sss=0.3)
 HAIR = mat("Hair", (0.025, 0.02, 0.018), 0.7)
-SHIRT = mat("Shirt", (0.62, 0.5, 0.8), 0.6)
-COLLAR = mat("Collar", (0.7, 0.6, 0.86), 0.6)
+SHIRT = mat("Shirt", (0.5, 0.32, 0.78), 0.6)
+COLLAR = mat("Collar", (0.58, 0.42, 0.84), 0.6)
 PANTS = mat("Pants", (0.08, 0.085, 0.1), 0.6)
 SHOE = mat("Shoe", (0.04, 0.025, 0.02), 0.3)
-WHITE = mat("EyeWhite", (0.95, 0.95, 0.95), 0.2)
-IRIS = mat("Iris", (0.16, 0.08, 0.035), 0.15)
+WHITE = mat("EyeWhite", (0.92, 0.9, 0.87), 0.06)
+IRIS = mat("Iris", (0.16, 0.08, 0.035), 0.05)
+# radial iris: warm amber ring fading to a dark limbal edge
+_t = IRIS.node_tree
+_tc = _t.nodes.new("ShaderNodeTexCoord")
+_sep = _t.nodes.new("ShaderNodeSeparateXYZ")
+_cmb = _t.nodes.new("ShaderNodeCombineXYZ")
+_len = _t.nodes.new("ShaderNodeVectorMath")
+_len.operation = "LENGTH"
+_rmp = _t.nodes.new("ShaderNodeValToRGB")
+_e = _rmp.color_ramp.elements
+_e[0].position, _e[0].color = 0.3, (0.42, 0.22, 0.07, 1)
+_e[1].position, _e[1].color = 0.95, (0.04, 0.02, 0.01, 1)
+_mid = _rmp.color_ramp.elements.new(0.7)
+_mid.color = (0.2, 0.09, 0.03, 1)
+_t.links.new(_tc.outputs["Object"], _sep.inputs[0])
+_t.links.new(_sep.outputs["X"], _cmb.inputs["X"])
+_t.links.new(_sep.outputs["Z"], _cmb.inputs["Z"])
+_t.links.new(_cmb.outputs[0], _len.inputs[0])
+_t.links.new(_len.outputs["Value"], _rmp.inputs["Fac"])
+_t.links.new(_rmp.outputs["Color"], _t.nodes["Principled BSDF"].inputs["Base Color"])
 CHEEK = mat("Cheek", (0.55, 0.2, 0.15), 0.6)
 TEETH = mat("Teeth", (0.95, 0.93, 0.9), 0.3)
 TONGUE = mat("Tongue", (0.65, 0.2, 0.22), 0.5)
@@ -74,7 +93,10 @@ def add_bump(m, scale, strength, kind="noise"):
     t.links.new(bump.outputs["Normal"], t.nodes["Principled BSDF"].inputs["Normal"])
 
 
-add_bump(HAIR, 40, 0.6)
+add_bump(HAIR, 28, 0.9)
+HAIR.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.012, 0.009, 0.008, 1)
+HAIR.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.55
+SHIRT.node_tree.nodes["Principled BSDF"].inputs["Sheen Weight"].default_value = 0.4
 add_bump(SHIRT, 220, 0.08, "wave")
 add_bump(SKIN, 120, 0.03)
 PUPIL = mat("Pupil", (0.03, 0.02, 0.015), 0.1)
@@ -204,7 +226,7 @@ for sx in (-1, 1):
 
 # torso
 body = sphere("Body", (0, 0, 0.45), (0.62, 0.47, 0.72), SHIRT, hip, outline=0.015)
-sphere("Belt", (0, 0, 0.02), (0.6, 0.46, 0.1), PANTS, hip)
+sphere("Belt", (0, 0, 0.0), (0.5, 0.39, 0.07), PANTS, hip)
 pocket = box("Pocket", (0.3, -0.39, 0.62), (0.17, 0.02, 0.19), COLLAR, hip, bevel=0.012)
 pocket.rotation_euler = (R(-14), 0, R(-26))
 cyl("Pen", (0.27, -0.39, 0.74), 0.016, 0.14, INK, hip, rot=(R(-14), 0, R(-26)))
@@ -249,10 +271,37 @@ sphere("TieKnot", (0, -0.29, 1.0), (0.065, 0.045, 0.06), TIE, hip, outline=0.008
 # ---- head
 neck = empty("Neck", (0, 0, 1.05), hip)
 headc = empty("HeadCenter", (0, 0, 0.5), neck)
-sphere("Head", (0, 0, 0), (0.72, 0.7, 0.74), SKIN, headc, outline=0.015)
+head = sphere("Head", (0, 0, 0), (0.72, 0.7, 0.74), SKIN, headc, seg=96)
+
+
+def bump(co, center, radius, push):
+    d = (co - Vector(center)).length
+    return push * math.exp(-(d / radius) ** 2)
+
+
+bm = bmesh.new()
+bm.from_mesh(head.data)
+for v in bm.verts:
+    c = v.co.copy()
+    n = c.normalized()
+    if c.z < 0.1 and c.y < 0.4:  # fuller cheeks and a broad jaw
+        k = min(1, (0.1 - c.z) / 0.8) * (1 if c.y < 0 else 1 - c.y / 0.4)
+        c.x *= 1 + 0.13 * k
+    c += n * bump(c, (0, -0.8, -0.62), 0.33, 0.07)       # chin
+    c += n * bump(c, (0, -0.86, 0.36), 0.42, 0.035)      # brow ridge
+    for sx in (-1, 1):
+        c += n * bump(c, (0.5 * sx, -0.75, -0.18), 0.3, 0.05)  # apple cheeks
+    if c.z > 0.5:
+        c.z -= (c.z - 0.5) * 0.08
+    v.co = c
+bm.to_mesh(head.data)
+bm.free()
 for sx in (-1, 1):
     sphere(f"Ear.{sx}", (0.7 * sx, 0.02, -0.02), (0.1, 0.07, 0.15), SKIN, headc, outline=0.01)
-sphere("Nose", (0, -0.72, -0.1), (0.085, 0.07, 0.075), SKIN, headc, outline=0.008)
+sphere("Nose", (0, -0.735, -0.11), (0.1, 0.085, 0.085), SKIN, headc)
+sphere("NoseBridge", (0, -0.7, 0.0), (0.05, 0.05, 0.1), SKIN, headc)
+for sx in (-1, 1):
+    sphere(f"NoseWing.{sx}", (0.07 * sx, -0.705, -0.14), (0.05, 0.05, 0.045), SKIN, headc)
 
 # hair: a cap with a hairline, covered in curls
 bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1)
@@ -269,32 +318,40 @@ bm.free()
 cap.scale = (0.75, 0.73, 0.77)
 cap.location = (0, 0.01, 0.02)
 finish(cap, HAIR, headc, outline=0.012)
-curls = []
-n, golden = 260, math.pi * (3 - math.sqrt(5))
+mb = bpy.data.metaballs.new("CurlsMB")
+mb.resolution = 0.03
+mb.render_resolution = 0.018
+mb.threshold = 0.6
+n, golden = 420, math.pi * (3 - math.sqrt(5))
 for i in range(n):
     z = 1 - 2 * (i + 0.5) / n
     rr = math.sqrt(1 - z * z)
     x, y = math.cos(golden * i) * rr, math.sin(golden * i) * rr
     if (z < -0.05 and y < 0.3) or (z < 0.42 and y < -0.32) or z < -0.42:
         continue
-    s = 0.11 + 0.035 * ((i * 7919) % 5) / 4
-    p = (x * 0.76, y * 0.74 + 0.01, z * 0.78 + 0.02)
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=s, location=p)
-    curls.append(bpy.context.object)
-bpy.ops.object.select_all(action="DESELECT")
-for c in curls:
-    c.select_set(True)
-bpy.context.view_layer.objects.active = curls[0]
-bpy.ops.object.join()
-curl = bpy.context.object
-curl.name = "Curls"
-finish(curl, HAIR, headc, outline=0.01)
+    el = mb.elements.new()
+    el.co = (x * 0.75, y * 0.73 + 0.01, z * (0.76 + 0.1 * max(0.0, z)) + 0.03)
+    el.radius = 0.13 + 0.04 * ((i * 7919) % 5) / 4
+    el.stiffness = 1.1
+mbo = bpy.data.objects.new("CurlsMB", mb)
+scene.collection.objects.link(mbo)
+mbo.parent = headc
+bpy.context.view_layer.objects.active = mbo
+mbo.select_set(True)
+bpy.context.view_layer.update()
+dg = bpy.context.evaluated_depsgraph_get()
+curl_mesh = bpy.data.meshes.new_from_object(mbo.evaluated_get(dg))
+curl = bpy.data.objects.new("Curls", curl_mesh)
+scene.collection.objects.link(curl)
+bpy.data.objects.remove(mbo)
+finish(curl, HAIR, headc)
 
 # eyes (on a shared empty so a Z-scale blinks them)
 eyes = empty("Eyes", (0, -0.6, 0.0), headc)
 gaze, lids, eyeballs = {}, {}, {}
 for sx in (-1, 1):
-    eb = empty(f"EyeBall.{sx}", (0.24 * sx, 0, 0), eyes)
+    eb = empty(f"EyeBall.{sx}", (0.25 * sx, 0, 0), eyes)
+    eb.scale = (1.12, 1.12, 1.12)
     eyeballs[sx] = eb
     sphere(f"Eye.{sx}", (0, 0, 0), (0.14, 0.09, 0.165), WHITE, eb)
     g = empty(f"Gaze.{sx}", (0, 0, 0), eb)
@@ -317,7 +374,12 @@ for sx in (-1, 1):
 brows = {}
 for sx in (-1, 1):
     pivot = empty(f"BrowPivot.{sx}", (0.24 * sx, -0.66, 0.2), headc)
-    b = capsule(f"Brow.{sx}", 0.2, 0.045, HAIR, pivot)
+    b = capsule(f"Brow.{sx}", 0.19, 0.05, HAIR, pivot)
+    for v in b.data.vertices:  # taper toward the outer end, flatten onto the face
+        t = max(0.0, min(1.0, -v.co.z / 0.24))
+        k = 1.25 - 0.55 * (t if sx > 0 else 1 - t)
+        v.co.x *= k * 0.7
+        v.co.y *= k
     b.rotation_euler = (0, R(90), 0)
     b.location = (0.1 * sx, 0, 0)
     b.scale = (1, 1, 1)
@@ -365,9 +427,20 @@ for o in (frown, *mouth_open.children):
 arms = {}
 for sx in (-1, 1):
     sh = empty(f"Shoulder.{sx}", (0.55 * sx, 0, 0.78), hip)
-    capsule(f"Sleeve.{sx}", 0.5, 0.13, SHIRT, sh, outline=0.012)
+    sl = capsule(f"Sleeve.{sx}", 0.5, 0.14, SHIRT, sh)
+    for v in sl.data.vertices:  # wide at the shoulder, narrower at the wrist
+        t = max(0.0, min(1.0, -v.co.z / 0.6))
+        v.co.x *= 1 - 0.18 * t
+        v.co.y *= 1 - 0.18 * t
     cyl(f"Cuff.{sx}", (0, 0, -0.6), 0.125, 0.08, COLLAR, sh)
-    sphere(f"Hand.{sx}", (0, 0, -0.74), (0.13, 0.12, 0.14), SKIN, sh, outline=0.01)
+    palm = sphere(f"Hand.{sx}", (0, 0, -0.71), (0.075, 0.11, 0.1), SKIN, sh)
+    for k, fy in enumerate((-0.065, 0.0, 0.065)):
+        f = capsule(f"Finger.{sx}.{k}", 0.075 - 0.01 * abs(k - 1), 0.037, SKIN, sh)
+        f.location = (0, fy, -0.775)
+        f.rotation_euler = (R(-10), R(-8 * sx), 0)
+    th = capsule(f"Thumb.{sx}", 0.06, 0.036, SKIN, sh)
+    th.location = (-0.02 * sx, -0.085, -0.68)
+    th.rotation_euler = (R(-55), R(-15 * sx), 0)
     arms[sx] = sh
 
 # ---- the stamp, held in the right hand (sx = -1), counter-rotated to stay upright
@@ -507,7 +580,7 @@ world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.9, 0.88, 
 world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.6
 
 # ---------------------------------------------------------------- render settings
-for engine in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
+for engine in ():
     try:
         scene.render.engine = engine
         break
@@ -520,8 +593,24 @@ for attr in ("use_raytracing", "use_shadows"):
 scene.render.resolution_x = scene.render.resolution_y = 1080
 scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGBA"
-scene.view_settings.view_transform = "Standard"
-scene.view_settings.exposure = -0.45
+scene.render.engine = "CYCLES"
+try:
+    cp = bpy.context.preferences.addons["cycles"].preferences
+    cp.compute_device_type = "METAL"
+    cp.get_devices()
+    for d in cp.devices:
+        d.use = True
+    scene.cycles.device = "GPU"
+except Exception as e:
+    print("Cycles GPU unavailable:", e)
+scene.cycles.samples = 160
+scene.cycles.use_denoising = True
+scene.view_settings.view_transform = "AgX"
+try:
+    scene.view_settings.look = "AgX - Punchy"
+except TypeError:
+    pass
+scene.view_settings.exposure = 0.0
 
 scene.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "oscar.blend"))
@@ -532,5 +621,7 @@ if STILL:
         scene.render.filepath = os.path.join(OUT, f"still_{f:03d}.png")
         bpy.ops.render.render(write_still=True)
 if RENDER:
-    scene.render.filepath = os.path.join(OUT, "frames", "f_")
+    scene.cycles.samples = 48
+    scene.render.resolution_x = scene.render.resolution_y = 1080
+    scene.render.filepath = os.path.join(OUT, "frames2", "f_")
     bpy.ops.render.render(animation=True)
