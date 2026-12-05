@@ -74,6 +74,10 @@ export function RiskBreakdownPopover({ row }: { row: DocRow }) {
         </span>
       </div>
 
+      {r.failedCheck && (
+        <div className="mt-1.5 text-[11px] leading-4 font-medium text-[#b42318]">High because a check failed: {r.failedCheck}</div>
+      )}
+
       <div className="mt-2.5 border-t border-line pt-2">
         <div className="flex items-baseline justify-between gap-2 text-[12px]">
           <span className="flex items-center gap-1.5 font-medium text-[#6d28d9]">

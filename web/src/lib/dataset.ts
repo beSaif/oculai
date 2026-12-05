@@ -536,10 +536,15 @@ export type RiskBand = "High" | "Medium" | "Low";
  * two halves, each 0–100, combined as R = max(0.5·M + 0.5·P, 0.85·P, 0.82·M).
  * M (model uncertainty) = 1 − (1 − OCR)(1 − LLM): could the fields have been read wrong?
  * P (payment exposure) = 0.55·due + 0.45·size: how late is it, and how much money is it?
+ * A failed check makes it High whatever M and P say: R = 70 + 0.3·R, so it stays ordered within High.
  */
 export interface DocRisks {
   score: number;
   band: RiskBand;
+  /** The score from M and P alone, before a failed check lifts it into High. */
+  raw: number;
+  /** The check that lifted the score into High, if one failed. */
+  failedCheck: string | null;
   model: number;
   /** OCR extraction risk: low line confidence, rotated lines, missing key fields. */
   mOcr: number;
@@ -625,7 +630,10 @@ export function risksOf(v: DocView, dueDays: number, chf: number, total: number,
   const pSizeFrac = clamp((Math.log10(Math.max(chf, 250) / 250) / Math.log10(600000 / 250)) ** 1.45, 0.02, 1);
   const paymentFrac = 0.55 * pDueFrac + 0.45 * pSizeFrac;
 
-  const score = Math.round(Math.max(0.5 * modelFrac + 0.5 * paymentFrac, 0.85 * paymentFrac, 0.82 * modelFrac) * 100);
+  const raw = Math.round(Math.max(0.5 * modelFrac + 0.5 * paymentFrac, 0.85 * paymentFrac, 0.82 * modelFrac) * 100);
+  const top = topFailure(v.failing);
+  // A failed check is a reason not to pay, so it is always High; 70–100 keeps the order among them.
+  const score = top ? Math.round(70 + 0.3 * raw) : raw;
   const pct = (x: number) => Math.round(x * 100);
   const mOcr = pct(mOcrFrac);
   const mLlm = pct(mLlmFrac);
@@ -635,13 +643,14 @@ export function risksOf(v: DocView, dueDays: number, chf: number, total: number,
   const sizeNote = f.total == null ? "No total" : cur === "EUR" ? `EUR ${fmt(total)} (≈ CHF ${fmt(chf)})` : `CHF ${fmt(total)}`;
 
   let actionNote: string | null = null;
-  const top = topFailure(v.failing);
   if (top) actionNote = `Resolve “${top.label.toLowerCase()}” with ${f.name ?? "the vendor"} before paying, or keep it blocked.`;
   else if (mOcr >= 25 || mLlm >= 25) actionNote = `Check the fields against the page before approving: ${mOcr >= mLlm ? ocrNote : llmNote}.`;
 
   return {
     score,
     band: score >= 70 ? "High" : score >= 40 ? "Medium" : "Low",
+    raw,
+    failedCheck: top?.label ?? null,
     model: pct(modelFrac),
     mOcr,
     mLlm,
