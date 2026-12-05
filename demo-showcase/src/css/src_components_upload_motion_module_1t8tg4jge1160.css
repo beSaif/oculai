@@ -1,0 +1,38 @@
+/* [project]/src/components/upload/motion.module.css [app-client] (css) */
+.motion-module__wihNJG__rise {
+  animation: .36s cubic-bezier(.22, 1, .36, 1) both motion-module__wihNJG__rise;
+}
+
+.motion-module__wihNJG__pulse {
+  animation: 1.1s cubic-bezier(.22, 1, .36, 1) infinite alternate motion-module__wihNJG__pulse;
+}
+
+@keyframes motion-module__wihNJG__pulse {
+  from {
+    opacity: .35;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes motion-module__wihNJG__rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-module__wihNJG__rise, .motion-module__wihNJG__pulse {
+    animation: none;
+  }
+}
+
+/*# sourceMappingURL=src_components_upload_motion_module_1t8tg4jge1160.css.map*/

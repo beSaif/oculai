@@ -4,8 +4,29 @@
     {
       "name": "web",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--dir", "web", "dev"],
+      "runtimeArgs": [
+        "--dir",
+        "web",
+        "dev"
+      ],
       "port": 3000
+    },
+    {
+      "name": "demo-showcase",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "demo-showcase/src/serve.cjs"
+      ],
+      "port": 8790
+    },
+    {
+      "name": "pitch",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const h=require('http'),f=require('fs'),p=require('path');const root=p.resolve('docs/pitch');const t={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.json':'application/json','.mp4':'video/mp4'};h.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u.endsWith('/'))u+='index.html';const fp=p.join(root,u);if(!fp.startsWith(root)||!f.existsSync(fp)||f.statSync(fp).isDirectory()){r.writeHead(404).end();return;}r.writeHead(200,{'Content-Type':t[p.extname(fp).toLowerCase()]||'application/octet-stream','Cache-Control':'no-store'});f.createReadStream(fp).pipe(r);}).listen(8796,'127.0.0.1',()=>console.log('pitch on http://127.0.0.1:8796'));"
+      ],
+      "port": 8796
     }
   ]
 }

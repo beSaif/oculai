@@ -1,0 +1,24 @@
+/* [project]/src/components/settings/motion.module.css [app-client] (css) */
+.motion-module__PUPUwa__rise {
+  animation: .36s cubic-bezier(.22, 1, .36, 1) both motion-module__PUPUwa__rise;
+}
+
+@keyframes motion-module__PUPUwa__rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-module__PUPUwa__rise {
+    animation: none;
+  }
+}
+
+/*# sourceMappingURL=src_components_settings_motion_module_1qm39soyib7yy.css.map*/
