@@ -395,6 +395,12 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
 .journey em { font-style: normal; font-family: var(--font-sans); font-size: 24px; font-weight: 600; color: var(--text-2); }
 .journey::before { content: ""; position: absolute; left: 10%; right: 10%; top: 98px; height: 6px; background: linear-gradient(90deg, #8b8a96, var(--refuse) 35%, var(--manila) 62%, var(--calm)); z-index: -1; }
 
+/* ---------- 12 finale: Friday + verdict ---------- */
+.finale-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 80px; align-items: center; margin-top: 30px; flex: 1; min-height: 0; }
+.finale-row .meme { --w: 820px; --tilt: -1.4deg; }
+.finale .cta .type { font-family: var(--font-type); font-size: 120px; line-height: 1; letter-spacing: -.04em; margin: 0; }
+.finale .verdict { margin-top: 48px; }
+.finale .byline { left: auto; right: 104px; bottom: calc(var(--bar-h) + 14px); }
 /* ---------- 14 verdict ---------- */
 .end { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 60px; align-items: center; margin-top: 20px; padding-bottom: 60px; flex: 1; min-height: 0; }
 .end .meme { --w: 608px; --tilt: -1.6deg; }
@@ -491,7 +497,7 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
           <div class="linkcard"><div class="ico">PAY<br>?</div><div><b>Oculai</b>An accounts-payable clerk that shows its work. Runs on Apertus.</div></div>
         </div>
       </div>
-      <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-its-happening.jpg" alt="Michael Scott: Oh my god, okay, it's happening, everybody stay calm."></figure>
+      <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-its-happening.jpg" alt="Meme: When Oscar sends a link that reads all 614 invoices for you. Michael Scott: Oh my god, okay, it's happening, everybody stay calm."></figure>
     </div>
     <div class="notes">Wednesday morning, Oscar notices. One message, one link. This is the turn of the story.</div>
   </section>
@@ -671,56 +677,22 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
     <div class="notes">How did a small model get this good? We didn't retrain Apertus, we taught it. A small adapter, 152 megabytes, trained on 705 examples built only from the training invoices. Most of them teach it what not to do: say null when a number is blacked out, never copy our own company's UID, keep the vendor's typos as printed. Scored only on vendors it had never seen: the score goes from 0.62 to 0.99, invoices paid by mistake from 5 to 1, and invoices wrongly held from 45 to 1.</div>
   </section>
 
-  <!-- 12 · Friday -->
-  <section class="slide sun" data-act="Act IV · Friday" data-day="4" data-time="16:30" data-mood="97" data-title="Michael goes home early">
+  <!-- 12 · Friday, the close and the verdict -->
+  <section class="slide sun finale" data-act="Act IV · Friday" data-day="4" data-time="16:30" data-mood="97" data-title="Michael goes home early">
     <h2><span class="when">Friday, 16:30</span>Michael goes home early.</h2>
-    <div class="peace">
+    <div class="finale-row">
       <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-love-you-guys.jpg" alt="Michael Scott holding Pam's and Jim's hands: I... love you guys so much."></figure>
-      <div>
-        <div class="done card" data-anim="fade-left">
-          <header>Accounts payable <b>0 to review</b></header>
-          <ul>
-            <li>Payment run sent at 11:02</li>
-            <li>Every refusal has a reason he read</li>
-            <li>Nothing paid he didn’t approve</li>
-          </ul>
-        </div>
-        <p class="quote" data-anim="fade-up">“I don’t process invoices any more. I review decisions.”<small>Michael Scott, five days in</small></p>
-      </div>
-    </div>
-    <div class="notes">Friday afternoon. The payment run went out before lunch. He leaves early, and he is actually nice to people. That's the product: not a robot that pays, a clerk that does the reading so a person can do the deciding.</div>
-  </section>
-
-  <!-- 13 · every team has a Michael -->
-  <section class="slide yellow close plain-top" data-title="Every finance team has a Michael">
-    <h1 data-anim="fade-up">Every finance team has a Michael.</h1>
-    <p class="lede" data-anim="fade-up">Let’s give him his evenings back.</p>
-    <div class="journey">
-      <div><img src="memes/faces/face-mon-am.jpg" alt="">Mon 08:57<em>614 unread</em></div>
-      <div><img src="memes/faces/face-mon-pm.jpg" alt="">Mon 14:30<em>no idea what to do</em></div>
-      <div><img src="memes/faces/face-tue.jpg" alt="">Tue 22:40<em>crying inside</em></div>
-      <div><img src="memes/faces/face-wed.jpg" alt="">Wed 10:14<em>it’s happening</em></div>
-      <div><img src="memes/faces/face-fri.jpg" alt="">Fri 16:30<em>home early</em></div>
-    </div>
-    <div class="notes">Close on the journey: shock, confusion, tears, hope, peace. Every finance team has a Michael.</div>
-  </section>
-
-  <!-- 14 · verdict -->
-  <section class="slide yellow" data-title="Thank you">
-    <h2 class="type" style="font-size:118px">Thank you.<br>Questions?</h2>
-    <div class="end">
-      <div>
-        <p class="big" style="max-width:19em">Judges, stamp your verdict on us:</p>
+      <div class="cta" data-anim="fade-up">
+        <p class="type">Thank you.</p>
         <div class="verdict">
           <button data-verdict="pay">Pay</button>
           <button class="no" data-verdict="no">Not pay</button>
         </div>
       </div>
-      <figure class="meme" data-anim="zoom-pop"><img src="memes/office-dwight-verdict.png" alt="Meme, Dwight: the judges are undecided? False. They are reaching for the pay stamp."></figure>
     </div>
     <figure class="meme" id="nogod" aria-hidden="true"><img src="memes/office-michael-notpay.png" alt="Meme, Michael Scott: judges stamp not pay. No, God! No God please no!"></figure>
     <p class="byline small"><span data-team></span><span data-repo></span></p>
-    <div class="notes">Press P or N, or click a stamp. Not pay gets a reaction from Michael.</div>
+    <div class="notes">Friday afternoon. The payment run went out before lunch; the journey runs from shock to peace. That's the product: not a robot that pays, a clerk that does the reading so a person can do the deciding. Every finance team has a Michael. Let's give him his evenings back. Thank you. Press P or N, or click a stamp. Not pay gets a reaction from Michael.</div>
   </section>
 
 </div>
