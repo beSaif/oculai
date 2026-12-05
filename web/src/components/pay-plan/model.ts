@@ -133,21 +133,3 @@ export function plan(p: PlanState): Plan {
   const of = (g: Group) => acc.filter((x) => x.group === g);
   return { acc, out, now: of("now"), wait: of("wait"), week };
 }
-
-/* ---------------- reminders ---------------- */
-export interface Reminder {
-  when: Date;
-  x: Planned;
-  kind: "cancel" | "pay";
-}
-
-/** One reminder per payment this week: the ones that need a decision soon. */
-export function reminders(R: Plan, p: PlanState): Reminder[] {
-  const list: Reminder[] = [];
-  for (const x of R.now) {
-    let when = prevBiz(x.day, p.lead);
-    if (when < TODAY) when = TODAY;
-    list.push({ when, x, kind: x.how === "scheduled" ? "cancel" : "pay" });
-  }
-  return list.sort((a, b) => +a.when - +b.when);
-}

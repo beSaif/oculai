@@ -37,27 +37,7 @@
 .pp-btn-g:hover { background: #f4f4f5; color: var(--pp-red); }
 .pp-done { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--pp-green); }
 .pp-empty { margin: 0; padding: 12px 20px 16px; border-top: 1px solid var(--pp-soft); font-size: 13px; color: var(--pp-sub); }
-.pp-side { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; gap: 16px; }
-@media (max-width: 1000px) { .pp-side { grid-template-columns: minmax(0, 1fr); } }
 @keyframes pp-in { from { opacity: 0; transform: translateY(-4px); } }
-
-/* reminders */
-.pp-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 20px 10px; font-size: 13px; color: var(--pp-mut); }
-.pp-lead select { height: 30px; padding: 0 6px; border: 1px solid #d4d4d4; border-radius: 7px; background: #fff; font: inherit; color: var(--pp-ink); }
-.pp-rems { list-style: none; margin: 0; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 6px; }
-.pp-rem { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; padding: 10px; border-radius: 8px; background: #fafafa; font-size: 13px; line-height: 18px; color: #262626; }
-.pp-rem p { margin: 0; }
-.pp-rem b { font-weight: 500; color: var(--pp-ink); }
-.pp-rem-d { font-size: 12px; font-weight: 500; color: var(--pp-ink); }
-.pp-rem-d small { display: block; font-weight: 400; color: var(--pp-sub); }
-.pp-rem-cancel { box-shadow: inset 3px 0 0 var(--pp-ink); }
-.pp-rem-pay { box-shadow: inset 3px 0 0 #d4d4d4; }
-.pp-link { margin-top: 4px; padding: 0; border: 0; background: none; font: 500 12px/1.5 inherit; font-family: inherit; color: var(--pp-ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-.pp-rem-cancel .pp-link:hover { color: var(--pp-red); }
-.pp-out { list-style: none; margin: 0; padding: 0 20px 14px; }
-.pp-out li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 0; border-top: 1px solid var(--pp-soft); font-size: 13px; line-height: 18px; }
-.pp-out .num { color: var(--pp-mut); }
-.pp-out .pp-sub { grid-column: 1 / -1; }
 
 .pp-toast { pointer-events: auto; padding: 10px 16px; border-radius: 10px; background: #171717; color: #fff; font-size: 13px; box-shadow: 0 12px 32px rgba(23, 23, 23, 0.3); animation: pp-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
