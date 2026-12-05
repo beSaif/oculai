@@ -1,69 +1,55 @@
-# Demo showcase: To Pay, or Not to Pay
+# Demo showcase: Oculai
 
-`index.html` is a single, offline file: a replica of the web app (`artificialy/web`) plus a guided demo.
-Double-click it. No server, no build, no internet (fonts are embedded).
+`index.html` is a single, offline file: a replica of the web app (`artificialy/web`, current UI) plus a text-free
+demo animation (a cursor, click ripples and a spotlight). Double-click it. No server, no build, no internet
+(fonts and invoice images are embedded).
+
+The previous version, built from the old UI, is kept as `archive/index-2026-12-05-old-ui.html`, with its sources in
+`archive/src-old-ui/`.
 
 ## Presenting
 
 | Key | What it does |
 |---|---|
-| **D**, the **Guided demo** button (bottom right) or **Guided demo** in the sidebar | Start from beat 1 |
+| **D** | Start the demo (there is no on-screen button). After **Esc**, D picks up at the beat it stopped on; once the demo has run to the end, D starts from beat 1 |
 | **→** / **Space** · **←** | Next / previous beat |
-| Chapter names in the bar | Jump to that chapter |
 | **Esc** | End the demo (the app stays usable) |
-| `index.html#demo=7` | Open beat 7 |
+| `index.html#demo=6` | Open beat 6 |
 
-4 chapters, 7 beats, about a minute and a half of clicks. A cursor plays each click on the real screens; the spotlight and caption follow.
+8 beats, about a minute. No captions, no control bar. Moving to another page, the cursor clicks it in the sidebar.
 
-| # | Chapter | Beat |
+| # | Screen | Beat |
 |---|---|---|
-| 1 | Inbox | Every invoice in one list; the Don't pay filter |
-| 2 | Inbox | The small **Upload** button: 4 sample invoices read, extracted, checked and decided |
-| 3 | Invoice | Open Bureau Lemaire SA: the original with OCR highlights |
-| 4 | Invoice | Extracted fields linked to their source on the paper, then the JSON |
-| 5 | Invoice | Checks → open the failed IBAN check (both IBANs side by side) → the IBAN on the paper turns red → Don't pay → red **Reject** → Rejected, stamped |
-| 6 | Vendors | Flagged → Tipografia Ticino: FT 2026/118 caught as a duplicate |
-| 7 | Pay plan | Weekly budget → priority queue → Show reasoning (Hotel Les Trois Rois) → Schedule → calendar → payment card → reminder |
+| 1 | Overview | Press and hold a Pay invoice on the calendar, drag it (the days it can go to turn green) and drop it on its pay day |
+| 2 | Inbox | Sidebar → Inbox, then a quick scroll down the list and back |
+| 3 | Invoice | Search "Auttomatisme", open it: the app's opening animation runs on its own from the photo to the straightened page (values light up) to the standardized sheet (each value flies to its place) |
+| 4 | Invoice | Open the Risk card and highlight the model's confidence part (OCR extraction, LLM reasoning) |
+| 5 | Invoice | Extracted fields: select the UID, the one a check failed on |
+| 6 | Invoice | Checks against the company database → the answer (Don't pay) → **Block & flag** → Blocked |
+| 7 | Vendors | Sidebar → Vendors, a vendor record → its past payments |
+| 8 | Pay plan | Sidebar → Pay plan: the budget, the priority queue, one invoice's reasoning opened, **Schedule** on it, the suggested pay days in soft green, then the reminders |
 
-Audit log and Accuracy are not in the demo but still open from the sidebar.
+## What works when clicking freely
 
-## Pay plan (new page, only in this file)
+Sidebar navigation; inbox views, Group by vendor and search; the 24 captured invoices (the top of the inbox, the
+ones on the Overview calendar and the demo invoice) with Standardized / Straightened (or Original) / Photo and
+Extracted fields / Checks, Previous / Next between them; on the demo invoice, the opening animation (photo to standardized), the Risk card, the UID highlight, Block & flag,
+Release anyway and Reopen (the Audit log follows); vendor filters, the first 14 vendors and their tabs; every
+Settings section. Links to invoices that were not captured blink and stay put. Zoom, corrections, Schedule, dragging on the calendar (only the demo does it),
+the calendar's month arrows and Ask Oscar do nothing here.
 
-`#/pay-plan`, in the sidebar after Payment run. Source: `src/plan.js` + `src/plan.css`.
-
-- **Budget:** a December budget and one budget per week (7–11, 14–18, 21–24, 28–31 Dec), all editable.
-- **Only acceptable invoices:** the six with a Pay decision. The rest are listed under "Not in the plan".
-  Decisions made in the replica count: confirm Garage Rossi and it joins the plan, reject one and it leaves.
-- **Priority score** (0–100) = due-date urgency × weight + amount × (1 − weight). Urgency is 1 − days left / 30,
-  and amount is relative to the largest one. The weight slider defaults to 70 / 30.
-- **Pay day:** highest priority picks first. Each invoice gets the latest business day that is still on time
-  (one business day before it's due) in a week with enough budget left, weekly and monthly. EUR is converted at 0.94.
-  When nothing fits, the invoice is marked "Doesn't fit" with the shortfall and a **Raise** button.
-- **Schedule in N weeks** fixes the day; scheduled payments keep their day and use their week's budget first. Also: Cancel, Schedule all.
-- **Calendar** (December, Monday to Sunday, plus each week's budget): scheduled payments in black, suggestions dashed
-  (they can be hidden), due dates in red, today and holidays marked. Click a payment to open its card: pick another day
-  (only business days that are still on time, each labelled "fits the budget" or "over by …"), then **Move to …**,
-  **Schedule …** or **Cancel payment**. You can also drag a payment to another day: valid days light up green.
-  Moving a payment over a week's budget is allowed, with a warning.
-- **Reminders** go out 1–3 business days before each pay day: "Cancel by …" for scheduled ones,
-  "isn't scheduled yet" for suggestions.
-- **Show reasoning** shows the planner's own steps for that invoice: acceptable?, deadline, score maths,
-  each week checked with the budget left and the verdict, why this day, conclusion.
-
-## Differences from the web app (only in this file)
-
-- Upload is merged into the inbox: a small **Upload** button opens it as a dialog; the sidebar has no Upload item.
-- Opening the failed "IBAN matches vendor record" check marks the IBAN on the paper, and its note, in red.
-- "Block & flag" is **Reject** (red), "Block instead" is "Reject instead", "Blocked" is "Rejected".
-
-Every other screen is the app's own rendered markup and CSS, so it looks the same.
-What works when clicking freely: sidebar navigation, inbox filters and search, opening any invoice,
-Checks / Extracted fields / JSON, Record / File, field highlights, zoom and the override dialog (Bureau Lemaire),
-approve / reject / undo, Previous / Next, vendor filters, vendors and their tabs, audit filters and row details,
-accuracy thresholds, settings sections.
+Settings has no Demo mode section in this file. The sidebar's EN · DE · FR switch is there, but only the English
+screens are captured: DE and FR blink and stay put. The Pay plan is main's version (priority queue, suggested pay days, reasoning, Schedule, reminders, not in the
+plan) without the weekly budgets: no week boxes, bars or legend. Show reasoning, Schedule, Cancel, Schedule all and a
+reminder's Schedule now work one at a time.
 
 ## Rebuilding
 
-`src/` holds what the page is made from: `snapshots/` (each screen state, captured from the running app),
-`css/`, `fonts/`, `app.js` (the replica's runtime), `tour.js` + `tour.css` (the demo).
-After editing, run `python src/build.py`. `node src/serve.cjs` serves it on http://127.0.0.1:8790 if needed.
+`src/` holds what the page is made from: `capture/` (each screen's rendered `<main>`, the shell, CSS and fonts,
+captured from the running web app at 1440×860), `app.js` (the replica's runtime), `tour.js` + `tour.css` (the demo).
+Invoice images are read from `../cache/web-pages/` and re-encoded smaller. After editing, run `python src/build.py`
+(needs Pillow).
+
+To re-capture after the web app changes, run it (`pnpm dev` in `web/`), then save each state's visible `<main>`
+`outerHTML` to `src/capture/screens/<name>.html` with the names `app.js` expects (`inbox_all`, `inv_<id>_<view>_<panel>`,
+`vendor_<i>`, `settings_<section>`, …).

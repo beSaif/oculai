@@ -1,6 +1,6 @@
-/* Replica runtime. Every screen is the app's own rendered markup (captured per state);
-   this file routes between them, composes the invoice / vendor / audit screens from their
-   parts, and replays the interactions. Exposed as window.App for the guided demo. */
+/* Replica runtime. Every screen is the app's own rendered markup, captured per state from the
+   running web app; this file routes between them and replays the clicks that change state.
+   Exposed as window.App for the demo animation. */
 (() => {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
@@ -8,76 +8,60 @@
   const txt = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
 
   let SN = {};
+  let ORDER = [];
+  let VENDORS = [];
+  let IMGS = {};
   const has = (n) => Object.prototype.hasOwnProperty.call(SN, n);
-  /** A fresh, detached copy of a captured <main>. */
+  /** A fresh, detached copy of a captured <main>, its images filled in. */
   function snap(n) {
     if (!has(n)) return null;
     const t = document.createElement("template");
     t.innerHTML = SN[n];
-    return t.content.firstElementChild;
+    const m = t.content.firstElementChild;
+    $$("img[data-img]", m).forEach((im) => {
+      const src = IMGS[im.dataset.img];
+      if (src) im.src = src;
+    });
+    return m;
   }
 
   async function load() {
     const b64 = $("#snapshots").textContent.trim();
     const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"));
-    SN = JSON.parse(await new Response(stream).text());
+    const d = JSON.parse(await new Response(stream).text());
+    SN = d.screens;
+    ORDER = d.order;
+    VENDORS = d.vendors;
+    IMGS = JSON.parse($("#images").textContent);
   }
 
   /* ---------------- state ---------------- */
+  const DEMO = "doc-00aa7906af32";
   const fresh = () => ({
     route: "/inbox",
-    inbox: { view: "all", q: "" },
+    inbox: { view: "all", q: "", grouped: false },
     inv: {},
-    ven: { filter: "all", name: "Bureau Lemaire SA", tab: "ov", q: "" },
-    audit: { chip: null, open: new Set(), closed: new Set(), all: false, actor: "" },
-    acc: "0.85",
-    set: "models",
-    upload: { open: false, step: 0 },
-    plan: null,
+    ven: { filter: "with", i: null, pay: false },
+    set: "data",
+    dec: null, // the demo invoice's decision: null | "blocked" | "released"
+    pp: { why: null, sched: null }, // the Pay plan: a row's reasoning open; a row (or "all") scheduled
   });
   let S = fresh();
-  const invState = (id) =>
-    (S.inv[id] ||= { rtab: "checks", stab: "record", ftab: "fields", hl: null, zoom: 100, dec: null, undo: 0, ov: null, reason: "", err: "" });
-
-  let ORDER = [];        // invoice ids in inbox order
-  const VENDOR_OF = {};  // id -> vendor
-  const ID_OF = {};      // vendor -> id
-  let VNAMES = [];       // vendor names in vendor-master order
-  const FILTERS = ["all", "flagged", "bank", "nim"];
-  const CHIPS = ["ingested", "decided", "released", "blocked", "override", "settings", "vendor"];
-  const SETTINGS = { "Models & privacy": "models", "Decision rules": "decision", Approvals: "approvals", "Vendor data source": "vendor", Retention: "retention", "Users & roles": "users", Integrations: "integrations" };
-
-  function index() {
-    const m = snap("inbox_all");
-    $$("tbody a[href^='/invoices/']", m).forEach((a) => {
-      const id = a.getAttribute("href").split("/")[2];
-      if (!ORDER.includes(id)) ORDER.push(id);
-      VENDOR_OF[id] = txt(a);
-      ID_OF[txt(a)] = id;
-    });
-    VNAMES = vendorButtons(snap("ven_all_0")).map((b) => vendorName(b, Object.keys(ID_OF).concat(["DataForge GmbH"])));
-  }
+  const invState = (id) => (S.inv[id] ||= { view: "standard", panel: "fields", sel: null, risk: false });
+  const captured = (id) => has(`inv_${id}_standard_fields`);
+  const CAPTURED = () => ORDER.filter(captured).concat(captured(DEMO) && !ORDER.includes(DEMO) ? [DEMO] : []);
 
   /* ---------------- router ---------------- */
+  const ROUTES = ["/overview", "/inbox", "/pay-plan", "/vendors", "/audit", "/accuracy", "/settings"];
   function norm(p) {
-    p = p.replace(/\/+$/, "") || "/";
-    const m = p.match(/^\/invoices\/(inv-\d{3})/);
-    if (m) return "/invoices/" + m[1];
-    return ["/", "/inbox", "/vendors", "/audit", "/accuracy", "/settings", "/payment-run", "/pay-plan"].includes(p) ? p : "/inbox";
+    p = (p || "").replace(/[?#].*$/, "").replace(/\/+$/, "") || "/inbox";
+    const m = p.match(/^\/invoices\/(doc-[0-9a-f]+)$/);
+    if (m && captured(m[1])) return p;
+    return ROUTES.includes(p) ? p : "/inbox";
   }
   function go(p, { scroll = true } = {}) {
-    if (p === "/upload") {
-      go("/inbox");
-      openUpload();
-      return;
-    }
-    if (p === "/demo") {
-      window.Tour && window.Tour.start(0);
-      return;
-    }
     S.route = norm(p);
-    if (S.route !== "/inbox") S.upload.open = false;
     if (location.hash !== "#" + S.route && !/^#demo/.test(location.hash)) history.replaceState(null, "", "#" + S.route);
     render();
     if (scroll) window.scrollTo(0, 0);
@@ -89,540 +73,426 @@
   });
 
   /* ---------------- render ---------------- */
+  function screenFor(r) {
+    if (r.startsWith("/invoices/")) return invScreen(r.split("/")[2]);
+    if (r === "/overview") return "overview";
+    if (r === "/pay-plan") {
+      const { why, sched } = S.pp;
+      if (sched != null && has(`payplan_sched_${sched}`)) return `payplan_sched_${sched}`;
+      if (why != null && has(`payplan_why_${why}`)) return `payplan_why_${why}`;
+      return "payplan";
+    }
+    if (r === "/accuracy") return "accuracy";
+    if (r === "/audit") return S.dec && has("audit_" + S.dec) ? "audit_" + S.dec : "audit_empty";
+    if (r === "/settings") return "settings_" + S.set;
+    if (r === "/vendors") {
+      if (S.ven.i != null) return `vendor_${S.ven.i}${S.ven.pay && has(`vendor_${S.ven.i}_pay`) ? "_pay" : ""}`;
+      return "vendors_" + S.ven.filter;
+    }
+    return S.inbox.grouped && S.inbox.view === "all" ? "inbox_grouped" : "inbox_" + S.inbox.view;
+  }
+  function invScreen(id) {
+    const st = invState(id);
+    const base = `inv_${id}`;
+    if (introFor === id && has(`${base}_intro`)) return `${base}_intro`;
+    let view = st.view;
+    if (!has(`${base}_${view}_fields`)) view = "standard";
+    if (id === DEMO && st.sel === "uid" && view === "standard" && st.panel === "fields" && !S.dec && has(`${base}_sel_uid`)) return `${base}_sel_uid`;
+    if (id === DEMO && S.dec && has(`${base}_${view}_${st.panel}_${S.dec}`)) return `${base}_${view}_${st.panel}_${S.dec}`;
+    if (st.risk && !S.dec && has(`${base}_${view}_${st.panel}_risk`)) return `${base}_${view}_${st.panel}_risk`;
+    return `${base}_${view}_${st.panel}`;
+  }
+
+  /* ---------------- opening an invoice: photo → straightened → standardized ----------------
+     A port of the web app's DocIntro: the phone photo, the page found in it and pulled flat,
+     the values read lighting up, then each value flying to its place on the standard sheet. */
+  let introFor = null;
+  let introDone = Promise.resolve();
+  const IT = {
+    scan: [0, 800], dim: [250, 800], mark: [450, 950], warp: [950, 1900], outside: [950, 1450], outline: [1650, 1900],
+    pageIn: [1850, 2100], boxes: 2050, boxStep: 35,
+    standard: 2750, fly: 750, flyStep: 22, stageOut: [2750, 3250], sheetIn: [3050, 3500], chipsOut: [3400, 3600], done: 3650,
+  };
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  const prog = (t, [a, b]) => clamp((t - a) / (b - a));
+  const inOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+  const outE = (x) => 1 - (1 - x) ** 3;
+  const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  function homography(src, dst) {
+    const A = [];
+    for (let i = 0; i < 4; i++) {
+      const [x, y] = src[i];
+      const [u, w] = dst[i];
+      A.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u]);
+      A.push([0, 0, 0, x, y, 1, -w * x, -w * y, w]);
+    }
+    for (let c = 0; c < 8; c++) {
+      let p = c;
+      for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      [A[c], A[p]] = [A[p], A[c]];
+      for (let r = 0; r < 8; r++) {
+        if (r === c) continue;
+        const f = A[r][c] / A[c][c];
+        for (let k = c; k < 9; k++) A[r][k] -= f * A[c][k];
+      }
+    }
+    return [...A.map((row, i) => row[8] / row[i]), 1];
+  }
+  const matrix3d = (h) => `matrix3d(${h[0]},${h[3]},0,${h[6]},${h[1]},${h[4]},0,${h[7]},0,0,1,0,${h[2]},${h[5]},0,${h[8]})`;
+
+  /** Marks one of the Photo / Straightened / Standardized buttons as the current one. */
+  function setStepper(m, label) {
+    const bs = $$("[aria-label='Show the document as'] button", m);
+    const on = bs.find((b) => b.getAttribute("aria-pressed") === "true");
+    const to = bs.find((b) => txt(b) === label);
+    if (!on || !to || on === to) return;
+    const c = on.className;
+    on.className = to.className;
+    to.className = c;
+    on.setAttribute("aria-pressed", "false");
+    to.setAttribute("aria-pressed", "true");
+  }
+
+  function playIntro(m, speed = 0.8) {
+    const wrap = $("[data-intro]", m);
+    if (!wrap) return Promise.resolve();
+    const d = JSON.parse(wrap.dataset.intro);
+    const stage = wrap.children[1];
+    const layer = stage.firstElementChild;
+    const base = $("img", layer);
+    const scan = $(":scope > div", layer);
+    const outline = $("svg", layer);
+    const page = stage.lastElementChild;
+    const sheet = wrap.children[0];
+    const host = wrap.lastElementChild;
+    return new Promise((done) => {
+      const run = () => {
+        if (!wrap.isConnected) return done();
+        const W = stage.clientWidth;
+        const Hs = W * d.shapeA;
+        const sx = stage.offsetLeft;
+        const sy = stage.offsetTop;
+        const Wp = W;
+        const Hp = W * d.photoA;
+        const q = d.quad.map(([x, y]) => [x * Wp, y * Hp]);
+        const fit = Math.min(1, d.shapeA / d.photoA) * 0.94;
+        const ox = (W - Wp * fit) / 2;
+        const oy = (Hs - Hp * fit) / 2;
+        const q0 = q.map(([x, y]) => [ox + x * fit, oy + y * fit]);
+        const q1 = [[0, 0], [W, 0], [W, Hs], [0, Hs]];
+        const warpAt = (t) => matrix3d(homography(q, q.map((_, i) => lerp(q0[i], q1[i], t))));
+        Object.assign(layer.style, { width: Wp + "px", height: Hp + "px", transform: warpAt(0), opacity: "1" });
+        const els = d.chips.map((c) => {
+          const el = document.createElement("div");
+          Object.assign(el.style, {
+            position: "absolute",
+            left: sx + c.l * W + "px",
+            top: sy + c.t * Hs + "px",
+            width: c.w * W + "px",
+            height: c.h * Hs + "px",
+            borderRadius: "3px",
+            boxSizing: "border-box",
+            border: `1.5px solid ${c.bad ? "#b42318" : "#b45309"}`,
+            background: c.bad ? "rgba(254,228,226,0.75)" : "rgba(253,230,138,0.55)",
+            mixBlendMode: "multiply",
+            opacity: "0",
+            transform: "scale(1.25)",
+          });
+          host.appendChild(el);
+          return el;
+        });
+        const end = IT.done;
+        const t0 = performance.now();
+        let paged = false;
+        let flown = false;
+        const frame = (now) => {
+          if (!wrap.isConnected) return done();
+          const t = Math.min(end, (now - t0) * speed);
+          layer.style.transform = warpAt(inOut(prog(t, IT.warp)));
+          const sc = prog(t, IT.scan);
+          scan.style.top = sc * 100 + "%";
+          scan.style.opacity = String(sc > 0 && sc < 1 ? 1 : 0);
+          base.style.filter = `brightness(${1 - 0.45 * prog(t, IT.dim)}) saturate(${1 - 0.5 * prog(t, IT.dim)})`;
+          base.style.opacity = String(1 - prog(t, IT.outside));
+          const mk = outE(prog(t, IT.mark));
+          outline.style.setProperty("--draw", String(1 - mk));
+          outline.style.opacity = String(mk * (1 - prog(t, IT.outline)));
+          page.style.opacity = String(prog(t, IT.pageIn));
+          if (!paged && t >= IT.pageIn[0]) {
+            paged = true;
+            setStepper(m, "Straightened");
+          }
+          if (!flown) {
+            els.forEach((el, i) => {
+              const b = outE(clamp((t - IT.boxes - i * IT.boxStep) / 220));
+              el.style.opacity = String(b);
+              el.style.transform = `scale(${1.25 - 0.25 * b})`;
+            });
+          }
+          // Each value flies to its place on the standard sheet, which fades in as the page goes.
+          if (t >= IT.standard && !flown) {
+            flown = true;
+            setStepper(m, "Standardized");
+            const wr = wrap.getBoundingClientRect();
+            els.forEach((el, i) => {
+              const c = d.chips[i];
+              const to = c.k && $(`[data-sheet="${c.k}"]`, sheet);
+              el.style.transform = "none";
+              el.style.opacity = "1";
+              if (!to) return;
+              const r = to.getBoundingClientRect();
+              el.animate(
+                [
+                  { left: el.style.left, top: el.style.top, width: el.style.width, height: el.style.height },
+                  {
+                    left: r.left - wr.left + "px",
+                    top: r.top - wr.top + "px",
+                    width: r.width + "px",
+                    height: r.height + "px",
+                    borderColor: c.bad ? "#b42318" : "rgba(180,83,9,0)",
+                    background: c.bad ? "#fee4e2" : "#fde68a",
+                  },
+                ],
+                { duration: IT.fly / speed, delay: (i * IT.flyStep) / speed, easing: "cubic-bezier(0.77, 0, 0.175, 1)", fill: "forwards" },
+              );
+            });
+          }
+          if (t >= IT.standard) {
+            const o = inOut(prog(t, IT.stageOut));
+            stage.style.opacity = String(1 - o);
+            stage.style.transform = `scale(${1 - 0.04 * o})`;
+            stage.style.filter = `blur(${o * 2}px)`;
+            sheet.style.opacity = String(inOut(prog(t, IT.sheetIn)));
+            host.style.opacity = String(1 - prog(t, IT.chipsOut));
+          }
+          if (t >= end) return done();
+          requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      };
+      Promise.all($$("img", stage).map((im) => im.decode().catch(() => {}))).then(run);
+    });
+  }
+
+  /** Opens an invoice the way the app does: with the opening animation when it was captured. */
+  function openInvoice(id) {
+    if (!has(`inv_${id}_intro`)) return go("/invoices/" + id);
+    introFor = id;
+    go("/invoices/" + id);
+    introFor = null;
+    Object.assign(invState(id), { view: "standard", panel: "fields", sel: null, risk: false });
+    introDone = playIntro($("#shell > main")).then(() => {
+      if (S.route === "/invoices/" + id && $("#shell > main [data-intro]")) render();
+    });
+    return introDone;
+  }
+
   function render() {
-    const r = S.route;
-    let m;
-    if (r === "/") m = snap("overview");
-    else if (r === "/inbox") m = renderInbox();
-    else if (r.startsWith("/invoices/")) m = renderInvoice(r.split("/")[2]);
-    else if (r === "/vendors") m = renderVendors();
-    else if (r === "/audit") m = renderAudit();
-    else if (r === "/accuracy") m = snap("acc_" + S.acc);
-    else if (r === "/settings") m = snap("settings_" + S.set);
-    else if (r === "/payment-run") m = snap("payrun");
-    else if (r === "/pay-plan") m = window.Plan.render();
+    const m = snap(screenFor(S.route));
     $("#shell > main").replaceWith(m);
-    setNav(r);
-    renderUpload();
+    if (S.route === "/inbox") filterInbox(m);
+    setNav(S.route);
     document.dispatchEvent(new CustomEvent("app:render"));
   }
 
-  const NAV_ON = "bg-hover font-medium text-ink shadow-[inset_0_0_0_1px_rgba(23,23,23,0.06)]".split(" ");
+  /* The navigation's link styles, read from the captured sidebar (and the narrow-screen header):
+     the current page's and any other's, per menu. */
+  const navMenus = () => $$("#shell > aside nav[aria-label=Main], #shell > header nav[aria-label=Main]");
+  const NAV = new Map();
   function setNav(r) {
     const section = r.startsWith("/invoices/") ? "/inbox" : r;
-    $$("header nav a").forEach((a) => {
-      const on = a.getAttribute("href") === section;
-      NAV_ON.forEach((c) => a.classList.toggle(c, on));
-      a.classList.toggle("text-muted", !on);
-      on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+    navMenus().forEach((nav) => {
+      const links = $$("a[href^='/']", nav);
+      if (!NAV.has(nav)) {
+        const on = links.find((a) => a.getAttribute("aria-current") === "page");
+        const off = links.find((a) => a !== on && a.getAttribute("href") !== (on && on.getAttribute("href")));
+        NAV.set(nav, { on: on ? on.className : "", off: off ? off.className : "" });
+      }
+      const c = NAV.get(nav);
+      links.forEach((a) => {
+        const on = a.getAttribute("href") === section;
+        if (c.on && c.off) a.className = on ? c.on : c.off;
+        on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+      });
     });
   }
 
   /* ---------------- inbox ---------------- */
-  function renderInbox() {
-    const m = snap("inbox_" + S.inbox.view);
-    const q = $("#q", m);
-    if (q) q.setAttribute("value", S.inbox.q);
-    filterInbox(m);
-    return m;
-  }
-  function filterInbox(m) {
+  function filterInbox(m = $("#shell > main")) {
+    const input = $("section[aria-label=Invoices] input[type=search]", m);
+    if (input && input.value !== S.inbox.q) input.value = S.inbox.q;
     const q = S.inbox.q.trim().toLowerCase();
-    $$("tbody tr", m).forEach((tr) => (tr.style.display = !q || txt(tr).toLowerCase().includes(q) ? "" : "none"));
-  }
-
-  /* ---------------- upload (merged into the inbox) ---------------- */
-  let upTimer = null;
-  function openUpload() {
-    S.upload.open = true;
-    if (!upTimer) S.upload.step = 0;
-    renderUpload();
-  }
-  function closeUpload() {
-    S.upload.open = false;
-    clearInterval(upTimer);
-    upTimer = null;
-    S.upload.step = 0;
-    renderUpload();
-  }
-  function runUpload() {
-    clearInterval(upTimer);
-    S.upload.step = 1;
-    renderUpload();
-    upTimer = setInterval(() => {
-      if (S.upload.step >= 7) {
-        clearInterval(upTimer);
-        upTimer = null;
-        return;
-      }
-      S.upload.step++;
-      renderUpload();
-    }, 850);
-  }
-  function renderUpload() {
-    let ov = $("#up-modal");
-    if (!S.upload.open || S.route !== "/inbox") {
-      if (ov) ov.remove();
-      return;
-    }
-    if (!ov) {
-      ov = document.createElement("div");
-      ov.id = "up-modal";
-      ov.innerHTML =
-        '<div class="up-back" data-up-close="1"></div><div class="up-card" role="dialog" aria-modal="true" aria-labelledby="up-h">' +
-        '<div class="up-head"><div><h2 id="up-h">Upload invoices</h2><p>Added to this inbox as soon as they are decided.</p></div>' +
-        '<button type="button" class="up-x" data-up-close="1" aria-label="Close upload">' +
-        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>' +
-        '<div class="up-body"></div></div>';
-      document.body.appendChild(ov);
-    }
-    const m = snap("upload_" + S.upload.step);
-    const col = m.querySelector(":scope > div.items-start > div");
-    const body = $(".up-body", ov);
-    const keep = body.scrollTop;
-    body.replaceChildren(...col.children);
-    body.scrollTop = keep;
-    document.dispatchEvent(new CustomEvent("app:render"));
-  }
-
-  /* ---------------- invoice detail ---------------- */
-  const grid = (m) => m.querySelector(":scope > div.grid");
-  const docCol = (m) => grid(m).children[0];
-  const rightCol = (m) => grid(m).children[1];
-
-  function renderInvoice(id) {
-    const st = invState(id);
-    const base = snap("invd_" + id) || snap("invd_inv-001");
-    const lemaire = id === "inv-002";
-
-    // Left: the document (zoom, field highlight, stamp).
-    let docSrc = null;
-    if (st.dec === "rejected" && lemaire) docSrc = snap("inv_rejected");
-    else if (st.dec === "released" && id === "inv-001") docSrc = snap("inv1_released");
-    else if (st.hl != null && lemaire) docSrc = snap("inv_fields_hl" + st.hl);
-    else if (st.zoom !== 100 && lemaire) docSrc = snap("inv_zoom" + st.zoom);
-    if (docSrc) docCol(base).replaceWith(docCol(docSrc));
-    else if (st.dec === "rejected" || st.dec === "released") addStamp(base, st.dec);
-
-    // Right: tabs, the open panel, the decision.
-    const R = rightCol(base);
-    const fieldsSnap = () => snap(st.hl != null && lemaire ? "inv_fields_hl" + st.hl : "invd_" + id + "_fields");
-    if (st.rtab === "fields") {
-      const f = snap("invd_" + id + "_fields");
-      if (f) $("[role=tablist]", R).replaceWith($("[role=tablist]", rightCol(f)));
-      const p = st.ftab === "json" ? snap("invd_" + id + "_json") : fieldsSnap();
-      if (p) $(":scope > [role=tabpanel]", R).replaceWith($(":scope > [role=tabpanel]", rightCol(p)));
-      if (st.ftab === "fields" && st.hl != null && !lemaire) {
-        const b = $$("[role=tabpanel] button[aria-pressed]", R)[st.hl];
-        if (b) {
-          b.setAttribute("aria-pressed", "true");
-          b.classList.replace("bg-white", "bg-[rgba(23,23,23,0.10)]");
-        }
-      }
-    } else if (st.stab === "file") {
-      const p = snap("invd_" + id + "_file");
-      if (p) $(":scope > [role=tabpanel]", R).replaceWith($(":scope > [role=tabpanel]", rightCol(p)));
-    }
-    if (st.dec) $("section[aria-labelledby=dec-h]", R).replaceWith(decisionSection(id, st));
-    if (st.ov) base.appendChild(overrideDialog(id, st));
-    // The failed IBAN check: open it, and the IBANs on the paper turn red.
-    const d = ibanDetails(base);
-    if (d && st.ibanOpen) d.open = true;
-    ibanAlert(base, !!(d && st.ibanOpen));
-    return base;
-  }
-
-  const ibanDetails = (m) => $$("section[aria-labelledby=chk-h] details", m).find((d) => /^IBAN matches/.test(txt($("summary", d))));
-  /** Marks the IBAN printed on the paper and its "not the IBAN on file" note in red. */
-  function ibanAlert(m, on) {
-    const art = $("article", m);
-    if (!art) return;
-    $$("span", art).forEach((sp) => {
-      const t = txt(sp);
-      const iban = !sp.children.length && /^[A-Z]{2}\d{2}( ?\d{4}){4} ?\d$/.test(t.replace(/\s+/g, " "));
-      const note = sp.getAttribute("lang") === "en" && /IBAN on file/.test(t);
-      if (iban || note) sp.classList.toggle("iban-alert", on);
-    });
-  }
-  document.addEventListener(
-    "toggle",
-    (e) => {
-      const d = e.target;
-      if (!(d instanceof HTMLDetailsElement) || !S.route.startsWith("/invoices/")) return;
-      const main = $("#shell > main");
-      if (d !== ibanDetails(main)) return;
-      invState(S.route.split("/")[2]).ibanOpen = d.open;
-      ibanAlert(main, d.open);
-    },
-    true
-  );
-
-  function addStamp(m, dec) {
-    const src = docCol(snap(dec === "rejected" ? "inv_rejected" : "inv1_released"));
-    const stamp = $("[aria-label^='Stamp']", src);
-    const art = $("article", docCol(m));
-    if (stamp && art) art.appendChild(stamp);
-  }
-
-  function nextOpen(id) {
-    const i = ORDER.indexOf(id);
-    for (let k = 1; k < ORDER.length; k++) {
-      const n = ORDER[(i + k) % ORDER.length];
-      const m = snap("invd_" + n);
-      if (m && $("section[aria-labelledby=dec-h] h2", m) && txt($("section[aria-labelledby=dec-h] h2", m)) === "Recommendation" && !(S.inv[n] && S.inv[n].dec)) return n;
-    }
-    return null;
-  }
-
-  function decisionSection(id, st) {
-    let src;
-    if (st.dec === "rejected") src = snap("inv_rejected");
-    else src = snap("inv1_released");
-    const sec = $("section[aria-labelledby=dec-h]", rightCol(src));
-    if (st.dec === "lead") {
-      const word = $("[role=status] > div", sec);
-      word.textContent = "With AP lead";
-      word.style.color = "#171717";
-      $("[role=status] > div:nth-child(2)", sec).textContent = "sent at 10:43 · waiting for approval";
-      const quote = document.createElement("div");
-      quote.className = "mt-1 text-[13px] leading-5 text-body";
-      quote.textContent = "“" + st.reason + "”";
-      $("[role=status]", sec).appendChild(quote);
-    }
-    // "Next: <vendor>" button
-    const nb = $$("button", sec).find((b) => txt(b).startsWith("Next:"));
-    const n = nextOpen(id);
-    if (nb) {
-      if (!n) nb.remove();
-      else {
-        nb.dataset.next = n;
-        const tn = [...nb.childNodes].find((c) => c.nodeType === 3 && c.textContent.includes("Next"));
-        if (tn) tn.textContent = "Next: " + VENDOR_OF[n];
-      }
-    }
-    const quiet = $$("button", sec).pop();
-    if (quiet && st.undo > 0) quiet.textContent = "Undo · " + st.undo + " s";
-    else if (quiet) quiet.textContent = "Reopen";
-    return sec;
-  }
-
-  function overrideDialog(id, st) {
-    const m = snap("inv_override");
-    const dlg = m.lastElementChild;
-    const ta = $("textarea", dlg);
-    if (ta) ta.textContent = st.reason;
-    if (st.err) {
-      const e = document.createElement("div");
-      e.setAttribute("role", "alert");
-      e.className = "mt-2 text-[13px] text-[#b42318]";
-      e.textContent = st.err;
-      ta.parentElement.appendChild(e);
-    }
-    return dlg;
-  }
-
-  let undoTimer = null;
-  function decide(id, dec) {
-    const st = invState(id);
-    Object.assign(st, { dec, undo: 5, ov: null, err: "" });
-    clearInterval(undoTimer);
-    undoTimer = setInterval(() => {
-      st.undo--;
-      if (S.route !== "/invoices/" + id) return;
-      const sec = $("main section[aria-labelledby=dec-h]");
-      const q = sec && $$("button", sec).pop();
-      if (st.undo <= 0) {
-        clearInterval(undoTimer);
-        if (q) q.textContent = "Reopen";
-      } else if (q) q.textContent = "Undo · " + st.undo + " s";
-    }, 1000);
-    render();
-  }
-
-  /* ---------------- vendors ---------------- */
-  const vendorButtons = (m) => $$("section[aria-labelledby=vl-title] ul > li > button", m);
-  const vendorName = (b, names) => (names || VNAMES).find((n) => txt(b).startsWith(n)) || txt(b);
-  function renderVendors() {
-    const V = S.ven;
-    const list = vendorButtons(snap("ven_" + V.filter + "_0")).map((b) => vendorName(b));
-    let i = list.indexOf(V.name);
-    if (i < 0) {
-      i = 0;
-      V.name = list[0];
-      V.tab = "ov";
-    }
-    const m = snap("ven_" + V.filter + "_" + i);
-    if (V.tab !== "ov") {
-      const t = snap("ven_all_" + VNAMES.indexOf(V.name) + "_" + V.tab);
-      if (t) $("section[aria-label='Vendor record']", m).replaceWith($("section[aria-label='Vendor record']", t));
-    }
-    const q = $("section[aria-labelledby=vl-title] input", m);
-    if (q) q.setAttribute("value", V.q);
-    filterVendors(m);
-    return m;
-  }
-  function filterVendors(m) {
-    const q = S.ven.q.trim().toLowerCase();
-    $$("section[aria-labelledby=vl-title] ul > li", m).forEach((li) => (li.style.display = !q || txt(li).toLowerCase().includes(q) ? "" : "none"));
-  }
-
-  /* ---------------- audit ---------------- */
-  const rowKey = (li) => txt(li.firstElementChild);
-  function renderAudit() {
-    const A = S.audit;
-    const m = snap(A.chip ? "audit_f_" + A.chip : A.all ? "audit_expanded" : "audit");
-    const ex = new Map($$("li", snap("audit_expanded")).filter((li) => li.children.length > 1).map((li) => [rowKey(li), li]));
-    $$("li", m).forEach((li) => {
-      const k = rowKey(li);
-      if (li.children.length > 1) {
-        if (A.closed.has(k) && !A.all) {
-          li.lastElementChild.remove();
-          const b = $("button[aria-expanded]", li);
-          if (b) {
-            b.setAttribute("aria-expanded", "false");
-            const svg = $("svg", b);
-            if (svg) svg.style.transform = "rotate(0deg)";
-          }
-        }
-        return;
-      }
-      if ((A.all || A.open.has(k)) && ex.has(k)) li.replaceWith(ex.get(k).cloneNode(true));
-    });
-    const eb = $$("button", m).find((b) => /^(Expand|Collapse) all$/.test(txt(b)));
-    if (eb) eb.textContent = A.all ? "Collapse all" : "Expand all";
-    const sel = $("select", m);
-    if (sel && A.actor) {
-      $$("option", sel).forEach((o) => (o.selected = o.value === A.actor || o.textContent === A.actor));
-      const who = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : "";
-      $$("li", m).forEach((li) => {
-        if (!li.firstElementChild || li.firstElementChild.tagName !== "DIV") return;
-        if (!txt(li.firstElementChild).includes(who)) li.style.display = "none";
-      });
-    }
-    return m;
+    $$("section[aria-label=Invoices] tbody tr", m).forEach((tr) => (tr.style.display = !q || txt(tr).toLowerCase().includes(q) ? "" : "none"));
   }
 
   /* ---------------- clicks ---------------- */
-  const btnText = (b) => txt(b);
-  function onClick(e) {
-    const t = e.target;
-    if (t.closest("[data-up-close]")) return closeUpload();
-    if (t.closest("[data-upload]")) return openUpload();
-    if (t.closest("#up-modal button") && /sample|Choose files/.test(txt(t.closest("button")))) return runUpload();
+  const VIEWS = { Standardized: "standard", Straightened: "page", Original: "page", Photo: "photo" };
+  const SETTINGS = { "Data set": "data", "Models & privacy": "models", "Decision rules": "rules", Approvals: "approvals", "Vendor data source": "vendor", Retention: "retention", "Users & roles": "users", Integrations: "integrations" };
+  const INBOX_VIEWS = [["all", /^All/], ["pay", /^Pay\s*\d/], ["dontpay", /^Don.t pay/], ["wrong", /^Model wrong/]];
+  const VEN_FILTERS = [["with", /^With invoices/], ["flagged", /^Flagged/], ["all", /^All \d/], ["unknown", /^Unknown vendors/]];
 
-    const a = t.closest("a[href]");
-    if (a) {
-      const h = a.getAttribute("href");
-      if (h.startsWith("/")) {
-        e.preventDefault();
-        if (t.closest("#up-modal")) closeUpload();
-        go(h);
-      }
+  function onClick(e) {
+    // A click on the opening animation skips it, as in the app.
+    if (e.target.closest("[data-intro]")) return render();
+    const el = e.target.closest("a, button, [role=tab]");
+    if (!el || !$("#shell").contains(el)) return;
+    // The EN · DE · FR switch: this file carries the English screens only.
+    if (el.closest("[role=group][aria-label=Language]")) {
+      if (el.getAttribute("lang") !== "en") flash(el);
       return;
     }
-    const b = t.closest("main button, main summary");
-    const r = S.route;
 
-    if (r === "/inbox") {
-      if (b && b.closest("[aria-label='Saved views']")) {
-        S.inbox.view = ["all", "pay", "review", "dontpay"][$$("button", b.parentElement).indexOf(b)];
+    if (el.tagName === "A") {
+      const href = el.getAttribute("href") || "";
+      e.preventDefault();
+      if (el.dataset.pdf) return;
+      const p = href.replace(/[?#].*$/, "");
+      if (p.startsWith("/invoices/")) {
+        if (captured(p.split("/")[2])) openInvoice(p.split("/")[2]);
+        else flash(el);
+        return;
+      }
+      if (ROUTES.includes(p)) go(p);
+      return;
+    }
+
+    const t = txt(el);
+    const r = S.route;
+    if (r === "/pay-plan") {
+      // One thing at a time, as captured: a row's reasoning open, or a row (or every row) scheduled.
+      const rows = $$("main .pp-list > li");
+      const li = el.closest(".pp-list > li");
+      const i = li ? rows.indexOf(li) : -1;
+      if (i >= 0 && el.hasAttribute("aria-expanded")) {
+        S.pp = { why: S.pp.why === i ? null : i, sched: null };
         return render();
       }
-      const tr = t.closest("main tbody tr");
-      const link = tr && $("a[href]", tr);
-      if (link) return go(link.getAttribute("href"));
+      if (i >= 0 && /^Schedule/.test(t)) return (S.pp = { why: null, sched: i }), render();
+      if (i >= 0 && /^Cancel$/.test(t)) return (S.pp = { why: null, sched: null }), render();
+      if (/^Schedule all/.test(t)) return (S.pp = { why: null, sched: "all" }), render();
+      if (/^Schedule now$/.test(t)) {
+        // A reminder: schedule the invoice it is about.
+        const item = el.closest("li");
+        const name = item && txt($("b", item) || item);
+        const j = rows.findIndex((row) => name && name.startsWith(txt($(".pp-v", row))));
+        if (j >= 0) return (S.pp = { why: null, sched: j }), render();
+      }
       return;
     }
-
-    if (r.startsWith("/invoices/") && b) {
+    if (r === "/inbox") {
+      if (el.closest("[aria-label='Saved views']")) {
+        const v = INBOX_VIEWS.find(([, re]) => re.test(t));
+        if (v) S.inbox.view = v[0];
+        return render();
+      }
+      if (/^Group by vendor/.test(t)) {
+        S.inbox.grouped = !S.inbox.grouped;
+        if (S.inbox.grouped) S.inbox.view = "all";
+        return render();
+      }
+      return;
+    }
+    if (r.startsWith("/invoices/")) {
       const id = r.split("/")[2];
       const st = invState(id);
-      const label = btnText(b);
-      if (b.closest("[aria-label='Invoice details']")) {
-        st.rtab = label.startsWith("Checks") ? "checks" : "fields";
+      if (VIEWS[t] && el.hasAttribute("aria-pressed")) {
+        st.view = VIEWS[t];
         return render();
       }
-      if (b.closest("[aria-label='Show extracted data as']")) {
-        st.ftab = label === "JSON" ? "json" : "fields";
-        return render();
-      }
-      if (b.closest("[role=tabpanel][aria-label=Fields]") && b.hasAttribute("aria-pressed")) {
-        const i = $$("[role=tabpanel][aria-label=Fields] button[aria-pressed]").indexOf(b);
-        st.hl = st.hl === i ? null : i;
-        return render();
-      }
-      if (b.closest("section[aria-labelledby=chk-h]") && /^(Record|File)/.test(label)) {
-        st.stab = label.startsWith("File") ? "file" : "record";
-        return render();
-      }
-      if (/^(100|125|150)%$/.test(label)) {
-        st.zoom = parseInt(label, 10);
-        return render();
-      }
-      if (label === "Previous" || label === "Next") {
-        const i = ORDER.indexOf(id) + (label === "Next" ? 1 : -1);
-        if (ORDER[i]) go("/invoices/" + ORDER[i]);
+      if (el.closest("section[aria-label='Invoice risk score']")) return (st.risk = !st.risk), render();
+      if (/^Extracted fields$/.test(t)) return (st.panel = "fields"), render();
+      if (/^Checks/.test(t)) return (st.panel = "checks"), render();
+      if (/^(Previous|Next|Next invoice)$/.test(t)) {
+        const list = CAPTURED();
+        const i = list.indexOf(id);
+        const j = i + (t === "Previous" ? -1 : 1);
+        if (i >= 0 && j >= 0 && j < list.length) go("/invoices/" + list[j]);
         return;
       }
-      if (label === "Copy JSON") {
-        const pre = $("main pre");
-        try {
-          navigator.clipboard.writeText(pre.textContent);
-        } catch (_) {}
-        b.textContent = "Copied";
-        setTimeout(() => (b.textContent = "Copy JSON"), 1600);
-        return;
-      }
-      if (b.closest("[role=dialog]")) {
-        if (label === "Cancel") {
-          st.ov = null;
-          st.err = "";
-          return render();
-        }
-        if (b.type === "submit" || /AP lead|Release|Reject/.test(label)) {
-          e.preventDefault();
-          const r2 = st.reason.trim();
-          if (r2.length < 10) {
-            st.err = r2.length
-              ? "Add a bit more: at least 10 characters, so the AP lead and auditors can follow your reasoning."
-              : "Write a reason before you go against the recommendation.";
-            return render();
-          }
-          return decide(id, st.ov === "released" && /AP lead/.test(label) ? "lead" : st.ov);
-        }
-        return;
-      }
-      if (b.closest("section[aria-labelledby=dec-h]")) {
-        if (label === "Reject") return decide(id, "rejected");
-        if (label === "Release payment" || label === "Confirm fields") return decide(id, "released");
-        if (/^(Release anyway|Release without confirming|Reject instead)$/.test(label)) {
-          const action = label.startsWith("Reject") ? "rejected" : "released";
-          if (id === "inv-002") {
-            Object.assign(st, { ov: action, reason: "", err: "" });
-            return render();
-          }
-          return decide(id, action);
-        }
-        if (b.dataset.next) return go("/invoices/" + b.dataset.next);
-        if (/^(Undo|Reopen)/.test(label) && st.dec) {
-          Object.assign(st, { dec: null, undo: 0 });
-          clearInterval(undoTimer);
+      if (id === DEMO) {
+        if (/^Block/.test(t)) return (S.dec = "blocked"), render();
+        if (/^Release anyway/.test(t)) return (S.dec = "released"), render();
+        if (/^(Undo|Reopen)/.test(t)) return (S.dec = null), render();
+        const label = el.getAttribute("aria-label") || "";
+        if (/^UID[:,] .*Select it/.test(label)) {
+          st.view = "standard";
+          st.panel = "fields";
+          st.sel = st.sel === "uid" ? null : "uid";
           return render();
         }
       }
       return;
     }
-
-    if (r === "/vendors" && b) {
-      const V = S.ven;
-      if (b.closest("[aria-label='Filter vendors']")) {
-        V.filter = FILTERS[$$("button", b.parentElement).indexOf(b)];
+    if (r === "/vendors") {
+      const f = VEN_FILTERS.find(([, re]) => re.test(t));
+      if (f) {
+        S.ven = { filter: f[0], i: null, pay: false };
         return render();
       }
-      if (b.closest("section[aria-labelledby=vl-title] li") && b.parentElement.tagName === "LI") {
-        V.name = vendorName(b);
-        V.tab = "ov";
+      if (el.closest("[aria-label='Vendor record sections']")) {
+        S.ven.pay = /^Past payments/.test(t);
+        if (S.ven.i == null) S.ven.i = 0;
         return render();
       }
-      if (b.getAttribute("role") === "tab") {
-        const l = btnText(b);
-        V.tab = l.startsWith("Bank") ? "bank" : l.startsWith("POs") ? "pos" : l.startsWith("Invoices") ? "inv" : "ov";
-        return render();
-      }
-      return;
-    }
-
-    if (r === "/audit" && b) {
-      const A = S.audit;
-      const chips = $$("main button[aria-pressed]");
-      if (chips.includes(b)) {
-        const c = CHIPS[chips.indexOf(b)];
-        A.chip = A.chip === c ? null : c;
-        return render();
-      }
-      if (/^(Expand|Collapse) all$/.test(btnText(b))) {
-        A.all = !A.all;
-        if (!A.all) A.open.clear();
-        A.closed.clear();
-        return render();
-      }
-      const li = b.closest("li");
-      if (li && b.hasAttribute("aria-expanded")) {
-        const k = rowKey(li);
-        if (b.getAttribute("aria-expanded") === "true") {
-          A.open.delete(k);
-          A.closed.add(k);
-          A.all = false;
-        } else {
-          A.open.add(k);
-          A.closed.delete(k);
-        }
+      const label = el.getAttribute("aria-label") || "";
+      const i = VENDORS.findIndex((n) => label.startsWith(n + ", V-"));
+      if (i >= 0) {
+        S.ven.i = i;
+        S.ven.pay = false;
         return render();
       }
       return;
     }
-
-    if (r === "/accuracy" && b && /^0\.\d\d$/.test(btnText(b))) {
-      S.acc = btnText(b);
-      return render();
-    }
-    if (r === "/settings" && b && SETTINGS[btnText(b)]) {
-      S.set = SETTINGS[btnText(b)];
+    if (r === "/settings" && SETTINGS[t]) {
+      S.set = SETTINGS[t];
       return render();
     }
   }
 
-  function onInput(e) {
-    const t = e.target;
-    if (S.route === "/inbox" && t.id === "q") {
-      S.inbox.q = t.value;
-      filterInbox($("#shell > main"));
-    } else if (S.route === "/vendors" && t.closest("section[aria-labelledby=vl-title]")) {
-      S.ven.q = t.value;
-      filterVendors($("#shell > main"));
-    } else if (t.tagName === "TEXTAREA" && t.closest("[role=dialog]")) {
-      const st = invState(S.route.split("/")[2]);
-      st.reason = t.value;
-    } else if (S.route === "/audit" && t.tagName === "SELECT") {
-      S.audit.actor = t.value;
-      render();
-    }
+  /** A link to an invoice this file does not carry: a short nudge instead of a dead click. */
+  function flash(el) {
+    el.animate([{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }], { duration: 360 });
   }
 
-  async function boot() {
-    await load();
-    index();
+  /* ---------------- boot ---------------- */
+  load().then(() => {
     document.addEventListener("click", onClick);
-    document.addEventListener("input", onInput);
-    document.addEventListener("change", (e) => e.target.tagName === "SELECT" && onInput(e));
-    document.addEventListener("submit", (e) => e.preventDefault());
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && S.upload.open && !(window.Tour && window.Tour.active)) closeUpload();
+    document.addEventListener("input", (e) => {
+      if (S.route === "/inbox" && e.target.matches("section[aria-label=Invoices] input[type=search]")) {
+        S.inbox.q = e.target.value;
+        filterInbox();
+      }
     });
     const h = location.hash.slice(1);
-    go(h && !/^demo/.test(h) ? h : "/inbox");
+    go(/^demo/.test(h) || !h ? "/inbox" : h);
+    window.App.ready = true;
     document.dispatchEvent(new CustomEvent("app:ready"));
-  }
+  });
 
   window.App = {
+    ready: false,
+    DEMO,
     get S() {
       return S;
     },
     go,
-    render,
-    reset() {
-      clearInterval(undoTimer);
-      clearInterval(upTimer);
-      upTimer = null;
-      S = fresh();
-      $("#up-modal") && $("#up-modal").remove();
+    openInvoice,
+    /** Resolves when the last opening animation has reached the straightened page. */
+    get introDone() {
+      return introDone;
     },
-    inv: (id, patch) => Object.assign(invState(id), patch || {}),
-    openUpload,
-    closeUpload,
-    runUpload,
-    ready: false,
+    /** Back to a clean state (no decisions, default views), staying on the page that is shown. */
+    reset() {
+      const route = S.route;
+      S = fresh();
+      S.route = route;
+    },
+    inv(id, o) {
+      Object.assign(invState(id), o);
+    },
+    setQuery(q) {
+      S.inbox.q = q;
+      filterInbox();
+    },
   };
-  document.addEventListener("app:ready", () => (window.App.ready = true));
-  boot();
 })();

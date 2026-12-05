@@ -1,6 +1,8 @@
-/* Guided demo: 4 chapters, 7 beats, played on the real screens.
-   → / Space next · ← back · Esc ends · D (or the button) starts · #demo=N opens beat N.
-   Each beat sets up its own state, so jumping around is safe. */
+/* The demo: beats played on the real screens, shown only with a moving cursor, click ripples
+   and a spotlight on what matters. No captions, no on-screen controls.
+   D starts · → / Space next · ← back · Esc ends · #demo=N opens beat N.
+   Each beat sets up its own state, so jumping around is safe. The comment on each beat says
+   what it shows; nothing is displayed. */
 (() => {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
@@ -10,152 +12,169 @@
   const CANCEL = Symbol("cancel");
   const App = () => window.App;
 
-  const CH = ["Inbox", "Invoice", "Vendors", "Pay plan"];
-
   /* ---------- small finders ---------- */
-  const viewTab = (i) => () => $$("main [aria-label='Saved views'] button")[i];
-  const invTab = (i) => () => $$("main [aria-label='Invoice details'] button")[i];
-  const fieldBtn = (i) => () => $$("main [role=tabpanel][aria-label=Fields] button[aria-pressed]")[i];
-  const vendorBtn = (name) => () => $$("main section[aria-labelledby=vl-title] ul > li > button").find((b) => txt(b).startsWith(name));
-  const decision = () => $("main section[aria-labelledby=dec-h]");
+  const DEMO = "doc-00aa7906af32";
+  const byText = (sel, re) => () => $$(sel).find((b) => re.test(txt(b)));
+  const decision = () => $("main section[aria-labelledby=ddec-h]");
+  const uidField = () => $("main [role=tabpanel] button[aria-label^='UID']");
+  const risk = () => $("main section[aria-label='Invoice risk score']");
+  /** The "MODEL" half of the expanded risk card: how sure the model is about what it read. */
+  const modelPart = () => {
+    const r = risk();
+    const h = r && $$("*", r).find((e) => e.children.length === 0 && /^MODEL\b/i.test(txt(e)));
+    return h && (h.closest("div:has(> * + *)") || h.parentElement);
+  };
+  /** The Pay plan's pay day column ("Suggested pay day"), header and every row. */
+  const payOnColumn = () => {
+    const k = $$("main .pp-th > *").findIndex((h) => /pay (day|on)/i.test(txt(h))) + 1;
+    if (!k) return null;
+    const cells = [$(`main .pp-th > :nth-child(${k})`), ...$$(`main .pp-list .pp-grid > :nth-child(${k})`)].filter(Boolean);
+    return cells.length ? [cells] : null;
+  };
+  /** A row of the Pay plan's queue, and its buttons. */
+  const ppRow = (i) => $$("main .pp-list > li")[i];
+  const ppBtn = (i, re) => () => ppRow(i) && $$("button", ppRow(i)).find((b) => re.test(txt(b)));
+  /** A Pay invoice on the Overview calendar that can be dragged, and a business day two cells before it. */
+  const dragPick = () => {
+    const days = $$("main section[aria-labelledby=pp-c] .pp-day");
+    for (const card of $$("main section[aria-labelledby=pp-c] .pp-inv.is-movable")) {
+      const i = days.indexOf(card.closest(".pp-day"));
+      const to = [days[i - 2], days[i - 1], days[i + 1]].find((d) => d && !d.classList.contains("is-off") && !d.classList.contains("is-out") && !$(".pp-inv", d));
+      if (to) return { card, from: days[i], to, via: days[i - 1] };
+    }
+    return null;
+  };
 
   /* ---------- the beats ---------- */
   const STEPS = [
     {
-      ch: 0,
-      title: "Every invoice",
+      // Overview: every invoice on its due date. Press and hold a Pay invoice and drag it to the day to pay it.
       async run(T) {
         App().reset();
-        App().go("/inbox");
-        await T.spot(() => $("main section[aria-label=Invoices]"));
-        T.say("One <mark>inbox</mark> for every invoice, with <mark>filters</mark> for Pay, Needs review and Don’t pay.");
-        await T.wait(1400);
-        await T.click(viewTab(3));
-        await T.wait(1200);
-        await T.click(viewTab(0));
-      },
-    },
-    {
-      ch: 0,
-      title: "Upload",
-      async run(T) {
-        App().reset();
-        App().go("/inbox");
-        await T.spot(() => $("main [data-upload]"));
-        T.say("<mark>Upload</mark> sits right in the inbox: read, extracted, checked and decided in seconds.");
+        App().go("/overview");
+        await T.spot(() => $("main section[aria-labelledby=pp-c]") || $("main"));
         await T.wait(900);
-        await T.click(() => $("main [data-upload]"));
-        await T.spot(() => $("#up-modal .up-card"), { scroll: false });
-        await T.click(() => $$("#up-modal button").find((b) => /sample/.test(txt(b))));
-        await T.until(() => App().S.upload.step >= 7, 9000);
+        const p = dragPick();
+        if (p) await T.drag(p);
+        await T.wait(1400);
       },
     },
     {
-      ch: 1,
-      title: "The original",
+      // Inbox: the cursor takes the sidebar to it, then a quick scroll down the list and back.
       async run(T) {
         App().reset();
-        App().go("/inbox");
-        const link = () => $("main tbody a[href='/invoices/inv-002']");
+        await T.nav("/inbox");
+        const list = () => $("main section[aria-label=Invoices]");
+        await T.spot(list, { scroll: false });
+        await T.point(() => list() && $$("tbody tr", list())[6]);
+        await T.wait(400);
+        await T.scroll(Math.min(2600, document.documentElement.scrollHeight - innerHeight), 1300);
+        await T.wait(300);
+        await T.scroll(0, 900);
+        await T.wait(500);
+      },
+    },
+    {
+      // Open one the checks stopped: Auttomatisme Perret SA. The phone photo is found and pulled flat,
+      // the values read light up, then each flies to its place on the standardized sheet.
+      async run(T) {
+        App().reset();
+        await T.nav("/inbox");
+        const search = () => $("main section[aria-label=Invoices] input[type=search]");
+        await T.spot(search);
+        await T.type(search, "Auttomatisme");
+        await T.wait(400);
+        const link = () => $(`main a[href='/invoices/${DEMO}']`);
         await T.spot(() => link() && link().closest("tr"));
-        T.say("Open one the checks stopped: <mark>Bureau Lemaire SA</mark>.");
-        await T.wait(900);
+        await T.wait(600);
         await T.click(link);
-        await T.spot(() => $("main section[aria-label='Original document']"));
-        T.say("The original, every value the OCR read <mark>highlighted</mark>.");
+        T.hide();
+        await T.spot(() => $("main section[aria-label=Document]"), { scroll: false });
+        await App().introDone;
+        await T.wait(1600);
       },
     },
     {
-      ch: 1,
-      title: "Fields & JSON",
+      // Confidence: the risk score opens on how sure the model is (OCR extraction, LLM reasoning)
+      // and what paying it would risk.
       async run(T) {
         App().reset();
-        App().go("/invoices/inv-002");
-        await T.click(invTab(1));
-        await T.click(fieldBtn(6));
-        await T.spot(() => [$("main article .outline-ink"), fieldBtn(6)()]);
-        T.say("Every extracted field, with its confidence, links to its <mark>source</mark> on the paper.");
-        await T.wait(2200);
-        await T.click(() => $$("main [aria-label='Show extracted data as'] button")[1]);
-        await T.spot(() => $("main section[aria-labelledby=fld-h]"), { scroll: false });
-        T.say("The same result as <mark>JSON</mark>, ready for the payment system.");
-      },
-    },
-    {
-      ch: 1,
-      title: "Checks & reject",
-      async run(T) {
-        App().reset();
-        App().inv("inv-002", { rtab: "fields", ftab: "json" });
-        App().go("/invoices/inv-002");
-        await T.click(invTab(0));
-        await T.spot(() => $("main section[aria-labelledby=chk-h]"));
-        T.say("Nine checks. One failed: the <span class='t-red'>IBAN</span> isn’t the one on file.");
-        await T.wait(1500);
-        const ibanCheck = () => $$("main section[aria-labelledby=chk-h] details").find((d) => /^IBAN matches/.test(txt($("summary", d))));
-        await T.click(() => ibanCheck() && $("summary", ibanCheck()));
-        const compared = () => ibanCheck() && $(".grid", ibanCheck());
-        await T.spot(compared);
-        T.say("The two IBANs side by side: <span class='t-red'>CH56</span> at a bank this supplier never used, against <mark>CH21</mark> on file. 17 characters differ.");
-        await T.wait(2800);
-        const onPaper = () => $$("main article .iban-alert");
-        await T.spot(() => [onPaper(), compared()]);
-        T.say("And on the document itself, the wrong IBAN is marked in <span class='t-red'>red</span>.");
-        await T.wait(2400);
-        await T.spot(decision, { scroll: false });
-        T.say("So the advice is <mark>Don’t pay</mark>, and one red button rejects it.");
+        App().inv(DEMO, { view: "standard", panel: "fields" });
+        App().go("/invoices/" + DEMO);
+        await T.spot(risk);
+        await T.wait(700);
+        await T.click(() => risk() && $("button", risk()));
+        await T.spot(risk, { scroll: false });
         await T.wait(1400);
-        await T.click(() => $$("main section[aria-labelledby=dec-h] button").find((b) => txt(b) === "Reject"));
-        await T.spot(() => [$("main [aria-label^='Stamp']"), decision()]);
-        T.say("<span class='t-red'>Rejected</span>: stamped, AP lead notified, logged.");
+        await T.spot(modelPart, { scroll: false });
+        await T.wait(2200);
       },
     },
     {
-      ch: 2,
-      title: "Vendors",
+      // Fields: each one shows where it is printed. This UID is the one a check failed on.
       async run(T) {
         App().reset();
-        App().go("/vendors");
-        await T.spot(() => $("main section[aria-labelledby=vl-title]"));
-        T.say("The <mark>vendor master</mark>, filtered by what needs attention.");
+        App().inv(DEMO, { view: "standard", panel: "fields" });
+        App().go("/invoices/" + DEMO);
+        await T.spot(() => $("main [role=tabpanel]"));
         await T.wait(1000);
-        await T.click(() => $$("main [aria-label='Filter vendors'] button")[1]);
-        await T.click(vendorBtn("Tipografia Ticino Sagl"));
-        await T.click(() => $$("main [role=tab]").find((b) => txt(b).startsWith("Invoices")));
-        await T.spot(() => [vendorBtn("Tipografia Ticino Sagl")(), $("main section[aria-label='Vendor record'] > div"), $$("main [aria-label='Filter vendors'] button")[1]], { scroll: false });
-        T.say("<mark>FT 2026/118</mark> came in twice; the copy is caught as a <mark>duplicate</mark>.");
+        await T.click(uidField);
+        await T.spot(() => [$("main [data-sheet='uid']"), uidField()]);
+        await T.wait(2000);
       },
     },
     {
-      ch: 3,
-      title: "Pay plan",
+      // Checks against the company database. One fails, so the answer is Don't pay: Block & flag.
       async run(T) {
         App().reset();
-        App().go("/pay-plan");
-        await T.spot(() => $("main section[aria-labelledby=pp-bud]"));
-        T.say("Set a <mark>budget</mark> for each week. The plan never spends more than that.");
+        App().inv(DEMO, { view: "standard", panel: "fields" });
+        App().go("/invoices/" + DEMO);
+        await T.click(byText("main [role=tab]", /^Checks/));
+        await T.spot(() => $("main [role=tabpanel]"));
         await T.wait(1800);
-        await T.spot(() => $("main section[aria-labelledby=pp-q]"));
-        T.say("Only invoices the checks cleared, ranked by <mark>due date and amount</mark>. Each one gets a pay day that fits the budget.");
-        await T.wait(2400);
-        await T.click(() => $("main [data-why='inv-011']"));
-        await T.spot(() => $("main li[data-id='inv-011']"));
-        T.say("<mark>Show reasoning</mark>: CHF 3’120.80 doesn’t fit the next two weeks, so it waits for Mon 21 Dec, the last day still on time.");
-        await T.wait(3400);
-        await T.click(() => $("main [data-sched='inv-011']"));
-        await T.spot(() => $("main li[data-id='inv-011'] .pp-grid"), { scroll: false });
-        T.say("<mark>Scheduled</mark> for Mon 21 Dec, in two weeks.");
+        await T.spot(decision);
+        await T.wait(1000);
+        await T.click(byText("main section[aria-labelledby=ddec-h] button", /^Block/));
+        await T.spot(decision, { scroll: false });
+        await T.wait(1200);
+      },
+    },
+    {
+      // Vendors: the vendor master every invoice is checked against.
+      async run(T) {
+        App().reset();
+        await T.nav("/vendors");
+        await T.spot(() => $("main section[aria-labelledby=vl-title]"));
+        await T.wait(800);
+        await T.click(() => $$("main section[aria-labelledby=vl-title] button[aria-label*=', V-']")[5]);
+        await T.spot(() => $("main section[aria-label='Vendor record']"), { scroll: false });
         await T.wait(1400);
-        await T.spot(() => $("main section[aria-labelledby=pp-c]"));
-        T.say("Every payment on one <mark>calendar</mark>, next to its due date and the week’s budget.");
-        await T.wait(2200);
-        await T.click(() => $("main [data-chip='inv-011']"));
-        await T.spot(() => [$("main [data-chip='inv-011']"), $("main .pp-pop")]);
-        T.say("Click one to <mark>move</mark> it to another day or <span class='t-red'>cancel</span> it. Or just drag it.");
+        await T.click(() => $$("main [aria-label='Vendor record sections'] button")[1]);
+        await T.wait(1200);
+      },
+    },
+    {
+      // Pay plan: the budget, then the cleared invoices ranked, each with a suggested pay day.
+      // Open one's reasoning, schedule it, then the pay days and the reminders that go out.
+      async run(T) {
+        App().reset();
+        await T.nav("/pay-plan");
+        await T.spot(() => $("main section[aria-labelledby=pp-bud]"));
+        await T.wait(1300);
+        await T.spot(() => $("main section[aria-labelledby=pp-q]"));
+        await T.wait(1500);
+        const I = 2;
+        await T.click(ppBtn(I, /Show reasoning/));
+        await T.spot(() => ppRow(I), { scroll: false });
         await T.wait(2600);
-        await T.click(() => $("main .pp-pop [data-popclose]"));
-        await T.spot(() => $("main .pp-rem-cancel"));
-        T.say("A <mark>reminder</mark> goes out two business days before, in time to cancel. Unscheduled ones get a nudge too.");
+        await T.click(ppBtn(I, /^Schedule/));
+        await T.spot(() => ppRow(I) && $(".pp-grid", ppRow(I)), { scroll: false });
+        await T.wait(1500);
+        T.hide();
+        await T.spot(payOnColumn, { tone: "green" });
+        await T.wait(2400);
+        await T.spot(() => $("main section[aria-labelledby=pp-r]"));
+        await T.wait(2200);
       },
     },
   ];
@@ -168,31 +187,16 @@
   root.innerHTML = `
     <svg class="t-dim" width="100%" height="100%" style="position:fixed;inset:0;width:100vw;height:100vh">
       <defs><mask id="t-mask"><rect x="0" y="0" width="100%" height="100%" fill="#fff"/><g class="t-holes"></g></mask></defs>
-      <rect x="0" y="0" width="100%" height="100%" fill="rgba(23,23,23,0.52)" mask="url(#t-mask)"/>
+      <rect class="t-shade" x="0" y="0" width="100%" height="100%" fill="rgba(23,23,23,0.52)" mask="url(#t-mask)"/>
     </svg>
     <div class="t-rings"></div>
-    <div class="t-cap" role="status" aria-live="polite"><div class="t-eyebrow"></div><p class="t-text"></p></div>
     <div class="t-cursor"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M4 2.5v18.2l5-4.6 3.4 7.6 3.3-1.5-3.3-7.4 6.9-.4z" fill="#171717" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
-    <nav class="t-ctrl" aria-label="Guided demo">
-      <div class="t-chs">${CH.map((c, i) => `<button type="button" data-ch="${i}"><i>${i + 1}</i><span>${c}</span></button>`).join("")}</div>
-      <span class="t-sep"></span>
-      <button type="button" class="t-ib t-prev" aria-label="Previous step"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button>
-      <span class="t-n"></span>
-      <button type="button" class="t-ib t-next" aria-label="Next step"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
-      <button type="button" class="t-ib t-end" aria-label="End the demo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-      <div class="t-bar"><i></i></div>
-    </nav>`;
-  const launch = document.createElement("button");
-  launch.type = "button";
-  launch.className = "t-launch";
-  launch.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>Guided demo <kbd>D</kbd>`;
-  document.body.append(root, launch);
+`;
+  root.setAttribute("aria-hidden", "true");
+  document.body.append(root);
 
   const holesG = $(".t-holes", root);
   const rings = $(".t-rings", root);
-  const cap = $(".t-cap", root);
-  const capText = $(".t-text", root);
-  const capEyebrow = $(".t-eyebrow", root);
   const cursor = $(".t-cursor", root);
 
   /* ---------- state ---------- */
@@ -200,9 +204,12 @@
   let idx = -1;
   let token = 0;
   let spotGetter = null;
+  let tone = "";
   let cur = []; // animated hole rects
-  let capPos = null;
   let doneIdx = -1;
+  let finished = false; // ran past the last beat (D then starts over)
+  /** Where D picks up: the beat Esc stopped on, or the start once the demo has run to the end. */
+  const resumeAt = () => (finished || idx < 0 ? 0 : idx);
 
   const resolve = (g) => {
     let v = typeof g === "function" ? g() : g;
@@ -254,7 +261,6 @@
       const t = tgt[i];
       for (const p of ["x", "y", "w", "h"]) c[p] += (t[p] - c[p]) * k;
     });
-    // mask holes
     while (holesG.children.length < cur.length) {
       const r = document.createElementNS(NS, "rect");
       r.setAttribute("rx", "10");
@@ -262,6 +268,7 @@
       holesG.appendChild(r);
       rings.appendChild(Object.assign(document.createElement("div"), { className: "t-ringbox" }));
     }
+    root.classList.toggle("t-green", tone === "green");
     [...holesG.children].forEach((r, i) => {
       const c = cur[i];
       r.style.display = c ? "" : "none";
@@ -273,48 +280,7 @@
       r.setAttribute("height", Math.max(0, c.h));
       Object.assign(rings.children[i].style, { left: c.x + "px", top: c.y + "px", width: Math.max(0, c.w) + "px", height: Math.max(0, c.h) + "px" });
     });
-    placeCaption(tgt);
     if (now !== Infinity) requestAnimationFrame(frame);
-  }
-
-  function placeCaption(holes) {
-    const vw = innerWidth;
-    const vh = innerHeight;
-    const bottomSafe = vh - 76;
-    const W0 = Math.min(440, vw - 32);
-    const gap = 16;
-    const H = cap.offsetHeight;
-    const hit = (x, y, w) => holes.some((h) => x < h.x + h.w + 6 && x + w > h.x - 6 && y < h.y + h.h + 6 && y + H > h.y - 6);
-    const ok = (x, y, w) => x >= 12 && y >= 12 && x + w <= vw - 12 && y + H <= bottomSafe && !hit(x, y, w);
-    const u = holes.length
-      ? holes.reduce((a, h) => ({ x: Math.min(a.x, h.x), y: Math.min(a.y, h.y), r: Math.max(a.r, h.x + h.w), b: Math.max(a.b, h.y + h.h) }), { x: 1e9, y: 1e9, r: -1e9, b: -1e9 })
-      : null;
-    const clampX = (x, w) => Math.min(Math.max(12, x), vw - w - 12);
-    const clampY = (y) => Math.min(Math.max(12, y), bottomSafe - H);
-    const c = [];
-    if (u) {
-      c.push([clampX(u.x, W0), u.b + gap, W0]);
-      c.push([clampX(u.x, W0), u.y - gap - H, W0]);
-      const sideR = vw - 12 - (u.r + gap);
-      const wR = Math.min(W0, sideR);
-      if (wR >= 280) c.push([u.r + gap, clampY(u.y), wR]);
-      const sideL = u.x - gap - 12;
-      const wL = Math.min(W0, sideL);
-      if (wL >= 280) c.push([u.x - gap - wL, clampY(u.y), wL]);
-      // per hole, around the first one
-      const h = holes[0];
-      c.push([clampX(h.x, W0), h.y + h.h + gap, W0]);
-      c.push([clampX(h.x, W0), h.y - gap - H, W0]);
-    }
-    c.push([vw - W0 - 24, bottomSafe - H - 8, W0], [24 + (vw > 900 ? 232 : 0), bottomSafe - H - 8, W0], [vw - W0 - 24, 24, W0]);
-    const pick = c.find(([x, y, w]) => ok(x, y, w)) || [Math.round((vw - W0) / 2), bottomSafe - H - 8, W0];
-    const [x, y, w] = pick;
-    if (!capPos || Math.abs(capPos[0] - x) > 1 || Math.abs(capPos[1] - y) > 1 || capPos[2] !== w) {
-      capPos = [x, y, w];
-      cap.style.width = w + "px";
-      cap.style.left = x + "px";
-      cap.style.top = y + "px";
-    }
   }
 
   /* ---------- the beat API ---------- */
@@ -336,41 +302,133 @@
     const live = () => {
       if (tok !== token || !active) throw CANCEL;
     };
-    return {
+    /** Glides the cursor onto an element; returns the point it rests on. */
+    async function moveTo(el) {
+      await ensureVisible(el);
+      live();
+      const r = el.getBoundingClientRect();
+      const x = r.left + Math.min(r.width / 2, 60);
+      const y = r.top + r.height / 2;
+      cursor.classList.add("t-show");
+      cursor.style.transform = `translate(${x - 4}px, ${y - 3}px)`;
+      await sleep(480);
+      live();
+      return { x, y };
+    }
+    const T = {
       async wait(ms) {
         await sleep(ms);
         live();
       },
-      async spot(getter, { scroll = true } = {}) {
+      async spot(getter, { scroll = true, tone: tn = "" } = {}) {
         live();
         spotGetter = getter;
+        tone = tn;
         const first = [].concat(resolve(getter)[0] || [])[0];
         if (scroll && first) {
           await ensureVisible(first);
           live();
         }
       },
-      say(html) {
+      /** Hides the cursor (it comes back with the next point or click). */
+      hide() {
         live();
-        capText.innerHTML = html;
-        capText.classList.remove("t-swap");
-        void capText.offsetWidth;
-        capText.classList.add("t-swap");
+        cursor.classList.remove("t-show");
+      },
+      /** Scrolls the page to a position, eased, over a set time. */
+      async scroll(top, ms) {
+        live();
+        const from = window.scrollY;
+        const t0 = performance.now();
+        for (;;) {
+          const k = Math.min(1, (performance.now() - t0) / ms);
+          const e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
+          window.scrollTo(0, from + (top - from) * e);
+          if (k >= 1) break;
+          await sleep(16);
+          live();
+        }
+      },
+      /** Press and hold a calendar card, carry it over the days (they light up where it can go), drop it. */
+      async drag({ card, from, to, via }) {
+        live();
+        const cal = card.closest("section");
+        const days = $$(".pp-day", cal);
+        const at = (el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.left + Math.min(r.width / 2, 60), y: r.top + Math.min(r.height / 2, 22) };
+        };
+        const p0 = await moveTo(card);
+        const ring = document.createElement("div");
+        ring.className = "t-ring t-hold";
+        ring.style.left = p0.x + "px";
+        ring.style.top = p0.y + "px";
+        root.appendChild(ring);
+        setTimeout(() => ring.remove(), 700);
+        await sleep(380);
+        live();
+        // Lift: a copy follows the cursor, the days that can take it turn green.
+        const r0 = card.getBoundingClientRect();
+        const ghost = card.cloneNode(true);
+        ghost.className += " t-ghost";
+        Object.assign(ghost.style, { left: r0.left + "px", top: r0.top + "px", width: r0.width + "px" });
+        root.appendChild(ghost);
+        card.style.opacity = "0.35";
+        cal.classList.add("is-dragging");
+        days.forEach((d) => d.classList.add(d.classList.contains("is-off") ? "no-drop" : "can-drop"));
+        const dx = r0.left - p0.x;
+        const dy = r0.top - p0.y;
+        const carry = async (cell) => {
+          days.forEach((d) => d.classList.toggle("is-over", d === cell));
+          const p = at(cell);
+          cursor.style.transform = `translate(${p.x - 4}px, ${p.y - 3}px)`;
+          ghost.style.transform = `translate(${p.x + dx - r0.left}px, ${p.y + dy - r0.top}px) rotate(-2deg)`;
+          await sleep(620);
+          live();
+        };
+        try {
+          await sleep(200);
+          live();
+          if (via && via !== to) await carry(via);
+          await carry(to);
+          await sleep(250);
+          live();
+        } finally {
+          // Drop: the card lands on its new pay day and keeps its due date.
+          ghost.remove();
+          card.style.opacity = "";
+          cal.classList.remove("is-dragging");
+          days.forEach((d) => d.classList.remove("can-drop", "no-drop", "is-over"));
+        }
+        const n = txt($(".pp-day-n", from)).split(" ")[0];
+        const mo = (txt($(".pp-head", cal)).match(/[A-Z][a-z]{2}/) || [""])[0];
+        $(".pp-day-h", to).after(card);
+        card.classList.add("is-moved");
+        const lines = $$(".pp-chip-a", card);
+        if (lines[1]) lines[1].textContent = `Pay · due ${n} ${mo}`;
+      },
+      /** Goes to a page the way a person would: the cursor clicks its link in the sidebar. */
+      async nav(href) {
+        live();
+        if (App().S.route === href) return App().go(href);
+        // The desktop sidebar, or the narrow-screen header when the sidebar is hidden.
+        await T.click(() => $$(`#shell nav[aria-label=Main] a[href='${href}']`).find((a) => a.getClientRects().length));
+        if (App().S.route !== href) App().go(href);
+        await sleep(250);
+        live();
+      },
+      /** Moves the cursor onto an element without clicking it. */
+      async point(getter) {
+        live();
+        const el = resolve(getter)[0];
+        if (el) await moveTo(el);
       },
       async click(getter) {
         live();
         let el = resolve(getter)[0];
         if (!el) return;
-        await ensureVisible(el);
-        live();
+        const { x, y } = await moveTo(el);
         el = resolve(getter)[0] || el;
-        const r = el.getBoundingClientRect();
-        const x = r.left + Math.min(r.width / 2, 60);
-        const y = r.top + r.height / 2;
-        cursor.classList.add("t-show");
-        cursor.style.transform = `translate(${x - 4}px, ${y - 3}px)`;
-        await sleep(480);
-        live();
         const ring = document.createElement("div");
         ring.className = "t-ring";
         ring.style.left = x + "px";
@@ -383,6 +441,22 @@
         await sleep(220);
         live();
       },
+      /** Clicks into a field and types, one key at a time. */
+      async type(getter, text) {
+        live();
+        if (!resolve(getter)[0]) return;
+        await T.click(getter);
+        const el = resolve(getter)[0];
+        if (!el) return;
+        el.focus();
+        for (let i = 1; i <= text.length; i++) {
+          await sleep(65);
+          live();
+          el.value = text.slice(0, i);
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        el.blur();
+      },
       async until(cond, max = 8000) {
         const t0 = Date.now();
         while (!cond() && Date.now() - t0 < max) {
@@ -391,25 +465,19 @@
         }
       },
     };
-  }
-
-  function updateCtrl() {
-    const s = STEPS[idx];
-    $$(".t-chs button", root).forEach((b) => (+b.dataset.ch === s.ch ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
-    $(".t-n", root).textContent = `${idx + 1}/${STEPS.length}`;
-    $(".t-bar i", root).style.width = ((idx + 1) / STEPS.length) * 100 + "%";
-    $(".t-prev", root).disabled = idx === 0;
-    capEyebrow.innerHTML = `<b>${s.ch + 1}</b><span>${CH[s.ch]}</span>${CH[s.ch] !== s.title ? " · " + s.title : ""}`;
+    return T;
   }
 
   async function goStep(i) {
     if (!active) return;
     if (i < 0) i = 0;
-    if (i >= STEPS.length) return stop();
+    if (i >= STEPS.length) {
+      finished = true;
+      return stop();
+    }
+    finished = false;
     idx = i;
     const tok = ++token;
-    updateCtrl();
-    capText.innerHTML = "";
     history.replaceState(null, "", "#demo=" + (i + 1));
     try {
       await STEPS[i].run(makeT(tok));
@@ -429,7 +497,6 @@
       root.hidden = false;
       document.documentElement.classList.add("t-on");
       cur = [];
-      capPos = null;
       lastT = 0;
       requestAnimationFrame(frame);
     }
@@ -446,14 +513,9 @@
     history.replaceState(null, "", "#" + App().S.route);
   }
 
-  /* ---------- controls ---------- */
-  $(".t-next", root).addEventListener("click", () => goStep(idx + 1));
-  $(".t-prev", root).addEventListener("click", () => goStep(idx - 1));
-  $(".t-end", root).addEventListener("click", stop);
-  $$(".t-chs button", root).forEach((b) => b.addEventListener("click", () => goStep(STEPS.findIndex((s) => s.ch === +b.dataset.ch))));
-  launch.addEventListener("click", () => start(0));
+  /* ---------- keys (the only controls) ---------- */
   /* Embedded in the pitch deck (an iframe), the deck cannot hear keys pressed in here.
-     When the guided demo is not running, slide keys go up to the deck: → Space PageDown
+     When the demo is not running, slide keys go up to the deck: → Space PageDown
      next slide, ← PageUp previous slide, Esc hands the keyboard back without moving. */
   const embedded = window.parent !== window;
   const toDeck = (dir) => window.parent.postMessage({ type: "deck-nav", dir }, "*");
@@ -466,9 +528,8 @@
       if (!textField && !mods && (e.key === "d" || e.key === "D")) {
         e.preventDefault();
         if (typing) e.target.blur();
-        start(0);
-      }
-      else if (embedded && !typing && !mods && !e.defaultPrevented) {
+        start(resumeAt());
+      } else if (embedded && !typing && !mods && !e.defaultPrevented) {
         const onButton = /^(BUTTON|A|SUMMARY)$/.test(e.target.tagName);
         if (["ArrowRight", "PageDown"].includes(e.key) || (e.key === " " && !onButton)) {
           e.preventDefault();
@@ -500,12 +561,12 @@
   };
   window.addEventListener("hashchange", fromHash);
   fromHash();
-  /* The pitch deck starts the guided demo with {type:"demo-start"} when D is pressed there. */
+  /* The pitch deck starts the demo with {type:"demo-start"} when D is pressed there. */
   window.addEventListener("message", (e) => {
     if (!embedded || e.source !== window.parent || !e.data || e.data.type !== "demo-start") return;
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     window.focus();
-    start(0);
+    start(resumeAt());
   });
 
   window.Tour = {
@@ -513,11 +574,7 @@
     stop,
     /** Settles the spotlight at once (for checks while the page is in the background). */
     settle: () => {
-      if (!active) return;
-      cap.style.transition = "none";
-      frame(Infinity);
-      void cap.offsetWidth;
-      cap.style.transition = "";
+      if (active) frame(Infinity);
     },
     get done() {
       return doneIdx;
