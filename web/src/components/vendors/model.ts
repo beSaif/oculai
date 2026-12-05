@@ -69,8 +69,8 @@ export interface DocIndex {
 const byDate = (a: DocView, b: DocView) => ((a.flat.issued_on ?? "") < (b.flat.issued_on ?? "") ? 1 : -1);
 
 /** Invoices matched to a vendor by UID, as the checks do; the rest grouped by the name on the invoice. */
-export function indexDocs(S: Pick<DatasetState, "source" | "edits">): DocIndex {
-  const views = docsOf(S.source).map((rec) => viewOf(rec, S.source, S.edits[rec.id]));
+export function indexDocs(S: Pick<DatasetState, "source" | "edits" | "policy">): DocIndex {
+  const views = docsOf(S.source).map((rec) => viewOf(rec, S.source, S.edits[rec.id], S.policy));
   const byVendor = new Map<number, DocView[]>();
   const groups = new Map<string, UnknownGroup>();
   for (const d of views) {

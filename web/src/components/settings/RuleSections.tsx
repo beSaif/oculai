@@ -1,7 +1,8 @@
 import { useMemo } from "react";
-import { RULE_CHECKS, type SettingKey, type SettingsValues } from "@/data/settings";
+import { CHECK_SETTING, type SettingKey, type SettingsValues } from "@/data/settings";
 import { FX_EUR_CHF } from "@/lib/constants";
 import { docsOf, viewOf, type DataSource } from "@/lib/dataset";
+import { BUILTIN_CHECKS, DEFAULT_POLICY, type BuiltinCheck } from "@/lib/rules";
 import { useT, type T } from "@/lib/i18n";
 import { useDataset, useRows } from "@/lib/dataset-store";
 import { fmt } from "@/lib/format";
@@ -18,7 +19,7 @@ const ROW_DIVIDER = "border-t border-[rgba(23,23,23,0.10)]";
 export const PAD = "px-6 py-5 max-[720px]:p-4";
 
 /** "the 400 invoices of the train set": the data set the previews are counted on. */
-const ofSet = (t: T, n: number, source: DataSource) =>
+export const ofSet = (t: T, n: number, source: DataSource) =>
   source === "train"
     ? t("the {n} invoices of the train set", { n: fmtN(n, 0) })
     : t("the {n} invoices of the test set", { n: fmtN(n, 0) });
@@ -31,13 +32,14 @@ export function RulesSection({ v, set, err }: SectionProps) {
   const am = parseNum(v.autoMax);
   // The real invoices carry no per-field confidence, so the threshold has no preview; the rest is counted on them.
   const autoCount = rows.filter((x) => x.decision === "pay" && !x.failed && x.chf < am).length;
-  const ibanStops = useMemo(
-    () =>
-      docsOf(S.source).filter((rec) =>
-        viewOf(rec, S.source, S.edits[rec.id]).failing.some((c) => c.key === "iban"),
-      ).length,
-    [S.source, S.edits],
-  );
+  // What each built-in check stops with every check on, whatever is saved now.
+  const stops = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const rec of docsOf(S.source))
+      for (const c of viewOf(rec, S.source, S.edits[rec.id], DEFAULT_POLICY).failing) n.set(c.key, (n.get(c.key) ?? 0) + 1);
+    return (k: BuiltinCheck) => n.get(k) ?? 0;
+  }, [S.source, S.edits]);
+  const ibanStops = stops("iban");
 
   return (
     <div className={`${PAD} flex flex-col gap-6`}>
@@ -90,7 +92,8 @@ export function RulesSection({ v, set, err }: SectionProps) {
       <div>
         <h3 className="mt-0 mb-1 text-[15px] leading-[22px] font-medium text-ink">{t("Checks against company records")}</h3>
         <p className="mt-0 mb-2 text-muted">{t("A failed check turns the recommendation into Don’t pay and marks the field on the invoice.")}</p>
-        {RULE_CHECKS.map(([k, title, desc]) => {
+        {BUILTIN_CHECKS.map(([key, title, desc]) => {
+          const k = CHECK_SETTING[key];
           const off = !v[k];
           return (
             <div key={k} className={`${ROW_DIVIDER} py-3.5`}>
@@ -100,6 +103,9 @@ export function RulesSection({ v, set, err }: SectionProps) {
                     {t(title)}
                   </div>
                   <div className="text-[13px] text-muted">{t(desc)}</div>
+                  <div className="num mt-0.5 text-[13px] text-muted">
+                    {off ? t("Off: reported as not run on every invoice") : t("Stops {k} of {n}", { k: fmtN(stops(key), 0), n: fmtN(rows.length, 0) })}
+                  </div>
                 </div>
                 <Switch on={v[k]} onToggle={() => set(k, !v[k])} labelledBy={"lbl-" + k} />
               </div>
@@ -118,37 +124,14 @@ export function RulesSection({ v, set, err }: SectionProps) {
                   </span>
                 </p>
               )}
-              {k === "chkPo" && (
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  <label htmlFor="po-tol" className="text-[13px] text-body">
-                    {t("Allowed difference above the PO")}
-                  </label>
-                  <span className="inline-flex items-center gap-1.5">
-                    <input
-                      id="po-tol"
-                      type="text"
-                      inputMode="decimal"
-                      value={v.poTol}
-                      onChange={(e) => set("poTol", e.target.value)}
-                      aria-invalid={err.poTol}
-                      className={`${numInputClass(err.poTol)} w-[72px]`}
-                    />
-                    <span className="text-body">%</span>
-                  </span>
-                  {err.poTol && <span className="text-[13px] text-stop">{t("Enter 0 to 50.")}</span>}
-                </div>
-              )}
-              {k === "chkTotals" && (
-                <div className="mt-2.5 flex items-center gap-3">
-                  <Switch on={v.round5} onToggle={() => set("round5", !v.round5)} labelledBy="round-lbl" />
-                  <span id="round-lbl" className="text-[13px] text-body">
-                    {t("Accept rounding to 5 Rappen (CHF 0.05) as a match")}
-                  </span>
-                </div>
-              )}
             </div>
           );
         })}
+        <p className="mt-0 mb-0 border-t border-[rgba(23,23,23,0.10)] pt-3 text-[13px] text-muted">
+          {t(
+            "A check that is turned off is shown as not run. Train-set answers stay as they are; it changes the recommendation once a value is corrected. Your own checks are under Custom checks.",
+          )}
+        </p>
       </div>
 
       <div className={`${ROW_DIVIDER} pt-4`}>

@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useMemo, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAssistantScreen } from "@/components/assistant/screen";
 import { ArrowRight, Ban, BD, BP, Check, ChevLeft, ChevRight, Svg } from "@/components/ui";
-import { DOC_FIELDS, findDoc, reasonMsg, reviewOrder, rowOf, say, vendorId, viewOf, type DocCheck, type DocField } from "@/lib/dataset";
+import { checkLabel, DOC_FIELDS, findDoc, reasonMsg, reviewOrder, rowOf, say, vendorId, viewOf, type DocCheck, type DocField, type DocRecord } from "@/lib/dataset";
 import { boxesOf, hasPhoto } from "@/lib/doc-boxes";
 import { useReviewOrder } from "@/lib/inbox-order";
 import { datasetActions, useDataset } from "@/lib/dataset-store";
@@ -34,13 +34,24 @@ const onReduce = (cb: () => void) => {
   return () => m.removeEventListener("change", cb);
 };
 const ZOOMS = [100, 125, 150, 200];
+/** How an uploaded invoice was read, under its title. */
+const UPLOAD_NOTE = {
+  text: "Uploaded · read from the PDF’s text",
+  ocr: "Uploaded · read with local OCR",
+  vision: "Uploaded · read by the local vision model",
+  none: "Uploaded · local model not reachable, fill in the fields",
+} as const;
 const WORD = {
   pay: ["Pay", "#166534"],
   not_pay: ["Don’t pay", "#b42318"],
 } as const;
 
-/** The detail screen for a real train or test invoice: the PDF, what was read, the checks and the decision. */
-export function DatasetDetail({ id }: { id: string }) {
+/**
+ * The detail screen for a real train or test invoice, or one uploaded on this machine: the PDF,
+ * what was read, the checks and the decision. `upload` is the stored record of an uploaded
+ * invoice, read by the server, so the page shows before the browser has loaded the uploads.
+ */
+export function DatasetDetail({ id, upload = null }: { id: string; upload?: DocRecord | null }) {
   const S = useDataset();
   const router = useRouter();
   const t = useT();
@@ -60,9 +71,15 @@ export function DatasetDetail({ id }: { id: string }) {
   const [selAt, setSelAt] = useState<{ id: string; k: DocField } | null>(null);
   const [missingAt, setMissingAt] = useState<string | null>(null);
 
-  const doc = findDoc(id);
+  const doc = findDoc(id) ?? (upload ? { rec: upload, split: "upload" as const } : undefined);
+  useEffect(() => {
+    if (upload && findDoc(upload.id)?.split !== "upload") datasetActions.addUploads([upload]);
+  }, [upload]);
+  const file = doc?.rec.uploaded ? doc.rec.uploaded.name : `${id}.pdf`;
   // Previous / Next follow the inbox as it was last shown; opened from elsewhere, vendor then date.
-  const fallback = useMemo(() => (doc ? reviewOrder(doc.split) : []), [doc]);
+  const split = doc?.split;
+  const nUploads = S.uploads.length;
+  const fallback = useMemo(() => (split ? reviewOrder(split) : []), [split, nUploads]); // eslint-disable-line react-hooks/exhaustive-deps -- reviewOrder("upload") changes with the uploads
   const order = useReviewOrder(id, fallback);
   const boxes = boxesOf(id);
   const pagesOk = !!boxes && missingAt !== id;
@@ -94,7 +111,7 @@ export function DatasetDetail({ id }: { id: string }) {
   });
   if (!doc) return null;
 
-  const v = viewOf(doc.rec, doc.split, S.edits[id]);
+  const v = viewOf(doc.rec, doc.split, S.edits[id], S.policy);
   const photoOk = pagesOk && !!boxes && hasPhoto(boxes);
   const sel = selAt?.id === id ? selAt.k : null;
   const select = (k: DocField) => setSelAt({ id, k });
@@ -135,7 +152,8 @@ export function DatasetDetail({ id }: { id: string }) {
             {vendor} <span className="font-normal text-muted">· {number}</span>
           </h1>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
-            <span className="font-mono text-[12px]">{id}.pdf</span>
+            <span className="font-mono text-[12px]">{file}</span>
+            {v.rec.uploaded && <span>{t(UPLOAD_NOTE[v.rec.uploaded.method])}</span>}
             <span>{v.vendor ? t("Vendor {id}", { id: vendorId(v.vendor.vendor_key) }) : t("Not in the company database")}</span>
           </div>
         </div>
@@ -243,7 +261,7 @@ export function DatasetDetail({ id }: { id: string }) {
             ) : (
               <iframe
                 key={id}
-                title={t("Original invoice {file}", { file: `${id}.pdf` })}
+                title={t("Original invoice {file}", { file })}
                 src={`/api/docs/${id}#view=FitH&navpanes=0`}
                 className="box-border block h-[calc(100vh-220px)] min-h-[560px] w-full rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover"
               />
@@ -376,6 +394,13 @@ export function DatasetDetail({ id }: { id: string }) {
                       : t("The model also said {decision}.", { decision: t(WORD[v.rec.modelDisp][0]) })}
                   </p>
                 )}
+                {v.policyHit && !v.rechecked && v.answer === "pay" && (
+                  <p className="m-0 mt-2 text-[13px] leading-5 text-muted">
+                    {t(train ? "The right answer is {decision}; a custom check in Settings stops it." : "The model said {decision}; a custom check in Settings stops it.", {
+                      decision: t(WORD.pay[0]),
+                    })}
+                  </p>
+                )}
                 {v.decision === "pay" ? (
                   <button className={`${MAIN} mt-4 border border-ink bg-ink text-white ${BP}`} onClick={() => datasetActions.decide(id, "released", rec)}>
                     <ArrowRight size={16} />
@@ -421,7 +446,14 @@ function CheckLine({ c }: { c: DocCheck }) {
         )}
       </span>
       <span className="min-w-0">
-        <span className={`block text-[13px] leading-5 font-medium ${tone}`}>{t(c.label)}</span>
+        <span className={`block text-[13px] leading-5 font-medium ${tone}`}>
+          {checkLabel(c, t)}
+          {c.effect && (
+            <span className="ml-1.5 font-normal text-muted">
+              · {c.st === "fail" && c.effect === "review" ? t("Needs review") : t("Company check")}
+            </span>
+          )}
+        </span>
         <span className="block text-[12px] leading-[18px] [overflow-wrap:anywhere] text-body">{say(c.detailMsg, t)}</span>
       </span>
     </li>

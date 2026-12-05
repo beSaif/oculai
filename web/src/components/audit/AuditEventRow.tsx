@@ -12,7 +12,17 @@ const ICON_COLOR: Record<AuditKind, string> = {
   blocked: "text-stop",
   reopened: "text-body",
   corrected: "text-review",
+  settings: "text-body",
+  uploaded: "text-body",
 };
+
+/** How an upload was read, after its file name. */
+const READ_WITH = {
+  text: "read from the PDF’s text",
+  ocr: "read with local OCR",
+  vision: "read by the local vision model",
+  none: "fields left empty",
+} as const;
 
 const LABEL = Object.fromEntries(DOC_FIELDS.map((f) => [f.k, f.label])) as Record<DocField, string>;
 /** "Invoice date" reads "invoice date" mid-sentence; IBAN, UID and ZIP stay as they are, and so do German nouns. */
@@ -52,6 +62,27 @@ function What({ e }: { e: LogEvent }) {
   const t = useT();
   const locale = useLocale();
   if (e.kind === "reopen") return <>{t("Reopened")}</>;
+  if (e.kind === "policy") {
+    if (e.action === "saved")
+      return <>{t("Saved settings: {sections}", { sections: (e.sections ?? []).map((s) => t(s)).join(", ") || "—" })}</>;
+    // The check's name is the company's own text: never translated.
+    const name = <span className="font-medium">{e.name}</span>;
+    const tpl = {
+      created: "Added custom check {name}",
+      edited: "Changed custom check {name}",
+      deleted: "Deleted custom check {name}",
+      enabled: "Turned on custom check {name}",
+      disabled: "Turned off custom check {name}",
+    }[e.action];
+    return <>{rich(t(tpl), { name })}</>;
+  }
+  if (e.kind === "upload")
+    return (
+      <>
+        {rich(t("Uploaded {file}"), { file: <span className="mono text-[13px] font-medium">{e.name}</span> })}
+        <span className="text-muted"> · {t(READ_WITH[e.method])}</span>
+      </>
+    );
   if (e.kind === "decide") {
     const word = t(e.dec === "released" ? "Released" : "Blocked");
     return e.against ? (
@@ -110,11 +141,11 @@ export function AuditEventRow({ e, invoice }: Props) {
           </span>
         </span>
         <Link
-          href={routes.invoice(e.id)}
+          href={e.kind === "policy" ? routes.settings : routes.invoice(e.id)}
           className="lnk inline-flex min-h-9 min-w-0 items-center gap-1 text-sm font-medium max-[720px]:col-start-2"
         >
-          <span className="min-w-0 truncate">{invoice.label}</span>
-          {invoice.note && <span className="flex-none font-normal text-muted">· {invoice.note}</span>}
+          <span className="min-w-0 truncate">{e.kind === "policy" ? t("Settings") : invoice.label}</span>
+          {e.kind !== "policy" && invoice.note && <span className="flex-none font-normal text-muted">· {invoice.note}</span>}
           <ChevronRight size={14} className="flex-none" />
         </Link>
       </div>

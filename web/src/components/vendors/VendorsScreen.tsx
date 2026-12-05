@@ -20,8 +20,8 @@ export function VendorsScreen() {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("invoices");
 
-  const { source, edits } = S;
-  const idx = useMemo(() => indexDocs({ source, edits }), [source, edits]);
+  const { source, edits, policy } = S;
+  const idx = useMemo(() => indexDocs({ source, edits, policy }), [source, edits, policy]);
 
   const flagged = useMemo(
     () => new Set(VENDOR_ENTRIES.filter((e) => e.bl || notPayCount(idx.byVendor.get(e.v.vendor_key)) > 0).map((e) => e.id)),

@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CSV_FILE, INBOX_TABS, TAB_EMPTY, type InboxTab } from "@/data/inbox";
+import { INBOX_TABS, TAB_EMPTY, type InboxTab } from "@/data/inbox";
 import { datasetActions, useDataset, useRows } from "@/lib/dataset-store";
 import { fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
-import { Check, DbOff, Download, InboxTray, Retry, Search } from "./icons";
+import { Check, DbOff, Download, InboxTray, Retry, Search, Upload } from "./icons";
+import { UploadDialog, useOpenUpload } from "@/components/upload/UploadDialog";
 import { useAssistantScreen } from "@/components/assistant/screen";
 import { RISE, ReleaseDialog, Toast, type ToastState } from "./InboxOverlays";
+import { ExportDialog } from "./ExportDialog";
 import { setInboxOrder } from "@/lib/inbox-order";
 import { RiskLegend } from "@/components/risk/RiskVisuals";
 import { groupByVendor, InvoiceTable, type InboxRow, type Sort, type SortKey } from "./InvoiceTable";
@@ -47,6 +49,7 @@ export function InboxScreen() {
   const [grouped, setGrouped] = useState(params.get("group") === "vendor");
   const [sel, setSel] = useState<Record<string, boolean>>({});
   const [confirm, setConfirm] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [retry, setRetry] = useState<"loading" | "done" | null>(null);
 
@@ -95,7 +98,8 @@ export function InboxScreen() {
   } else {
     // Newest first. Ties must return 0: a comparator that never does sorts equal dates
     // differently in V8 (server) and other engines (client), and hydration fails.
-    list = [...list].sort((a, b) => desc(a.ds.issued ?? "", b.ds.issued ?? ""));
+    // Uploads stay on top, in the order they came in.
+    list = [...list].sort((a, b) => (a.uploaded || b.uploaded ? Number(!!b.uploaded) - Number(!!a.uploaded) : desc(a.ds.issued ?? "", b.ds.issued ?? "")));
   }
 
   const onSort = (k: SortKey) => {
@@ -139,26 +143,12 @@ export function InboxScreen() {
     });
   };
 
-  const exportCsv = () => {
-    const lines = selected.map((x) =>
-      [x.id, x.vendor, x.number, x.ds.due ?? "", x.cur, x.total.toFixed(2), x.decision, x.status, x.ds.issue]
-        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
-        .join(","),
-    );
-    const csv = ["id,vendor,number,due,currency,total,decision,status,reason", ...lines].join("\n");
-    try {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-      a.download = CSV_FILE;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    } catch {
-      // Download blocked: the toast still confirms the export.
-    }
-    showToast(t("Exported {rows} to {file}", { rows: rowsText(t, selCount), file: CSV_FILE }));
+  // Export opens a dialog (scope, preset, columns, format); the file is written by src/lib/export-csv.ts.
+  const exportCsv = () => setExporting(true);
+  const onExported = (n: number, file: string) => {
+    setExporting(false);
+    showToast(t("Exported {rows} to {file}", { rows: rowsText(t, n), file }));
   };
-
 
   // What the assistant sees of this screen, and what it may change on it.
   useAssistantScreen({
@@ -194,13 +184,47 @@ export function InboxScreen() {
   }, [view, shownIds]);
   const anySelected = selCount > 0 && showTable && !loading;
 
+  // Upload: the header button, or files dropped anywhere on the inbox.
+  const openUpload = useOpenUpload();
+  const [dropping, setDropping] = useState(false);
+  const hasFiles = (e: React.DragEvent) => e.dataTransfer.types.includes("Files");
+
   return (
     <>
-      <main className="mx-auto box-border flex max-w-[1520px] flex-col gap-4 px-8 pt-6 pb-12 max-[720px]:p-4">
+      <main
+        onDragOver={(e) => {
+          if (!hasFiles(e)) return;
+          e.preventDefault();
+          if (!dropping) setDropping(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+        }}
+        onDrop={(e) => {
+          if (!hasFiles(e)) return;
+          e.preventDefault();
+          setDropping(false);
+          openUpload([...e.dataTransfer.files]);
+        }}
+        className={`relative mx-auto box-border flex max-w-[1520px] flex-col gap-4 px-8 pt-6 pb-12 max-[720px]:p-4 ${dropping ? "outline-[1.5px] -outline-offset-8 outline-ink outline-dashed" : ""}`}
+      >
+        {dropping && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-2 z-30 flex justify-center bg-hover/80 text-[20px] leading-7 font-medium text-ink">
+            <span className="sticky top-[40vh] mt-[40vh] h-fit">{t("Drop to upload")}</span>
+          </div>
+        )}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">{t("Inbox")}</h1>
           </div>
+          <button
+            type="button"
+            onClick={() => openUpload()}
+            className="btn-p box-border inline-flex min-h-11 items-center gap-2 rounded-lg border-0 bg-ink px-5 text-sm font-medium text-white"
+          >
+            <Upload />
+            {t("Upload invoices")}
+          </button>
         </div>
 
         <section aria-label={t("Invoices")} className="rounded-lg border border-[rgba(23,23,23,0.10)] bg-surface">
@@ -242,6 +266,10 @@ export function InboxScreen() {
               }`}
             >
               {t("Group by vendor")}
+            </button>
+            <button type="button" onClick={exportCsv} disabled={view !== "normal"} className={`${BTN_S_SM} disabled:cursor-not-allowed disabled:text-subtle`}>
+              <Download />
+              {t("Export CSV")}
             </button>
             <div className="relative w-[300px] max-w-full">
               <label htmlFor="q" className="absolute size-px overflow-hidden [clip:rect(0_0_0_0)]">
@@ -388,7 +416,21 @@ export function InboxScreen() {
         <ReleaseDialog rows={releasable} total={relTotal} onCancel={() => setConfirm(false)} onRelease={doRelease} />
       )}
 
+      {exporting && (
+        <ExportDialog
+          all={all}
+          shown={list}
+          selected={selected}
+          ds={ds}
+          tabLabel={t(tabs.find(([k]) => k === tabNow)?.[1] ?? "All")}
+          search={q.trim()}
+          onCancel={() => setExporting(false)}
+          onExported={onExported}
+        />
+      )}
+
       <Toast toast={toast} onDismiss={() => setToast(null)} />
+      <UploadDialog />
     </>
   );
 }

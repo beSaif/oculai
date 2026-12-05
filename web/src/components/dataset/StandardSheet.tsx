@@ -202,7 +202,7 @@ export function StandardSheet({ v, boxes, zoom, sel, onPick }: { v: DocView; box
           </span>
         </div>
       )}
-      <p className="m-0 mt-[1.6em] text-[0.78em] text-subtle">{t("Standardized from the values read on {file}. Open the original to compare.", { file: `${v.rec.id}.pdf` })}</p>
+      <p className="m-0 mt-[1.6em] text-[0.78em] text-subtle">{t("Standardized from the values read on {file}. Open the original to compare.", { file: v.rec.uploaded?.name ?? `${v.rec.id}.pdf` })}</p>
       {peek && boxes && <Peek id={v.rec.id} boxes={boxes} k={peek.k} r={peek.r} bad={fail.has(peek.k)} />}
     </article>
   );

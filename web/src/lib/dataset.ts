@@ -10,12 +10,16 @@ import testJson from "@/data/generated/test.json";
 import trainJson from "@/data/generated/train.json";
 import { FX_EUR_CHF } from "./constants";
 import { days, dmy, fmt } from "./format";
+import { BUILTIN_CHECKS, DEFAULT_POLICY, evalRule, fieldKind, fieldLabel, isCustomKey, opTemplate, valueText, type Condition, type Policy, type RuleCtx, type RuleEffect } from "./rules";
+import { getPolicy } from "./settings-store";
 import type { Currency } from "./types";
 
 /* ---------- shapes ---------- */
 
-export type Split = "train" | "test";
-export type DataSource = Split;
+/** Where an invoice comes from: the challenge's train or test set, or uploaded on this machine. */
+export type Split = "train" | "test" | "upload";
+/** The data set the app shows. Uploads show on top of either. */
+export type DataSource = "train" | "test";
 export type Disposition = "pay" | "not_pay";
 
 /** The extraction schema of the challenge (data/extraction.schema.json). */
@@ -74,6 +78,26 @@ export interface DocRecord {
   truthDisp?: Disposition;
   /** Pipeline telemetry; absent when the build had no OCR/QR/VAT caches. */
   diag?: DocDiag;
+  /** Uploaded invoices only: the file and how it was read. */
+  uploaded?: UploadInfo;
+}
+
+/** How an uploaded invoice was read (scripts/extract_upload.py). */
+export interface UploadInfo {
+  /** The file name as uploaded. */
+  name: string;
+  /** ISO time of the upload. */
+  at: string;
+  /** text: the PDF's text layer; ocr: local OCR; vision: the vision model; none: no model reached, fields empty. */
+  method: "text" | "ocr" | "vision" | "none";
+  model: string | null;
+  ext: "pdf" | "png" | "jpg";
+  /** Seconds the reading took. */
+  seconds?: number;
+  /** Fields the invoice's Swiss QR code set. */
+  qrFields?: string[];
+  /** Why the fields are empty, when the model could not be reached or did not answer. */
+  error?: string;
 }
 
 export interface Vendor {
@@ -107,15 +131,36 @@ export const SOURCES: ReadonlyArray<{ key: DataSource; label: string; n: number;
   { key: "train", label: "Train set", n: TRAIN.length, note: "The right answer is known for every invoice. The model's answer is shown beside it, so wrong calls stand out." },
   { key: "test", label: "Test set", n: TEST.length, note: "No answers. Every value and every decision is the model's." },
 ];
-export const sourceLabel = (s: DataSource) => SOURCES.find((x) => x.key === s)?.label ?? s;
+export const sourceLabel = (s: Split) => (s === "upload" ? "Uploaded" : (SOURCES.find((x) => x.key === s)?.label ?? s));
 
 const BY_ID = new Map<string, { rec: DocRecord; split: Split }>();
 TRAIN.forEach((rec) => BY_ID.set(rec.id, { rec, split: "train" }));
 TEST.forEach((rec) => BY_ID.set(rec.id, { rec, split: "test" }));
+/** Invoices uploaded on this machine, newest first. Filled in the browser by the dataset store. */
+let UPLOADS: DocRecord[] = [];
 
 export const isDocId = (id: string) => /^doc-[0-9a-f]{12}$/.test(id);
 export const findDoc = (id: string) => BY_ID.get(id);
-export const docsOf = (split: Split) => (split === "train" ? TRAIN : TEST);
+export const docsOf = (split: Split): DocRecord[] => (split === "train" ? TRAIN : split === "test" ? TEST : UPLOADS);
+
+/**
+ * Adds uploaded invoices, so `findDoc` and the inbox know them. Their decision is what the checks
+ * say (no failing check: pay), worked out here so it follows the checks of this browser. An id
+ * that is already a train or test invoice is left alone. Returns every upload, newest first.
+ */
+export function registerUploads(recs: readonly DocRecord[]): DocRecord[] {
+  const next = new Map(UPLOADS.map((r) => [r.id, r]));
+  for (const r of recs) {
+    const hit = BY_ID.get(r.id);
+    if (hit && hit.split !== "upload") continue;
+    const rec: DocRecord = { ...r, modelDisp: runChecks(flatten(r.model)).some((c) => c.st === "fail") ? "not_pay" : "pay" };
+    BY_ID.set(rec.id, { rec, split: "upload" });
+    next.set(rec.id, rec);
+  }
+  const at = (r: DocRecord) => r.uploaded?.at ?? "";
+  UPLOADS = [...next.values()].sort((a, b) => (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : 0));
+  return UPLOADS;
+}
 
 /* ---------- fields ---------- */
 
@@ -341,10 +386,11 @@ export function say(m: Msg, t?: (en: string, vars?: Record<string, string | numb
   return m.raw || !t ? fillVars(m.en, vars) : t(m.en, vars);
 }
 
-export type DocCheckKey = "vendor" | "blacklist" | "iban" | "reference" | "duplicate" | "complete" | "dates" | "amounts";
+/** A built-in check, or `custom:<id>` for one of the company's own checks (Settings › Custom checks). */
+export type DocCheckKey = "vendor" | "blacklist" | "iban" | "reference" | "duplicate" | "complete" | "dates" | "amounts" | `custom:${string}`;
 export interface DocCheck {
   key: DocCheckKey;
-  /** Fixed English text, also the translation key: `t(c.label)`. */
+  /** Fixed English text, also the translation key: `t(c.label)`. A custom check's label is its name: show it with `checkLabel`. */
   label: string;
   st: "pass" | "fail" | "skip";
   /** In English; `detailMsg` is the same text, translatable. */
@@ -353,7 +399,20 @@ export interface DocCheck {
   short: string;
   detailMsg: Msg;
   shortMsg: Msg;
+  /** Custom checks only: what a failure means. Both fail; "review" reads "Needs review". */
+  effect?: RuleEffect;
 }
+
+/** A check's label as shown: built-in labels are translated, a custom check's name never is. */
+export const checkLabel = (c: Pick<DocCheck, "key" | "label">, t: (en: string) => string) => (isCustomKey(c.key) ? c.label : t(c.label));
+/** A check's label as a Msg, for sentences that name it. */
+const labelMsg = (c: DocCheck): Msg => (isCustomKey(c.key) ? { en: c.label, raw: true } : msg(c.label));
+/** User text that must not go through translation. */
+const rawMsg = (s: string): Msg => ({ en: s, raw: true });
+
+/** A custom check's condition in words, translatable: "Total in CHF is above 50'000". */
+export const conditionMsg = (c: Condition): Msg =>
+  msg(opTemplate(c.op, fieldKind(c.field)), { field: msg(fieldLabel(c.field)), value: c.op === "eq" && fieldKind(c.field) === "bool" ? msg(valueText(c)) : valueText(c) });
 
 /** VAT in this data is 8.1% at most; anything clearly above means the total does not follow from the subtotal. */
 const MAX_VAT = 0.0815;
@@ -369,7 +428,7 @@ const pctText = (r: number) => `${(r * 100).toFixed(1)}%`;
  * The checks. On the 400 train invoices every failing check goes with a refused invoice. Comparing
  * subtotal + printed VAT with the total (needs `diag`) explains the 13 refusals the others miss.
  */
-export function runChecks(f: Flat, diag?: DocDiag): DocCheck[] {
+export function runChecks(f: Flat, diag?: DocDiag, policy: Policy = DEFAULT_POLICY): DocCheck[] {
   const v = f.uid ? VENDOR_BY_UID.get(f.uid) : undefined;
   const out: DocCheck[] = [];
   const add = (key: DocCheckKey, label: string, st: DocCheck["st"], detailMsg: Msg, shortMsg: Msg = msg("")) =>
@@ -499,6 +558,39 @@ export function runChecks(f: Flat, diag?: DocDiag): DocCheck[] {
     add("amounts", "Total follows from the subtotal", "pass", detail);
   }
 
+  return applyPolicy(out, f, v, policy);
+}
+
+/** What a custom rule knows about the matched vendor. The vendor master's country is in the JSON, not in `Vendor`. */
+export const ruleCtx = (v: Vendor | undefined): RuleCtx => ({ vendor: v && { vendor_key: v.vendor_key, country: (v as Vendor & { country?: string | null }).country ?? null } });
+
+/** Built-in checks turned off become skipped; each enabled custom rule is added as a check. */
+function applyPolicy(checks: DocCheck[], f: Flat, v: Vendor | undefined, policy: Policy): DocCheck[] {
+  if (!policy.off.length && !policy.rules.length) return checks;
+  const off = msg("Turned off in Settings");
+  const out = checks.map((c): DocCheck => {
+    const b = BUILTIN_CHECKS.find(([k]) => k === c.key);
+    return b && policy.off.includes(b[0]) ? { key: c.key, label: b[1], st: "skip", detail: say(off), short: say(off), detailMsg: off, shortMsg: off } : c;
+  });
+  const ctx = ruleCtx(v);
+  for (const r of policy.rules) {
+    const res = evalRule(r, f, ctx);
+    const message = rawMsg(r.message);
+    let st: DocCheck["st"];
+    let detailMsg: Msg;
+    if (!res.applies) {
+      st = "skip";
+      detailMsg = msg("Doesn’t apply to this invoice.");
+    } else if (res.pass) {
+      st = "pass";
+      detailMsg = joinMsg([msg("Company check passed"), joinMsg(r.require.map(conditionMsg), "; ")], ": ");
+    } else {
+      st = "fail";
+      detailMsg = joinMsg([message, msg("Not met: {cond}.", { cond: joinMsg(res.unmet.map(conditionMsg), "; ") })], " ");
+    }
+    const shortMsg = st === "fail" ? message : msg("");
+    out.push({ key: `custom:${r.id}`, label: r.name, st, detail: say(detailMsg), short: say(shortMsg), detailMsg, shortMsg, effect: r.effect });
+  }
   return out;
 }
 
@@ -518,9 +610,11 @@ export interface DocView {
   failing: DocCheck[];
   /** The known answer on train, the model's answer on test. */
   answer: Disposition;
-  /** What is shown: the answer, or the result of the checks once a value was corrected. */
+  /** What is shown: the answer, or the result of the checks once a value was corrected. A failed custom check makes it Don't pay either way. */
   decision: Disposition;
   rechecked: boolean;
+  /** A custom check (company policy) failed: the reason the decision is Don't pay even without a correction. */
+  policyHit: boolean;
   /** Train only: the model's decision is not the right one. */
   modelWrong: boolean;
   /** Train only: fields the model read differently from the truth. */
@@ -528,16 +622,18 @@ export interface DocView {
   vendor: Vendor | undefined;
 }
 
-export function viewOf(rec: DocRecord, split: Split, edits: FlatEdits = {}): DocView {
+/** `policy` defaults to the saved settings; pass DEFAULT_POLICY to measure the model with the built-in checks only. */
+export function viewOf(rec: DocRecord, split: Split, edits: FlatEdits = {}, policy: Policy = getPolicy()): DocView {
   const model = flatten(rec.model);
   const truth = rec.truth ? flatten(rec.truth) : null;
   const base = truth ?? model;
   const edited = (Object.keys(edits) as DocField[]).filter((k) => edits[k] !== base[k]);
   const flat = { ...base, ...edits } as Flat;
-  const checks = runChecks(flat, rec.diag);
+  const checks = runChecks(flat, rec.diag, policy);
   const failing = checks.filter((c) => c.st === "fail");
   const answer = rec.truthDisp ?? rec.modelDisp;
   const rechecked = edited.length > 0;
+  const policyHit = failing.some((c) => isCustomKey(c.key));
   return {
     rec,
     split,
@@ -549,8 +645,9 @@ export function viewOf(rec: DocRecord, split: Split, edits: FlatEdits = {}): Doc
     checks,
     failing,
     answer,
-    decision: rechecked ? (failing.length ? "not_pay" : "pay") : answer,
+    decision: rechecked ? (failing.length ? "not_pay" : "pay") : policyHit ? "not_pay" : answer,
     rechecked,
+    policyHit,
     modelWrong: !!rec.truthDisp && rec.truthDisp !== rec.modelDisp,
     diffs: truth ? DOC_FIELDS.map((d) => d.k).filter((k) => model[k] !== truth[k]) : [],
     vendor: flat.uid ? VENDOR_BY_UID.get(flat.uid) : undefined,
@@ -603,6 +700,8 @@ export interface DocRow {
   chf: number;
   risks: DocRisks;
   ds: DocRowInfo;
+  /** Uploaded on this machine, not part of the challenge data. */
+  uploaded?: true;
 }
 
 /* ---------- risk score ---------- */
@@ -737,8 +836,8 @@ export function risksOf(v: DocView, dueDays: number, chf: number, total: number,
   let actionMsg: Msg | null = null;
   if (top)
     actionMsg = f.name
-      ? msg("Resolve “{check}” with {vendor} before paying, or keep it blocked.", { check: msg(top.label), vendor: f.name })
-      : msg("Resolve “{check}” with the vendor before paying, or keep it blocked.", { check: msg(top.label) });
+      ? msg("Resolve “{check}” with {vendor} before paying, or keep it blocked.", { check: labelMsg(top), vendor: f.name })
+      : msg("Resolve “{check}” with the vendor before paying, or keep it blocked.", { check: labelMsg(top) });
   else if (mOcr >= 25 || mLlm >= 25) actionMsg = msg("Check the fields against the page before approving: {note}.", { note: mOcr >= mLlm ? ocrMsg : llmMsg });
 
   return {
@@ -793,6 +892,7 @@ export function rowOf(v: DocView, status: DocRow["status"] = "open"): DocRow {
       due: f.due_on,
       issued: f.issued_on,
     },
+    ...(v.split === "upload" ? { uploaded: true as const } : {}),
   };
 }
 

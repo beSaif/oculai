@@ -1,6 +1,6 @@
 "use client";
 
-import { DOC_FIELDS, findDoc, parseField, reasonMsg, say, showField, sourceLabel, vendorId, viewOf, type DocCheckKey, type DocField, type DocRow, type DocView } from "@/lib/dataset";
+import { checkLabel, DOC_FIELDS, findDoc, parseField, reasonMsg, say, showField, sourceLabel, vendorId, viewOf, type DocCheckKey, type DocField, type DocRow, type DocView } from "@/lib/dataset";
 import { datasetActions, getDataset, rowsOf, statusOf, type DocDecision, type LogEvent } from "@/lib/dataset-store";
 import { FIELD_KEYS, PAGES, type PageName } from "@/lib/assistant/tool-defs";
 import type { ToolCall } from "@/lib/assistant/protocol";
@@ -131,11 +131,11 @@ function invoiceFacts(row: DocRow, v: DocView) {
     recommendation: v.decision,
     recommendation_reason: say(reasonMsg(v), tr),
     recommendation_source: tr(
-      v.rechecked ? "the checks, re-run after a correction" : train ? "the known right answer (train set)" : "the model's answer (test set, no known answer)",
+      v.rechecked ? "the checks, re-run after a correction" : v.policyHit ? "a failed custom check (company policy, set in Settings)" : train ? "the known right answer (train set)" : "the model's answer (test set, no known answer)",
     ),
     ...(train ? { model_said: v.rec.modelDisp, model_wrong: v.modelWrong } : {}),
     status: statusOf(S, row.id),
-    checks: v.checks.map((c) => ({ check: c.key, label: tr(c.label), result: c.st, detail: say(c.detailMsg, tr) })),
+    checks: v.checks.map((c) => ({ check: c.key, label: checkLabel(c, tr), result: c.st, ...(c.effect ? { company_check: c.effect === "review" ? "needs review" : "blocks payment" } : {}), detail: say(c.detailMsg, tr) })),
     risk: {
       score: row.risks.score,
       band: row.risks.band,
@@ -165,6 +165,7 @@ function describe(e: LogEvent): string {
     if (e.against) return tr(blocked ? "blocked against the recommendation" : "released against the recommendation");
     return tr(blocked ? "blocked" : "released");
   }
+  if (e.kind === "policy") return e.action === "saved" ? `saved settings: ${(e.sections ?? []).join(", ")}` : `custom check "${e.name}" ${e.action}`;
   return tr("reopened");
 }
 
@@ -493,7 +494,7 @@ function planDecision(a: Record<string, unknown>): Plan {
         { k: tr("Invoice"), v: inv.number },
         { k: tr("Amount"), v: amountOf(inv) },
         { k: tr("Recommendation"), v: tr(REC_WORD[recOf(inv)]), tone: inv.decision === "pay" ? "pay" : "stop" },
-        ...(v?.failing ?? []).map((c) => ({ k: tr("Failed check"), v: `${tr(c.label)}: ${say(c.detailMsg, tr)}`, tone: "stop" as const })),
+        ...(v?.failing ?? []).map((c) => ({ k: tr("Failed check"), v: `${checkLabel(c, tr)}: ${say(c.detailMsg, tr)}`, tone: "stop" as const })),
       ],
       notes,
       cta: tr(action === "release" ? (override ? "Release anyway" : "Release payment") : override ? "Block anyway" : "Block & flag"),
@@ -556,7 +557,7 @@ function planCorrection(a: Record<string, unknown>): Plan {
       if (!now) return { approved: false, error: tr("Invoice not found.") };
       datasetActions.setField(inv.id, key, res.v, now.base[key]);
       const after = viewById(inv.id)!;
-      const bad = after.failing.map((c) => tr(c.label));
+      const bad = after.failing.map((c) => checkLabel(c, tr));
       return {
         approved: true,
         field: key,

@@ -57,7 +57,7 @@ export function AuditScreen() {
     const f = viewOf(hit.rec, hit.split, S.edits[id]).flat;
     return {
       label: `${f.name ?? t("No vendor name")} · ${f.number ?? t("no number")}`,
-      note: hit.split === S.source ? null : t(sourceLabel(hit.split)),
+      note: hit.split === S.source || hit.split === "upload" ? null : t(sourceLabel(hit.split)),
     };
   };
 

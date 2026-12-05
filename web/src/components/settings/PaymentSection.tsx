@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import type { SettingsValues } from "@/data/settings";
 import { docsOf, viewOf, type DocView } from "@/lib/dataset";
 import { useDataset } from "@/lib/dataset-store";
+import { DEFAULT_POLICY } from "@/lib/rules";
 import { useT } from "@/lib/i18n";
 import { PAD, type SectionProps } from "./RuleSections";
 import { SELECT, Switch, fmtN, numInputClass } from "./ui";
@@ -15,7 +16,7 @@ const fails = (v: DocView, key: string, labels: readonly string[]) => v.failing.
 function useCounts() {
   const S = useDataset();
   return useMemo(() => {
-    const views = docsOf(S.source).map((rec) => viewOf(rec, S.source, S.edits[rec.id]));
+    const views = docsOf(S.source).map((rec) => viewOf(rec, S.source, S.edits[rec.id], DEFAULT_POLICY));
     return {
       total: views.length,
       checksum: views.filter((v) => fails(v, "iban", ["IBAN is invalid"]) || fails(v, "reference", ["Payment reference is invalid"])).length,

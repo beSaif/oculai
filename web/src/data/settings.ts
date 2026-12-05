@@ -1,10 +1,12 @@
-/** Mock settings for the Settings screen (Settings.dc.html). */
+/** Settings for the Settings screen (Settings.dc.html). The checks and custom checks are real; most of the rest is mock. */
+
+import type { BuiltinCheck, CustomRule } from "@/lib/rules";
 
 export type Role = "clerk" | "lead" | "auditor" | "admin";
 
 /** The person signed in: shown in the sidebar and written on every audit-log entry. */
 export const CURRENT_USER = { name: "Michael Scout", title: "Regional Manager", initials: "MS", email: "michael.scout@yourcompany.ch" } as const;
-export type SectionId = "dataset" | "demo" | "language" | "models" | "rules" | "payment" | "approvals" | "vendor" | "retention" | "users" | "integrations";
+export type SectionId = "dataset" | "demo" | "language" | "models" | "rules" | "policies" | "payment" | "approvals" | "vendor" | "retention" | "users" | "integrations";
 export type ExportFormat = "csv" | "pain" | "abacus";
 
 export interface SettingsUser {
@@ -18,14 +20,17 @@ export interface SettingsUser {
 
 export interface SettingsValues {
   threshold: string;
+  /** The built-in checks (`runChecks`): off means skipped, "Turned off in Settings". */
   chkVendor: boolean;
+  chkBlacklist: boolean;
   chkIban: boolean;
+  chkReference: boolean;
   chkDup: boolean;
-  chkPo: boolean;
-  poTol: string;
+  chkComplete: boolean;
+  chkDates: boolean;
   chkTotals: boolean;
-  round5: boolean;
-  chkTamper: boolean;
+  /** The company's own checks (`src/lib/rules.ts`). */
+  customRules: CustomRule[];
   autoRelease: boolean;
   autoMax: string;
   /** IBAN (mod-97) and payment reference (QR mod-10, RF mod-97) checksums. */
@@ -59,13 +64,35 @@ export type SettingKey = keyof SettingsValues;
 export const DEFAULT_SETTINGS: SettingsValues = {
   threshold: "0.85",
   chkVendor: true,
+  chkBlacklist: true,
   chkIban: true,
+  chkReference: true,
   chkDup: true,
-  chkPo: true,
-  poTol: "5",
+  chkComplete: true,
+  chkDates: true,
   chkTotals: true,
-  round5: true,
-  chkTamper: true,
+  customRules: [
+    {
+      id: "large-payment",
+      name: "Large payment: second approval",
+      enabled: true,
+      scope: "all",
+      when: [],
+      require: [{ field: "total_chf", op: "lt", value: 200000 }],
+      effect: "review",
+      message: "Above CHF 200'000. Needs a second approver.",
+    },
+    {
+      id: "short-term",
+      name: "Short payment term",
+      enabled: false,
+      scope: "all",
+      when: [],
+      require: [{ field: "days_issue_to_due", op: "gt", value: 10 }],
+      effect: "review",
+      message: "Short term. Confirm with the vendor.",
+    },
+  ],
   autoRelease: false,
   autoMax: "2000",
   payChecksums: true,
@@ -109,7 +136,13 @@ export const SECTIONS: ReadonlyArray<readonly [SectionId, string, string, readon
     "rules",
     "Decision rules",
     "When an invoice gets Pay, Needs review or Don't pay.",
-    ["threshold", "chkVendor", "chkIban", "chkDup", "chkPo", "poTol", "chkTotals", "round5", "chkTamper", "autoRelease", "autoMax"],
+    ["threshold", "chkVendor", "chkBlacklist", "chkIban", "chkReference", "chkDup", "chkComplete", "chkDates", "chkTotals", "autoRelease", "autoMax"],
+  ],
+  [
+    "policies",
+    "Custom checks",
+    "Your company’s own rules, checked on every invoice.",
+    ["customRules"],
   ],
   [
     "payment",
@@ -129,20 +162,19 @@ export const SECTIONS: ReadonlyArray<readonly [SectionId, string, string, readon
   ],
 ];
 
-export type CheckSetting = "chkVendor" | "chkIban" | "chkDup" | "chkPo" | "chkTotals" | "chkTamper";
+export type CheckSetting = "chkVendor" | "chkBlacklist" | "chkIban" | "chkReference" | "chkDup" | "chkComplete" | "chkDates" | "chkTotals";
 
-export const RULE_CHECKS: ReadonlyArray<readonly [CheckSetting, string, string]> = [
-  ["chkVendor", "Vendor is in the vendor master", "Supplier name and VAT number match a known vendor."],
-  ["chkIban", "IBAN matches the vendor", "The bank account on the invoice is the one on file for that vendor."],
-  ["chkDup", "Not paid before", "No earlier payment with the same vendor, number and amount."],
-  ["chkPo", "Within the purchase order", "The total fits the open amount of the referenced PO."],
-  ["chkTotals", "Totals add up", "Line items plus VAT equal the total on the invoice."],
-  [
-    "chkTamper",
-    "Document not tampered with",
-    "Looks for edited PDF text layers, mixed fonts in amounts and arithmetic that doesn't match.",
-  ],
-];
+/** The setting that turns each built-in check on or off. Labels and descriptions: BUILTIN_CHECKS in `src/lib/rules.ts`. */
+export const CHECK_SETTING: Record<BuiltinCheck, CheckSetting> = {
+  vendor: "chkVendor",
+  blacklist: "chkBlacklist",
+  iban: "chkIban",
+  reference: "chkReference",
+  duplicate: "chkDup",
+  complete: "chkComplete",
+  dates: "chkDates",
+  amounts: "chkTotals",
+};
 
 export const MODEL_ROWS = [
   { job: "Decision", what: "Pay or Don't pay, with the reason", model: "Apertus 70B Instruct", detail: "open weights · 8-bit", host: "gpu-01.internal" },

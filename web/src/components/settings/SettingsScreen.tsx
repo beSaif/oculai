@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   CURRENT_USER,
-  DEFAULT_SETTINGS,
   SECTIONS,
   type Role,
   type SectionId,
@@ -14,6 +13,7 @@ import {
 import { changedKeys, validate } from "./model";
 import motion from "./motion.module.css";
 import { ApprovalsSection, RulesSection } from "./RuleSections";
+import { CustomChecksSection } from "./CustomChecksSection";
 import { IntegrationsSection, ModelsSection } from "./SystemSections";
 import {
   RetentionSection,
@@ -27,6 +27,8 @@ import { PaymentSection } from "./PaymentSection";
 import { UsersSection } from "./UsersSection";
 import { PILL_P, PILL_S, TR, rich } from "./ui";
 import { useT } from "@/lib/i18n";
+import { datasetActions, useSettings } from "@/lib/dataset-store";
+import { ruleChanges, settingsActions } from "@/lib/settings-store";
 
 /** Sections that apply at once, with no Save: they change only this browser. */
 const INSTANT: readonly SectionId[] = ["dataset", "demo", "language"];
@@ -34,7 +36,7 @@ const isInstant = (id: SectionId) => INSTANT.includes(id);
 
 /** The nav, in groups. Demo mode is left out: it gets its own shortcut. */
 const NAV: ReadonlyArray<{ title: string; ids: readonly SectionId[] }> = [
-  { title: "Payments", ids: ["payment", "rules", "approvals"] },
+  { title: "Payments", ids: ["policies", "payment", "rules", "approvals"] },
   { title: "Data", ids: ["dataset", "vendor"] },
   { title: "Workspace", ids: ["language", "users", "integrations"] },
 ];
@@ -49,9 +51,16 @@ export function SettingsScreen() {
   const raw = useSearchParams().get("view");
   const view: View = raw === "saved" || raw === "error" ? raw : "normal";
 
-  const [section, setSection] = useState<SectionId>("payment");
-  const [values, setValues] = useState<SettingsValues>(DEFAULT_SETTINGS);
-  const [baseline, setBaseline] = useState<SettingsValues>(DEFAULT_SETTINGS);
+  const [section, setSection] = useState<SectionId>("policies");
+  // The saved settings are the baseline: Save writes them, Discard goes back to them.
+  const baseline = useSettings();
+  const [values, setValues] = useState<SettingsValues>(baseline);
+  const [seen, setSeen] = useState(baseline);
+  if (seen !== baseline) {
+    // Saved settings arrived (read after hydration, or saved): follow them unless something is being edited.
+    setSeen(baseline);
+    if (changedKeys(values, seen).length === 0) setValues(baseline);
+  }
   const [toast, setToast] = useState(false);
   const [saveTried, setSaveTried] = useState(false);
   const [test, setTest] = useState<TestState>("idle");
@@ -175,7 +184,11 @@ export function SettingsScreen() {
       ),
     };
     setValues(nv);
-    setBaseline(nv);
+    settingsActions.save(nv);
+    datasetActions.logSettings(
+      dirtySecs.map((s) => s[1]),
+      ruleChanges(baseline.customRules, nv.customRules),
+    );
     setSaveTried(false);
     setToast(true);
     setInviteOk(null);
@@ -389,6 +402,7 @@ export function SettingsScreen() {
               />
             )}
             {cur[0] === "rules" && <RulesSection {...sectionProps} />}
+            {cur[0] === "policies" && <CustomChecksSection {...sectionProps} />}
             {cur[0] === "payment" && <PaymentSection {...sectionProps} />}
             {cur[0] === "approvals" && <ApprovalsSection {...sectionProps} />}
             {cur[0] === "vendor" && (

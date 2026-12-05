@@ -10,12 +10,13 @@ import accuracy from "./accuracy";
 import settings from "./settings";
 import assistant from "./assistant";
 import tour from "./tour";
+import upload from "./upload";
 
 /**
  * One table per area of the app, so that people working on different screens do not edit the
  * same file. Each maps the English source string to its German and French text.
  */
-const AREAS: Messages[] = [shell, common, inbox, invoice, payplan, vendors, audit, accuracy, settings, assistant, tour];
+const AREAS: Messages[] = [shell, common, inbox, invoice, payplan, vendors, audit, accuracy, settings, assistant, tour, upload];
 
 export const MESSAGES: Record<"de" | "fr", Record<string, string>> = {
   de: Object.assign({}, ...AREAS.map((a) => a.de)),

@@ -70,11 +70,33 @@ export function KindIcon({ kind }: { kind: AuditKind }) {
           <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
         </Svg>
       );
+    case "uploaded":
+      return (
+        <Svg size={14}>
+          <path d="M12 16V4" />
+          <path d="m7 9 5-5 5 5" />
+          <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+        </Svg>
+      );
     case "corrected":
       return (
         <Svg size={14}>
           <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
           <path d="m13.5 6.5 4 4" />
+        </Svg>
+      );
+    case "settings":
+      return (
+        <Svg size={14}>
+          <path d="M4 6h10" />
+          <path d="M18 6h2" />
+          <circle cx="16" cy="6" r="2" />
+          <path d="M4 12h2" />
+          <path d="M10 12h10" />
+          <circle cx="8" cy="12" r="2" />
+          <path d="M4 18h10" />
+          <path d="M18 18h2" />
+          <circle cx="16" cy="18" r="2" />
         </Svg>
       );
   }

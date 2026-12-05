@@ -241,7 +241,13 @@ function Row({
         >
           {grouped ? x.number : vendor}
         </Link>
-        {!grouped && <div className="mono text-xs leading-4 text-muted">{x.number}</div>}
+        {!grouped && (
+          <div className="text-xs leading-4 text-muted">
+            <span className="mono">{x.number}</span>
+            {x.uploaded && <span className="ml-1.5 rounded bg-hover px-1.5 py-px text-[11px] font-medium text-body">{t("Uploaded")}</span>}
+          </div>
+        )}
+        {grouped && x.uploaded && <span className="ml-1.5 rounded bg-hover px-1.5 py-px text-[11px] font-medium text-body">{t("Uploaded")}</span>}
       </td>
       <td className="px-3 py-1.5 whitespace-nowrap">
         <div className="num font-medium text-ink">{ds.due ? dmy(ds.due) : "—"}</div>

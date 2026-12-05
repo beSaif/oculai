@@ -1,4 +1,5 @@
 import { docsOf, reasonMsg, reasonOf, viewOf, type DocView, type Msg } from "@/lib/dataset";
+import { DEFAULT_POLICY } from "@/lib/rules";
 import type { Currency } from "@/lib/types";
 
 /**
@@ -44,7 +45,7 @@ const SLOTS: ReadonlyArray<{ due: string; cur: Currency; amt: number; d: PlanInv
 
 function pickInvoices(): PlanInvoice[] {
   const pool = docsOf("train")
-    .map((rec) => viewOf(rec, "train"))
+    .map((rec) => viewOf(rec, "train", {}, DEFAULT_POLICY))
     .filter((v): v is DocView => !!v.flat.name && !!v.flat.number && v.flat.total != null && (v.flat.currency === "CHF" || v.flat.currency === "EUR"));
   const used = new Set<string>();
   const out: PlanInvoice[] = [];
