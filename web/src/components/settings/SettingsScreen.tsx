@@ -20,6 +20,15 @@ import { DataSetSection } from "./DataSetSection";
 import { DemoSection } from "./DemoSection";
 import { UsersSection } from "./UsersSection";
 import { PILL_P, PILL_S, TR } from "./ui";
+import { shortModel, useModelStatus } from "@/lib/model-status";
+
+/** The sections that change what the app does today. Every other section is a design for later. */
+const LIVE: readonly SectionId[] = ["dataset", "demo"];
+const isLive = (id: SectionId) => LIVE.includes(id);
+const GROUPS = [
+  { title: "Works now", list: SECTIONS.filter((s) => isLive(s[0])) },
+  { title: "Preview · not built yet", list: SECTIONS.filter((s) => !isLive(s[0])) },
+];
 
 type View = "normal" | "saved" | "error";
 
@@ -162,8 +171,11 @@ export function SettingsScreen() {
 
       <div className="flex flex-wrap items-start gap-6">
         <nav aria-label="Settings sections" className="max-w-[260px] min-w-0 flex-[1_1_220px] max-[720px]:max-w-none max-[720px]:basis-full">
+          {GROUPS.map((g) => (
+            <div key={g.title} className="mb-3">
+              <div className="px-3 pt-1 pb-1.5 text-xs leading-4 text-subtle">{g.title}</div>
           <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-            {SECTIONS.map((s) => {
+            {g.list.map((s) => {
               const on = s[0] === cur[0];
               return (
                 <li key={s[0]}>
@@ -175,7 +187,7 @@ export function SettingsScreen() {
                       on ? "bg-hover font-medium text-ink shadow-[inset_2px_0_0_#171717]" : "bg-transparent font-normal text-body"
                     }`}
                   >
-                    <span>{s[1]}</span>
+                    <span className={isLive(s[0]) ? "" : "text-muted"}>{s[1]}</span>
                     {dirtySecs.includes(s) && (
                       <span className="inline-flex items-center gap-1.5 text-xs font-normal text-muted">
                         <span aria-hidden="true" className="h-1.5 w-1.5 rounded-[3px] bg-ink" />
@@ -187,6 +199,8 @@ export function SettingsScreen() {
               );
             })}
           </ul>
+            </div>
+          ))}
         </nav>
 
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
@@ -246,6 +260,11 @@ export function SettingsScreen() {
               </h2>
               <p className="mt-0.5 mb-0 text-muted">{cur[2]}</p>
             </div>
+
+            {!isLive(cur[0]) && <PreviewNote section={cur[0]} />}
+
+            {/* A preview section is shown, greyed out, but cannot be changed. */}
+            <div inert={!isLive(cur[0])} className={isLive(cur[0]) ? "" : "opacity-55 select-none"}>
 
             {cur[0] === "dataset" && <DataSetSection />}
             {cur[0] === "demo" && <DemoSection />}
@@ -334,9 +353,41 @@ export function SettingsScreen() {
                 </div>
               </div>
             )}
+            </div>
           </section>
         </div>
       </div>
     </main>
+  );
+}
+
+/** What a preview section is, said plainly, and what the app really does today. */
+function PreviewNote({ section }: { section: SectionId }) {
+  const m = useModelStatus();
+  const today: Partial<Record<SectionId, string>> = {
+    models:
+      m == null
+        ? "Checking which model the assistant uses…"
+        : m.live
+          ? `Today the assistant runs on ${shortModel(m.model)}. The extractions and decisions shown come from the pipeline's saved run.`
+          : "Today no model is connected: the assistant gives scripted demo replies, and the extractions and decisions shown come from the pipeline's saved run.",
+    rules:
+      "Today every invoice gets the same six checks (vendor, blacklist, IBAN, duplicate, number and total, total against subtotal), always on. There is no confidence threshold and no Needs review state yet.",
+    approvals: "Today anyone can release or block an invoice in one click, and no reason is asked.",
+    vendor: "Today the checks read the company database built into the app: 140 vendors, 20 blacklisted, 632 past payments.",
+    retention: "Today nothing is kept: decisions and corrections live in this browser tab until it reloads.",
+    users: "Today there is one demo user and no sign-in.",
+    integrations: "Today there is no invoice intake and no payment export.",
+  };
+  return (
+    <div role="note" className="flex items-start gap-2.5 border-b border-[rgba(23,23,23,0.10)] bg-review-bg px-6 py-3.5 text-[14px] leading-[22px] text-body max-[720px]:p-4">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9a3412" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 flex-none">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v6M12 16.5v.5" />
+      </svg>
+      <div>
+        <span className="font-medium text-ink">Preview, not built yet.</span> This is how the section is meant to work; changing it does nothing. {today[section]}
+      </div>
+    </div>
   );
 }
