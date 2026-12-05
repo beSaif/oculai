@@ -340,76 +340,75 @@ export function runChecks(f: Flat, diag?: DocDiag): DocCheck[] {
   const out: DocCheck[] = [];
   const add = (key: DocCheckKey, label: string, st: DocCheck["st"], detail: string, short = "") => out.push({ key, label, st, detail, short });
 
-  if (!f.uid) add("vendor", "Vendor in company database", "fail", "No UID on the invoice, so the vendor cannot be identified.", "No UID on the invoice");
-  else if (!v) add("vendor", "Vendor in company database", "fail", `No vendor with UID ${f.uid}.`, "Unknown vendor");
-  else add("vendor", "Vendor in company database", "pass", `${vendorId(v.vendor_key)}, matched by UID ${f.uid}.`);
+  if (!f.uid) add("vendor", "Vendor not found", "fail", "The invoice has no company number (UID), so we can't tell which vendor sent it.", "No UID on the invoice");
+  else if (!v) add("vendor", "Vendor not found", "fail", `No vendor in the database has the UID ${f.uid}.`, "Unknown vendor");
+  else add("vendor", "Vendor is on file", "pass", `${vendorId(v.vendor_key)}, matched by UID ${f.uid}.`);
 
   const bl = (f.uid && BL_UID.get(f.uid)) || (f.iban && BL_IBAN.get(f.iban)) || null;
   const blName = !bl && f.name ? BL_NAME.get(nameKey(f.name)) : undefined;
-  if (bl) add("blacklist", "Not on the blacklist", "fail", `${bl.name} is listed: ${plain(bl.reason)}.`, `Blacklisted: ${plain(bl.reason)}`);
+  if (bl) add("blacklist", "On the blacklist", "fail", `${bl.name} is listed: ${plain(bl.reason)}.`, `Blacklisted: ${plain(bl.reason)}`);
   else if (blName)
     add(
       "blacklist",
-      "Not on the blacklist",
+      "Name is on the blacklist",
       "fail",
       `The name matches blacklisted ${blName.name} (${blName.uid}): ${plain(blName.reason)}. The UID and IBAN on this invoice are different, which is how a fake-invoice campaign looks.`,
       `Name on the blacklist: ${plain(blName.reason)}`,
     );
   else add("blacklist", "Not on the blacklist", "pass", "Neither the name, the UID nor the IBAN is listed.");
 
-  if (!f.iban) add("iban", "IBAN is valid and on file", "fail", "No IBAN on the invoice.", "No IBAN on the invoice");
-  else if (!ibanValid(f.iban)) add("iban", "IBAN is valid and on file", "fail", `${shortIban(f.iban)} fails the IBAN length or checksum: a digit is wrong, missing or was misread.`, "IBAN fails its checksum");
+  if (!f.iban) add("iban", "IBAN missing", "fail", "No IBAN on the invoice.", "No IBAN on the invoice");
+  else if (!ibanValid(f.iban)) add("iban", "IBAN is invalid", "fail", `${shortIban(f.iban)} fails the IBAN length or checksum: a digit is wrong, missing or was misread.`, "IBAN fails its checksum");
   else if (v?.iban && v.iban !== f.iban)
-    add("iban", "IBAN is valid and on file", "fail", `Invoice ${shortIban(f.iban)}, on file ${shortIban(v.iban)}.`, "IBAN differs from the one on file");
+    add("iban", "IBAN differs from the one on file", "fail", `Invoice ${shortIban(f.iban)}, on file ${shortIban(v.iban)}.`, "IBAN differs from the one on file");
   else add("iban", "IBAN is valid and on file", "pass", v?.iban ? "Checksum correct, same IBAN as on file." : "Checksum correct. No IBAN on file for this vendor to compare with.");
 
   const ref = f.reference ? f.reference.replace(/\s/g, "").toUpperCase() : "";
   const qrIban = !!f.iban && isQrIban(f.iban);
   const isQrr = /^\d{27}$/.test(ref);
-  const REF = "Payment reference fits the IBAN";
   if (ref && !qrRefValid(ref))
-    add("reference", REF, "fail", `Reference ${ref} fails its checksum (RF mod-97 or 27-digit QR mod-10): a digit is wrong or was misread.`, "Payment reference fails its checksum");
+    add("reference", "Payment reference is invalid", "fail", `Reference ${ref} fails its checksum (RF mod-97 or 27-digit QR mod-10): a digit is wrong or was misread.`, "Payment reference fails its checksum");
   else if (qrIban && !isQrr)
-    add("reference", REF, "fail", "The IBAN is a Swiss QR-IBAN, which only takes a 27-digit QR reference. The bank would reject this payment.", "QR-IBAN without a QR reference");
+    add("reference", "QR reference missing", "fail", "The IBAN is a Swiss QR-IBAN, which only takes a 27-digit QR reference. The bank would reject this payment.", "QR-IBAN without a QR reference");
   else if (isQrr && f.iban && !qrIban)
-    add("reference", REF, "fail", "A 27-digit QR reference only works with a QR-IBAN, and this IBAN is not one. The bank would reject this payment.", "QR reference with a plain IBAN");
-  else add("reference", REF, "pass", ref ? `${isQrr ? "27-digit QR" : "RF creditor"} reference, checksum correct.` : "No reference, plain IBAN payment.");
+    add("reference", "Reference doesn't fit the IBAN", "fail", "A 27-digit QR reference only works with a QR-IBAN, and this IBAN is not one. The bank would reject this payment.", "QR reference with a plain IBAN");
+  else add("reference", "Payment reference fits the IBAN", "pass", ref ? `${isQrr ? "27-digit QR" : "RF creditor"} reference, checksum correct.` : "No reference, plain IBAN payment.");
 
   const dup = v && f.number ? PAID.get(`${v.vendor_key}|${f.number}`) : undefined;
-  if (!v) add("duplicate", "Not paid before", "skip", "Not run: no vendor record to look up payments for.");
+  if (!v) add("duplicate", "Earlier payments not checked", "skip", "Not run: no vendor record to look up payments for.");
   else if (dup)
-    add("duplicate", "Not paid before", "fail", `Invoice ${dup.invoice_number} was paid on ${dmy(dup.paid_on)}, ${dup.currency} ${fmt(dup.total)}.`, `Already paid on ${dmy(dup.paid_on)}`);
+    add("duplicate", "Already paid", "fail", `Invoice ${dup.invoice_number} was paid on ${dmy(dup.paid_on)}, ${dup.currency} ${fmt(dup.total)}.`, `Already paid on ${dmy(dup.paid_on)}`);
   else add("duplicate", "Not paid before", "pass", "No earlier payment with this invoice number.");
 
   const missing = [!f.number && "invoice number", !f.total && "total"].filter(Boolean) as string[];
-  if (missing.length) add("complete", "Number and total are there", "fail", `Missing on the invoice: ${missing.join(" and ")}.`, `No ${missing.join(" or ")}`);
+  const missingTitle = missing.length > 1 ? "Number and total missing" : missing[0] === "total" ? "Total missing" : "Invoice number missing";
+  if (missing.length) add("complete", missingTitle, "fail", `Missing on the invoice: ${missing.join(" and ")}.`, `No ${missing.join(" or ")}`);
   else add("complete", "Number and total are there", "pass", "Both were read.");
 
-  const DATES = "Due date not before issue date";
-  if (!f.issued_on || !f.due_on) add("dates", DATES, "skip", "Not run: issue or due date missing.");
-  else if (f.due_on < f.issued_on) add("dates", DATES, "fail", `Due ${dmy(f.due_on)}, before the issue date ${dmy(f.issued_on)}.`, "Due before it was issued");
-  else add("dates", DATES, "pass", `Issued ${dmy(f.issued_on)}, due ${dmy(f.due_on)}.`);
+  if (!f.issued_on || !f.due_on) add("dates", "Dates not checked", "skip", "Not run: issue or due date missing.");
+  else if (f.due_on < f.issued_on) add("dates", "Due before it was issued", "fail", `Due ${dmy(f.due_on)}, before the issue date ${dmy(f.issued_on)}.`, "Due before it was issued");
+  else add("dates", "Due date after the issue date", "pass", `Issued ${dmy(f.issued_on)}, due ${dmy(f.due_on)}.`);
 
   const sub = f.subtotal == null ? null : Number(f.subtotal);
   const tot = f.total == null ? null : Number(f.total);
-  if (sub == null || tot == null || sub <= 0) add("amounts", "Total follows from the subtotal", "skip", "Not run: subtotal or total missing.");
+  if (sub == null || tot == null || sub <= 0) add("amounts", "Total not checked", "skip", "Not run: subtotal or total missing.");
   else if (tot < sub - CENT) {
     // VAT is never negative, so a total below the subtotal is a misread or an altered amount.
     add(
       "amounts",
-      "Total follows from the subtotal",
+      "Total is below the subtotal",
       "fail",
       `Total ${fmt(tot)} is ${fmt(sub - tot)} below the subtotal ${fmt(sub)}. With VAT the total can only be higher.`,
       "Total below the subtotal",
     );
   } else if (tot > sub * (1 + MAX_VAT)) {
     const pct = Math.round((tot / sub - 1) * 100);
-    add("amounts", "Total follows from the subtotal", "fail", `Total ${fmt(tot)} is ${pct}% above the subtotal ${fmt(sub)}. VAT is 8.1% at most.`, `Total ${pct}% above the subtotal`);
+    add("amounts", "Total is too high for the subtotal", "fail", `Total ${fmt(tot)} is ${pct}% above the subtotal ${fmt(sub)}. VAT is 8.1% at most.`, `Total ${pct}% above the subtotal`);
   } else if (diag?.vatSum != null && Math.abs(sub + diag.vatSum - tot) > VAT_SUM_SLACK) {
     const gap = tot - sub - diag.vatSum;
     add(
       "amounts",
-      "Total follows from the subtotal",
+      "Total doesn't match the printed VAT",
       "fail",
       `Subtotal ${fmt(sub)} + printed VAT ${fmt(diag.vatSum)} = ${fmt(sub + diag.vatSum)}, but the total is ${fmt(tot)} (${gap > 0 ? "+" : ""}${fmt(gap)}).`,
       "Total ≠ subtotal + printed VAT",

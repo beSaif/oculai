@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { useRows } from "@/lib/dataset-store";
-import { ASSISTANT_WIDTH, OscarMark, openAssistant, useAssistantOpen } from "@/components/assistant/Assistant";
+import { ASSISTANT_WIDTH, openAssistant, useAssistantOpen } from "@/components/assistant/Assistant";
+import { OscarAvatar } from "@/components/assistant/OscarAvatar";
 import { routes } from "@/lib/routes";
 
 type NavItem = { href: string; label: string; icon: ReactNode; /** Shows the number of open invoices. */ badge?: boolean; match?: (p: string) => boolean };
@@ -164,7 +165,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-keyshortcuts="Meta+K Control+K"
               className="hidden h-10 w-full items-center gap-2.5 rounded-lg border border-[rgba(23,23,23,0.12)] bg-surface pr-2 pl-1.5 text-[14px] font-medium text-ink shadow-[0_1px_2px_rgba(23,23,23,0.04)] hover:bg-hover min-[901px]:flex"
             >
-              <OscarMark size={26} />
+              <OscarAvatar pose="hello" size={26} />
               Ask Oscar
               <kbd className="mono ml-auto rounded border border-line-strong px-1 text-[11px] leading-4 font-normal text-muted">⌘K</kbd>
             </button>

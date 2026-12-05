@@ -20,6 +20,7 @@ if "--out" in argv:
     OUT = argv[argv.index("--out") + 1]
 
 FPS, END = 24, 120
+OUTLINES = False
 R = math.radians
 
 # ---------------------------------------------------------------- scene reset
@@ -45,13 +46,37 @@ def mat(name, color, rough=0.5, sss=0.0, emit=None):
     return m
 
 
-SKIN = mat("Skin", (0.42, 0.24, 0.15), 0.45, sss=0.15)
+SKIN = mat("Skin", (0.3, 0.155, 0.085), 0.45, sss=0.15)
 HAIR = mat("Hair", (0.025, 0.02, 0.018), 0.7)
 SHIRT = mat("Shirt", (0.62, 0.5, 0.8), 0.6)
 COLLAR = mat("Collar", (0.7, 0.6, 0.86), 0.6)
 PANTS = mat("Pants", (0.08, 0.085, 0.1), 0.6)
 SHOE = mat("Shoe", (0.04, 0.025, 0.02), 0.3)
 WHITE = mat("EyeWhite", (0.95, 0.95, 0.95), 0.2)
+IRIS = mat("Iris", (0.16, 0.08, 0.035), 0.15)
+CHEEK = mat("Cheek", (0.55, 0.2, 0.15), 0.6)
+TEETH = mat("Teeth", (0.95, 0.93, 0.9), 0.3)
+TONGUE = mat("Tongue", (0.65, 0.2, 0.22), 0.5)
+
+
+def add_bump(m, scale, strength, kind="noise"):
+    t = m.node_tree
+    if kind == "noise":
+        tex = t.nodes.new("ShaderNodeTexNoise")
+        tex.inputs["Scale"].default_value = scale
+        tex.inputs["Detail"].default_value = 6
+    else:
+        tex = t.nodes.new("ShaderNodeTexWave")
+        tex.inputs["Scale"].default_value = scale
+    bump = t.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = strength
+    t.links.new(tex.outputs["Fac"], bump.inputs["Height"])
+    t.links.new(bump.outputs["Normal"], t.nodes["Principled BSDF"].inputs["Normal"])
+
+
+add_bump(HAIR, 40, 0.6)
+add_bump(SHIRT, 220, 0.08, "wave")
+add_bump(SKIN, 120, 0.03)
 PUPIL = mat("Pupil", (0.03, 0.02, 0.015), 0.1)
 SHINE = mat("Shine", (1, 1, 1), 0.1, emit=(1, 1, 1))
 MOUTH = mat("Mouth", (0.15, 0.04, 0.04), 0.5)
@@ -99,7 +124,7 @@ def finish(o, material, parent=None, smooth=True, outline=0.0):
             p.use_smooth = True
     if parent:
         o.parent = parent
-    if outline:
+    if outline and OUTLINES:
         o.data.materials.append(OUTLINE)
         s = o.modifiers.new("Outline", "SOLIDIFY")
         s.thickness = outline
@@ -180,6 +205,9 @@ for sx in (-1, 1):
 # torso
 body = sphere("Body", (0, 0, 0.45), (0.62, 0.47, 0.72), SHIRT, hip, outline=0.015)
 sphere("Belt", (0, 0, 0.02), (0.6, 0.46, 0.1), PANTS, hip)
+pocket = box("Pocket", (0.3, -0.39, 0.62), (0.17, 0.02, 0.19), COLLAR, hip, bevel=0.012)
+pocket.rotation_euler = (R(-14), 0, R(-26))
+cyl("Pen", (0.27, -0.39, 0.74), 0.016, 0.14, INK, hip, rot=(R(-14), 0, R(-26)))
 
 # collar wings
 for sx in (-1, 1):
@@ -264,10 +292,26 @@ finish(curl, HAIR, headc, outline=0.01)
 
 # eyes (on a shared empty so a Z-scale blinks them)
 eyes = empty("Eyes", (0, -0.6, 0.0), headc)
+gaze, lids, eyeballs = {}, {}, {}
 for sx in (-1, 1):
-    sphere(f"Eye.{sx}", (0.24 * sx, 0, 0), (0.12, 0.08, 0.14), WHITE, eyes, outline=0.008)
-    sphere(f"Pupil.{sx}", (0.23 * sx, -0.065, -0.01), (0.075, 0.04, 0.085), PUPIL, eyes)
-    sphere(f"Shine.{sx}", (0.21 * sx + 0.025, -0.1, 0.03), (0.022, 0.012, 0.022), SHINE, eyes, seg=16)
+    eb = empty(f"EyeBall.{sx}", (0.24 * sx, 0, 0), eyes)
+    eyeballs[sx] = eb
+    sphere(f"Eye.{sx}", (0, 0, 0), (0.14, 0.09, 0.165), WHITE, eb)
+    g = empty(f"Gaze.{sx}", (0, 0, 0), eb)
+    gaze[sx] = g
+    sphere(f"Iris.{sx}", (0, -0.068, -0.01), (0.088, 0.035, 0.1), IRIS, g)
+    sphere(f"Pupil.{sx}", (0, -0.092, -0.01), (0.048, 0.02, 0.055), PUPIL, g)
+    sphere(f"Shine.{sx}", (0.03, -0.112, 0.035), (0.026, 0.01, 0.026), SHINE, g, seg=16)
+    sphere(f"Shine2.{sx}", (-0.028, -0.108, -0.045), (0.012, 0.006, 0.012), SHINE, g, seg=16)
+    # upper lid: a skin dome; its height sets how open the eye is
+    lid = sphere(f"Lid.{sx}", (0, 0.004, 0.075), (0.152, 0.1, 0.13), SKIN, eb)
+    bm = bmesh.new()
+    bm.from_mesh(lid.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.02], context="VERTS")
+    bm.to_mesh(lid.data)
+    bm.free()
+    lids[sx] = lid
+    sphere(f"Cheek.{sx}", (0.36 * sx, -0.56, -0.2), (0.11, 0.05, 0.07), CHEEK, headc)
 
 # eyebrows: thick, the right one (screen-left) cocked for the smirk
 brows = {}
@@ -294,6 +338,28 @@ mouth.location = (0.03, -0.66, -0.22)
 mouth.rotation_euler = (R(90), R(-9), 0)
 mouth.scale = (1, 0.7, 1)
 finish(mouth, MOUTH, headc)
+
+mouth_open = empty("MouthOpen", (0.02, -0.64, -0.27), headc)
+sphere("MouthCavity", (0, 0, 0), (0.15, 0.06, 0.1), MOUTH, mouth_open)
+box("Teeth", (0, -0.045, 0.06), (0.17, 0.02, 0.04), TEETH, mouth_open, bevel=0.012)
+sphere("Tongue", (0, -0.04, -0.055), (0.09, 0.03, 0.04), TONGUE, mouth_open)
+mouth_open.rotation_euler = (R(12), 0, R(-4))
+
+bpy.ops.mesh.primitive_torus_add(major_radius=0.12, minor_radius=0.03,
+                                 major_segments=48, minor_segments=12)
+frown = bpy.context.object
+frown.name = "MouthFrown"
+bm = bmesh.new()
+bm.from_mesh(frown.data)
+bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < 0.03], context="VERTS")
+bm.to_mesh(frown.data)
+bm.free()
+frown.location = (0.02, -0.665, -0.33)
+frown.rotation_euler = (R(90), R(4), 0)
+frown.scale = (1, 0.6, 1)
+finish(frown, MOUTH, headc)
+for o in (frown, *mouth_open.children):
+    o.hide_render = o.hide_viewport = o.parent is mouth_open or o is frown
 
 # ---- arms: pivots at the shoulders, capsule + cuff + hand hang down -Z
 arms = {}
@@ -447,11 +513,15 @@ for engine in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
         break
     except TypeError:
         pass
-scene.eevee.taa_render_samples = 48
+scene.eevee.taa_render_samples = 64
+for attr in ("use_raytracing", "use_shadows"):
+    if hasattr(scene.eevee, attr):
+        setattr(scene.eevee, attr, True)
 scene.render.resolution_x = scene.render.resolution_y = 1080
 scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGBA"
 scene.view_settings.view_transform = "Standard"
+scene.view_settings.exposure = -0.45
 
 scene.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "oscar.blend"))

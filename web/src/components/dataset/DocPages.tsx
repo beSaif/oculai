@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DOC_FIELDS, showField, type DocField, type DocView, type OcrLowBox } from "@/lib/dataset";
-import { corners, pageSrc, type DocBoxes } from "@/lib/doc-boxes";
+import { corners, fitWidth, pageSrc, type DocBoxes } from "@/lib/doc-boxes";
 
 const LABEL = Object.fromEntries(DOC_FIELDS.map((f) => [f.k, f.label])) as Record<DocField, string>;
 
@@ -70,7 +70,7 @@ export function DocPages({
   }, [sel, photo, id]);
 
   return (
-    <div ref={root} className="flex flex-col items-center gap-4" style={{ width: `${zoom}%` }}>
+    <div ref={root} className="mx-auto flex flex-col items-center gap-4" style={{ width: fitWidth(Math.max(...boxes.pg.map((s) => (photo && s.photo ? s.photo.a : s.a))), zoom) }}>
       {boxes.pg.map((shape, p) => {
         const usePhoto = photo && !!shape.photo;
         const a = usePhoto ? shape.photo!.a : shape.a;

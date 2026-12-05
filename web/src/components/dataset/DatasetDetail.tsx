@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState, useSyncExternalStore } from "react";
 import { useAssistantScreen } from "@/components/assistant/screen";
-import { ArrowRight, Ban, BD, BP, BS, Check, ChevLeft, ChevRight, Svg } from "@/components/ui";
+import { ArrowRight, Ban, BD, BP, Check, ChevLeft, ChevRight, Svg } from "@/components/ui";
 import { DOC_FIELDS, findDoc, reasonOf, reviewOrder, rowOf, vendorId, viewOf, type DocCheck, type DocField } from "@/lib/dataset";
 import { boxesOf, hasPhoto } from "@/lib/doc-boxes";
 import { useReviewOrder } from "@/lib/inbox-order";
@@ -14,6 +14,7 @@ import { routes } from "@/lib/routes";
 import { DetailRiskCard } from "@/components/risk/DetailRiskCard";
 import { riskPillClasses } from "@/components/risk/RiskVisuals";
 import { DocFields } from "./DocFields";
+import { DocIntro, type IntroStage } from "./DocIntro";
 import { DocPages } from "./DocPages";
 import { StandardSheet } from "./StandardSheet";
 
@@ -22,8 +23,20 @@ const H2 = "m-0 text-[15px] leading-6 font-medium text-ink";
 const MAIN = "box-border inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-5 text-[14px] font-medium";
 const QUIET = "min-h-9 border-0 bg-transparent p-0 text-[13px] font-medium text-muted underline decoration-[rgba(23,23,23,0.25)] underline-offset-[3px] hover:text-ink";
 const SEG = "flex gap-0.5 rounded-lg border border-line-strong p-0.5";
-const seg = (on: boolean) => `min-h-8 rounded-md border-0 px-3 text-[13px] font-medium ${on ? "bg-ink text-white" : "bg-transparent text-body"}`;
-const WORD = { pay: ["Pay", "#166534"], not_pay: ["Don’t pay", "#b42318"] } as const;
+const seg = (on: boolean) => `min-h-8 rounded-md border-0 text-[13px] font-medium ${on ? "bg-ink text-white" : "bg-transparent text-body"}`;
+/** The opening plays in full the first time this session; after that, quicker. */
+let introPlayed = false;
+const REDUCE = "(prefers-reduced-motion: reduce)";
+const onReduce = (cb: () => void) => {
+  const m = window.matchMedia(REDUCE);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+const ZOOMS = [100, 125, 150, 200];
+const WORD = {
+  pay: ["Pay", "#166534"],
+  not_pay: ["Don’t pay", "#b42318"],
+} as const;
 
 /** The detail screen for a real train or test invoice: the PDF, what was read, the checks and the decision. */
 export function DatasetDetail({ id }: { id: string }) {
@@ -31,7 +44,15 @@ export function DatasetDetail({ id }: { id: string }) {
   const router = useRouter();
   const [tab, setTab] = useState<"checks" | "fields">("fields");
   // How the document shows: the page as read (straightened when it was a photo), the photo, or the standard sheet.
-  const [look, setLook] = useState<"page" | "photo" | "standard">("page");
+  const [look, setLook] = useState<IntroStage>("standard");
+  // Opening an invoice plays photo → straightened → standardized once; `introDone` holds the invoice it finished for.
+  const [introDone, setIntroDone] = useState<string | null>(null);
+  const [stage, setStage] = useState<IntroStage>("photo");
+  const reduced = useSyncExternalStore(
+    onReduce,
+    () => window.matchMedia(REDUCE).matches,
+    () => false,
+  );
   const [zoom, setZoom] = useState(100);
   // Kept with the invoice they belong to, so Previous / Next start clean.
   const [selAt, setSelAt] = useState<{ id: string; k: DocField } | null>(null);
@@ -41,13 +62,26 @@ export function DatasetDetail({ id }: { id: string }) {
   // Previous / Next follow the inbox as it was last shown; opened from elsewhere, vendor then date.
   const fallback = useMemo(() => (doc ? reviewOrder(doc.split) : []), [doc]);
   const order = useReviewOrder(id, fallback);
+  const boxes = boxesOf(id);
+  const pagesOk = !!boxes && missingAt !== id;
+  const playing = pagesOk && !reduced && introDone !== id;
+  const shown: IntroStage = playing ? stage : look;
+  const show = (x: IntroStage) => {
+    setIntroDone(id);
+    setLook(x);
+  };
   // The assistant sees which invoice is open and can select a field or switch the views.
   useAssistantScreen({
     id: `invoice:${id}`,
     label: `Invoice · ${doc ? (S.edits[id]?.name ?? (doc.rec.truth ?? doc.rec.model).issuer.name ?? id) : id}`,
-    snapshot: () => ({ invoice_id: id, panel: tab, document_view: look, selected_field: selAt?.id === id ? selAt.k : null }),
+    snapshot: () => ({
+      invoice_id: id,
+      panel: tab,
+      document_view: shown,
+      selected_field: selAt?.id === id ? selAt.k : null,
+    }),
     handle: (cmd) => {
-      if (cmd.document_view === "page" || cmd.document_view === "photo" || cmd.document_view === "standard") setLook(cmd.document_view);
+      if (cmd.document_view === "page" || cmd.document_view === "photo" || cmd.document_view === "standard") show(cmd.document_view);
       if (cmd.panel === "checks" || cmd.panel === "fields") setTab(cmd.panel);
       const k = DOC_FIELDS.find((x) => x.k === cmd.field)?.k;
       if (k) {
@@ -59,8 +93,6 @@ export function DatasetDetail({ id }: { id: string }) {
   if (!doc) return null;
 
   const v = viewOf(doc.rec, doc.split, S.edits[id]);
-  const boxes = boxesOf(id);
-  const pagesOk = !!boxes && missingAt !== id;
   const photoOk = pagesOk && !!boxes && hasPhoto(boxes);
   const sel = selAt?.id === id ? selAt.k : null;
   const select = (k: DocField) => setSelAt({ id, k });
@@ -80,9 +112,6 @@ export function DatasetDetail({ id }: { id: string }) {
   const [word, ink] = WORD[v.decision];
   const rec = v.decision === "pay" ? "released" : "blocked";
 
-  const tb = `inline-flex min-h-9 items-center gap-1 rounded-lg border border-solid bg-white text-[13px] font-medium disabled:cursor-not-allowed ${BS}`;
-  const tbOn = "border-line-strong text-body";
-  const tbOff = "border-[#e5e5e5] text-[#d4d4d4]";
 
   return (
     <main className="mx-auto box-border max-w-[1520px] px-8 pt-6 pb-12 text-[14px] leading-5 text-body max-[640px]:p-4">
@@ -117,87 +146,142 @@ export function DatasetDetail({ id }: { id: string }) {
       </div>
 
       <div className="grid items-start gap-6 [grid-template-columns:minmax(0,3fr)_minmax(0,2fr)] max-[960px]:[grid-template-columns:minmax(0,1fr)]">
-        <section aria-label="Document" className="flex min-w-0 flex-col gap-3">
-          <div role="toolbar" aria-label="Document" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[rgba(23,23,23,0.10)] bg-white px-2 py-1.5">
-            <div className="flex items-center gap-1">
-              <button className={`${tb} pr-3 pl-2 ${prevId ? tbOn : tbOff}`} onClick={() => prevId && go(prevId)} disabled={!prevId} aria-label="Previous invoice">
+        <section aria-label="Document" className="@container flex min-w-0 flex-col gap-3">
+          <div role="toolbar" aria-label="Document" className="flex items-center gap-2 overflow-x-auto rounded-lg border border-[rgba(23,23,23,0.10)] bg-white px-1.5 py-1.5">
+            <div role="group" aria-label="Invoices" className={`${SEG} flex-none`}>
+              <button
+                className={`${seg(false)} flex w-7 items-center justify-center px-0 hover:bg-hover disabled:cursor-not-allowed disabled:text-[#d4d4d4] disabled:hover:bg-transparent`}
+                onClick={() => prevId && go(prevId)}
+                disabled={!prevId}
+                aria-label="Previous invoice"
+                title="Previous invoice"
+              >
                 <ChevLeft />
-                Previous
               </button>
-              <button className={`${tb} pr-2 pl-3 ${nextId ? tbOn : tbOff}`} onClick={() => nextId && go(nextId)} disabled={!nextId} aria-label="Next invoice">
-                Next
+              <button
+                className={`${seg(false)} flex w-7 items-center justify-center px-0 hover:bg-hover disabled:cursor-not-allowed disabled:text-[#d4d4d4] disabled:hover:bg-transparent`}
+                onClick={() => nextId && go(nextId)}
+                disabled={!nextId}
+                aria-label="Next invoice"
+                title="Next invoice"
+              >
                 <ChevRight />
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div role="group" aria-label="Show the document as" className={SEG}>
-                <button onClick={() => setLook("standard")} aria-pressed={look === "standard"} className={seg(look === "standard")}>
-                  Standardized
-                </button>
-                <button onClick={() => setLook("page")} aria-pressed={look === "page"} className={seg(look === "page")}>
-                  {photoOk ? "Straightened" : "Original"}
-                </button>
-                {photoOk && (
-                  <button onClick={() => setLook("photo")} aria-pressed={look === "photo"} className={seg(look === "photo")}>
-                    Photo
+            <div role="group" aria-label="Show the document as" className={`${SEG} ml-auto flex-none items-center`}>
+              {([...(photoOk ? ([["photo", "Photo"]] as const) : []), ["page", photoOk ? "Straightened" : "Original"], ["standard", "Standardized"]] as const).map(([k, label], i) => (
+                <Fragment key={k}>
+                  {i > 0 && (
+                    <span aria-hidden="true" className="flex w-2.5 justify-center text-subtle @max-[440px]:hidden">
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </span>
+                  )}
+                  <button onClick={() => show(k)} aria-pressed={shown === k} className={`whitespace-nowrap ${seg(shown === k)} px-2`}>
+                    {label}
                   </button>
-                )}
-              </div>
-              {(pagesOk || look === "standard") && (
-                <div role="group" aria-label="Zoom" className={SEG}>
-                  {[100, 150, 200].map((z) => (
-                    <button key={z} onClick={() => setZoom(z)} aria-pressed={zoom === z} className={`num min-w-11 ${seg(zoom === z)}`}>
-                      {z}%
-                    </button>
-                  ))}
-                </div>
-              )}
+                </Fragment>
+              ))}
             </div>
           </div>
 
-          {look === "standard" ? (
-            <div className="box-border h-[calc(100vh-240px)] min-h-[560px] overflow-auto rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover px-5 py-6">
-              <StandardSheet key={id} v={v} zoom={zoom} sel={sel} onPick={pick} />
-            </div>
-          ) : pagesOk && boxes ? (
-            <>
-              <div aria-label="Legend" className="flex flex-wrap gap-x-5 gap-y-2 px-1 text-[12px] leading-4 text-muted">
-                <span className="flex items-center gap-2">
-                  <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border border-[#b45309] bg-[#fde68a]" />
-                  Where a value was read
-                </span>
-                <span className="flex items-center gap-2">
-                  <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border-2 border-[#b42318]" />
-                  A check failed on it
-                </span>
-                {train && (
-                  <span className="flex items-center gap-2">
-                    <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border-[1.5px] border-dashed border-[#c2410c] bg-[#fde68a]" />
-                    The model read it differently
-                  </span>
-                )}
-                {(v.rec.diag?.ocrLowBoxes?.length ?? 0) > 0 && (
-                  <span className="flex items-center gap-2">
-                    <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border-[1.5px] border-dashed border-[#7c3aed] bg-[#f3e8ff]" />
-                    OCR was unsure here
-                  </span>
-                )}
-                <a className="lnk ml-auto" href={`/api/docs/${id}`} target="_blank" rel="noreferrer">
-                  Open the PDF
-                </a>
+          <div className="relative">
+            {playing && boxes ? (
+              <div className="box-border h-[calc(100vh-240px)] min-h-[560px] [container-type:size] overflow-hidden rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover px-5 py-6">
+                <DocIntro
+                  key={id}
+                  v={v}
+                  boxes={boxes}
+                  zoom={zoom}
+                  speed={introPlayed ? 2 : 0.8}
+                  onStage={setStage}
+                  onDone={() => {
+                    introPlayed = true;
+                    setLook("standard");
+                    setIntroDone(id);
+                  }}
+                />
               </div>
-              <div className="box-border h-[calc(100vh-240px)] min-h-[560px] overflow-auto rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover px-5 py-6">
-                <DocPages key={id} v={v} boxes={boxes} photo={look === "photo" && photoOk} zoom={zoom} sel={sel} onPick={pick} onMissing={() => setMissingAt(id)} />
+            ) : look === "standard" ? (
+              <div className="box-border h-[calc(100vh-240px)] min-h-[560px] [container-type:size] overflow-auto rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover px-5 py-6">
+                <StandardSheet key={id} v={v} boxes={pagesOk ? boxes : undefined} zoom={zoom} sel={sel} onPick={pick} />
               </div>
-            </>
-          ) : (
-            <iframe
-              key={id}
-              title={`Original invoice ${id}.pdf`}
-              src={`/api/docs/${id}#view=FitH&navpanes=0`}
-              className="box-border block h-[calc(100vh-220px)] min-h-[560px] w-full rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover"
-            />
-          )}
+            ) : pagesOk && boxes ? (
+              <>
+                <div aria-label="Legend" className="flex flex-wrap gap-x-5 gap-y-2 px-1 text-[12px] leading-4 text-muted">
+                  <span className="flex items-center gap-2">
+                    <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border border-[#b45309] bg-[#fde68a]" />
+                    Where a value was read
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border-2 border-[#b42318]" />A check failed on it
+                  </span>
+                  {train && (
+                    <span className="flex items-center gap-2">
+                      <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border-[1.5px] border-dashed border-[#c2410c] bg-[#fde68a]" />
+                      The model read it differently
+                    </span>
+                  )}
+                  {(v.rec.diag?.ocrLowBoxes?.length ?? 0) > 0 && (
+                    <span className="flex items-center gap-2">
+                      <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border-[1.5px] border-dashed border-[#7c3aed] bg-[#f3e8ff]" />
+                      OCR was unsure here
+                    </span>
+                  )}
+                  <a className="lnk ml-auto" href={`/api/docs/${id}`} target="_blank" rel="noreferrer">
+                    Open the PDF
+                  </a>
+                </div>
+                <div className="box-border h-[calc(100vh-240px)] min-h-[560px] [container-type:size] overflow-auto rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover px-5 py-6">
+                  <DocPages key={id} v={v} boxes={boxes} photo={look === "photo" && photoOk} zoom={zoom} sel={sel} onPick={pick} onMissing={() => setMissingAt(id)} />
+                </div>
+              </>
+            ) : (
+              <iframe
+                key={id}
+                title={`Original invoice ${id}.pdf`}
+                src={`/api/docs/${id}#view=FitH&navpanes=0`}
+                className="box-border block h-[calc(100vh-220px)] min-h-[560px] w-full rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover"
+              />
+            )}
+            {(pagesOk || look === "standard") && (
+              <div role="group" aria-label="Zoom" className={`${SEG} absolute right-3 bottom-3 z-10 items-center bg-white/95 shadow-[0_2px_8px_rgba(23,23,23,0.12)] backdrop-blur-sm`}>
+                {(
+                  [
+                    [-1, "Zoom out", "M5 12h14"],
+                    [1, "Zoom in", "M5 12h14M12 5v14"],
+                  ] as const
+                ).map(([d, label, path], i) => {
+                  const to = ZOOMS[ZOOMS.indexOf(zoom) + d];
+                  const btn = (
+                    <button
+                      key={label}
+                      onClick={() => to && (playing && show("standard"), setZoom(to))}
+                      disabled={!to}
+                      aria-label={label}
+                      title={label}
+                      className={`${seg(false)} flex w-7 items-center justify-center px-0 hover:bg-hover disabled:cursor-not-allowed disabled:text-[#d4d4d4] disabled:hover:bg-transparent`}
+                    >
+                      <Svg size={14}>
+                        <path d={path} />
+                      </Svg>
+                    </button>
+                  );
+                  return i === 0 ? (
+                    <Fragment key={label}>
+                      {btn}
+                      <span aria-live="polite" className="num w-10 text-center text-[12px] font-medium text-body">
+                        {zoom}%
+                      </span>
+                    </Fragment>
+                  ) : (
+                    btn
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </section>
 
         <div className="@container sticky top-6 flex min-w-0 flex-col gap-4 max-[960px]:static">
@@ -252,7 +336,10 @@ export function DatasetDetail({ id }: { id: string }) {
                 <div className="text-[22px] leading-8 font-medium" style={{ color: dec === "released" ? "#166534" : "#b42318" }}>
                   {dec === "released" ? "Released" : "Blocked"}
                 </div>
-                <div className="text-[13px] leading-5 text-muted">by you{dec !== (v.decision === "pay" ? "released" : "blocked") ? " · against the recommendation" : ""}</div>
+                <div className="text-[13px] leading-5 text-muted">
+                  by you
+                  {dec !== (v.decision === "pay" ? "released" : "blocked") ? " · against the recommendation" : ""}
+                </div>
                 {nextId && (
                   <button className={`${MAIN} mt-4 border border-ink bg-ink text-white ${BP}`} onClick={() => go(nextId)}>
                     Next invoice
@@ -281,9 +368,7 @@ export function DatasetDetail({ id }: { id: string }) {
                 </div>
                 {train && !v.rechecked && (
                   <p className={`m-0 mt-2 text-[13px] leading-5 ${v.modelWrong ? "font-medium text-[#b42318]" : "text-muted"}`}>
-                    {v.modelWrong
-                      ? `The model said ${WORD[v.rec.modelDisp][0]}. That is wrong.`
-                      : `The model also said ${WORD[v.rec.modelDisp][0]}.`}
+                    {v.modelWrong ? `The model said ${WORD[v.rec.modelDisp][0]}. That is wrong.` : `The model also said ${WORD[v.rec.modelDisp][0]}.`}
                   </p>
                 )}
                 {v.decision === "pay" ? (
