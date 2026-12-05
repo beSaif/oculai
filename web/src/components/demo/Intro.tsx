@@ -5,15 +5,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * The opening film. With `?intro` in the URL, a full-screen layer covers the app: a Start button, then the
- * 20-second film (motion-studio/oculai-invoice). Its last frame is the Invoices dashboard drawn as a card, so
- * when it ends the film pushes into that card and fades onto the real Inbox, already loaded underneath.
+ * 20-second film (motion-studio/oculai-invoice). The film ends on the live Inbox itself (shot from the app at
+ * 1512×851), so once it has docked the paper fades away and the film slides to the top of the screen, lined up
+ * with the real Inbox loaded underneath; at the end the film fades and only the app is left.
  * Skip (or Esc) jumps straight to that hand-off. Afterwards `?intro` is dropped and the app is used as normal.
  */
 
 const SRC = "/intro/oculai-invoice.mp4";
 const POSTER = "/intro/poster.jpg";
-/** The dashboard card in the film's last frame (1920×1080): x 73–1847, y 162–903. */
-const CARD = { cx: 960 / 1920, cy: 532.5 / 1080, scale: 1920 / 1774 };
+/** Film time (s) by which the Inbox fills the frame and the camera has settled. */
+const DOCKED_AT = 18;
 const LEAVE_MS = 900;
 
 type Phase = "ready" | "playing" | "leaving" | "done";
@@ -24,12 +25,14 @@ export function Intro() {
   const router = useRouter();
   const wanted = params.has("intro");
   const [phase, setPhase] = useState<Phase>("ready");
+  const [docked, setDocked] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
 
   const start = useCallback(async () => {
     const v = video.current;
     if (!v) return;
     setPhase("playing");
+    setDocked(false);
     v.currentTime = 0;
     v.muted = true;
     await v.play().catch(() => setPhase("leaving"));
@@ -37,7 +40,7 @@ export function Intro() {
 
   const leave = useCallback(() => setPhase((p) => (p === "leaving" || p === "done" ? p : "leaving")), []);
 
-  // Leaving: let the push-in and fade run, then remove the layer and drop `?intro` from the URL.
+  // Leaving: let the fade run, then remove the layer and drop `?intro` from the URL.
   useEffect(() => {
     if (phase !== "leaving") return;
     video.current?.pause();
@@ -77,7 +80,7 @@ export function Intro() {
   if (!wanted || phase === "done") return null;
 
   return (
-    <div className={`intro intro-${phase}`} role="dialog" aria-modal="true" aria-label="Oculai introduction">
+    <div className={`intro intro-${phase}${docked ? " intro-docked" : ""}`} role="dialog" aria-modal="true" aria-label="Oculai introduction">
       <style>{CSS}</style>
       <video
         ref={video}
@@ -88,7 +91,9 @@ export function Intro() {
         muted
         playsInline
         onEnded={leave}
-        style={{ transformOrigin: `${CARD.cx * 100}% ${CARD.cy * 100}%`, ["--push" as string]: CARD.scale }}
+        onTimeUpdate={(e) => {
+          if (!docked && e.currentTarget.currentTime >= DOCKED_AT) setDocked(true);
+        }}
       />
       {phase === "ready" && (
         <div className="intro-start">
@@ -120,23 +125,28 @@ export function Intro() {
 
 const CSS = `
 .intro { position: fixed; inset: 0; z-index: 200; overflow: hidden;
-  /* The film's own paper: its top edge is a shade lighter than its bottom edge. */
-  background: linear-gradient(#e3e2d8, #dbd9cf);
-  transition: opacity ${LEAVE_MS}ms cubic-bezier(.4,0,.2,1), background-color 200ms; }
+  transition: opacity ${LEAVE_MS}ms cubic-bezier(.4,0,.2,1); }
+/* The film's own paper: its top edge is a shade lighter than its bottom edge. It fades once the film
+   has docked, so the real Inbox shows around the film's own picture of it. */
+.intro::before { content: ""; position: absolute; inset: 0; background: linear-gradient(#e3e2d8, #dbd9cf);
+  transition: opacity 700ms cubic-bezier(.4,0,.2,1); }
+.intro-docked::before, .intro-leaving::before { opacity: 0; }
 /* The film keeps its 16:9 box, as large as the screen allows, and the edges that meet empty
    space fade into the paper, so a screen of another shape shows no bars. */
 .intro-film { position: absolute; inset: 0; margin: auto; display: block; object-fit: cover;
-  width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16));
+  --fh: min(100vh, calc(100vw * 9 / 16));
+  width: min(100vw, calc(100vh * 16 / 9)); height: var(--fh);
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
-  transition: transform ${LEAVE_MS}ms cubic-bezier(.4,0,.2,1); }
+  transition: transform 700ms cubic-bezier(.4,0,.2,1); }
 @media (min-aspect-ratio: 16/9) {
   .intro-film { -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
     mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); }
 }
 @media (aspect-ratio: 16/9) { .intro-film { -webkit-mask-image: none; mask-image: none; } }
-.intro-leaving { opacity: 0; pointer-events: none; background: transparent; }
-.intro-leaving .intro-film { transform: scale(var(--push)); }
+.intro-leaving { opacity: 0; pointer-events: none; }
+/* Docked: the film's last frame is the Inbox laid out from the top, so the film moves up to the top too. */
+.intro-docked .intro-film { transform: translateY(calc((var(--fh) - 100vh) / 2)); }
 
 .intro-start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 14px; background: rgba(236,233,227,.72); backdrop-filter: blur(6px); text-align: center; color: #171717;
@@ -157,5 +167,5 @@ const CSS = `
 .intro-skip kbd { font-family: var(--font-plex-mono), monospace; font-size: 11px; padding: 1px 5px; border-radius: 4px; background: #f4f4f5; }
 
 @keyframes intro-in { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .intro, .intro-film { transition-duration: 1ms; } }
+@media (prefers-reduced-motion: reduce) { .intro, .intro::before, .intro-film { transition-duration: 1ms; } }
 `;
