@@ -5,9 +5,10 @@
 Reads   data/train.csv                          ground truth for the 400 train invoices
         results/train-finetunedgenerated.csv    the model's answers for the same 400
         results/submission.csv                  the model's answers for the 200 test invoices
+        results/val_pathb_82.csv                which train invoices the model never saw in fine-tuning
         data/elsinore.sqlite                    the company database
         cache/ocr_all.jsonl                     page counts
-Writes  web/src/data/generated/{train,test,db}.json
+Writes  web/src/data/generated/{train,test,db,heldout}.json
 
 The checks themselves (vendor, blacklist, IBAN, duplicate ...) are not computed here.
 They run in the browser (web/src/lib/dataset.ts) so they can re-run when a value is corrected.
@@ -83,7 +84,12 @@ def main() -> None:
         )
     ]
 
+    # The 82 train invoices kept out of fine-tuning: the honest part of any score on train.
+    with (ROOT / "results" / "val_pathb_82.csv").open(newline="", encoding="utf-8") as f:
+        heldout = sorted(r["id"] for r in csv.DictReader(f))
+
     write("train.json", train)
+    write("heldout.json", heldout)
     write("test.json", test)
     write("db.json", {"vendors": vendors, "blacklist": blacklist, "paid": paid})
     print(f"train {len(train)} · test {len(test)} · vendors {len(vendors)} · blacklist {len(blacklist)} · paid {len(paid)}")

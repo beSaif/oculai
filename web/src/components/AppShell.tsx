@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { useRows } from "@/lib/dataset-store";
+import { OscarMark, openAssistant } from "@/components/assistant/Assistant";
+import { shortModel, useModelStatus } from "@/lib/model-status";
 import { routes } from "@/lib/routes";
 
 type NavItem = { href: string; label: string; icon: ReactNode; /** Shows the number of open invoices. */ badge?: boolean; match?: (p: string) => boolean };
@@ -119,7 +121,7 @@ const NAV: NavItem[] = [
 /** Sidebar + page frame shared by every desktop screen (see `header.sb` in the design). */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-page text-body min-[901px]:pl-[232px]">
+    <div className="min-h-screen bg-page text-body max-[900px]:pb-16 min-[901px]:pl-[232px]">
       <header className="border-b border-line bg-surface min-[901px]:fixed min-[901px]:inset-y-0 min-[901px]:left-0 min-[901px]:z-30 min-[901px]:w-[232px] min-[901px]:overflow-y-auto min-[901px]:border-r min-[901px]:border-b-0">
         <div className="flex flex-wrap items-center gap-0.5 px-3 py-4 min-[901px]:min-h-full min-[901px]:flex-col min-[901px]:flex-nowrap min-[901px]:items-stretch">
           <Link
@@ -148,10 +150,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="hidden max-w-[190px] text-xs leading-4 text-subtle min-[901px]:block">
               Built for the Artificialy challenge. Runs on-prem, in the spirit of their PrivateAI Suite.
             </span>
-            <span className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[rgba(23,23,23,0.1)] px-2.5 text-[13px] whitespace-nowrap text-muted">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-live" />
-              On-prem · Apertus 70B
-            </span>
+            <button
+              type="button"
+              onClick={openAssistant}
+              aria-keyshortcuts="Meta+K Control+K"
+              className="hidden h-9 w-full items-center gap-2 rounded-lg border border-[rgba(23,23,23,0.12)] bg-surface px-1.5 text-[14px] font-medium text-ink hover:bg-hover min-[901px]:flex"
+            >
+              <OscarMark size={24} />
+              Ask Oscar
+              <kbd className="mono ml-auto rounded border border-line-strong px-1 text-[11px] leading-4 font-normal text-muted">⌘K</kbd>
+            </button>
+            <ModelPill />
             <span
               role="img"
               aria-label="Signed in as Saif K."
@@ -165,6 +174,22 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {children}
     </div>
+  );
+}
+
+/** The same status the assistant shows: a model only when one is configured. */
+function ModelPill() {
+  const s = useModelStatus();
+  const label = s == null ? "Checking model…" : s.live ? `On-prem · ${shortModel(s.model)}` : "No model · demo replies";
+  return (
+    <span
+      role="status"
+      title={s?.live ? (s.model ?? undefined) : "Set LLM_BASE_URL, LLM_API_KEY and LLM_NAME to connect a model."}
+      className="inline-flex h-7 max-w-[200px] items-center gap-1.5 rounded-lg border border-[rgba(23,23,23,0.1)] px-2.5 text-[13px] whitespace-nowrap text-muted"
+    >
+      <span aria-hidden="true" className={`size-1.5 flex-none rounded-full ${s?.live ? "bg-live" : "bg-subtle"}`} />
+      <span className="truncate">{label}</span>
+    </span>
   );
 }
 

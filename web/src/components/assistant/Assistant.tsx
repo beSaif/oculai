@@ -21,6 +21,20 @@ const DOCK_MIN = 1180;
 const OPEN_KEY = "assistant-open";
 
 const ICON_BTN = "inline-flex size-8 items-center justify-center rounded-lg border-0 bg-transparent text-muted hover:bg-hover hover:text-ink";
+/** Oscar's mark: the stamp from the sidebar logo. */
+export function OscarMark({ size }: { size: number }) {
+  const icon = Math.round(size * 0.57);
+  return (
+    <span aria-hidden="true" style={{ width: size, height: size }} className="inline-flex flex-none items-center justify-center rounded-full bg-ink">
+      <svg width={icon} height={icon} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 22h14" />
+        <path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z" />
+        <path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13" />
+      </svg>
+    </span>
+  );
+}
+
 const RISE = "animate-[as-rise_200ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none";
 
 function Icon({ size = 16, children }: { size?: number; children: ReactNode }) {
@@ -44,6 +58,9 @@ function setOpen(v: boolean) {
   }
   openListeners.forEach((l) => l());
 }
+/** Opens the assistant panel, for launchers outside this component (the sidebar). */
+export const openAssistant = () => setOpen(true);
+
 const useOpen = () =>
   useSyncExternalStore(
     (l) => {
@@ -341,29 +358,21 @@ export function Assistant() {
     <>
       <style>{`@keyframes as-rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@keyframes as-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}`}</style>
 
-      {/* The mascot: a die-cut sticker in the corner with a speech bubble; a click opens the panel. */}
+      {/* The launcher on narrow screens: a small pill in the corner, in the page's bottom padding. On wide screens it is in the sidebar, so it never covers the page. */}
       {!open && (
-        <div className="pointer-events-none fixed right-4 bottom-3 z-40 flex items-end gap-1">
-          <div className={`${RISE} relative mr-1 mb-20 rounded-[16px_14px_16px_12px] border-[1.5px] border-ink bg-surface px-3 py-2 text-[13px] leading-5 font-medium text-ink shadow-[0_2px_8px_rgba(23,23,23,0.08)] max-[640px]:hidden`}>
-            Actually… let me check that.
-            <kbd className="mono ml-1.5 rounded border border-line-strong px-1 text-[11px] leading-4 font-normal text-muted">⌘K</kbd>
-            <svg aria-hidden="true" className="absolute -right-[14px] bottom-2" width="17" height="15" viewBox="0 0 18 16">
-              <path d="M1 2 C 7 4, 12 8, 17 15 C 11 12, 6 11, 1 11" fill="#ffffff" stroke="#171717" strokeWidth="1.5" strokeLinejoin="round" />
-            </svg>
-          </div>
-          <button
-            type="button"
-            data-assistant
-            onClick={() => setOpen(true)}
-            aria-label="Ask Oscar"
-            title="Ask Oscar (⌘K)"
-            aria-keyshortcuts="Meta+K Control+K"
-            className="pointer-events-auto block rotate-2 border-0 bg-transparent p-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-rotate-3 hover:scale-105 active:scale-[0.97] motion-reduce:transition-none"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/oscar-sticker.png" alt="" draggable={false} className="h-[136px] w-auto select-none drop-shadow-[0_3px_6px_rgba(23,23,23,0.22)] max-[640px]:h-[96px]" />
-          </button>
-        </div>
+        <button
+          type="button"
+          data-assistant
+          onClick={() => setOpen(true)}
+          aria-label="Ask Oscar"
+          title="Ask Oscar (⌘K)"
+          aria-keyshortcuts="Meta+K Control+K"
+          className={`${RISE} fixed right-4 bottom-4 z-40 inline-flex min-[901px]:hidden h-10 items-center gap-2 rounded-full border border-[rgba(23,23,23,0.12)] bg-surface py-0 pr-3 pl-1.5 text-[14px] font-medium text-ink shadow-[0_2px_10px_rgba(23,23,23,0.10)] transition-[transform,box-shadow] duration-150 hover:shadow-[0_4px_14px_rgba(23,23,23,0.14)] active:scale-[0.97] motion-reduce:transition-none`}
+        >
+          <OscarMark size={28} />
+          Ask Oscar
+          <kbd className="mono rounded border border-line-strong px-1 text-[11px] leading-4 font-normal text-muted max-[640px]:hidden">⌘K</kbd>
+        </button>
       )}
 
       {open && (
@@ -376,8 +385,7 @@ export function Assistant() {
           className="fixed inset-y-0 right-0 z-40 flex w-[400px] max-w-full animate-[as-in_220ms_cubic-bezier(0.22,1,0.36,1)_both] flex-col border-l border-[rgba(23,23,23,0.10)] bg-surface motion-reduce:animate-none max-[1179px]:shadow-[-12px_0_32px_rgba(23,23,23,0.10)] max-[640px]:w-full"
         >
           <header className="flex flex-none items-center gap-2 border-b border-line py-3 pr-3 pl-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/oscar-sticker.png" alt="" draggable={false} className="-my-1.5 h-11 w-auto flex-none select-none" />
+            <OscarMark size={32} />
             <div className="min-w-0 flex-1">
               <h2 className="m-0 text-[15px] leading-6 font-medium text-ink">Oscar</h2>
               <div className="flex items-center gap-1.5 text-[12px] leading-4 text-muted">

@@ -209,6 +209,25 @@ const PAID = new Map(DB.paid.map((p) => [`${p.vendor_key}|${p.invoice_number}`, 
 const BL_UID = new Map(DB.blacklist.map((b) => [b.uid, b]));
 const BL_IBAN = new Map(DB.blacklist.map((b) => [b.iban, b]));
 
+/** Legal forms dropped before comparing names, so "Perret Sàrl" and "Perret SA" are the same name. */
+const LEGAL_FORM = /\b(ag|gmbh|sa|sàrl|sarl|sagl|sas|sasu|snc|bv|nv|oy|ab|as|dac|ltd|limited|plc|kg|ek|ug|spa|srl|sl|llc|inc|co|cie|fils)\b/g;
+/** A company name reduced to its distinctive words: lower case, no punctuation, no legal form. */
+export const nameKey = (n: string) =>
+  n
+    .normalize("NFC")
+    .toLocaleLowerCase("de-CH")
+    .replace(/[.,&'’()\-/]+/g, " ")
+    .replace(/\b([a-z])\s(?=[a-z]\b)/g, "$1") // "s a r l" → "sarl", "e k" → "ek"
+    .replace(LEGAL_FORM, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+/**
+ * The blacklist by name. A fake-invoice campaign keeps the name and changes the UID and IBAN, so a
+ * match by UID or IBAN alone misses it. On the 400 train invoices every exact name match is refused,
+ * and no vendor in the master shares a name with a blacklisted one.
+ */
+const BL_NAME = new Map<string, Blacklisted>(DB.blacklist.map((b) => [nameKey(b.name), b]));
+
 /** ISO 13616 mod-97 check. */
 export function ibanValid(iban: string): boolean {
   const s = iban.replace(/\s/g, "").toUpperCase();
@@ -237,6 +256,11 @@ export interface DocCheck {
 
 /** VAT in this data is 8.1% at most; anything clearly above means the total does not follow from the subtotal. */
 const MAX_VAT = 0.0815;
+/** Swiss VAT rates. A total that is the subtotal plus one of them, to the centime, is shown with its arithmetic. */
+const VAT_RATES = [0.081, 0.038, 0.026, 0] as const;
+/** Rounding slack, in currency units. */
+const CENT = 0.011;
+const pctText = (r: number) => `${(r * 100).toFixed(1)}%`;
 
 /**
  * The six checks. On the 400 train invoices every failing check goes with a refused invoice;
@@ -252,8 +276,17 @@ export function runChecks(f: Flat): DocCheck[] {
   else add("vendor", "Vendor in company database", "pass", `${vendorId(v.vendor_key)}, matched by UID ${f.uid}.`);
 
   const bl = (f.uid && BL_UID.get(f.uid)) || (f.iban && BL_IBAN.get(f.iban)) || null;
+  const blName = !bl && f.name ? BL_NAME.get(nameKey(f.name)) : undefined;
   if (bl) add("blacklist", "Not on the blacklist", "fail", `${bl.name} is listed: ${plain(bl.reason)}.`, `Blacklisted: ${plain(bl.reason)}`);
-  else add("blacklist", "Not on the blacklist", "pass", "Neither the UID nor the IBAN is listed.");
+  else if (blName)
+    add(
+      "blacklist",
+      "Not on the blacklist",
+      "fail",
+      `The name matches blacklisted ${blName.name} (${blName.uid}): ${plain(blName.reason)}. The UID and IBAN on this invoice are different, which is how a fake-invoice campaign looks.`,
+      `Name on the blacklist: ${plain(blName.reason)}`,
+    );
+  else add("blacklist", "Not on the blacklist", "pass", "Neither the name, the UID nor the IBAN is listed.");
 
   if (!f.iban) add("iban", "IBAN is valid and on file", "fail", "No IBAN on the invoice.", "No IBAN on the invoice");
   else if (!ibanValid(f.iban)) add("iban", "IBAN is valid and on file", "fail", `${shortIban(f.iban)} fails the IBAN checksum: a digit is wrong or was misread.`, "IBAN fails its checksum");
@@ -274,10 +307,28 @@ export function runChecks(f: Flat): DocCheck[] {
   const sub = f.subtotal == null ? null : Number(f.subtotal);
   const tot = f.total == null ? null : Number(f.total);
   if (sub == null || tot == null || sub <= 0) add("amounts", "Total follows from the subtotal", "skip", "Not run: subtotal or total missing.");
-  else if (tot > sub * (1 + MAX_VAT)) {
+  else if (tot < sub - CENT) {
+    // VAT is never negative, so a total below the subtotal is a misread or an altered amount.
+    add(
+      "amounts",
+      "Total follows from the subtotal",
+      "fail",
+      `Total ${fmt(tot)} is ${fmt(sub - tot)} below the subtotal ${fmt(sub)}. With VAT the total can only be higher.`,
+      "Total below the subtotal",
+    );
+  } else if (tot > sub * (1 + MAX_VAT)) {
     const pct = Math.round((tot / sub - 1) * 100);
     add("amounts", "Total follows from the subtotal", "fail", `Total ${fmt(tot)} is ${pct}% above the subtotal ${fmt(sub)}. VAT is 8.1% at most.`, `Total ${pct}% above the subtotal`);
-  } else add("amounts", "Total follows from the subtotal", "pass", `Subtotal ${fmt(sub)}, total ${fmt(tot)} (${((tot / sub - 1) * 100).toFixed(1)}%).`);
+  } else {
+    const rate = VAT_RATES.find((r) => Math.abs(Math.round(sub * (1 + r) * 100) / 100 - tot) <= CENT);
+    const detail =
+      rate == null
+        ? `Subtotal ${fmt(sub)}, total ${fmt(tot)} (+${pctText(tot / sub - 1)}). No single VAT rate gives this total, so the invoice mixes rates (2.6% and 8.1%). The VAT lines on the page are not read, so the exact sum is not checked.`
+        : rate === 0
+          ? `Subtotal ${fmt(sub)} = total ${fmt(tot)}, no VAT.`
+          : `${fmt(sub)} + ${pctText(rate)} VAT ${fmt(tot - sub)} = ${fmt(tot)}.`;
+    add("amounts", "Total follows from the subtotal", "pass", detail);
+  }
 
   return out;
 }
@@ -337,9 +388,13 @@ export function viewOf(rec: DocRecord, split: Split, edits: FlatEdits = {}): Doc
   };
 }
 
+/** The failure to lead with: a blacklist hit outranks everything, since it means suspected fraud. */
+export const topFailure = (failing: DocCheck[]): DocCheck | undefined => failing.find((c) => c.key === "blacklist") ?? failing[0];
+
 /** The one line that explains the decision. */
 export function reasonOf(v: DocView): string {
-  if (v.failing.length) return v.failing[0].short;
+  const top = topFailure(v.failing);
+  if (top) return top.short;
   if (v.decision === "pay") return "All checks pass";
   return v.split === "train" ? "Refused, but no database check explains it" : "Model says don’t pay, all database checks pass";
 }
@@ -388,7 +443,7 @@ export function rowOf(v: DocView, status: DocRow["status"] = "open"): DocRow {
     total,
     decision: v.decision,
     status,
-    failed: v.failing.length ? v.failing[0].key : null,
+    failed: topFailure(v.failing)?.key ?? null,
     dueDays: f.due_on ? days(f.due_on) : Number.MAX_SAFE_INTEGER,
     chf: cur === "EUR" ? total * FX_EUR_CHF : total,
     ds: {
