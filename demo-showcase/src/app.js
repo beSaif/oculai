@@ -43,9 +43,10 @@
     inbox: { view: "all", q: "", grouped: false },
     inv: {},
     ven: { filter: "with", i: null, pay: false },
-    set: "data",
+    set: "payment",
+    oscar: null, // the assistant panel: null (closed) | "open" | "pay" | "iban" | "payiban" (the questions asked)
     dec: null, // the demo invoice's decision: null | "blocked" | "released"
-    pp: { why: null, sched: null }, // the Pay plan: a row's reasoning open; a row (or "all") scheduled
+    pp: { sched: null }, // the Pay plan: a row (or "all", this week's) scheduled
   });
   let S = fresh();
   const invState = (id) => (S.inv[id] ||= { view: "standard", panel: "fields", sel: null, risk: false });
@@ -62,6 +63,8 @@
   }
   function go(p, { scroll = true } = {}) {
     S.route = norm(p);
+    // Oscar is captured on the demo invoice only; leaving it closes the panel.
+    if (S.route !== "/invoices/" + DEMO) S.oscar = null;
     if (location.hash !== "#" + S.route && !/^#demo/.test(location.hash)) history.replaceState(null, "", "#" + S.route);
     render();
     if (scroll) window.scrollTo(0, 0);
@@ -77,10 +80,8 @@
     if (r.startsWith("/invoices/")) return invScreen(r.split("/")[2]);
     if (r === "/overview") return "overview";
     if (r === "/pay-plan") {
-      const { why, sched } = S.pp;
-      if (sched != null && has(`payplan_sched_${sched}`)) return `payplan_sched_${sched}`;
-      if (why != null && has(`payplan_why_${why}`)) return `payplan_why_${why}`;
-      return "payplan";
+      const { sched } = S.pp;
+      return sched != null && has(`payplan_sched_${sched}`) ? `payplan_sched_${sched}` : "payplan";
     }
     if (r === "/accuracy") return "accuracy";
     if (r === "/audit") return S.dec && has("audit_" + S.dec) ? "audit_" + S.dec : "audit_empty";
@@ -97,7 +98,7 @@
     if (introFor === id && has(`${base}_intro`)) return `${base}_intro`;
     let view = st.view;
     if (!has(`${base}_${view}_fields`)) view = "standard";
-    if (id === DEMO && st.sel === "uid" && view === "standard" && st.panel === "fields" && !S.dec && has(`${base}_sel_uid`)) return `${base}_sel_uid`;
+    if (id === DEMO && st.sel && view === "standard" && st.panel === "fields" && !S.dec && has(`${base}_sel_${st.sel}`)) return `${base}_sel_${st.sel}`;
     if (id === DEMO && S.dec && has(`${base}_${view}_${st.panel}_${S.dec}`)) return `${base}_${view}_${st.panel}_${S.dec}`;
     if (st.risk && !S.dec && has(`${base}_${view}_${st.panel}_risk`)) return `${base}_${view}_${st.panel}_risk`;
     return `${base}_${view}_${st.panel}`;
@@ -291,6 +292,7 @@
     const m = snap(screenFor(S.route));
     $("#shell > main").replaceWith(m);
     if (S.route === "/inbox") filterInbox(m);
+    oscarPanel();
     setNav(S.route);
     document.dispatchEvent(new CustomEvent("app:render"));
   }
@@ -325,9 +327,115 @@
     $$("section[aria-label=Invoices] tbody tr", m).forEach((tr) => (tr.style.display = !q || txt(tr).toLowerCase().includes(q) ? "" : "none"));
   }
 
+  /* ---------------- Oscar ----------------
+     The assistant takes the sidebar's place, as in the app. Its answers are the app's own (the
+     offline engine's), captured on the demo invoice: "Should I pay this?" and "Where is the IBAN on
+     the page?". A question shows, Oscar thinks for a moment, then the answer rises in. */
+  const OSCAR_W = "340px";
+  let RAIL = null;
+  let oscarDone = Promise.resolve();
+  const OSCAR_NEXT = {
+    open: { pay: "pay", iban: "iban" },
+    pay: { pay: "pay", iban: "payiban" },
+    iban: { iban: "iban", pay: "payiban" },
+    payiban: { pay: "payiban", iban: "payiban" },
+  };
+  const logOf = (panel) => panel && $("[role=log]", panel);
+  function oscarPanel() {
+    const shell = $("#shell");
+    const side = $(":scope > aside[aria-label=Sidebar]", shell);
+    const cur = $(":scope > aside[aria-label=Oscar]", shell);
+    if (RAIL == null) RAIL = shell.style.getPropertyValue("--rail") || "256px";
+    if (!S.oscar) {
+      if (cur) cur.remove();
+      if (side) side.style.display = "";
+      shell.style.setProperty("--rail", RAIL);
+      return null;
+    }
+    if (side) side.style.display = "none";
+    shell.style.setProperty("--rail", OSCAR_W);
+    if (cur && cur.dataset.state === S.oscar) return cur;
+    const panel = snap("oscar_" + S.oscar);
+    panel.dataset.state = S.oscar;
+    // Send was captured with an empty box (disabled); it comes on as soon as there is text, as in the app.
+    const box = $("textarea", panel);
+    const send = $("button[aria-label=Send]", panel);
+    if (box && send) box.addEventListener("input", () => (send.disabled = !box.value.trim()));
+    if (cur) {
+      panel.style.animation = "none";
+      cur.replaceWith(panel);
+    } else shell.appendChild(panel);
+    return panel;
+  }
+  /** Asks Oscar one of the captured questions ("pay" or "iban"); resolves once the answer is in. */
+  function askOscar(kind) {
+    const prev = S.oscar || "open";
+    const next = (OSCAR_NEXT[prev] || {})[kind];
+    if (S.route !== "/invoices/" + DEMO || !next || next === prev) return null;
+    const before = prev === "open" ? 0 : logOf(snap("oscar_" + prev)).children.length;
+    S.oscar = next;
+    const panel = oscarPanel();
+    const kids = [...logOf(panel).children].slice(before);
+    const rise = (el, i = 0) =>
+      el.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], {
+        duration: 260,
+        delay: i * 90,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        fill: "backwards",
+      });
+    // The question, then Oscar thinking (three dots), then the steps and the answer.
+    kids.slice(1).forEach((k) => (k.style.display = "none"));
+    if (kids[0]) rise(kids[0]);
+    const dots = document.createElement("div");
+    dots.setAttribute("aria-label", "Working");
+    dots.style.cssText = "display:flex;gap:4px;padding:6px 0";
+    for (let i = 0; i < 3; i++) {
+      const d = document.createElement("span");
+      d.style.cssText = "width:6px;height:6px;border-radius:50%;background:#a3a3a3";
+      d.animate([{ opacity: 0.25 }, { opacity: 1 }, { opacity: 0.25 }], { duration: 900, delay: i * 150, iterations: Infinity });
+      dots.appendChild(d);
+    }
+    logOf(panel).appendChild(dots);
+    logOf(panel).scrollTop = logOf(panel).scrollHeight;
+    oscarDone = new Promise((done) =>
+      setTimeout(() => {
+        dots.remove();
+        kids.slice(1).forEach((k, i) => {
+          k.style.display = "";
+          rise(k, i);
+        });
+        if (logOf(panel)) logOf(panel).scrollTop = logOf(panel).scrollHeight;
+        // Asked where the IBAN is, Oscar selects it on the page and in the field list.
+        if (kind === "iban") {
+          Object.assign(invState(DEMO), { view: "standard", panel: "fields", sel: "iban" });
+          render();
+        }
+        setTimeout(done, 500);
+      }, 1100),
+    );
+    return oscarDone;
+  }
+  /** Which captured question a typed or chip text is. */
+  const oscarKind = (q) => (/iban/i.test(q) ? "iban" : /pay/i.test(q) ? "pay" : null);
+  function onOscarClick(el) {
+    const label = el.getAttribute("aria-label") || "";
+    if (label === "Close Oscar") return (S.oscar = null), render();
+    if (label === "New chat") return (S.oscar = "open"), render();
+    const panel = el.closest("aside[aria-label=Oscar]");
+    const q = label === "Send" ? $("textarea", panel).value : txt(el);
+    const kind = oscarKind(q);
+    if (!kind || !askOscar(kind)) flash(el);
+    else if (label === "Send") $("textarea", panel).value = "";
+  }
+  function openOscar(el) {
+    if (S.route !== "/invoices/" + DEMO) return flash(el);
+    S.oscar = S.oscar || "open";
+    render();
+  }
+
   /* ---------------- clicks ---------------- */
   const VIEWS = { Standardized: "standard", Straightened: "page", Original: "page", Photo: "photo" };
-  const SETTINGS = { "Data set": "data", "Models & privacy": "models", "Decision rules": "rules", Approvals: "approvals", "Vendor data source": "vendor", Retention: "retention", "Users & roles": "users", Integrations: "integrations" };
+  const SETTINGS = { "Payment details": "payment", "Decision rules": "rules", Approvals: "approvals", "Data set": "data", "Vendor data source": "vendor", Language: "language", "Users & roles": "users", Integrations: "integrations" };
   const INBOX_VIEWS = [["all", /^All/], ["pay", /^Pay\s*\d/], ["dontpay", /^Don.t pay/], ["wrong", /^Model wrong/]];
   const VEN_FILTERS = [["with", /^With invoices/], ["flagged", /^Flagged/], ["all", /^All \d/], ["unknown", /^Unknown vendors/]];
 
@@ -336,6 +444,8 @@
     if (e.target.closest("[data-intro]")) return render();
     const el = e.target.closest("a, button, [role=tab]");
     if (!el || !$("#shell").contains(el)) return;
+    if (el.closest("#shell > aside[aria-label=Oscar]")) return onOscarClick(el);
+    if (el.matches("aside[aria-label=Sidebar] button[aria-keyshortcuts]")) return openOscar(el);
     // The EN · DE · FR switch: this file carries the English screens only.
     if (el.closest("[role=group][aria-label=Language]")) {
       if (el.getAttribute("lang") !== "en") flash(el);
@@ -359,23 +469,19 @@
     const t = txt(el);
     const r = S.route;
     if (r === "/pay-plan") {
-      // One thing at a time, as captured: a row's reasoning open, or a row (or every row) scheduled.
+      // One thing at a time, as captured: a row scheduled, or all of this week's.
       const rows = $$("main .pp-list > li");
       const li = el.closest(".pp-list > li");
       const i = li ? rows.indexOf(li) : -1;
-      if (i >= 0 && el.hasAttribute("aria-expanded")) {
-        S.pp = { why: S.pp.why === i ? null : i, sched: null };
-        return render();
-      }
-      if (i >= 0 && /^Schedule/.test(t)) return (S.pp = { why: null, sched: i }), render();
-      if (i >= 0 && /^Cancel$/.test(t)) return (S.pp = { why: null, sched: null }), render();
-      if (/^Schedule all/.test(t)) return (S.pp = { why: null, sched: "all" }), render();
+      if (i >= 0 && /^Schedule/.test(t)) return (S.pp = { sched: i }), render();
+      if (/^Cancel( payment)?$/.test(t)) return (S.pp = { sched: null }), render();
+      if (/^Schedule all/.test(t)) return (S.pp = { sched: "all" }), render();
       if (/^Schedule now$/.test(t)) {
         // A reminder: schedule the invoice it is about.
         const item = el.closest("li");
         const name = item && txt($("b", item) || item);
         const j = rows.findIndex((row) => name && name.startsWith(txt($(".pp-v", row))));
-        if (j >= 0) return (S.pp = { why: null, sched: j }), render();
+        if (j >= 0) return (S.pp = { sched: j }), render();
       }
       return;
     }
@@ -457,6 +563,24 @@
   /* ---------------- boot ---------------- */
   load().then(() => {
     document.addEventListener("click", onClick);
+    // Captured forms (Oscar's box) never submit: the click on their button is the action.
+    document.addEventListener("submit", (e) => e.preventDefault());
+    document.addEventListener("keydown", (e) => {
+      const box = e.target.closest && e.target.closest("#shell > aside[aria-label=Oscar] textarea");
+      if (box && e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        const kind = oscarKind(box.value);
+        if (kind && askOscar(kind)) box.value = "";
+        else flash(box);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (S.oscar) (S.oscar = null), render();
+        else openOscar($("#shell > aside[aria-label=Sidebar] button[aria-keyshortcuts]"));
+      } else if (e.key === "Escape" && S.oscar && !document.documentElement.classList.contains("t-on")) {
+        S.oscar = null;
+        render();
+      }
+    });
     document.addEventListener("input", (e) => {
       if (S.route === "/inbox" && e.target.matches("section[aria-label=Invoices] input[type=search]")) {
         S.inbox.q = e.target.value;
@@ -478,6 +602,9 @@
     go,
     openInvoice,
     /** Resolves when the last opening animation has reached the straightened page. */
+    get oscarDone() {
+      return oscarDone;
+    },
     get introDone() {
       return introDone;
     },

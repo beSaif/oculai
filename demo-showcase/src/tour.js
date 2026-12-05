@@ -1,6 +1,6 @@
-/* The demo: beats played on the real screens, shown only with a moving cursor, click ripples
-   and a spotlight on what matters. No captions, no on-screen controls.
-   D starts · → / Space next · ← back · Esc ends · #demo=N opens beat N.
+/* The demo: beats played on the real screens, shown only with a moving cursor, click ripples.
+   No highlight, no captions, no on-screen controls.
+   D starts (it plays through on its own) · → / Space next · ← back · Esc ends · #demo=N opens beat N.
    Each beat sets up its own state, so jumping around is safe. The comment on each beat says
    what it shows; nothing is displayed. */
 (() => {
@@ -10,6 +10,8 @@
   const txt = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const CANCEL = Symbol("cancel");
+  /** Pause between two beats when the demo plays on by itself. */
+  const NEXT_PAUSE = 900;
   const App = () => window.App;
 
   /* ---------- small finders ---------- */
@@ -24,14 +26,10 @@
     const h = r && $$("*", r).find((e) => e.children.length === 0 && /^MODEL\b/i.test(txt(e)));
     return h && (h.closest("div:has(> * + *)") || h.parentElement);
   };
-  /** The Pay plan's pay day column ("Suggested pay day"), header and every row. */
-  const payOnColumn = () => {
-    const k = $$("main .pp-th > *").findIndex((h) => /pay (day|on)/i.test(txt(h))) + 1;
-    if (!k) return null;
-    const cells = [$(`main .pp-th > :nth-child(${k})`), ...$$(`main .pp-list .pp-grid > :nth-child(${k})`)].filter(Boolean);
-    return cells.length ? [cells] : null;
-  };
-  /** A row of the Pay plan's queue, and its buttons. */
+  /** A Pay plan group ("now", "wait") and its headline figure. */
+  const ppGroup = (g) => () => $(`main [data-group=${g}]`);
+  const ppFig = (g) => () => $(`main [data-fig=${g}]`);
+  /** A row of the Pay plan (in page order, across the groups), and its buttons. */
   const ppRow = (i) => $$("main .pp-list > li")[i];
   const ppBtn = (i, re) => () => ppRow(i) && $$("button", ppRow(i)).find((b) => re.test(txt(b)));
   /** A Pay invoice on the Overview calendar that can be dragged, and a business day two cells before it. */
@@ -47,18 +45,6 @@
 
   /* ---------- the beats ---------- */
   const STEPS = [
-    {
-      // Overview: every invoice on its due date. Press and hold a Pay invoice and drag it to the day to pay it.
-      async run(T) {
-        App().reset();
-        App().go("/overview");
-        await T.spot(() => $("main section[aria-labelledby=pp-c]") || $("main"));
-        await T.wait(900);
-        const p = dragPick();
-        if (p) await T.drag(p);
-        await T.wait(1400);
-      },
-    },
     {
       // Inbox: the cursor takes the sidebar to it, then a quick scroll down the list and back.
       async run(T) {
@@ -107,6 +93,7 @@
         await T.spot(risk, { scroll: false });
         await T.wait(1400);
         await T.spot(modelPart, { scroll: false });
+        await T.point(modelPart);
         await T.wait(2200);
       },
     },
@@ -124,6 +111,28 @@
       },
     },
     {
+      // Ask Oscar: the assistant reads the invoice and says whether to pay it, then shows where
+      // the IBAN is printed, on the page and in the field list.
+      async run(T) {
+        App().reset();
+        App().inv(DEMO, { view: "standard", panel: "fields" });
+        App().go("/invoices/" + DEMO);
+        const panel = () => $("#shell > aside[aria-label=Oscar]");
+        await T.click(() => $("#shell > aside[aria-label=Sidebar] button[aria-keyshortcuts]"));
+        await T.spot(panel, { scroll: false });
+        await T.wait(800);
+        await T.click(() => panel() && $$("button", panel()).find((b) => /^Should I pay this/.test(txt(b))));
+        await App().oscarDone;
+        await T.wait(2400);
+        await T.type(() => panel() && $("textarea", panel()), "Where is the IBAN on the page?");
+        await T.click(() => panel() && $("button[aria-label=Send]", panel()));
+        await App().oscarDone;
+        await T.spot(() => [panel(), $("main [data-sheet='iban']"), $("main [role=tabpanel] button[aria-label^='IBAN']")], { scroll: false });
+        await T.point(() => $("main [data-sheet='iban']"));
+        await T.wait(2800);
+      },
+    },
+    {
       // Checks against the company database. One fails, so the answer is Don't pay: Block & flag.
       async run(T) {
         App().reset();
@@ -133,10 +142,23 @@
         await T.spot(() => $("main [role=tabpanel]"));
         await T.wait(1800);
         await T.spot(decision);
+        await T.point(decision);
         await T.wait(1000);
         await T.click(byText("main section[aria-labelledby=ddec-h] button", /^Block/));
         await T.spot(decision, { scroll: false });
         await T.wait(1200);
+      },
+    },
+    {
+      // Overview: every invoice on its due date. Press and hold a Pay invoice and drag it to the day to pay it.
+      async run(T) {
+        App().reset();
+        await T.nav("/overview");
+        await T.spot(() => $("main section[aria-labelledby=pp-c]") || $("main"));
+        await T.wait(900);
+        const p = dragPick();
+        if (p) await T.drag(p);
+        await T.wait(1400);
       },
     },
     {
@@ -154,27 +176,21 @@
       },
     },
     {
-      // Pay plan: the budget, then the cleared invoices ranked, each with a suggested pay day.
-      // Open one's reasoning, schedule it, then the pay days and the reminders that go out.
+      // Pay plan: pay only what's due. What has to go out this week, and the cash that can wait
+      // and stays in the account. Then Schedule on one of this week's.
       async run(T) {
         App().reset();
         await T.nav("/pay-plan");
-        await T.spot(() => $("main section[aria-labelledby=pp-bud]"));
-        await T.wait(1300);
-        await T.spot(() => $("main section[aria-labelledby=pp-q]"));
-        await T.wait(1500);
-        const I = 2;
-        await T.click(ppBtn(I, /Show reasoning/));
-        await T.spot(() => ppRow(I), { scroll: false });
-        await T.wait(2600);
-        await T.click(ppBtn(I, /^Schedule/));
-        await T.spot(() => ppRow(I) && $(".pp-grid", ppRow(I)), { scroll: false });
-        await T.wait(1500);
+        for (const [g, ms] of [["now", 2000], ["wait", 2400]]) {
+          await T.spot(ppGroup(g));
+          await T.point(ppFig(g));
+          await T.wait(ms);
+        }
+        await T.spot(ppGroup("now"));
+        await T.click(ppBtn(0, /^Schedule$/));
+        await T.wait(1200);
         T.hide();
-        await T.spot(payOnColumn, { tone: "green" });
-        await T.wait(2400);
-        await T.spot(() => $("main section[aria-labelledby=pp-r]"));
-        await T.wait(2200);
+        await T.wait(1400);
       },
     },
   ];
@@ -483,8 +499,12 @@
       await STEPS[i].run(makeT(tok));
       doneIdx = i;
     } catch (e) {
-      if (e !== CANCEL) console.error(e);
+      if (e === CANCEL) return;
+      console.error(e);
     }
+    // Plays on by itself: a short pause, then the next beat (→ / ← still skip; the last one ends the demo).
+    await sleep(NEXT_PAUSE);
+    if (active && tok === token) goStep(i + 1);
   }
 
   function start(i = 0) {

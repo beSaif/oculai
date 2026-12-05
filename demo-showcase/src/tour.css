@@ -1,5 +1,5 @@
-/* The demo animation: a spotlight, a cursor and click ripples. No captions, no controls.
-   Same ink as the app; the ring uses the app's own OCR highlighter yellow (#fde68a). */
+/* The demo animation: a cursor and click ripples. No captions, no controls, no highlight.
+   Same ink as the app; the ripple uses the app's own OCR highlighter yellow (#fde68a). */
 :root {
   --t-ink: #171717;
   --t-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -9,6 +9,8 @@
 #tour { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
 #tour[hidden] { display: none; }
 .t-dim { pointer-events: none; }
+/* No highlight: the spotlight still drives the scrolling and timing, but neither the shade nor the rings show. */
+.t-dim, .t-rings { display: none !important; }
 .t-ringbox { position: fixed; border-radius: 10px; box-shadow: 0 0 0 2px var(--t-ink), 0 0 0 6px rgba(253, 230, 138, 0.85); pointer-events: none; }
 
 /* ---------- cursor ---------- */

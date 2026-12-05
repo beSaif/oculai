@@ -48,9 +48,13 @@ css = re.sub(r"@font-face\s*\{[^}]*\}", font_face, css)
 css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
 css = re.sub(r"\n\s*\n+", "\n", css)
 assert "../media/" not in css
-# The Pay plan as it is on main (the web app running here had local edits to it).
-if os.path.exists(os.path.join(CAP, "payplan-main.css")):
-    css += "\n" + re.sub(r"/\*.*?\*/", "", read(CAP, "payplan-main.css"), flags=re.S)
+# Oscar's own keyframes (the panel's style tags), captured with it.
+if os.path.exists(os.path.join(CAP, "oscar.css")):
+    css += "\n" + read(CAP, "oscar.css")
+# The Pay plan's own CSS (pay only what's due: this week, pay early, can wait), copied from
+# web/src/components/pay-plan/pay-plan.css; it overrides the older Pay plan rules in app.css.
+if os.path.exists(os.path.join(CAP, "payplan.css")):
+    css += "\n" + re.sub(r"/\*.*?\*/", "", read(CAP, "payplan.css"), flags=re.S)
 
 # ---------- Shell (sidebar) ----------
 shell = read(CAP, "shell.html")
@@ -96,11 +100,6 @@ def clean(name, s):
     if name.startswith("settings_"):
         # Settings has no demo section in this file.
         s = re.sub(r"<li[^>]*>(?:(?!</li>).)*?<span[^>]*>Demo mode</span>.*?</li>", "", s, flags=re.S)
-    if name.startswith("payplan"):
-        # The Pay plan without its weekly budgets: no week boxes, no bars, no legend for them.
-        n = len(s)
-        s = re.sub(r'<div class="pp-weeks">.*?</section>', "</section>", s, count=1, flags=re.S)
-        assert len(s) < n and "pp-wk" not in s and "pp-legend" not in s, "payplan markup changed"
     return s
 
 
