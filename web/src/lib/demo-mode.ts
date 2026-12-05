@@ -3,8 +3,8 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Demo mode: a switch in Settings, remembered in this browser. While it is on, the app shows a
- * "Guided demo" button (and D starts it) that plays a narrated tour over the real screens.
+ * Demo mode: a switch in Settings, on unless it was turned off in this browser. While it is on,
+ * D starts the demo (a cursor playing nine steps over the live screens).
  */
 const KEY = "ap.demoMode";
 
@@ -17,9 +17,10 @@ function subscribe(l: () => void) {
   if (!loaded) {
     loaded = true;
     try {
-      on = window.localStorage.getItem(KEY) === "1";
+      on = window.localStorage.getItem(KEY) !== "0";
     } catch {
-      /* storage blocked: off */
+      /* storage blocked: on */
+      on = true;
     }
   }
   listeners.add(l);

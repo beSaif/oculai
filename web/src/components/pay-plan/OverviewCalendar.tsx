@@ -103,6 +103,7 @@ function DueCalendar() {
       cells.push(
         <div
           key={k}
+          data-day={k}
           className={cls.join(" ")}
           onDragOver={(e) => {
             if (!canDrop) return;

@@ -4,17 +4,22 @@ import { demoMode, useDemoMode } from "@/lib/demo-mode";
 import { useT } from "@/lib/i18n";
 import { PILL_P, Switch, rich } from "./ui";
 
+/** The demo's beats, in the order it plays them (`src/components/demo/Tour.tsx`). */
 const BEATS = [
-  ["Inbox", "Every invoice, with views for Pay and Don’t pay."],
-  ["Invoice", "A phone photo straightened, the standardized sheet, the fields and where each is printed, the checks and the decision."],
+  ["Inbox", "Every invoice, then a quick scroll down the list."],
+  ["Invoice", "A phone photo straightened, then redrawn as the standardized sheet."],
+  ["Risk", "How sure the model is about what it read."],
+  ["Fields", "Where each value is printed, and the UID a check failed on."],
+  ["Ask Oscar", "Should I pay this? Then where the IBAN is on the page."],
+  ["Checks", "The checks, the answer (Don’t pay), then Block & flag."],
+  ["Overview", "A Pay invoice dragged to the day to pay it."],
   ["Vendors", "The vendor master every invoice is checked against."],
-  ["Accuracy", "How the decisions score on the train set."],
-  ["Audit log", "Every correction and decision, with who and when."],
+  ["Pay plan", "Pay only what’s due; the rest stays in the account."],
 ] as const;
 
 /**
- * Demo mode: a guided tour for presenting. Applies at once and is remembered in this browser;
- * like the data set, it is a demo switch, not part of the saved settings.
+ * Demo mode: the demo for presenting. On by default, remembered in this browser; like the data
+ * set, it is a demo switch, not part of the saved settings.
  */
 export function DemoSection() {
   const on = useDemoMode();
@@ -28,11 +33,9 @@ export function DemoSection() {
             {t("Demo mode")}
           </div>
           <p className="mt-0.5 mb-0 text-[13px] leading-5 text-body">
-            {rich(t("Shows a {button} button on every screen; {key} starts it too."), {
-              button: <span className="font-medium text-ink">{t("Guided demo")}</span>,
+            {rich(t("{key} starts the demo on any screen. It plays the steps below on its own: a cursor clicks through the app like a person would."), {
               key: kbd("D"),
             })}{" "}
-            {t("The tour dims the screen around one thing at a time, says what it is in one line, and clicks through the app like a person would.")}{" "}
             {rich(t("{next} next, {back} back, {esc} ends."), { next: kbd("→"), back: kbd("←"), esc: kbd("Esc") })}
           </p>
         </div>
@@ -51,7 +54,7 @@ export function DemoSection() {
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => demoMode.start(0)} className={`${PILL_P} px-3.5`}>
-          {t("Start the guided demo")}
+          {t("Start the demo")}
         </button>
         <span className="text-[13px] text-muted">{t("It runs on the train set, where the right answers are known, and switches to it if needed.")}</span>
       </div>

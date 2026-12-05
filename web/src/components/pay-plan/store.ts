@@ -79,4 +79,6 @@ export const planActions = {
     say(tr("All payments due this week scheduled."));
   },
   setLead: (lead: number) => set({ lead }),
+  /** Nothing scheduled (the demo starts from here). */
+  reset: () => set({ sched: {} }),
 };

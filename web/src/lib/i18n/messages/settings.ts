@@ -3,6 +3,19 @@ import type { Messages } from "./types";
 /** The Settings screen (`src/components/settings/*`) and its labels in `src/data/settings.ts`. */
 const settings: Messages = {
   de: {
+    "{key} starts the demo on any screen. It plays the steps below on its own: a cursor clicks through the app like a person would.": "{key} startet die Demo auf jeder Seite. Sie spielt die Schritte unten von selbst ab: Ein Cursor klickt sich durch die App wie ein Mensch.",
+    "Every invoice, then a quick scroll down the list.": "Alle Rechnungen, dann kurz durch die Liste scrollen.",
+    "A phone photo straightened, then redrawn as the standardized sheet.": "Ein Handyfoto entzerrt, dann als standardisiertes Blatt neu gezeichnet.",
+    "Risk": "Risiko",
+    "How sure the model is about what it read.": "Wie sicher das Modell ist, was es gelesen hat.",
+    "Fields": "Felder",
+    "Where each value is printed, and the UID a check failed on.": "Wo jeder Wert aufgedruckt ist, und die UID, an der eine Prüfung scheiterte.",
+    "Should I pay this? Then where the IBAN is on the page.": "Soll ich das zahlen? Dann wo die IBAN auf der Seite steht.",
+    "Checks": "Prüfungen",
+    "The checks, the answer (Don’t pay), then Block & flag.": "Die Prüfungen, die Antwort (Nicht zahlen), dann Sperren & markieren.",
+    "A Pay invoice dragged to the day to pay it.": "Eine Zahlen-Rechnung auf den Zahltag gezogen.",
+    "Pay only what’s due; the rest stays in the account.": "Nur zahlen, was fällig ist; der Rest bleibt auf dem Konto.",
+    "Start the demo": "Demo starten",
     // screen
     "Settings sections": "Bereiche der Einstellungen",
     Edited: "Geändert",
@@ -55,19 +68,8 @@ const settings: Messages = {
     "Showing now": "Wird angezeigt",
 
     // demo
-    "Guided demo": "Geführte Demo",
-    "Shows a {button} button on every screen; {key} starts it too.":
-      "Zeigt auf jeder Seite eine Schaltfläche {button}; auch {key} startet sie.",
-    "The tour dims the screen around one thing at a time, says what it is in one line, and clicks through the app like a person would.":
-      "Die Tour hebt jeweils ein Element hervor, erklärt es in einem Satz und klickt sich durch die App wie ein Mensch.",
     "{next} next, {back} back, {esc} ends.": "{next} weiter, {back} zurück, {esc} beendet.",
-    "Every invoice, with views for Pay and Don’t pay.": "Jede Rechnung, mit Ansichten für Zahlen und Nicht zahlen.",
-    "A phone photo straightened, the standardized sheet, the fields and where each is printed, the checks and the decision.":
-      "Ein begradigtes Handyfoto, das standardisierte Blatt, die Felder und wo sie stehen, die Prüfungen und der Entscheid.",
     "The vendor master every invoice is checked against.": "Der Lieferantenstamm, gegen den jede Rechnung geprüft wird.",
-    "How the decisions score on the train set.": "Wie gut die Entscheide auf den Trainingsdaten abschneiden.",
-    "Every correction and decision, with who and when.": "Jede Korrektur und jeder Entscheid, mit wer und wann.",
-    "Start the guided demo": "Geführte Demo starten",
     "It runs on the train set, where the right answers are known, and switches to it if needed.":
       "Sie läuft auf den Trainingsdaten, wo die richtigen Antworten bekannt sind, und wechselt bei Bedarf dorthin.",
 
@@ -393,6 +395,19 @@ const settings: Messages = {
     "Turned off custom check {name}": "Eigene Prüfung {name} ausgeschaltet",
   },
   fr: {
+    "{key} starts the demo on any screen. It plays the steps below on its own: a cursor clicks through the app like a person would.": "{key} lance la démo sur n’importe quel écran. Elle joue les étapes ci-dessous toute seule : un curseur clique dans l’app comme une personne.",
+    "Every invoice, then a quick scroll down the list.": "Toutes les factures, puis un défilement rapide de la liste.",
+    "A phone photo straightened, then redrawn as the standardized sheet.": "Une photo de téléphone redressée, puis redessinée en feuille standardisée.",
+    "Risk": "Risque",
+    "How sure the model is about what it read.": "À quel point le modèle est sûr de ce qu’il a lu.",
+    "Fields": "Champs",
+    "Where each value is printed, and the UID a check failed on.": "Où chaque valeur est imprimée, et l’IDE sur lequel un contrôle a échoué.",
+    "Should I pay this? Then where the IBAN is on the page.": "Dois-je payer ceci ? Puis où se trouve l’IBAN sur la page.",
+    "Checks": "Contrôles",
+    "The checks, the answer (Don’t pay), then Block & flag.": "Les contrôles, la réponse (Ne pas payer), puis Bloquer et signaler.",
+    "A Pay invoice dragged to the day to pay it.": "Une facture à payer glissée sur son jour de paiement.",
+    "Pay only what’s due; the rest stays in the account.": "Payer seulement ce qui est dû ; le reste reste sur le compte.",
+    "Start the demo": "Lancer la démo",
     // screen
     "Settings sections": "Sections des paramètres",
     Edited: "Modifié",
@@ -445,19 +460,8 @@ const settings: Messages = {
     "Showing now": "Affiché",
 
     // demo
-    "Guided demo": "Démo guidée",
-    "Shows a {button} button on every screen; {key} starts it too.":
-      "Affiche un bouton {button} sur chaque écran ; {key} la lance aussi.",
-    "The tour dims the screen around one thing at a time, says what it is in one line, and clicks through the app like a person would.":
-      "La visite met en avant un élément à la fois, l’explique en une phrase et parcourt l’application comme le ferait une personne.",
     "{next} next, {back} back, {esc} ends.": "{next} suivant, {back} retour, {esc} termine.",
-    "Every invoice, with views for Pay and Don’t pay.": "Toutes les factures, avec des vues Payer et Ne pas payer.",
-    "A phone photo straightened, the standardized sheet, the fields and where each is printed, the checks and the decision.":
-      "Une photo de téléphone redressée, la fiche standardisée, les champs et leur emplacement, les contrôles et la décision.",
     "The vendor master every invoice is checked against.": "Le fichier fournisseurs contre lequel chaque facture est contrôlée.",
-    "How the decisions score on the train set.": "Les résultats des décisions sur les données d’entraînement.",
-    "Every correction and decision, with who and when.": "Chaque correction et décision, avec qui et quand.",
-    "Start the guided demo": "Lancer la démo guidée",
     "It runs on the train set, where the right answers are known, and switches to it if needed.":
       "Elle utilise les données d’entraînement, où les bonnes réponses sont connues, et y bascule si nécessaire.",
 
