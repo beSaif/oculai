@@ -1,0 +1,357 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[letterpaper,margin=0.72in,top=0.70in,bottom=0.68in,headheight=13pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[font=small,labelfont=bf,justification=raggedright,singlelinecheck=false]{caption}
+\usepackage[hyphens]{url}
+\usepackage[colorlinks=true,linkcolor=reportblue,citecolor=reportblue,urlcolor=reportblue]{hyperref}
+
+\definecolor{reportblue}{HTML}{173E64}
+\definecolor{muted}{HTML}{46566A}
+\newcommand{\teamauthors}{Vaibhav Motwani, Rishyanth Reddy Mekala, Yassine Cherbib, Saifudeen Kolikara, Jumainah Khan}
+\hypersetup{pdftitle={OculAI: Technical Report},pdfauthor={\teamauthors}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\sffamily\color{muted}OculAI}
+\fancyhead[R]{\footnotesize\sffamily\color{muted}Technical Report \textbar{} Team Invincibles}
+\fancyfoot[R]{\footnotesize\sffamily\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\titleformat{\section}{\Large\sffamily\bfseries\color{reportblue}}{\thesection}{0.55em}{}
+\titleformat{\subsection}{\normalsize\sffamily\bfseries\color{reportblue}}{\thesubsection}{0.55em}{}
+\titlespacing*{\section}{0pt}{10pt plus 1pt}{4pt}
+\titlespacing*{\subsection}{0pt}{7pt plus 1pt}{3pt}
+\titlespacing*{\subsubsection}{0pt}{8pt plus 1pt}{3pt}
+\captionsetup{skip=3pt,belowskip=2pt,hypcap=false}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlength{\abovedisplayskip}{4pt}
+\setlength{\belowdisplayskip}{4pt}
+\setlength{\emergencystretch}{1em}
+\raggedbottom
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\pay}{\code{pay}}
+\newcommand{\notpay}{\code{not\_pay}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\reportfigure}[4]{%
+  \par\noindent\begin{minipage}{\linewidth}
+    \centering
+    \includegraphics[width=#1\linewidth]{figs/#2}\par
+    \captionof{figure}{#3}\label{#4}
+  \end{minipage}\par
+}
+
+\begin{document}
+\thispagestyle{plain}
+
+{\sffamily\color{reportblue}\bfseries HackApertus Basel \hfill Team Invincibles\par}
+{\sffamily\bfseries\fontsize{28}{30}\selectfont OculAI Technical Report\par}
+\emph{To Pay, or Not to Pay, that is the question} \hfill Artificialy challenge\par
+\teamauthors\par
+LoRA adapter~\cite{hf_adapter}, evaluation suite~\cite{hf_eval}, code and review portal~\cite{repo}
+
+\section{Summary}
+
+OculAI extracts printed values from German, French, Italian, and English invoices, then checks them against the Elsinore ledger to return \pay{} or \notpay{}. It combines CPU document preparation and Swiss QR-Bill decoding, two model passes on \code{Apertus-v1.5-8B}~\cite{apertus15}, and 23 deterministic SQLite rules.
+
+The single-adapter system scored \textbf{0.9873} on 200 vendor-disjoint out-of-fold invoices. On the public \emph{InvoiceBenchmark}, it read \textbf{199 of 200 printed totals} exactly and scored \textbf{62.5\%} on the arithmetic audit. The CPU-OCR configuration processed \textbf{3,471 docs/hr} at \textbf{\$0.84 per 1,000 documents} on one RTX~PRO~6000.
+
+\section{Architecture}
+\subsection{Target Architecture (Mandatory)}
+
+\reportfigure{0.84}{fig_arch_gpt.png}
+  {Synthetic training produces the LoRA adapter before deployment. In on-premise and air-gapped deployments, all invoice data stays inside the local boundary.}{fig:arch}
+
+\begin{minipage}{\linewidth}
+\small
+\captionof{table}{Deployment profiles and runtime boundaries.}\label{tab:deploy}
+\renewcommand{\arraystretch}{1.10}
+\begin{tabularx}{\linewidth}{@{}P{1.31in}Y Y@{}}
+\toprule
+\textbf{Profile} & \textbf{Runtime components} & \textbf{Provisioning and isolation} \\
+\midrule
+\textbf{a) On-Premise} & Local CPU and SQLite. One 24\,GB GPU fits batch~1 for both model passes. & Stage pinned artifacts on local NVMe. Invoice data stays on the local network. \\
+\textbf{b) Air-Gapped} & Local stack with \code{HF\_HUB\_OFFLINE=1}. Any optional vision model runs locally. & Import the container and verified artifacts offline. Runtime opens no outbound sockets. \\
+\textbf{c) Sovereign Swiss Cloud} & CPU workers and a private OpenAI-compatible endpoint in a Swiss VPC (e.g., CSCS or Exoscale). & Use Swiss-hosted images, private access, and distinct model IDs for the two passes. \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\subsection{What the pipeline records}
+The output CSV contains the invoice ID, schema-validated extraction, and payment decision. The pipeline also saves the raw extraction and VAT predictions as separate JSONL files under \code{cache/pipeline\_runs}, so both model passes can be inspected alongside the final decision.
+
+\newpage
+\subsection{Runtime pipeline}
+\label{sec:pipeline}
+
+The four stages below follow the data flow in Figure~\ref{fig:arch}. The two Apertus passes both run within Stage~3.
+
+\subsubsection*{1. PDF intake and perspective correction}
+\code{src/prep.py} reads digital PDFs with \code{pypdfium2}. For photos, it checks the median grayscale value in a 2\% border strip. Below 170, it applies a $9\times9$ Gaussian blur, Otsu thresholding, and $15\times15$ morphological closing. It warps the largest quadrilateral covering at least 45\% of the frame, expands the crop by $1.015\times$, uses cubic interpolation, and caps the long edge at 1,600 pixels.
+
+\subsubsection*{2. CPU OCR, Swiss QR, and context restriction}
+\code{PP-OCRv6} detects and recognizes text, and \code{PP-LCNet} resolves $0^\circ/180^\circ$ orientation. \code{zxing-cpp} decodes Swiss QR-Bills (\code{SPC 0200}) at 200 and 300 DPI. The layout pass in \code{src/layout\_v3.py} groups neighboring boxes if horizontal overlap is at most 0.15 and their vertical distance satisfies
+\[
+  \left|c_y-c_{y,\mathrm{nearest}}\right|
+  \le 0.55\,\min(h,h_{\mathrm{nearest}})+0.022\,\Delta x .
+\]
+It separates columns with \code{|} and adds decoded QR data as \code{[SWISS\_QR\_BILL\_DECODED]}. An optional vision-language model (VLM) transcribes local header and footer crops as \code{[VLM\_HEADER\_FOOTER\_OCR]}. At the 6,144-token inference cap, it drops excess middle line items and retains 42\% head and 58\% tail tokens for supplier details, totals, VAT, and QR context.
+
+\subsubsection*{3. Two-pass Apertus inference}
+\textbf{Pass~1} enables the 152.1\,MiB LoRA adapter and extracts the JSON schema (11 scored fields, 15 leaf values). \textbf{Pass~2} uses a VAT-specific prompt with the adapter disabled via \code{disable\_adapter()}. Local execution reuses the resident BF16 weights for both passes. The API backend enforces distinct extraction and VAT model IDs.
+
+\subsubsection*{4. Grounding and payment rules}
+\code{\_safe\_postprocess} blocks buyer details such as UID \code{CHE-030.006.295}, grounds totals in OCR, and requires supplier UID evidence from non-VLM OCR or QR. It validates IBAN Mod-97 and UID Mod-11, normalizes Swiss franc notation, reconstructs wrapped ISO~11649 references within 350 characters, and checks VAT totals within 0.05. Vendor names and cities can be matched back to exact OCR spans at a \code{SequenceMatcher} threshold of 0.82.
+
+\code{src/rules.py} checks 23 rules against \code{ElsinoreDB}. These cover the blacklist (3), required fields (7), vendors and duplicates (3), payments and QR (4), and dates and VAT arithmetic (6). An invoice receives \pay{} when all checks pass. A valid IBAN checksum alone is insufficient. The ledger still refuses a request when the IBAN differs from the vendor's registered account or the invoice number is already paid for that vendor.
+
+\subsection{Runtime and evaluation model inventory}
+\begin{minipage}{\linewidth}
+\small
+\captionof{table}{Models and the QR decoder used in production and evaluation. Full Apertus and adapter pins appear in Table~\ref{tab:repro}.}\label{tab:inventory}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}P{0.85in}Y P{1.29in} P{1.43in}@{}}
+\toprule
+\textbf{Use} & \textbf{Model or component} & \textbf{Version or revision} & \textbf{License or access} \\
+\midrule
+Runtime & Apertus-v1.5-8B and OculAI LoRA~\cite{hf_adapter,apertus15} & \code{1519de0a}, \code{25162a5fb} & Apache-2.0 \\
+Runtime & PP-OCRv6 medium detector and recognizer (ONNX) & \code{6132380166}, \code{50c7eacafc} & Apache-2.0 \\
+Runtime & PP-LCNet x1.0 orientation (ONNX), zxing-cpp & \code{7fdcf3cf70}, v3.2.1 & Apache-2.0 \\
+Optional runtime & Qwen2.5-VL-7B-Instruct & Local HF cache & Apache-2.0 \\
+Dev / eval & \href{https://huggingface.co/swiss-ai/Apertus-v1.5-70B}{Apertus-v1.5-70B}, \href{https://huggingface.co/google/gemma-4-12B-it}{Gemma-4-12B-it}, \href{https://huggingface.co/Qwen/Qwen3.5-9B}{Qwen3.5-9B}, \href{https://huggingface.co/Qwen/Qwen3-8B}{Qwen3-8B} & Local / HF checkpoints & Apache-2.0 \\
+Dev / eval & Claude Opus and Haiku 5.5, GPT-6.1 Sol, GPT-6 Luna, Gemini 4 Hydrogen and Carbon, DeepSeek V4.1 Flash & Unpinned API snapshots & Provider API terms \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+The runtime uses Transformers, PEFT, ONNX Runtime, OpenCV, \code{pypdfium2}, and SQLite alongside the components in Table~\ref{tab:inventory}.
+
+\newpage
+\section{Use of Apertus}
+\label{sec:apertus}
+
+\subsection{Model and serving}
+OculAI loads one unquantized BF16 copy of \code{swiss-ai/Apertus-v1.5-8B}~\cite{apertus15}, with 18.46\,GB of base weights. The adapter supplies verbatim invoice extraction in Pass~1 and the unmodified base model reconstructs printed VAT bands in Pass~2 (Section~\ref{sec:pipeline}).
+
+The local CLI (\code{src/pipeline.py}) and Modal runner (\code{src/modal\_infer.py}) use eager Transformers on a single GPU such as an RTX~PRO~6000, H100, or H200. The OpenAI-compatible backend uses \code{LLM\_BASE\_URL}, \code{LLM\_NAME}, \code{LLM\_BASE\_MODEL}, and \code{LLM\_API\_KEY}.
+
+\subsection{Contrastive supervised fine-tuning}
+The published \code{refit\_s101\_ep2} adapter~\cite{hf_adapter} uses rank 16, alpha 32, and 0.05 dropout on the \code{q,k,v,o,up,down\_proj} projections. Training uses assistant-only cross-entropy over JSON tokens, AdamW with 0.01 weight decay and 5\% warmup followed by cosine decay from $10^{-4}$ to $10^{-5}$, gradient accumulation of 8, gradient clipping at 1.0, and a 4,096-token training limit. The shipped refit uses seed 101 and epoch 2.
+
+\begin{minipage}{\linewidth}
+\small
+\captionof{table}{Contrastive training slices from \code{src/build\_sft\_v3.py}. Row caps describe individual slice rules. The complete refit contains 705 rows.}\label{tab:sft_mix}
+\renewcommand{\arraystretch}{1.10}
+\begin{tabularx}{\linewidth}{@{}P{1.67in}Y r@{}}
+\toprule
+\textbf{Slice} & \textbf{Training signal} & \textbf{Rows / cap} \\
+\midrule
+Base OCR and QR & Standard layout-preserved input from the training PDFs. & Core set \\
+Disposition cue balance & Include positive and negative decision cues. & $\le 25$ each \\
+Buyer UID decoy & Inject the buyer UID or address near the supplier header. & $\le 20$ \\
+Synchronized null traps & Remove source text and label the corresponding fields \code{null}. & 40 \\
+Line wrapping & Split supplier headers or payment references across line breaks. & $\le 36$ \\
+Optical typo / VLM conflict & Keep exact OCR and introduce conflicting VLM transcriptions. & $\le 56$ \\
+VLM rescue & Degrade OCR and supply a clean local crop transcription. & $\le 16$ \\
+Logo monogram & Replace a plain-text header with stylized uppercase initials. & $\le 12$ \\
+Presentation noise & Add scan jitter and extra line breaks. & 24 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\section{Data}
+
+The synthetic Elsinore corpus contains German, French, Italian, and English invoices across 1,092 pages.
+
+\begin{minipage}{\linewidth}
+\small
+\captionof{table}{Elsinore corpus by split and capture format.}\label{tab:corpus}
+\renewcommand{\arraystretch}{1.10}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l r r r l@{}}
+\toprule
+\textbf{Split} & \textbf{PDFs} & \textbf{Digital} & \textbf{Scans / photos} & \textbf{Decision labels} \\
+\midrule
+Train & 400 & 42 & 358 & 168 \pay{}, 232 \notpay{} \\
+Test & 200 & 18 & 182 & Held by organizer \\
+\midrule
+Total & 600 & 60 & 540 & \\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+
+\textbf{Ledger and provenance.} \code{data/elsinore.sqlite} contains 140 vendors, including 20 blacklisted vendors, and 632 paid invoices. The corpus uses synthetic entities, addresses, and IBANs and contains no personal data. \code{.gitignore} excludes raw PDFs and model weights.
+
+\textbf{Split integrity.} The five out-of-fold evaluation folds group invoices by \code{\_vendor\_cluster\_key}, with zero vendor or document overlap. Contrastive rows are generated within training folds. The shipped 705-row refit records \code{test\_doc\_overlap=0}.
+
+\subsection{Elsinore evaluation protocol}
+The composite score is weighted extraction accuracy (11 fields, 26 total weight) multiplied by balanced accuracy over \pay{} and \notpay{}. Extraction is scored against the printed values, including printed errors. The out-of-fold (OOF) benchmark uses 200 held-out invoices (85 \pay{}, 115 \notpay{}) and matched OCR and QR input for all models (Arm~A). Each held-out fold contains 40 invoices. The combined cohort has 20 digital PDFs and 180 scans.
+
+\newpage
+\section{Evaluation}
+\label{sec:evaluation}
+\subsection{Payment errors on held-out vendors}
+
+Across 200 held-out invoices, Apertus-8B v3 passed 84 of 85 valid payments and held 114 of 115 invoices that required refusal. Within v3, the grounding and ledger checks with Stage~2 VAT reduced false payment approvals from 11 to 1.
+
+\begin{minipage}{\linewidth}
+\small
+\captionof{table}{Decision outcomes on the five vendor-disjoint Elsinore folds. Both rows use OCR and QR input and the deterministic guardrails.}\label{tab:oof}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l r r r r@{}}
+\toprule
+\textbf{Model} & \textbf{Correct pays} & \textbf{False holds} & \textbf{Correct holds} & \textbf{False pays} \\
+\midrule
+Apertus-8B Base & 40 & 45 & 110 & 5 \\
+\textbf{Apertus-8B v3} & \textbf{84} & \textbf{1} & \textbf{114} & \textbf{1} \\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+
+\textbf{Fields that determine payment.} The tuned and guarded system improved exact supplier UID extraction from 48.5\% to 100\%, invoice number extraction from 78.0\% to 99.5\%, and IBAN extraction from 95.0\% to 100\% on this set.
+
+\subsection{Structured OCR and raw vision}
+
+We compared OCR and QR text with raw 180-DPI invoice images across five commercial APIs using the same documents, VAT prompt, and Elsinore ledger rules. The chart reports paired median model latency for the two inference passes and metered API cost.
+
+\reportfigure{1}{fig_arm_ab_vision.pdf}
+  {Each point plots the latency and cost multipliers for images relative to OCR and QR. The paired measurements give the median model latency and metered cost for each input mode.}{fig:arm_ab}
+
+Raw images raised measured latency by $2.48\times$--$7.84\times$ and cost by $1.26\times$--$5.53\times$. For example, GPT-6.1 Sol went from 6.67 to 52.27 seconds and from \$8.75 to \$48.38 per 1,000 invoices. In the raw-image arm, Haiku~5.5 and GPT-6 Luna retried timed-out PNG requests as 180-DPI JPEGs.
+
+\newpage
+\begingroup
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\setlength{\parskip}{2pt}
+\subsection{InvoiceBenchmark}
+The public, MIT-licensed \emph{InvoiceBenchmark}~\cite{invoicebench} provides 200 synthetic invoices covering English, German, and Swiss number formats, with variations in VAT, discounts, layout, and arithmetic consistency. We evaluated exact reading of printed totals and used the benchmark's Condition~B prompt to test recovery of the arithmetically correct total.
+
+\begin{minipage}{\linewidth}
+\small
+\captionof{table}{Exact printed-total accuracy on PDF text. Both models scored 100\% on English and Swiss number formats.}\label{tab:invoicebench-printed}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l r r r r@{}}
+\toprule
+\textbf{Model} & \textbf{All 200} & \textbf{95\% CI} & \textbf{German format} & \textbf{Parse rate} \\
+\midrule
+Apertus-8B Base & 90.5\% & 86.5--94.5\% & 71.64\% & 96.5\% \\
+\textbf{Apertus-8B v3} & \textbf{99.5\%} & 98.5--100.0\% & \textbf{98.51\%} & 100.0\% \\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+
+\begin{minipage}{\linewidth}
+\small
+\captionof{table}{Condition~B arithmetic audit. Exact accuracy uses all 200 invoices and counts unparseable answers as misses. A dash marks an unavailable result.}\label{tab:invoicebench-audit}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l r @{\hspace{2em}} l r r@{}}
+\toprule
+\textbf{Open-weight model} & \textbf{PDF text} & \textbf{Commercial API} & \textbf{PDF text} & \textbf{Image} \\
+\midrule
+Gemma-4-12B-it & 86.0\% & Gemini 4 Carbon & 81.5\% & -- \\
+Qwen3.5-9B & 76.0\% & Claude Haiku 5.5 & 80.5\% & 81.5\% \\
+Qwen3-8B & 72.0\% & Claude Opus 5.5 & 80.0\% & 80.5\% \\
+Apertus-70B Base & 68.5\% & GPT-6.1 Sol & 80.0\% & 80.0\% \\
+\textbf{Apertus-8B v3} & \textbf{62.5\%} & GPT-6 Luna & 80.0\% & 79.5\% \\
+Apertus-8B Base & 56.5\% & Gemini 4 Hydrogen & 79.5\% & 79.5\% \\
+ & & DeepSeek V4.1 Flash & 72.0\% & -- \\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+
+\subsection{Serving throughput and latency}
+\reportfigure{1}{fig_hardware_latency.pdf}
+  {Each throughput marker is measured against the 1,000-invoice/hr target ($b$ is batch size). The latency paths accumulate time by stage. Runs use one RTX~PRO~6000 except the 70B baseline, which uses two H200s.}{fig:hardware}
+
+\textbf{Interactive reviews.} Batch~1 peaks at 19.05\,GB and fits a 24\,GB GPU. Preparation takes 0.255 seconds for native PDFs and 6.64 seconds for scans, accounting for most of the latency difference.
+
+\textbf{Batch processing.} Batch~24 peaks at 43.65\,GB and reaches 3,471 invoices/hr, over three times the 1,000-invoice/hr target. Its steady cost of \$0.84 per 1,000 invoices includes CPU preparation. The measured 29.54-second cold load is separate.
+\endgroup
+
+\newpage
+\section{Limitations}
+
+\textbf{Domain coverage.} Elsinore evaluates synthetic European invoices against 23 explicit rules. Generalization to other tax regimes and intentional visual forgeries remains untested.
+
+\textbf{Arithmetic instruction following.} The adapter flagged zero inconsistencies on the 200-document Condition~B audit. An extraction prompt that preserves printed values and an audit prompt that verifies those values measure different capabilities.
+
+\textbf{Runtime.} Local serving uses eager Transformers. In the tested stack, native vLLM support for \code{apertus1p5} was pending. At batch~1, scan OCR accounts for 6.64\,s of end-to-end latency.
+
+\section{Reproducibility}
+\subsection{Execution commands}
+
+From the repository root~\cite{repo}, run checks, prepare the inputs, and choose the local GPU or Modal execution path. For an operator-owned API endpoint, set the four variables in Section~\ref{sec:apertus} with distinct model IDs for the two passes.
+
+\begingroup
+\small
+\begin{verbatim}
+make install && make lint && make test
+make prep-v3
+uv sync --extra gpu && make run        # Local BF16 inference
+uvx modal run src/modal_infer.py      # Modal GPU runner
+uv run python scripts/fetch_backend_data.py
+cd web && npm run dev                 # Local review portal
+\end{verbatim}
+\endgroup
+The recorded checks passed 53 tests. The portal at \code{localhost:3000} reviews the 600 pre-rendered benchmark invoices~\cite{hf_eval}. Arbitrary PDF inference runs via the local CLI or an operator-owned endpoint.
+
+\subsection{Score a labeled split}
+Generate predictions for the labeled training invoices and score them against \code{data/train.csv}. The scorer reports extraction, decision, and composite scores.
+
+\begingroup
+\small
+\begin{verbatim}
+uv run python -m src.pipeline --split train --out train_submission.csv
+make score PREDICTIONS=train_submission.csv
+\end{verbatim}
+\endgroup
+
+\subsection{Artifact pins and run identifiers}
+\begin{minipage}{\linewidth}
+\small
+\captionof{table}{Model revisions, adapter digest, and evaluation traces.}\label{tab:repro}
+\renewcommand{\arraystretch}{1.10}
+\begin{tabularx}{\linewidth}{@{}P{1.44in}Y@{}}
+\toprule
+\textbf{Artifact} & \textbf{Identifier or digest} \\
+\midrule
+Base model~\cite{apertus15} & \code{1519de0ae7f3d114879291810a58259966f64c99} \\
+LoRA adapter~\cite{hf_adapter} & \code{25162a5fb330d3acced6b72c3cf587ea03517d86} (159,440,856 bytes) \\
+Adapter SHA-256 & \code{ac6981b45e5e586c62b5d3263dfdee1d70bfb3f4972f4dc070911d41247c29a6} \\
+Hugging Face jobs~\cite{hf_eval} & \code{6b13948fdccc34da9450ea42}, \code{6b133cd65f905d9800577047}, \code{6b1345e8dccc34da944faba7} \\
+Git commits~\cite{repo} & \code{80d00bc}, \code{334e948} \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\section*{License}
+The report is CC-BY-4.0. The source code, scripts, and published LoRA adapter are Apache-2.0.
+
+\begingroup
+\small
+\begin{thebibliography}{5}
+\setlength{\itemsep}{1pt}
+\setlength{\parskip}{0pt}
+\bibitem{hf_adapter}
+Team Invincibles. \href{https://huggingface.co/RishyanthReddy/apertus-artificialy-invoice-classification}{\emph{OculAI Apertus-v1.5-8B LoRA Adapter}}. Hugging Face.
+\bibitem{hf_eval}
+Team Invincibles. \href{https://huggingface.co/datasets/RishyanthReddy/artificialy-invoice-classification-eval}{\emph{OculAI Evaluation Suite, Hardware Telemetry, and Web Assets}}. Hugging Face.
+\bibitem{repo}
+Team Invincibles. \href{https://github.com/beSaif/artificialy}{\emph{OculAI Source Code, Guardrails, Portal, and Scripts}}. GitHub.
+\bibitem{apertus15}
+Swiss AI. \href{https://huggingface.co/swiss-ai/Apertus-v1.5-8B}{\emph{Apertus-v1.5-8B Base Model Weights}}. Hugging Face.
+\bibitem{invoicebench}
+jngb-labs. \href{https://huggingface.co/datasets/jngb-labs/InvoiceBenchmark}{\emph{InvoiceBenchmark}}. Hugging Face.
+\end{thebibliography}
+\endgroup
+\end{document}
