@@ -461,6 +461,17 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
 .par-chart h3 { font-size: 34px; }
 .par-svg { flex: 1; min-height: 0; margin-top: 8px; }
 .par-svg svg { width: 100%; height: 100%; display: block; }
+.par-vs { display: grid; grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 14px; min-height: 0; }
+.cmp-slide { width: 100%; max-width: 1200px; margin: 30px auto 0; flex: 1; gap: 18px; }
+.cmp-slide .cmp { grid-template-columns: 220px minmax(0, 1fr); padding: 10px 34px; }
+.cmp-slide .cmp b { font-size: 76px; }
+.cmp-slide .cmp div { font-size: 30px; }
+.cmp-slide .cmp span { font-size: 19px; }
+.cmp { display: grid; grid-template-columns: 168px minmax(0, 1fr); align-items: center; gap: 18px; padding: 8px 24px; }
+.cmp b { font-family: var(--font-num); font-weight: 400; font-size: 58px; line-height: 1; color: var(--calm); }
+.cmp div { font-size: 23px; font-weight: 600; line-height: 1.25; }
+.cmp span { display: block; font-family: var(--font-mono); font-size: 16px; font-weight: 700; color: var(--text-3); margin-bottom: 3px; }
+.cmp.us { background: var(--sage); }
 .par-front { display: grid; grid-template-rows: auto repeat(5, minmax(0, 1fr)); gap: 14px; min-height: 0; }
 .pf-h { margin: 0; font-size: 34px; text-align: right; }
 .pf { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 128px; align-items: center; gap: 18px; padding: 10px 22px; }
@@ -484,12 +495,20 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
 .relief .save span { font-size: 22px; }
 
 /* fine-tuning without the test set */
-.gen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; margin-top: 44px; flex: none; }
+.gen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; margin-top: 30px; flex: none; }
+.gen-hf { margin-top: 26px; padding: 16px 28px; display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); gap: 44px; align-items: center; }
+.gen-hf-l { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.gen-hf-l span { font-family: var(--font-mono); font-size: 17px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.gen-hf-l a { font-family: var(--font-mono); font-size: 20px; color: var(--text-2); text-decoration: none; overflow-wrap: anywhere; }
+.gen-hf-l a b { color: var(--ink); }
+.gen-hf-f { display: flex; flex-direction: column; align-items: flex-end; }
+.gen-hf-f b { font-family: var(--font-num); font-weight: 400; font-size: 40px; line-height: 1; }
+.gen-hf-f span { font-size: 18px; font-weight: 600; color: var(--text-3); }
 .gen-src .gen-box { padding: 20px 22px; }
-.gen-lead { margin: 0 0 22px; font-size: 52px; font-weight: 700; letter-spacing: -.02em; color: var(--calm); }
+.gen-lead { margin: 0 0 14px; font-size: 52px; font-weight: 700; letter-spacing: -.02em; color: var(--calm); }
 .gen-hp { display: grid; grid-template-columns: 180px 1fr; margin: 0; }
-.gen-hp dt { font-family: var(--font-mono); font-size: 19px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--pay); padding: 15px 0; border-bottom: 2px solid #ddd8c8; }
-.gen-hp dd { margin: 0; font-size: 28px; font-weight: 600; padding: 11px 0; border-bottom: 2px solid #ddd8c8; }
+.gen-hp dt { font-family: var(--font-mono); font-size: 19px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--pay); padding: 11px 0; border-bottom: 2px solid #ddd8c8; }
+.gen-hp dd { margin: 0; font-size: 28px; font-weight: 600; padding: 7px 0; border-bottom: 2px solid #ddd8c8; }
 .gen > .card { padding: 26px 30px; display: flex; flex-direction: column; min-height: 0; }
 .gen > .card:first-child { justify-content: space-between; }
 .gen h3 { margin: 0; font-family: var(--font-mono); font-size: 20px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
@@ -508,19 +527,25 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
 .ib-tags { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 22px; }
 .ib-tags span { border: 3px solid var(--ink); background: var(--card); padding: 6px 16px; font-family: var(--font-mono); font-size: 21px; font-weight: 800; }
 .ib-tags span.red { border-color: var(--refuse); color: var(--refuse); }
-.ib { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px; margin-top: 22px; flex: 1; min-height: 0; }
+.ib { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; margin-top: 22px; flex: 1; min-height: 0; }
 .ib-card { padding: 22px 28px; display: flex; flex-direction: column; min-height: 0; }
 .ib-card h3 { font-size: 34px; margin: 0; }
 .ibt { height: 100%; background: #ece7da; border: 2px solid var(--ink); }
 .ibt u { display: block; height: 100%; background: var(--ink); text-decoration: none; }
-.ib-big { display: flex; flex-direction: column; gap: 26px; margin-top: 26px; }
-.ib-row { display: grid; grid-template-columns: minmax(0, 1fr) 190px; column-gap: 18px; row-gap: 6px; align-items: center; }
+.ib-big { display: flex; flex-direction: column; gap: 18px; margin-top: 22px; }
+.ib-row { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); column-gap: 24px; row-gap: 6px; align-items: center; }
 .ib-row span { grid-column: 1 / -1; font-size: 27px; font-weight: 700; }
-.ib-row .ibt { height: 46px; }
-.ib-row b { font-family: var(--font-num); font-weight: 400; font-size: 54px; line-height: 1; justify-self: end; }
+.ib-row .ibt { height: 40px; }
+.ib-row b { font-family: var(--font-num); font-weight: 400; font-size: 48px; line-height: 1; justify-self: end; }
 .ib-row.us .ibt u { background: var(--calm); }
 .ib-row.us b { color: var(--calm); }
-.ib-fmt { margin-top: auto; display: grid; gap: 12px; }
+.ib-step { margin: 0 0 4px; font-family: var(--font-mono); font-size: 18px; font-weight: 800; color: var(--calm); text-transform: uppercase; letter-spacing: .04em; }
+.ib-sub { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ib-sub span { border: 2px solid var(--ink); padding: 2px 10px; font-family: var(--font-mono); font-size: 16px; font-weight: 700; }
+.ib-sub span.red { border-color: var(--refuse); color: var(--refuse); }
+.ib-foot { margin: 28px 0 0; padding-top: 14px; border-top: 2px solid #ddd8c8; font-size: 24px; font-weight: 600; }
+.ib-foot b { font-family: var(--font-mono); font-weight: 800; color: var(--calm); }
+.ib-fmt { margin-top: 28px; display: grid; gap: 12px; }
 .ib-fmt div { display: grid; grid-template-columns: 1fr auto 40px auto; align-items: baseline; gap: 10px; border-top: 2px solid #ddd8c8; padding-top: 10px; }
 .ib-fmt strong { font-size: 26px; }
 .ib-fmt em { font-style: normal; font-family: var(--font-mono); font-size: 28px; font-weight: 700; color: var(--text-3); }
@@ -686,32 +711,6 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
     <div class="notes">"Why don't you explain this to me like I'm five." One number for each fear. Security: not one invoice leaves the building; OCR, Apertus and the checks all run on one GPU. Cost: 84 cents per thousand invoices, against $8.75 for GPT-6.1 Sol and $33.57 for Claude Opus. Speed: one GPU clears 3,471 invoices an hour, so Michael's whole pile takes about eleven minutes.</div>
   </section>
 
-  <!-- 12 · architecture -->
-  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:30" data-mood="88" data-title="What happens to one invoice">
-    <h2><span class="when">Thursday, 16:30</span>What happens to one invoice.</h2>
-    <div class="arch">
-      <div class="node card" data-anim="fade-up"><b>Invoice</b>PDF, scan or a photo of a desk</div>
-      <div class="node card" data-anim="fade-up"><b>Clean the page</b>Find the paper, straighten it<span class="t">prep.py</span></div>
-      <div class="col">
-        <div class="node sm card" data-anim="fade-up"><b>Text layer</b>digital PDFs</div>
-        <div class="node sm card" data-anim="fade-up"><b>PP-OCRv6</b>offline, on the CPU</div>
-        <div class="node sm card" data-anim="fade-up"><b>Swiss QR bill</b>decoded exactly</div>
-        <div class="node sm card opt" data-anim="fade-up"><b>Zoomed crops</b>optional VLM</div>
-      </div>
-      <div class="node card" data-anim="fade-up"><b>Rebuild the layout</b>rows, columns, totals kept<span class="t">layout_v3.py</span></div>
-      <div class="col">
-        <div class="node card ai" data-anim="fade-up"><b>Stage 1 · Apertus-8B + our adapter</b>15 fields as JSON<span class="t">7.35 s</span></div>
-        <div class="node card ai" data-anim="fade-up"><b>Stage 2 · same weights, adapter off</b>the printed VAT lines<span class="t">4.23 s</span></div>
-      </div>
-      <div class="node card" data-anim="fade-up"><b>Check against the page</b>no value that isn’t printed<span class="t">eval_pathb.py</span></div>
-      <div class="node card go" data-anim="fade-up"><b>23 checks</b>vendors, blacklist, already paid, IBAN, VAT</div>
-      <div class="node card end" data-anim="zoom-pop"><b>Michael</b><span class="stamp">pay</span><span class="stamp no">not pay</span></div>
-    </div>
-    <div class="arch-note"><span><i class="ai"></i>Apertus on the GPU: one model, two passes, 19 GB</span><span><i></i>Plain code, milliseconds</span><span><i class="opt"></i>Optional</span></div>
-    <div class="chips"><span>No cloud API anywhere</span><span>Every model pinned and checksummed</span><span>Every refusal has a written reason</span></div>
-    <div class="notes">Under the hood. The page is cleaned and read by OCR on the CPU, and Swiss QR bills are decoded exactly. Apertus-8B with our fine-tuned adapter reads the fields; the same weights, with the adapter switched off, read the VAT lines, so it's one model in memory doing two jobs. Then plain code takes over: any value that isn't actually printed on the page is thrown out, and 23 checks against the company records decide pay or not pay. And Michael still has the last word.</div>
-  </section>
-
   <!-- 8 · fine-tuning without the test set -->
   <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:35" data-mood="90" data-title="It never saw the test data">
     <h2><span class="when">Thursday, 16:35</span>It never saw the test data.</h2>
@@ -737,56 +736,33 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
         </dl>
       </div>
     </div>
-    <div class="notes">We trained only on the 400 training invoices, split into five folds by vendor, so every score is on suppliers the model has never seen. None of the 200 test invoices was used. That keeps the model general. On the right, the recipe: a rank-16 LoRA adapter, 152 MB, epoch 2 shipped.</div>
-  </section>
-
-  <!-- 13 · cost vs accuracy, Pareto frontier -->
-  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:40" data-mood="91" data-title="On the Pareto frontier">
-    <h2><span class="when">Thursday, 16:40</span>On the Pareto frontier, and the only self-hosted model on it.</h2>
-    <div class="par">
-      <div class="chart card par-chart" data-anim="fade-up">
-        <h3>Score vs cost per 1,000 invoices</h3>
-        <div class="par-svg"><svg id="parSvg" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Score against cost per 1,000 invoices for 13 models. The Pareto frontier runs GPT-6 Luna $0.50 0.9856, Apertus-8B v3 $0.84 0.9873, Claude Haiku 5.5 $0.90 0.9941, GPT-6.1 Sol $8.75 0.9992, Gemini 4 Hydrogen $15.32 0.9998. Among self-hosted models the frontier is Qwen3-8B then Apertus-8B v3."></svg></div>
-      </div>
-      <div class="par-front">
-        <h3 class="pf-h">Cost, with ours as 1×</h3>
-          <div class="pf card"><i class="ci"></i><strong>GPT-6 Luna</strong><b>0.6×</b><em>$0.50<br>0.9856</em></div>
-          <div class="pf card us"><i class="sq"></i><strong>Apertus-8B v3 (ours)</strong><b>1×</b><em>$0.84<br>0.9873</em></div>
-          <div class="pf card"><i class="ci"></i><strong>Claude Haiku 5.5</strong><b>1.1×</b><em>$0.90<br>0.9941</em></div>
-          <div class="pf card"><i class="ci"></i><strong>GPT-6.1 Sol</strong><b>10×</b><em>$8.75<br>0.9992</em></div>
-          <div class="pf card"><i class="ci"></i><strong>Gemini 4 Hydrogen</strong><b>18×</b><em>$15.32<br>0.9998</em></div>
-      </div>
+    <div class="card gen-hf" data-anim="fade-up">
+      <div class="gen-hf-l"><span>🤗 Open on Hugging Face</span><a href="https://huggingface.co/RishyanthReddy/apertus-artificialy-invoice-classification" target="_blank" rel="noopener noreferrer">RishyanthReddy/<b>apertus-artificialy-invoice-classification</b></a></div>
+      <div class="gen-hf-f"><b>19 GB</b><span>one 24 GB GPU</span></div>
+      <div class="gen-hf-f"><b>3,471 / h</b><span>on one card</span></div>
+      <div class="gen-hf-f"><b>$0.84</b><span>per 1,000 invoices</span></div>
     </div>
-    <div class="notes">Here's every model we tested on one picture: how good it is against what it costs. The blue line is the frontier, the models where nothing cheaper does better. We're on it, at 84 cents per thousand invoices. Against GPT-6 Luna, the cheapest, we're slightly more accurate and more than twice as fast. Claude Haiku costs about the same and is under a point better, but every invoice goes to someone else's cloud. GPT-6.1 Sol and Gemini Hydrogen are a point more accurate at ten and eighteen times the price. And among models a company can run itself, the dashed green line, nothing comes close: the next best, Gemma, is a point and a half lower, more than twice the price and half the speed. Apertus out of the box is down at the bottom, at 0.62.</div>
-  </section>
-
-  <!-- 10 · speed vs accuracy -->
-  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:45" data-mood="92" data-title="Speed vs accuracy">
-    <h2><span class="when">Thursday, 16:45</span>11.6 s an invoice, on one GPU.</h2>
-    <div class="par">
-      <div class="chart card par-chart" data-anim="fade-up">
-        <h3>Score vs seconds per invoice</h3>
-        <div class="par-svg"><svg id="spdSvg" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Score against seconds per invoice (Stage 1 plus Stage 2, median) for 13 models. Fastest frontier: GPT-6.1 Sol 6.7 s 0.9992, then Claude Opus 5.5 8.2 s 0.9998. Self-hosted frontier: Qwen3-8B 8.2 s 0.8695, Qwen3.5-9B 11.4 s 0.8722, Apertus-8B v3 11.6 s 0.9873."></svg></div>
-      </div>
-      <div class="par-front">
-        <h3 class="pf-h">Time, with ours as 1×</h3>
-          <div class="pf card"><i class="ci"></i><strong>GPT-6.1 Sol</strong><b>0.6×</b><em>6.7 s<br>0.9992</em></div>
-          <div class="pf card"><i class="ci"></i><strong>Claude Opus 5.5</strong><b>0.7×</b><em>8.2 s<br>0.9998</em></div>
-          <div class="pf card us"><i class="sq"></i><strong>Apertus-8B v3 (ours)</strong><b>1×</b><em>11.6 s<br>0.9873</em></div>
-          <div class="pf card"><i class="sq"></i><strong>Gemma-4-12B</strong><b>2.1×</b><em>24.3 s<br>0.9735</em></div>
-          <div class="pf card"><i class="ci"></i><strong>GPT-6 Luna</strong><b>2.3×</b><em>27.1 s<br>0.9856</em></div>
-      </div>
-    </div>
-    <div class="notes">Now speed. One invoice through both passes takes us 11.6 seconds; batched on one GPU that drops to about one second each. The fastest cloud models, Sol and Opus, are a few seconds quicker, but every invoice leaves the building and costs ten to forty times more. Against the models a company can run itself, only the two Qwen models are quicker, and they score about 0.87. Gemma takes twice as long for a lower score, and GPT-6 Luna, the cheapest API, is 2.3 times slower than us.</div>
+    <div class="notes">We trained only on the 400 training invoices, split into five folds by vendor, so every score is on suppliers the model has never seen. None of the 200 test invoices was used. That keeps the model general. On the right, the recipe: a rank-16 LoRA adapter, 152 MB, epoch 2 shipped. And it's public on Hugging Face: it runs on one 24 GB GPU and clears 3,471 invoices an hour on one card, at 84 cents per thousand.</div>
   </section>
 
   <!-- 11 · InvoiceBenchmark, an open benchmark it never saw -->
-  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:50" data-mood="93" data-title="InvoiceBenchmark">
-    <h2><span class="when">Thursday, 16:50</span>An open benchmark it never saw: 199 of 200 totals read exactly.</h2>
-    <div class="ib-tags"><span>InvoiceBenchmark · jngb-labs</span><span>Open research set · MIT</span><span>200 invoices · EN · DE · CH</span><span class="red">0 invoices in training</span></div>
-    <div class="ib" style="grid-template-columns:minmax(0,1fr);max-width:1100px">
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:40" data-mood="91" data-title="InvoiceBenchmark">
+    <div class="ib" style="flex:0 1 auto;margin:auto 0">
       <div class="card ib-card" data-anim="fade-up">
-        <h3>Printed total, read exactly</h3>
+        <p class="ib-step">1 · The challenge</p>
+        <h3>Kaggle public leaderboard</h3>
+        <div class="ib-sub"><span>400 train invoices</span><span>100 hidden test invoices</span><span>score × decision</span></div>
+        <div class="ib-big">
+          <div class="ib-row"><span>Apertus-8B base</span><div class="ibt"><u style="width:55.1%"></u></div><b>0.551</b></div>
+          <div class="ib-row"><span>GPT-6.1 Sol (API)</span><div class="ibt"><u style="width:99.8%"></u></div><b>0.998</b></div>
+          <div class="ib-row us"><span>Apertus-8B v3 (ours)</span><div class="ibt"><u style="width:100%"></u></div><b>1.000</b></div>
+        </div>
+        <p class="ib-foot">Best entry <b>1.00000</b>, a perfect score. One model alone: <b>0.99846</b>.</p>
+      </div>
+      <div class="card ib-card" data-anim="fade-up">
+        <p class="ib-step">2 · Does it generalize?</p>
+        <h3>InvoiceBenchmark, printed total read exactly</h3>
+        <div class="ib-sub"><span>jngb-labs · MIT</span><span>200 invoices · EN · DE · CH</span><span class="red">0 in training</span></div>
         <div class="ib-big">
           <div class="ib-row"><span>Apertus-8B base</span><div class="ibt"><u style="width:90.5%"></u></div><b>90.5%</b></div>
           <div class="ib-row us"><span>Apertus-8B v3 (ours)</span><div class="ibt"><u style="width:99.5%"></u></div><b>99.5%</b></div>
@@ -797,35 +773,52 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
         </div>
       </div>
     </div>
-    <div class="notes">To check we didn't just learn Elsinore's invoices, we ran a public research benchmark we never trained on: InvoiceBenchmark, 200 invoices in English, German and Swiss number formats, MIT licensed. Reading the printed total, our model gets 199 of 200 exactly, up from 90.5% for Apertus out of the box; on German number formats it jumps from 72% to 98.5%.</div>
+    <div class="notes">First, the challenge itself: on the Kaggle public leaderboard our best entry scores a perfect 1.00000, and a single model 0.99846, against 0.55 for Apertus out of the box. But we didn't want to just solve this one set. To check we didn't just learn Elsinore's invoices, we ran a public research benchmark we never trained on: InvoiceBenchmark, 200 invoices in English, German and Swiss number formats, MIT licensed. Reading the printed total, our model gets 199 of 200 exactly, up from 90.5% for Apertus out of the box; on German number formats it jumps from 72% to 98.5%.</div>
   </section>
 
-  <!-- 12 · get the model (from frontend v3-michael #/14) -->
-  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:55" data-mood="94" data-title="Get the model">
-    <h2><span class="when">Thursday, 16:55</span>Open on Hugging Face. One GPU. 3,471 invoices an hour.</h2>
-    <div class="hf">
-      <div class="card hf-main" data-anim="fade-up">
-        <div class="hf-hdr"><span>🤗 Fine-tuned adapter</span></div>
-        <div class="hf-body">
-          <a class="hf-link" href="https://huggingface.co/RishyanthReddy/apertus-artificialy-invoice-classification" target="_blank" rel="noopener noreferrer">huggingface.co/<br><b>RishyanthReddy/apertus-artificialy-invoice-classification</b></a>
-          <div class="hf-facts"><span>swiss-ai/Apertus-v1.5-8B</span><i>+</i><span>LoRA r 16 · 152.1 MiB</span></div>
-          <pre class="hf-code"><span class="k">from</span> transformers <span class="k">import</span> AutoModelForImageTextToText
-<span class="k">from</span> peft <span class="k">import</span> PeftModel
-
-base  = AutoModelForImageTextToText.from_pretrained(
-          <span class="s">"swiss-ai/Apertus-v1.5-8B"</span>, torch_dtype=<span class="s">"bfloat16"</span>)
-model = PeftModel.from_pretrained(
-          base, <span class="s">"RishyanthReddy/apertus-artificialy-invoice-classification"</span>)</pre>
-        </div>
+  <!-- 13 · cost vs accuracy, Pareto frontier -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:50" data-mood="93" data-title="On the Pareto frontier">
+    <h2><span class="when">Thursday, 16:50</span>On the Pareto frontier.</h2>
+    <div class="par">
+      <div class="chart card par-chart" data-anim="fade-up">
+        <h3>Score vs cost per 1,000 invoices</h3>
+        <div class="par-svg"><svg id="parSvg" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Score against cost per 1,000 invoices for 13 models. The Pareto frontier runs GPT-6 Luna $0.50 0.9856, Apertus-8B v3 $0.84 0.9873, Claude Haiku 5.5 $0.90 0.9941, GPT-6.1 Sol $8.75 0.9992, Gemini 4 Hydrogen $15.32 0.9998. Among self-hosted models the frontier is Qwen3-8B then Apertus-8B v3."></svg></div>
       </div>
-      <div class="hf-side">
-        <div class="card hf-fact" data-anim="fade-left"><b>19.05 GB</b><span>peak VRAM, one invoice at a time<br>fits a single 24 GB GPU</span></div>
-        <div class="card hf-fact" data-anim="fade-left"><b>43.65 GB</b><span>peak VRAM, 24 invoices at once<br>fits one 48 GB L40S / A40</span></div>
-        <div class="card hf-fact hi" data-anim="fade-left"><b>3,471 / h</b><span>on one RTX PRO 6000<br>3.47× the 1,000 / hour target</span></div>
-        <div class="card hf-fact" data-anim="fade-left"><b>$0.84</b><span>per 1,000 invoices, end to end<br>no data leaves the building</span></div>
+      <div class="par-vs">
+        <div class="cmp card" data-anim="fade-left"><b>2.3×</b><div><span>vs GPT-6 Luna · cheapest</span>faster, and slightly more accurate (0.9873 vs 0.9856)</div></div>
+        <div class="cmp card" data-anim="fade-left"><b>−7%</b><div><span>vs Claude Haiku 5.5</span>the price; 0.7 pts behind, but no invoice leaves the building</div></div>
+        <div class="cmp card" data-anim="fade-left"><b>10×</b><div><span>vs GPT-6.1 Sol</span>cheaper, 1.2 pts behind</div></div>
+        <div class="cmp card" data-anim="fade-left"><b>18×</b><div><span>vs Gemini 4 Hydrogen · most accurate</span>cheaper, 1.25 pts behind</div></div>
+        <div class="cmp card us" data-anim="fade-left"><b>+1.4</b><div><span>vs Gemma-4-12B · next-best self-hosted</span>pts better, 2.3× cheaper, 2× faster</div></div>
       </div>
     </div>
-    <div class="notes">Everything is public. The adapter is on Hugging Face: 152 megabytes, loaded on top of the open Apertus 8B base with three lines of code. The eval suite next to it has the runner, the prompts and every result file, so anyone can reproduce our numbers. One invoice at a time needs 19 GB of GPU memory, so a single 24 GB card is enough. Batched 24 at a time it needs 44 GB and clears 3,471 invoices an hour on one card, three and a half times the 1,000 an hour target, at 84 cents per thousand.</div>
+    <div class="notes">Here's every model we tested on one picture: how good it is against what it costs. The blue line is the frontier, the models where nothing cheaper does better. We're on it, at 84 cents per thousand invoices. Against GPT-6 Luna, the cheapest, we're slightly more accurate and more than twice as fast. Claude Haiku costs about the same and is under a point better, but every invoice goes to someone else's cloud. GPT-6.1 Sol and Gemini Hydrogen are a point more accurate at ten and eighteen times the price. And among models a company can run itself, the dashed green line, nothing comes close: the next best, Gemma, is a point and a half lower, more than twice the price and half the speed. Apertus out of the box is down at the bottom, at 0.62.</div>
+  </section>
+
+  <!-- 12 · architecture -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:52" data-mood="93" data-title="What happens to one invoice">
+    <h2><span class="when">Thursday, 16:52</span>What happens to one invoice.</h2>
+    <div class="arch">
+      <div class="node card" data-anim="fade-up"><b>Invoice</b>PDF, scan or a photo of a desk</div>
+      <div class="node card" data-anim="fade-up"><b>Clean the page</b>Find the paper, straighten it<span class="t">prep.py</span></div>
+      <div class="col">
+        <div class="node sm card" data-anim="fade-up"><b>Text layer</b>digital PDFs</div>
+        <div class="node sm card" data-anim="fade-up"><b>PP-OCRv6</b>offline, on the CPU</div>
+        <div class="node sm card" data-anim="fade-up"><b>Swiss QR bill</b>decoded exactly</div>
+        <div class="node sm card opt" data-anim="fade-up"><b>Zoomed crops</b>optional VLM</div>
+      </div>
+      <div class="node card" data-anim="fade-up"><b>Rebuild the layout</b>rows, columns, totals kept<span class="t">layout_v3.py</span></div>
+      <div class="col">
+        <div class="node card ai" data-anim="fade-up"><b>Stage 1 · Apertus-8B + our adapter</b>15 fields as JSON<span class="t">7.35 s</span></div>
+        <div class="node card ai" data-anim="fade-up"><b>Stage 2 · same weights, adapter off</b>the printed VAT lines<span class="t">4.23 s</span></div>
+      </div>
+      <div class="node card" data-anim="fade-up"><b>Check against the page</b>no value that isn’t printed<span class="t">eval_pathb.py</span></div>
+      <div class="node card go" data-anim="fade-up"><b>23 checks</b>vendors, blacklist, already paid, IBAN, VAT</div>
+      <div class="node card end" data-anim="zoom-pop"><b>Michael</b><span class="stamp">pay</span><span class="stamp no">not pay</span></div>
+    </div>
+    <div class="arch-note"><span><i class="ai"></i>Apertus on the GPU: one model, two passes, 19 GB</span><span><i></i>Plain code, milliseconds</span><span><i class="opt"></i>Optional</span></div>
+    <div class="chips"><span>No cloud API anywhere</span><span>Every model pinned and checksummed</span><span>Every refusal has a written reason</span></div>
+    <div class="notes">Under the hood. The page is cleaned and read by OCR on the CPU, and Swiss QR bills are decoded exactly. Apertus-8B with our fine-tuned adapter reads the fields; the same weights, with the adapter switched off, read the VAT lines, so it's one model in memory doing two jobs. Then plain code takes over: any value that isn't actually printed on the page is thrown out, and 23 checks against the company records decide pay or not pay. And Michael still has the last word.</div>
   </section>
 
   <!-- 13 · limitations and future work -->
@@ -1095,107 +1088,6 @@ addEventListener("load", () => setTimeout(() => {
 
     el('text', { x: 22, y: (T + H - B) / 2, transform: 'rotate(-90 22 ' + (T + H - B) / 2 + ')', 'text-anchor': 'middle', 'font-family': sans, 'font-size': 22, 'font-weight': 700, fill: ink }, 'Score ↑');
     el('text', { x: (L + W - R) / 2, y: H - 8, 'text-anchor': 'middle', 'font-family': sans, 'font-size': 22, 'font-weight': 700, fill: ink }, 'US$ per 1,000 invoices →');
-    var boxes = [];
-    function step(list, attrs) {
-      if (list.length < 2) return;
-      var d = 'M ' + X(list[0].c) + ' ' + Y(list[0].s);
-      for (var i = 1; i < list.length; i++) {
-        var xa = X(list[i - 1].c), ya = Y(list[i - 1].s), xb = X(list[i].c), yb = Y(list[i].s);
-        d += ' H ' + xb + ' V ' + yb;
-        boxes.push({ x0: xa, y0: ya - 5, x1: xb, y1: ya + 5 }, { x0: xb - 5, y0: Math.min(ya, yb), x1: xb + 5, y1: Math.max(ya, yb) });
-      }
-      el('path', Object.assign({ d: d, fill: 'none', 'stroke-linejoin': 'miter' }, attrs));
-    }
-    var all = frontier(M), selfOnly = frontier(M.filter(function (m) { return m.self; }));
-    step(all, { stroke: blue, 'stroke-width': 6 });
-    step(selfOnly, { stroke: green, 'stroke-width': 4, 'stroke-dasharray': '10 8' });
-
-    M.forEach(function (m) {
-      var x = X(m.c), y = Y(m.s), on = all.indexOf(m) >= 0;
-      if (m.ours) el('circle', { cx: x, cy: y, r: 22, fill: '#e6cf8f', stroke: ink, 'stroke-width': 2.5 });
-      if (m.self) el('rect', { x: x - 9, y: y - 9, width: 18, height: 18, fill: m.ours ? green : ink, stroke: paper, 'stroke-width': 2 });
-      else el('circle', { cx: x, cy: y, r: 9, fill: on ? blue : paper, stroke: ink, 'stroke-width': 3 });
-      boxes.push({ x0: x - 13, y0: y - 13, x1: x + 13, y1: y + 13 });
-    });
-
-    var cand = [[16, 6, 'start'], [-16, 6, 'end'], [0, -20, 'middle'], [0, 32, 'middle'], [14, -16, 'start'], [14, 28, 'start'], [-14, -16, 'end'], [-14, 28, 'end'], [-12, 32, 'start'],
-      [28, -36, 'start'], [28, 46, 'start'], [-28, -36, 'end'], [-28, 46, 'end'], [44, 80, 'start'], [-34, 70, 'end'], [0, 74, 'middle'], [56, -74, 'start'], [-46, -58, 'end'], [-8, 34, 'start'], [-8, 58, 'start'], [-10, 30, 'start'], [-12, 52, 'start'], [-12, 76, 'start']];
-    var rank = function (m) { return m.ours ? 2 : all.indexOf(m) >= 0 ? 1 : 0; };
-    M.slice().sort(function (a, b) { return rank(b) - rank(a); }).forEach(function (m) {
-      var x = X(m.c), y = Y(m.s), fs = m.ours ? 21 : 17, w = m.n.length * (m.ours ? 11.8 : 9.2);
-      var cs = m.pos ? [m.pos].concat(cand) : cand;
-      for (var i = 0; i < cs.length; i++) {
-        var c = cs[i], tx = x + c[0], ty = y + c[1];
-        var x0 = c[2] === 'start' ? tx : c[2] === 'end' ? tx - w : tx - w / 2, b = { x0: x0 - 3, y0: ty - fs, x1: x0 + w + 3, y1: ty + 6 };
-        if (b.x0 < L + 10 || b.x1 > W - R - 2 || b.y0 < T + 2 || b.y1 > H - B - 2) continue;
-        if (boxes.some(function (o) { return b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0; })) continue;
-        boxes.push(b);
-        if (Math.abs(c[0]) > 20 || Math.abs(c[1]) > 40) el('line', { x1: x, y1: y, x2: c[2] === 'start' ? b.x0 : c[2] === 'end' ? b.x1 : tx, y2: ty - fs / 3, stroke: '#8c887d', 'stroke-width': 1.5 });
-        el('text', { x: tx, y: ty, 'text-anchor': c[2], 'font-family': sans, 'font-size': fs, 'font-weight': rank(m) ? 700 : 500, fill: m.ours ? '#245e40' : m.self ? ink : '#3b3a36' }, m.n);
-        return;
-      }
-      console.warn('pareto: no free spot for label', m.n);
-    });
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', draw, { once: true });
-  else draw();
-})();
-</script>
-<script>
-/* Slide 10 · speed · Pareto frontier. Numbers: docs/BENCHMARKS.md §4.1 (OOF score, steady US$ per 1,000). */
-(function () {
-  'use strict';
-  var M = [
-    { n: 'Apertus-8B v3 (ours)', s: .9873, c: 11.579, self: true, ours: true, pos: [30, 8, 'start'] },
-    { n: 'Apertus-8B base', s: .6245, c: 12.458, self: true },
-    { n: 'Apertus-70B base', s: .8973, c: 45.373, self: true },
-    { n: 'Qwen3-8B', s: .8695, c: 8.203, self: true },
-    { n: 'Qwen3.5-9B', s: .8722, c: 11.427, self: true },
-    { n: 'Gemma-4-12B', s: .9735, c: 24.333, self: true },
-    { n: 'GPT-6 Luna', s: .9856, c: 27.067 },
-    { n: 'Haiku 5.5', s: .9941, c: 8.575 },
-    { n: 'DeepSeek V4.1', s: .9910, c: 8.458 },
-    { n: 'GPT-6.1 Sol', s: .9992, c: 6.665 },
-    { n: 'Hydrogen', s: .9998, c: 10.514 },
-    { n: 'Opus 5.5', s: .9998, c: 8.202 },
-    { n: 'Carbon', s: .9992, c: 28.897 }
-  ];
-  function frontier(list) {
-    var out = [], best = -Infinity;
-    list.slice().sort(function (a, b) { return a.c - b.c || b.s - a.s; }).forEach(function (m) { if (m.s > best) { out.push(m); best = m.s; } });
-    return out;
-  }
-  function draw() {
-    var svg = document.getElementById('spdSvg');
-    if (!svg || svg.dataset.drawn) return;
-    svg.dataset.drawn = '1';
-    var NS = 'http://www.w3.org/2000/svg', ink = '#1d1d1b', paper = '#fffdf7', blue = '#1f46d6', green = '#2f8f5e';
-    var W = 1000, H = 560, L = 100, R = 28, T = 10, B = 74;
-    var cMin = 5.5, cMax = 60, eMin = 1e-4, eMax = .5;
-    var X = function (c) { return L + Math.log(c / cMin) / Math.log(cMax / cMin) * (W - L - R); };
-    var Y = function (s) { var e = Math.max(eMin, 1 - s); return T + (Math.log10(e) - Math.log10(eMin)) / (Math.log10(eMax) - Math.log10(eMin)) * (H - T - B); };
-    function el(tag, a, txt) {
-      var n = document.createElementNS(NS, tag);
-      Object.keys(a || {}).forEach(function (k) { n.setAttribute(k, a[k]); });
-      if (txt !== undefined) n.textContent = txt;
-      svg.appendChild(n);
-      return n;
-    }
-    var mono = 'JetBrains Mono, monospace', sans = 'Space Grotesk, sans-serif';
-    el('rect', { x: L, y: T, width: W - L - R, height: H - T - B, fill: '#f8f5ec', stroke: ink, 'stroke-width': 2 });
-    [.5, .9, .99, .999, .9999].forEach(function (s) {
-      var y = Y(s);
-      el('line', { x1: L, y1: y, x2: W - R, y2: y, stroke: '#d8d2c3', 'stroke-width': 1 });
-      el('text', { x: L - 10, y: y + 6, 'text-anchor': 'end', 'font-family': mono, 'font-size': 16, 'font-weight': 700, fill: ink }, String(s));
-    });
-    [6, 8, 10, 15, 20, 30, 45].forEach(function (c) {
-      var x = X(c);
-      el('line', { x1: x, y1: T, x2: x, y2: H - B, stroke: '#e3ddce', 'stroke-width': 1 });
-      el('text', { x: x, y: H - B + 25, 'text-anchor': 'middle', 'font-family': mono, 'font-size': 16, 'font-weight': 700, fill: ink }, c + ' s');
-    });
-
-    el('text', { x: 22, y: (T + H - B) / 2, transform: 'rotate(-90 22 ' + (T + H - B) / 2 + ')', 'text-anchor': 'middle', 'font-family': sans, 'font-size': 22, 'font-weight': 700, fill: ink }, 'Score ↑');
-    el('text', { x: (L + W - R) / 2, y: H - 8, 'text-anchor': 'middle', 'font-family': sans, 'font-size': 22, 'font-weight': 700, fill: ink }, '← faster · seconds per invoice');
     var boxes = [];
     function step(list, attrs) {
       if (list.length < 2) return;
