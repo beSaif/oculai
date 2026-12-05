@@ -31,13 +31,8 @@ export function Intro() {
     if (!v) return;
     setPhase("playing");
     v.currentTime = 0;
-    try {
-      await v.play();
-    } catch {
-      // Sound blocked by the browser: play muted rather than not at all.
-      v.muted = true;
-      await v.play().catch(() => setPhase("leaving"));
-    }
+    v.muted = true;
+    await v.play().catch(() => setPhase("leaving"));
   }, []);
 
   const leave = useCallback(() => setPhase((p) => (p === "leaving" || p === "done" ? p : "leaving")), []);
@@ -90,6 +85,7 @@ export function Intro() {
         src={SRC}
         poster={POSTER}
         preload="auto"
+        muted
         playsInline
         onEnded={leave}
         style={{ transformOrigin: `${CARD.cx * 100}% ${CARD.cy * 100}%`, ["--push" as string]: CARD.scale }}
@@ -123,10 +119,22 @@ export function Intro() {
 }
 
 const CSS = `
-.intro { position: fixed; inset: 0; z-index: 200; background: #ece9e3; overflow: hidden;
+.intro { position: fixed; inset: 0; z-index: 200; overflow: hidden;
+  /* The film's own paper: its top edge is a shade lighter than its bottom edge. */
+  background: linear-gradient(#e3e2d8, #dbd9cf);
   transition: opacity ${LEAVE_MS}ms cubic-bezier(.4,0,.2,1), background-color 200ms; }
-.intro-film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+/* The film keeps its 16:9 box, as large as the screen allows, and the edges that meet empty
+   space fade into the paper, so a screen of another shape shows no bars. */
+.intro-film { position: absolute; inset: 0; margin: auto; display: block; object-fit: cover;
+  width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16));
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
   transition: transform ${LEAVE_MS}ms cubic-bezier(.4,0,.2,1); }
+@media (min-aspect-ratio: 16/9) {
+  .intro-film { -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent); }
+}
+@media (aspect-ratio: 16/9) { .intro-film { -webkit-mask-image: none; mask-image: none; } }
 .intro-leaving { opacity: 0; pointer-events: none; background: transparent; }
 .intro-leaving .intro-film { transform: scale(var(--push)); }
 
