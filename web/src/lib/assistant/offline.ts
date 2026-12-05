@@ -148,10 +148,10 @@ function explainRisk(r: Obj): string {
     `- **Model uncertainty (${rk.model}/100):** \`M = 1 − (1 − ${((Number(rk.m_ocr) || 0) / 100).toFixed(2)})(1 − ${((Number(rk.m_llm) || 0) / 100).toFixed(2)})\``,
     `  - **OCR extraction (${rk.m_ocr}):** ${rk.ocr_note}${diag.ocr_min != null ? ` · min line conf \`${Number(diag.ocr_min).toFixed(2)}\`` : ""}`,
     `  - **LLM reasoning (${rk.m_llm}):** ${rk.llm_note}${Array.isArray(diag.guard) && diag.guard.length ? ` · guard repaired: ${diag.guard.join(", ")}` : ""}`,
-    `- **Payment exposure (${rk.payment}/100):** \`P = 0.6 × ${((Number(rk.p_due) || 0) / 100).toFixed(2)} + 0.4 × ${((Number(rk.p_size) || 0) / 100).toFixed(2)}\``,
+    `- **Payment exposure (${rk.payment}/100):** \`P = 0.55 × ${((Number(rk.p_due) || 0) / 100).toFixed(2)} + 0.45 × ${((Number(rk.p_size) || 0) / 100).toFixed(2)}\``,
     `  - **Due urgency (${rk.p_due}):** ${rk.due_note}`,
     `  - **Amount size (${rk.p_size}):** ${rk.size_note}`,
-    `- **Composite formula:** \`R = max(0.5·M + 0.5·P, 0.85·P) = ${rk.score}\``,
+    `- **Composite formula:** \`R = max(0.5·M + 0.5·P, 0.85·P, 0.82·M) = ${rk.score}\``,
   ];
   if (rk.action_note) lines.push("", `**Next step:** ${rk.action_note}`);
   return lines.join("\n");

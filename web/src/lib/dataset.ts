@@ -528,14 +528,14 @@ function risksOf(v: DocView, dueDays: number, chf: number, total: number, cur: C
 
   let mOcrFrac: number;
   if (!d?.scan) {
-    mOcrFrac = clamp01(missingKeys * 0.12, 0, 0.6);
+    mOcrFrac = clamp01(missingKeys * 0.16, 0, 0.65);
   } else {
-    const omin = d.ocrMin ?? 0.95;
-    const base = clamp01((0.97 - omin) / 0.55, 0.02, 0.72);
-    const lowPenalty = Math.min(d.ocrLow * 0.08, 0.3);
+    const omin = d.ocrMin ?? 0.96;
+    const base = clamp01((0.92 - omin) / 0.45, 0.01, 0.75);
+    const lowPenalty = Math.min(d.ocrLow * 0.1, 0.3);
     const rotPenalty = d.ocrRot ? 0.25 : 0;
-    const missPenalty = Math.min(missingKeys * 0.18, 0.45);
-    mOcrFrac = clamp01(base + lowPenalty + rotPenalty + missPenalty, 0.03, 0.98);
+    const missPenalty = Math.min(missingKeys * 0.22, 0.5);
+    mOcrFrac = clamp01(base + lowPenalty + rotPenalty + missPenalty, 0.02, 0.98);
   }
 
   const checkConflict = (v.failing.length > 0 && v.rec.modelDisp === "pay") || (v.failing.length === 0 && v.rec.modelDisp === "not_pay");
@@ -550,11 +550,10 @@ function risksOf(v: DocView, dueDays: number, chf: number, total: number, cur: C
 
   let mLlmFrac = 0.02;
   if (d && !d.parseOk) mLlmFrac += 0.7;
-  if (d?.vatOk === false) mLlmFrac += 0.35;
+  if (d?.vatOk === false) mLlmFrac += 0.45;
   if (d && d.qrDiff.length > 0) mLlmFrac += Math.min(0.35 * d.qrDiff.length, 0.6);
-  if (d && d.guard.length > 0) mLlmFrac += Math.min(0.22 + 0.08 * (d.guard.length - 1), 0.5);
+  if (d && d.guard.length > 0) mLlmFrac += Math.min(0.28 + 0.08 * (d.guard.length - 1), 0.55);
   if (checkConflict) mLlmFrac += 0.28;
-  if (d && !d.scan && d.vatOk === null && total > 0) mLlmFrac += 0.04;
   mLlmFrac = clamp01(mLlmFrac, 0.02, 0.98);
 
   const modelFrac = 1 - (1 - mOcrFrac) * (1 - mLlmFrac);
@@ -563,25 +562,26 @@ function risksOf(v: DocView, dueDays: number, chf: number, total: number, cur: C
   let dueNote: string;
   const dueStr = f.due_on;
   if (!dueStr || dueDays >= 999999) {
-    pDueFrac = 0.25;
+    pDueFrac = 0.15;
     dueNote = "Due date not extracted";
-  } else if (dueDays < 0) {
-    pDueFrac = 1.0;
-    dueNote = `${Math.abs(dueDays)}d overdue · due ${dmy(dueStr)}`;
+  } else if (dueDays > 30) {
+    pDueFrac = clamp01(0.1 - (dueDays - 30) * 0.002, 0.02, 0.1);
+    dueNote = `Due in ${dueDays}d · ${dmy(dueStr)}`;
+  } else if (dueDays > 0) {
+    pDueFrac = clamp01(0.28 - (dueDays / 30) * 0.18, 0.1, 0.28);
+    dueNote = `Due in ${dueDays}d · ${dmy(dueStr)}`;
   } else if (dueDays === 0) {
-    pDueFrac = 0.98;
+    pDueFrac = 0.34;
     dueNote = `Due today · ${dmy(dueStr)}`;
-  } else if (dueDays <= 30) {
-    pDueFrac = clamp01(0.96 - (dueDays / 30) * 0.62, 0.34, 0.96);
-    dueNote = `Due in ${dueDays}d · ${dmy(dueStr)}`;
   } else {
-    pDueFrac = clamp01(0.34 - ((dueDays - 30) / 60) * 0.24, 0.08, 0.34);
-    dueNote = `Due in ${dueDays}d · ${dmy(dueStr)}`;
+    const late = Math.abs(dueDays);
+    pDueFrac = clamp01(0.34 + 0.62 * (late / 730) ** 0.75, 0.34, 0.96);
+    dueNote = `${late}d overdue · due ${dmy(dueStr)}`;
   }
 
-  const pSizeFrac = clamp01(Math.log10(Math.max(chf, 50) / 50) / Math.log10(250000 / 50), 0.04, 1);
-  const paymentFrac = 0.6 * pDueFrac + 0.4 * pSizeFrac;
-  const score = Math.round(Math.max(0.5 * modelFrac + 0.5 * paymentFrac, 0.85 * paymentFrac) * 100);
+  const pSizeFrac = clamp01((Math.log10(Math.max(chf, 250) / 250) / Math.log10(600000 / 250)) ** 1.45, 0.02, 1);
+  const paymentFrac = 0.55 * pDueFrac + 0.45 * pSizeFrac;
+  const score = Math.round(Math.max(0.5 * modelFrac + 0.5 * paymentFrac, 0.85 * paymentFrac, 0.82 * modelFrac) * 100);
   const band: RiskBand = score >= 70 ? "High" : score >= 40 ? "Medium" : "Low";
 
   const mOcr = Math.round(mOcrFrac * 100);
