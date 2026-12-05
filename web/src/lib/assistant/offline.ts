@@ -115,9 +115,11 @@ const NEXT: Record<string, string> = {
   iban: "Next step: look for the IBAN on the page. If it is printed and was misread, correct it and the checks run again; if it is really missing or invalid, block it.",
   iban_differs:
     "A bank account that differs from the one on file is the usual pattern of payment-redirection fraud. Next step: compare the IBAN on the page; if it was read right, block it until the vendor confirms the change through a known channel.",
+  reference: "Next step: compare the payment reference and IBAN with the page. If both were read right, the bank would reject the payment: ask the vendor for corrected payment details.",
   duplicate: "It was paid before. Block it as a duplicate.",
   complete: "Next step: look on the page for the missing value. If it is there, correct the field and the checks run again.",
-  amounts: "Next step: compare subtotal and total with the page. If both were read right, the total does not follow from the subtotal: block it.",
+  dates: "Next step: compare both dates with the page. A due date before the issue date is a misread or an altered invoice.",
+  amounts: "Next step: compare subtotal, the VAT lines and total with the page. If they were read right, the total does not follow from them: block it.",
 };
 
 /** The IBAN check fails for a missing, an invalid or a changed IBAN; only a changed one is a fraud pattern. */
@@ -134,7 +136,7 @@ function explain(r: Obj): string {
 
   if (r.recommendation === "not_pay") {
     if (!failed.length)
-      return `**Don’t pay this one.** ${head}\n\nAll six checks pass, so the reason is on the page, not in the extracted fields. ${source}${model}\n\nNext step: read the document before you decide.${status}`;
+      return `**Don’t pay this one.** ${head}\n\nAll checks pass, so the reason is on the page, not in the extracted fields. ${source}${model}\n\nNext step: read the document before you decide.${status}`;
     return `**Don’t pay this one.** ${head}\n\n${bullets}\n\n${NEXT[nextKey(failed[0])] ?? ""}${model}${status}`;
   }
   const n = arr(r.checks).filter((c) => c.result === "pass").length;

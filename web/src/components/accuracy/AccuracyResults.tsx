@@ -194,7 +194,7 @@ export function AccuracyResults() {
             What the database checks catch on their own
           </h2>
           <p className="mt-1 mb-3.5 text-[13px] text-muted">
-            The six deterministic checks, run on the values the model read, without the model&apos;s decision. They are the part a person can verify
+            The deterministic checks, run on the values the model read, without the model&apos;s decision. They are the part a person can verify
             line by line.
           </p>
           <div className="grid grid-cols-3 gap-2 max-[560px]:grid-cols-1">

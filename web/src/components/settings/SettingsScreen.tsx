@@ -372,7 +372,7 @@ function PreviewNote({ section }: { section: SectionId }) {
           ? `Today the assistant runs on ${shortModel(m.model)}. The extractions and decisions shown come from the pipeline's saved run.`
           : "Today no model is connected: the assistant gives scripted demo replies, and the extractions and decisions shown come from the pipeline's saved run.",
     rules:
-      "Today every invoice gets the same six checks (vendor, blacklist, IBAN, duplicate, number and total, total against subtotal), always on. There is no confidence threshold and no Needs review state yet.",
+      "Today every invoice gets the same eight checks (vendor, blacklist, IBAN, payment reference, duplicate, number and total, dates, total against subtotal and printed VAT), always on. There is no confidence threshold and no Needs review state yet.",
     approvals: "Today anyone can release or block an invoice in one click, and no reason is asked.",
     vendor: "Today the checks read the company database built into the app: 140 vendors, 20 blacklisted, 632 past payments.",
     retention: "Today nothing is kept: decisions and corrections live in this browser tab until it reloads.",

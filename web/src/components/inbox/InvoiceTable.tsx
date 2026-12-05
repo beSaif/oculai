@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { DECISION_STYLE } from "@/lib/constants";
 import type { DocRow } from "@/lib/dataset";
 import { dmy, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
+import { DivergingRiskBar, RiskBreakdownPopover, riskColor } from "@/components/risk/RiskVisuals";
 import { ArrowDown, Ban, Check } from "./icons";
 
 /** A train or test invoice as a row: `ds` has its issue text, dates and, on train, the model's wrong call. */
 export type InboxRow = DocRow;
-export type SortKey = "due" | "amount";
+export type SortKey = "due" | "amount" | "risk";
 export type Sort = { key: SortKey; dir: "asc" | "desc" } | null;
 
 const TH = "border-b border-[rgba(23,23,23,0.10)] text-[13px] font-medium text-muted";
@@ -27,9 +28,17 @@ type Props = {
   grouped?: boolean;
 };
 
-/** The invoice table of the inbox (Queue.dc.html), with sortable Due and Amount. */
+/** The invoice table of the inbox (Queue.dc.html), with sortable Due, Amount and Risk. */
 export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = false }: Props) {
   const body = useRef<HTMLTableSectionElement>(null);
+  // The risk breakdown, fixed to the viewport so the table's horizontal scroll does not clip it.
+  const [tip, setTip] = useState<{ row: InboxRow; top: number; left: number; above: boolean } | null>(null);
+  const showTip = (row: InboxRow, el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    const above = r.top > 210;
+    setTip({ row, left: Math.max(12, Math.min(window.innerWidth - 302, r.right - 290)), top: above ? r.top - 8 : r.bottom + 8, above });
+  };
+  const hideTip = () => setTip(null);
 
   // J / K move between rows, Enter opens the focused one (the row link).
   useEffect(() => {
@@ -61,13 +70,14 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = 
 
   return (
     <div className="overflow-x-auto border-t border-[rgba(23,23,23,0.10)]">
-      <table aria-busy={loading} className="w-full min-w-[960px] table-fixed border-collapse text-sm leading-5">
+      <table aria-busy={loading} className="w-full min-w-[1040px] table-fixed border-collapse text-sm leading-5">
         <colgroup>
-          <col className="w-[28%]" />
+          <col className="w-[25%]" />
+          <col className="w-[12%]" />
           <col className="w-[15%]" />
-          <col className="w-[17%]" />
-          <col className="w-[24%]" />
-          <col className="w-[16%]" />
+          <col className="w-[22%]" />
+          <col className="w-[15%]" />
+          <col className="w-[11%]" />
         </colgroup>
         <caption className="absolute size-px overflow-hidden [clip:rect(0_0_0_0)]">Invoices in the selected view</caption>
         <thead>
@@ -93,6 +103,12 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = 
             <th scope="col" className={`${TH} px-3`}>
               Decision
             </th>
+            <th scope="col" aria-sort={sortAria("risk")} className={`${TH} px-3 pr-4 text-right`}>
+              <button type="button" onClick={() => onSort("risk")} className={headBtn("risk")}>
+                Risk
+                <ArrowDown size={14} style={arrowStyle("risk")} className="motion-reduce:transition-none" />
+              </button>
+            </th>
           </tr>
         </thead>
         <tbody ref={body}>
@@ -115,15 +131,18 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = 
                 <td className="px-3">
                   <span className="sk block h-[22px] w-[84px] rounded-lg bg-hover" />
                 </td>
+                <td className="px-3 pr-4">
+                  <span className="sk ml-auto block h-3 w-20 bg-hover" />
+                </td>
               </tr>
             ))}
-          {!loading && !grouped && rows.map((x) => <Row key={x.id} x={x} selected={!!selected[x.id]} grouped={false} />)}
+          {!loading && !grouped && rows.map((x) => <Row key={x.id} x={x} selected={!!selected[x.id]} grouped={false} onTip={showTip} offTip={hideTip} />)}
           {!loading &&
             grouped &&
             groupByVendor(rows).map((g) => (
               <Fragment key={g.vendor}>
                 <tr className="h-9 border-b border-[rgba(23,23,23,0.10)] bg-page">
-                  <th scope="colgroup" colSpan={5} className="pr-4 pl-4 text-left text-[13px] font-medium text-ink">
+                  <th scope="colgroup" colSpan={6} className="pr-4 pl-4 text-left text-[13px] font-medium text-ink">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="truncate">
                         {g.vendor}
@@ -138,12 +157,17 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = 
                   </th>
                 </tr>
                 {g.rows.map((x) => (
-                  <Row key={x.id} x={x} selected={!!selected[x.id]} grouped />
+                  <Row key={x.id} x={x} selected={!!selected[x.id]} grouped onTip={showTip} offTip={hideTip} />
                 ))}
               </Fragment>
             ))}
         </tbody>
       </table>
+      {tip && (
+        <div className="pointer-events-none fixed z-50" style={{ left: tip.left, top: tip.top, transform: tip.above ? "translateY(-100%)" : undefined }}>
+          <RiskBreakdownPopover row={tip.row} />
+        </div>
+      )}
     </div>
   );
 }
@@ -172,7 +196,19 @@ export function groupByVendor(rows: InboxRow[]): VendorGroup[] {
 }
 
 /** `grouped`: the vendor is already in the group header, so the row leads with the invoice number. */
-function Row({ x, selected, grouped }: { x: InboxRow; selected: boolean; grouped: boolean }) {
+function Row({
+  x,
+  selected,
+  grouped,
+  onTip,
+  offTip,
+}: {
+  x: InboxRow;
+  selected: boolean;
+  grouped: boolean;
+  onTip: (row: InboxRow, el: HTMLElement) => void;
+  offTip: () => void;
+}) {
   const ds = x.ds;
   const issueCls = x.decision === "not_pay" ? "font-medium text-stop" : "text-muted";
   const [label, color, bg, border] = DECISION_STYLE[x.decision];
@@ -230,6 +266,18 @@ function Row({ x, selected, grouped }: { x: InboxRow; selected: boolean; grouped
           <span className="ml-2 text-xs font-medium text-stop">model said {DECISION_STYLE[ds.modelSaid][0]}</span>
         )}
         {x.status !== "open" && <span className="ml-2 text-xs text-muted">{x.status === "released" ? "released" : "blocked"}</span>}
+      </td>
+      <td className="px-3 pr-4 whitespace-nowrap" onMouseEnter={(e) => onTip(x, e.currentTarget)} onMouseLeave={offTip}>
+        <div
+          tabIndex={0}
+          aria-label={`Risk ${x.risks.score}, ${x.risks.band}: model uncertainty ${x.risks.model}, payment exposure ${x.risks.payment}`}
+          onFocus={(e) => onTip(x, e.currentTarget)}
+          onBlur={offTip}
+          className="flex items-center justify-end gap-2 rounded py-1 outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
+        >
+          <DivergingRiskBar model={x.risks.model} payment={x.risks.payment} compact />
+          <span className={`num w-7 text-right text-[13px] font-semibold ${riskColor(x.risks.band)}`}>{x.risks.score}</span>
+        </div>
       </td>
     </tr>
   );

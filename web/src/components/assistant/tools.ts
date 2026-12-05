@@ -124,6 +124,14 @@ function invoiceFacts(row: DocRow, v: DocView) {
     ...(train ? { model_said: v.rec.modelDisp, model_wrong: v.modelWrong } : {}),
     status: statusOf(S, row.id),
     checks: v.checks.map((c) => ({ check: c.key, label: c.label, result: c.st, detail: c.detail })),
+    risk: {
+      score: row.risks.score,
+      band: row.risks.band,
+      how: "A hand-weighted sorting aid, not a trained model: R = max(0.5·M + 0.5·P, 0.85·P, 0.82·M).",
+      model_uncertainty: { score: row.risks.model, ocr: row.risks.mOcr, ocr_why: row.risks.ocrNote, llm: row.risks.mLlm, llm_why: row.risks.llmNote },
+      payment_exposure: { score: row.risks.payment, due: row.risks.pDue, due_why: row.risks.dueNote, size: row.risks.pSize, size_why: row.risks.sizeNote },
+      next_step: row.risks.actionNote,
+    },
     fields: DOC_FIELDS.map(({ k, label }) => ({
       field: k,
       label,
@@ -502,7 +510,7 @@ function planCorrection(a: Record<string, unknown>): Plan {
         { k: "Change to", v: res.v == null ? "Not on the invoice" : showField(key, res.v), tone: "review" },
         ...(v.diffs.includes(key) ? [{ k: "The model read", v: showField(key, v.model[key]) }] : []),
       ],
-      notes: ["The six checks run again with the new value and the recommendation follows them. The change is logged."],
+      notes: ["The checks run again with the new value and the recommendation follows them. The change is logged."],
       cta: "Apply correction",
       danger: false,
     },

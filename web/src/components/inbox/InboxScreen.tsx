@@ -12,6 +12,7 @@ import { Check, DbOff, Download, InboxTray, Retry, Search } from "./icons";
 import { useAssistantScreen } from "@/components/assistant/screen";
 import { RISE, ReleaseDialog, Toast, type ToastState } from "./InboxOverlays";
 import { setInboxOrder } from "@/lib/inbox-order";
+import { RiskLegend } from "@/components/risk/RiskVisuals";
 import { groupByVendor, InvoiceTable, type InboxRow, type Sort, type SortKey } from "./InvoiceTable";
 
 type View = "normal" | "empty" | "loading" | "error";
@@ -86,9 +87,10 @@ export function InboxScreen() {
     return hay.includes(query) || (!!qNum && /^[0-9.]+$/.test(qNum) && x.total.toFixed(2).includes(qNum));
   });
   if (sort) {
-    const k = sort.key === "amount" ? (x: InboxRow) => x.chf : (x: InboxRow) => x.dueDays;
+    const k = sort.key === "amount" ? (x: InboxRow) => x.chf : sort.key === "risk" ? (x: InboxRow) => x.risks.score : (x: InboxRow) => x.dueDays;
     const m = sort.dir === "asc" ? 1 : -1;
-    list = [...list].sort((a, b) => (k(a) - k(b)) * m);
+    // Ties by id, so the server and the browser sort them the same way.
+    list = [...list].sort((a, b) => (k(a) - k(b)) * m || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   } else {
     // Newest first. Ties must return 0: a comparator that never does sorts equal dates
     // differently in V8 (server) and other engines (client), and hydration fails.
@@ -96,8 +98,9 @@ export function InboxScreen() {
   }
 
   const onSort = (k: SortKey) => {
-    if (sort?.key !== k) setSortState({ key: k, dir: k === "amount" ? "desc" : "asc" });
-    else if ((k === "amount" && sort.dir === "desc") || (k === "due" && sort.dir === "asc"))
+    const first = k === "due" ? "asc" : "desc";
+    if (sort?.key !== k) setSortState({ key: k, dir: first });
+    else if (sort.dir === first)
       setSortState({ key: k, dir: sort.dir === "asc" ? "desc" : "asc" });
     else setSortState(null);
   };
@@ -349,6 +352,11 @@ export function InboxScreen() {
           {showTable && (
             <>
               <InvoiceTable rows={rows} loading={loading} sort={sort} onSort={onSort} selected={sel} grouped={grouped} />
+              {view === "normal" && rows.length > 0 && (
+                <div className="px-4 pb-2">
+                  <RiskLegend />
+                </div>
+              )}
 
               {view === "normal" && rows.length === 0 && (
                 <div role="status" className="border-t border-[rgba(23,23,23,0.06)] px-6 py-12 text-center">

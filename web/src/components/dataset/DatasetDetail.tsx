@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useAssistantScreen } from "@/components/assistant/screen";
 import { ArrowRight, Ban, BD, BP, BS, Check, ChevLeft, ChevRight, Svg } from "@/components/ui";
-import { DOC_FIELDS, findDoc, reasonOf, reviewOrder, vendorId, viewOf, type DocCheck, type DocField } from "@/lib/dataset";
+import { DOC_FIELDS, findDoc, reasonOf, reviewOrder, rowOf, vendorId, viewOf, type DocCheck, type DocField } from "@/lib/dataset";
 import { boxesOf, hasPhoto } from "@/lib/doc-boxes";
 import { useReviewOrder } from "@/lib/inbox-order";
 import { datasetActions, useDataset } from "@/lib/dataset-store";
 import { dmy, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
+import { DetailRiskCard } from "@/components/risk/DetailRiskCard";
+import { riskPillClasses } from "@/components/risk/RiskVisuals";
 import { DocFields } from "./DocFields";
 import { DocPages } from "./DocPages";
 import { StandardSheet } from "./StandardSheet";
@@ -72,6 +74,7 @@ export function DatasetDetail({ id }: { id: string }) {
   const nextId = pos < order.length - 1 ? order[pos + 1] : null;
   const go = (to: string) => router.push(routes.invoice(to));
   const dec = S.dec[id];
+  const risks = rowOf(v).risks;
   const train = v.split === "train";
   const cur = f.currency ?? "";
   const [word, ink] = WORD[v.decision];
@@ -103,8 +106,13 @@ export function DatasetDetail({ id }: { id: string }) {
             <span>{v.vendor ? `Vendor ${vendorId(v.vendor.vendor_key)}` : "Not in the company database"}</span>
           </div>
         </div>
-        <div className="text-[13px] text-muted">
-          {pos + 1} of {order.length}
+        <div className="flex items-center gap-2.5 text-[13px] text-muted">
+          <span className={`num rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${riskPillClasses(risks.band)}`}>
+            {risks.score} {risks.band} risk
+          </span>
+          <span>
+            {pos + 1} of {order.length}
+          </span>
         </div>
       </div>
 
@@ -168,6 +176,12 @@ export function DatasetDetail({ id }: { id: string }) {
                     The model read it differently
                   </span>
                 )}
+                {(v.rec.diag?.ocrLowBoxes?.length ?? 0) > 0 && (
+                  <span className="flex items-center gap-2">
+                    <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border-[1.5px] border-dashed border-[#7c3aed] bg-[#f3e8ff]" />
+                    OCR was unsure here
+                  </span>
+                )}
                 <a className="lnk ml-auto" href={`/api/docs/${id}`} target="_blank" rel="noreferrer">
                   Open the PDF
                 </a>
@@ -186,7 +200,8 @@ export function DatasetDetail({ id }: { id: string }) {
           )}
         </section>
 
-        <div className="sticky top-6 flex min-w-0 flex-col gap-4 max-[960px]:static">
+        <div className="@container sticky top-6 flex min-w-0 flex-col gap-4 max-[960px]:static">
+          <DetailRiskCard risks={risks} />
           <div role="tablist" aria-label="Invoice details" className="flex gap-1 rounded-[10px] bg-hover p-1">
             {(
               [

@@ -61,7 +61,7 @@ export const TOOLS: ToolDef[] = [
     name: "get_invoice",
     cls: "read",
     description:
-      "Read everything known about one invoice: the 15 extracted fields, the six checks against the company database with their details, the recommendation and why, the model's own answer (and on the train set whether it was wrong), corrections and the decision taken so far. Call this before you explain or recommend anything about an invoice.",
+      "Read everything known about one invoice: the 15 extracted fields, the eight checks (company database, IBAN and payment reference, dates, amounts) with their details, the risk score and its parts, the recommendation and why, the model's own answer (and on the train set whether it was wrong), corrections and the decision taken so far. Call this before you explain or recommend anything about an invoice.",
     parameters: { type: "object", properties: { invoice_id: INVOICE_ID }, required: ["invoice_id"] },
   },
   {
@@ -74,7 +74,7 @@ export const TOOLS: ToolDef[] = [
       properties: {
         recommendation: { type: "string", enum: ["pay", "not_pay"], description: "The recommendation shown for the invoice." },
         status: { type: "string", enum: ["open", "released", "blocked"], description: "Open until someone releases or blocks it." },
-        failed_check: { type: "string", enum: ["vendor", "blacklist", "iban", "duplicate", "complete", "amounts"], description: "Only invoices where this check fails." },
+        failed_check: { type: "string", enum: ["vendor", "blacklist", "iban", "reference", "duplicate", "complete", "dates", "amounts"], description: "Only invoices where this check fails." },
         model_wrong: { type: "boolean", description: "Train set only: invoices where the model's decision is not the right answer." },
         query: { type: "string", description: "Text to match against vendor name, invoice number or id." },
       },
@@ -158,7 +158,7 @@ export const TOOLS: ToolDef[] = [
     name: "propose_correction",
     cls: "write",
     description:
-      "Propose a corrected value for one extracted field of an invoice. The user must approve it; the six checks then run again on the corrected values and the recommendation follows them. Dates are dd.mm.yyyy, amounts plain numbers, currency CHF or EUR, country two letters. An empty value means the field is not on the invoice.",
+      "Propose a corrected value for one extracted field of an invoice. The user must approve it; the checks then run again on the corrected values and the recommendation follows them. Dates are dd.mm.yyyy, amounts plain numbers, currency CHF or EUR, country two letters. An empty value means the field is not on the invoice.",
     parameters: {
       type: "object",
       properties: {

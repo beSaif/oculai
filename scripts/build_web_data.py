@@ -8,16 +8,22 @@ Reads   data/train.csv                          ground truth for the 400 train i
         results/val_pathb_82.csv                which train invoices the model never saw in fine-tuning
         data/elsinore.sqlite                    the company database
         cache/ocr_all.jsonl                     page counts
+        cache/ocr_boxes.jsonl, qr_all.jsonl ... pipeline telemetry for the risk score (see scripts/web_diag.py)
 Writes  web/src/data/generated/{train,test,db,heldout}.json
 
 The checks themselves (vendor, blacklist, IBAN, duplicate ...) are not computed here.
 They run in the browser (web/src/lib/dataset.ts) so they can re-run when a value is corrected.
+Without the telemetry caches, each invoice keeps the `diag` already in the generated files.
 """
 
 import csv
 import json
 import sqlite3
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from web_diag import diag_builder, have_caches  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "web" / "src" / "data" / "generated"
@@ -37,6 +43,26 @@ def page_counts() -> dict[str, int]:
                 rec = json.loads(line)
                 pages[rec["id"]] = rec["num_pages"]
     return pages
+
+
+def add_diag(train: list[dict], test: list[dict]) -> None:
+    """Attach `diag` to each invoice: built from the caches, or kept from the last build."""
+    if have_caches():
+        build = diag_builder()
+        for r in train:
+            r["diag"] = build(r["id"], r["model"], r["truth"])
+        for r in test:
+            r["diag"] = build(r["id"], r["model"], r["model"])
+        return
+    kept = 0
+    for name, recs in (("train.json", train), ("test.json", test)):
+        path = OUT / name
+        old = {r["id"]: r.get("diag") for r in json.loads(path.read_text())} if path.exists() else {}
+        for r in recs:
+            if old.get(r["id"]):
+                r["diag"] = old[r["id"]]
+                kept += 1
+    print(f"No OCR/VAT caches found: kept the existing diag for {kept} invoices (see scripts/web_diag.py).")
 
 
 def write(name: str, data: object) -> None:
@@ -71,6 +97,7 @@ def main() -> None:
         {"id": doc, "pages": pages.get(doc, 1), "model": test_model[doc][0], "modelDisp": test_model[doc][1]}
         for doc in sorted(test_model)
     ]
+    add_diag(train, test)
 
     db = sqlite3.connect(ROOT / "data" / "elsinore.sqlite")
     db.row_factory = sqlite3.Row

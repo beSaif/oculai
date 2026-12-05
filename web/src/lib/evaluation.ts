@@ -98,7 +98,7 @@ function coverage(recs: DocRecord[]): CheckCoverage {
     byCheck: [],
   };
   for (const r of recs) {
-    const failing = runChecks(flatten(r.model)).filter((x) => x.st === "fail");
+    const failing = runChecks(flatten(r.model), r.diag).filter((x) => x.st === "fail");
     if (r.truthDisp === "pay") {
       if (failing.length) c.falseAlarms++;
       continue;

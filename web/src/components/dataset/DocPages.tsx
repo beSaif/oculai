@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { DOC_FIELDS, showField, type DocField, type DocView } from "@/lib/dataset";
+import { DOC_FIELDS, showField, type DocField, type DocView, type OcrLowBox } from "@/lib/dataset";
 import { corners, pageSrc, type DocBoxes } from "@/lib/doc-boxes";
 
 const LABEL = Object.fromEntries(DOC_FIELDS.map((f) => [f.k, f.label])) as Record<DocField, string>;
@@ -11,8 +11,10 @@ const CHECK_FIELDS: Record<string, DocField[]> = {
   vendor: ["uid"],
   blacklist: ["uid", "iban"],
   iban: ["iban"],
+  reference: ["reference", "iban"],
   duplicate: ["number"],
   complete: ["number", "total"],
+  dates: ["issued_on", "due_on"],
   amounts: ["subtotal", "total"],
 };
 /** Scrolls the nearest scrolling box around `el` so `el` is in view, without moving the window. */
@@ -57,6 +59,8 @@ export function DocPages({
   const id = v.rec.id;
   const root = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<DocField | null>(null);
+  const [hoverOcr, setHoverOcr] = useState<{ p: number; idx: number; box: OcrLowBox } | null>(null);
+  const ocrLowBoxes = v.rec.diag?.ocrLowBoxes ?? [];
   const fail = failingFields(v);
   const fields = (Object.keys(boxes.f) as DocField[]).filter((k) => v.base[k] != null);
 
@@ -71,6 +75,7 @@ export function DocPages({
         const usePhoto = photo && !!shape.photo;
         const a = usePhoto ? shape.photo!.a : shape.a;
         const here = fields.filter((k) => boxes.f[k]![0] === p);
+        const lowHere = ocrLowBoxes.filter((b) => b[0] === p);
         return (
           <div
             key={`${p}-${usePhoto}`}
@@ -86,6 +91,30 @@ export function DocPages({
               draggable={false}
             />
             <svg viewBox={`0 0 1 ${a}`} className="absolute inset-0 h-full w-full overflow-visible" aria-label={`Values read on page ${p + 1}`} role="group">
+              {lowHere.map((lb, idx) => {
+                const pts = corners([p, lb[1], lb[2], lb[3], lb[4]], shape, usePhoto).map(([x, y]) => `${x},${y * a}`).join(" ");
+                const on = hoverOcr?.p === p && hoverOcr.idx === idx;
+                return (
+                  <polygon
+                    key={`ocr-${idx}`}
+                    points={pts}
+                    tabIndex={0}
+                    role="img"
+                    aria-label={`OCR read this line with ${Math.round(lb[5] * 100)}% confidence: ${lb[6]}`}
+                    onMouseEnter={() => setHoverOcr({ p, idx, box: lb })}
+                    onMouseLeave={() => setHoverOcr(null)}
+                    onFocus={() => setHoverOcr({ p, idx, box: lb })}
+                    onBlur={() => setHoverOcr(null)}
+                    fill={on ? "rgba(124,58,237,0.22)" : "rgba(124,58,237,0.09)"}
+                    stroke="#7c3aed"
+                    strokeOpacity={on ? 1 : 0.85}
+                    strokeWidth={on ? 2.2 : 1.4}
+                    strokeDasharray="4 2"
+                    vectorEffect="non-scaling-stroke"
+                    className="cursor-help outline-none"
+                  />
+                );
+              })}
               {here.map((k) => {
                 const pts = corners(boxes.f[k]!, shape, usePhoto).map(([x, y]) => `${x},${y * a}`).join(" ");
                 const on = sel === k;
@@ -124,6 +153,7 @@ export function DocPages({
               })}
             </svg>
             {hover && here.includes(hover) && <Tip v={v} k={hover} boxes={boxes} usePhoto={usePhoto} bad={fail.has(hover)} />}
+            {hoverOcr && hoverOcr.p === p && <OcrTip box={hoverOcr.box} shape={shape} usePhoto={usePhoto} />}
           </div>
         );
       })}
@@ -151,6 +181,26 @@ function Tip({ v, k, boxes, usePhoto, bad }: { v: DocView; k: DocField; boxes: D
       {edited && <div className="mt-1 text-muted">corrected by you, was {showField(k, v.base[k])}</div>}
       {diff && !edited && <div className="mt-1 text-[#c2410c]">model read {v.model[k] == null ? "nothing" : showField(k, v.model[k])}</div>}
       {bad && <div className="mt-1 text-[#b42318]">a check failed on this value</div>}
+    </div>
+  );
+}
+
+/** What OCR read on an uncertain line, and how sure it was. */
+function OcrTip({ box, shape, usePhoto }: { box: OcrLowBox; shape: DocBoxes["pg"][number]; usePhoto: boolean }) {
+  const [p, x1, y1, x2, y2, conf, text] = box;
+  const pts = corners([p, x1, y1, x2, y2], shape, usePhoto);
+  const left = Math.min(...pts.map((q) => q[0]));
+  const right = Math.max(...pts.map((q) => q[0]));
+  const bottom = Math.max(...pts.map((q) => q[1]));
+  return (
+    <div
+      role="tooltip"
+      className="pointer-events-none absolute z-20 w-[250px] rounded-lg border border-[#ddd6fe] bg-white p-2.5 text-[12px] leading-4 text-body shadow-[0_4px_16px_rgba(23,23,23,0.14)]"
+      style={{ top: `calc(${bottom * 100}% + 6px)`, ...(left > 0.55 ? { right: `${(1 - right) * 100}%` } : { left: `${left * 100}%` }) }}
+    >
+      <div className="font-medium text-[#6d28d9]">OCR {Math.round(conf * 100)}% sure of this line</div>
+      <div className="mt-0.5 font-mono text-[11px] [overflow-wrap:anywhere] text-ink">“{text}”</div>
+      <div className="mt-1 text-[11px] text-muted">One of the least certain lines on the scan. Check values read from it.</div>
     </div>
   );
 }
