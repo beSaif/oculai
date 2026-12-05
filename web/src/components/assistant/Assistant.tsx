@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { findDoc } from "@/lib/dataset";
 import { routes } from "@/lib/routes";
 import { chat, setToolEnv, useChat, type Item } from "./chat";
@@ -10,14 +10,14 @@ import { currentScreen, screenLabel, subscribeScreen } from "./screen";
 import type { InvoiceRow, Proposal } from "./tools";
 
 /**
- * The assistant: a launcher in the corner and a panel docked to the right edge. The
- * panel does not cover the app with a backdrop, because the assistant works on what
- * is on screen and the user needs to see it happen.
+ * The assistant. On desktop the panel takes the sidebar's place on the left edge, so it
+ * costs no extra width; on narrow screens it slides over the page from the right. It
+ * never covers the app with a backdrop, because the assistant works on what is on
+ * screen and the user needs to see it happen.
  */
 
-const WIDTH = 400;
-/** From this viewport width the page makes room for the panel instead of sitting under it. */
-const DOCK_MIN = 1180;
+/** Width of the panel when it replaces the sidebar (the page frame reads it too). */
+export const ASSISTANT_WIDTH = 340;
 const OPEN_KEY = "assistant-open";
 
 const ICON_BTN = "inline-flex size-8 items-center justify-center rounded-lg border-0 bg-transparent text-muted hover:bg-hover hover:text-ink";
@@ -61,7 +61,8 @@ function setOpen(v: boolean) {
 /** Opens the assistant panel, for launchers outside this component (the sidebar). */
 export const openAssistant = () => setOpen(true);
 
-const useOpen = () =>
+/** Whether the assistant panel is open, for the page frame that hands it the sidebar's place. */
+export const useAssistantOpen = () =>
   useSyncExternalStore(
     (l) => {
       openListeners.add(l);
@@ -286,7 +287,7 @@ function starters(path: string): string[] {
 /* ---------- the panel ---------- */
 
 export function Assistant() {
-  const open = useOpen();
+  const open = useAssistantOpen();
   const S = useChat();
   const router = useRouter();
   const pathname = usePathname();
@@ -322,20 +323,8 @@ export function Assistant() {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  // On a wide screen the page moves over, so nothing is hidden behind the panel.
   useEffect(() => {
-    if (!open) return;
-    const mq = window.matchMedia(`(min-width: ${DOCK_MIN}px)`);
-    const apply = () => {
-      document.body.style.paddingRight = mq.matches ? `${WIDTH}px` : "";
-    };
-    apply();
-    mq.addEventListener("change", apply);
-    input.current?.focus();
-    return () => {
-      mq.removeEventListener("change", apply);
-      document.body.style.paddingRight = "";
-    };
+    if (open) input.current?.focus();
   }, [open]);
 
   // Follow the conversation.
@@ -356,7 +345,7 @@ export function Assistant() {
 
   return (
     <>
-      <style>{`@keyframes as-rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@keyframes as-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}`}</style>
+      <style>{`@keyframes as-rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@keyframes as-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}@keyframes as-in-l{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}`}</style>
 
       {/* The launcher on narrow screens: a small pill in the corner, in the page's bottom padding. On wide screens it is in the sidebar, so it never covers the page. */}
       {!open && (
@@ -382,7 +371,8 @@ export function Assistant() {
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);
           }}
-          className="fixed inset-y-0 right-0 z-40 flex w-[400px] max-w-full animate-[as-in_220ms_cubic-bezier(0.22,1,0.36,1)_both] flex-col border-l border-[rgba(23,23,23,0.10)] bg-surface motion-reduce:animate-none max-[1179px]:shadow-[-12px_0_32px_rgba(23,23,23,0.10)] max-[640px]:w-full"
+          style={{ "--as-w": `${ASSISTANT_WIDTH}px` } as CSSProperties}
+          className="fixed inset-y-0 right-0 z-40 flex w-[400px] max-w-full animate-[as-in_220ms_cubic-bezier(0.22,1,0.36,1)_both] flex-col border-l border-[rgba(23,23,23,0.10)] bg-surface shadow-[-12px_0_32px_rgba(23,23,23,0.10)] motion-reduce:animate-none max-[640px]:w-full min-[901px]:right-auto min-[901px]:left-0 min-[901px]:w-(--as-w) min-[901px]:animate-[as-in-l_220ms_cubic-bezier(0.22,1,0.36,1)_both] min-[901px]:border-r min-[901px]:border-l-0 min-[901px]:shadow-none"
         >
           <header className="flex flex-none items-center gap-2 border-b border-line py-3 pr-3 pl-4">
             <OscarMark size={32} />

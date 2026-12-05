@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { useRows } from "@/lib/dataset-store";
-import { OscarMark, openAssistant } from "@/components/assistant/Assistant";
-import { shortModel, useModelStatus } from "@/lib/model-status";
+import { ASSISTANT_WIDTH, OscarMark, openAssistant, useAssistantOpen } from "@/components/assistant/Assistant";
 import { routes } from "@/lib/routes";
 
 type NavItem = { href: string; label: string; icon: ReactNode; /** Shows the number of open invoices. */ badge?: boolean; match?: (p: string) => boolean };
@@ -118,11 +117,23 @@ const NAV: NavItem[] = [
   },
 ];
 
-/** Sidebar + page frame shared by every desktop screen (see `header.sb` in the design). */
+/**
+ * Sidebar + page frame shared by every desktop screen (see `header.sb` in the design).
+ * On desktop, an open assistant takes the sidebar's place instead of adding a second
+ * column, so the page keeps its width; closing it brings the sidebar back.
+ */
 export function AppShell({ children }: { children: ReactNode }) {
+  const chatOpen = useAssistantOpen();
   return (
-    <div className="min-h-screen bg-page text-body max-[900px]:pb-16 min-[901px]:pl-[232px]">
-      <header className="border-b border-line bg-surface min-[901px]:fixed min-[901px]:inset-y-0 min-[901px]:left-0 min-[901px]:z-30 min-[901px]:w-[232px] min-[901px]:overflow-y-auto min-[901px]:border-r min-[901px]:border-b-0">
+    <div
+      style={{ "--rail": chatOpen ? `${ASSISTANT_WIDTH}px` : "232px" } as CSSProperties}
+      className="min-h-screen bg-page text-body max-[900px]:pb-16 min-[901px]:pl-(--rail)"
+    >
+      <header
+        className={`border-b border-line bg-surface min-[901px]:fixed min-[901px]:inset-y-0 min-[901px]:left-0 min-[901px]:z-30 min-[901px]:w-[232px] min-[901px]:overflow-y-auto min-[901px]:border-r min-[901px]:border-b-0 ${
+          chatOpen ? "min-[901px]:hidden" : ""
+        }`}
+      >
         <div className="flex flex-wrap items-center gap-0.5 px-3 py-4 min-[901px]:min-h-full min-[901px]:flex-col min-[901px]:flex-nowrap min-[901px]:items-stretch">
           <Link
             href={routes.inbox}
@@ -146,50 +157,36 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Suspense>
           </nav>
 
-          <div className="flex flex-row items-center gap-3 p-2 min-[901px]:mt-auto min-[901px]:flex-col min-[901px]:items-start min-[901px]:border-t min-[901px]:border-line min-[901px]:px-2 min-[901px]:pt-4 min-[901px]:pb-1">
-            <span className="hidden max-w-[190px] text-xs leading-4 text-subtle min-[901px]:block">
-              Built for the Artificialy challenge. Runs on-prem, in the spirit of their PrivateAI Suite.
-            </span>
+          <div className="flex flex-row items-center gap-2 p-2 min-[901px]:mt-auto min-[901px]:flex-col min-[901px]:items-stretch min-[901px]:px-0 min-[901px]:pt-4 min-[901px]:pb-0">
             <button
               type="button"
               onClick={openAssistant}
               aria-keyshortcuts="Meta+K Control+K"
-              className="hidden h-9 w-full items-center gap-2 rounded-lg border border-[rgba(23,23,23,0.12)] bg-surface px-1.5 text-[14px] font-medium text-ink hover:bg-hover min-[901px]:flex"
+              className="hidden h-10 w-full items-center gap-2.5 rounded-lg border border-[rgba(23,23,23,0.12)] bg-surface pr-2 pl-1.5 text-[14px] font-medium text-ink shadow-[0_1px_2px_rgba(23,23,23,0.04)] hover:bg-hover min-[901px]:flex"
             >
-              <OscarMark size={24} />
+              <OscarMark size={26} />
               Ask Oscar
               <kbd className="mono ml-auto rounded border border-line-strong px-1 text-[11px] leading-4 font-normal text-muted">⌘K</kbd>
             </button>
-            <ModelPill />
-            <span
-              role="img"
-              aria-label="Signed in as Saif K."
-              className="flex size-8 items-center justify-center rounded-lg border border-line bg-hover text-[13px] font-medium text-ink"
-            >
-              SK
-            </span>
+            <div className="flex items-center gap-2.5 min-[901px]:mt-1 min-[901px]:border-t min-[901px]:border-line min-[901px]:px-1.5 min-[901px]:pt-3">
+              <span
+                role="img"
+                aria-label="Signed in as Saif K."
+                className="flex size-8 flex-none items-center justify-center rounded-lg border border-line bg-hover text-[13px] font-medium text-ink"
+              >
+                SK
+              </span>
+              <span aria-hidden="true" className="hidden min-w-0 flex-col min-[901px]:flex">
+                <span className="truncate text-[13px] leading-[18px] font-medium text-ink">Saif K.</span>
+                <span className="truncate text-xs leading-4 text-subtle">Accounts payable</span>
+              </span>
+            </div>
           </div>
         </div>
       </header>
 
       {children}
     </div>
-  );
-}
-
-/** The same status the assistant shows: a model only when one is configured. */
-function ModelPill() {
-  const s = useModelStatus();
-  const label = s == null ? "Checking model…" : s.live ? `On-prem · ${shortModel(s.model)}` : "No model · demo replies";
-  return (
-    <span
-      role="status"
-      title={s?.live ? (s.model ?? undefined) : "Set LLM_BASE_URL, LLM_API_KEY and LLM_NAME to connect a model."}
-      className="inline-flex h-7 max-w-[200px] items-center gap-1.5 rounded-lg border border-[rgba(23,23,23,0.1)] px-2.5 text-[13px] whitespace-nowrap text-muted"
-    >
-      <span aria-hidden="true" className={`size-1.5 flex-none rounded-full ${s?.live ? "bg-live" : "bg-subtle"}`} />
-      <span className="truncate">{label}</span>
-    </span>
   );
 }
 
