@@ -201,22 +201,27 @@ function Sidebar() {
         Oculai
       </Link>
 
+      <nav aria-label="Main" className="mt-5 flex flex-col gap-5">
+        <WithPath render={(p) => <GroupedNav pathname={p} />} />
+      </nav>
+
       <button
         type="button"
         onClick={openAssistant}
         aria-keyshortcuts="Meta+K Control+K"
-        className="mt-3 mb-5 flex h-9 w-full items-center gap-2 rounded-full border border-[rgba(23,23,23,0.12)] bg-surface pr-2 pl-1 text-left text-[13px] text-subtle shadow-[0_1px_2px_rgba(23,23,23,0.04)] hover:border-line-strong hover:text-muted"
+        className="mt-auto mb-2 flex w-full items-center gap-3 rounded-xl border-0 bg-hover p-3 text-left hover:bg-[#ececee]"
       >
-        <OscarAvatar pose="hello" size={26} />
-        Ask Oscar anything…
-        <kbd className="mono ml-auto rounded border border-line-strong px-1 text-[11px] leading-4 font-normal text-muted">⌘K</kbd>
+        <OscarAvatar pose="hello" size={40} />
+        <span className="flex min-w-0 flex-col">
+          <span className="flex items-center gap-1.5 text-[14px] leading-5 font-medium text-ink">
+            Ask Oscar
+            <kbd className="mono rounded border border-line-strong bg-surface px-1 text-[11px] leading-4 font-normal text-muted">⌘K</kbd>
+          </span>
+          <span className="text-xs leading-4 text-subtle">About any invoice</span>
+        </span>
       </button>
 
-      <nav aria-label="Main" className="flex flex-col gap-5">
-        <WithPath render={(p) => <GroupedNav pathname={p} />} />
-      </nav>
-
-      <Link href={routes.settings} className="mt-auto flex items-center gap-2.5 rounded-xl px-1.5 py-2 no-underline hover:bg-hover">
+      <Link href={routes.settings} className="flex items-center gap-2.5 rounded-xl px-1.5 py-2 no-underline hover:bg-hover">
         <span
           role="img"
           aria-label={`Signed in as ${CURRENT_USER.name}`}
