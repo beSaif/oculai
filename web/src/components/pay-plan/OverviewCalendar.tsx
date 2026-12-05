@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { DivergingRiskBar, riskColor, riskPillClasses } from "@/components/risk/RiskVisuals";
 import { QUEUE_AS_OF } from "@/lib/constants";
-import { sourceLabel, type DocRow } from "@/lib/dataset";
-import { useDataset, useRows } from "@/lib/dataset-store";
+import type { DocRow } from "@/lib/dataset";
+import { useRows } from "@/lib/dataset-store";
 import { fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import "./pay-plan.css";
@@ -60,11 +60,9 @@ function compactMoney(cur: string, n: number): string {
   return `${cur} ${Math.round(n).toLocaleString("de-CH")}`;
 }
 
-/** Overview: every invoice deadline on one navigable calendar, powered by the live dataset & Risk Score. */
+/** Overview: every payment on one calendar, next to its due date, check status, and risk score. */
 export function OverviewScreen() {
-  const S = useDataset();
   const rows = useRows();
-  const srcLabel = sourceLabel(S.source);
 
   const [month, setMonth] = useState<string>(QUEUE_AS_OF.slice(0, 7));
   const [filter, setFilter] = useState<CalFilter>("all");
@@ -131,13 +129,8 @@ export function OverviewScreen() {
   const { y, m, start, rows: calRows } = monthRange(activeMonth);
   const monthLabel = `${MONTH_FULL[m - 1]} ${y}`;
 
-  // Stats for active month
+  // Items due in the selected month
   const monthRows = filtered.filter((r) => r.ds.due?.startsWith(activeMonth));
-  const monthPay = monthRows.filter((r) => r.decision === "pay");
-  const monthBlocked = monthRows.filter((r) => r.decision === "not_pay");
-  const monthPayChf = monthPay.reduce((s, r) => s + r.chf, 0);
-  const monthBlockedChf = monthBlocked.reduce((s, r) => s + r.chf, 0);
-  const overdueAll = rows.filter((r) => r.risks.overdue).length;
 
   const cells: React.ReactNode[] = [];
   for (let r = 0; r < calRows; r++) {
@@ -172,7 +165,7 @@ export function OverviewScreen() {
               {d.getUTCDate() === 1 ? ` ${MO[d.getUTCMonth()]}` : ""}
             </span>
             {isToday ? (
-              <span className="pp-tag">Ref date</span>
+              <span className="pp-tag">Today</span>
             ) : dayItems.length > 0 ? (
               <span className="num text-[10px] text-muted">{dayItems.length} due</span>
             ) : null}
@@ -292,42 +285,9 @@ export function OverviewScreen() {
 
   return (
     <main className="pp mx-auto box-border max-w-[1520px] px-8 pt-6 pb-24 max-[720px]:p-4 max-[720px]:pb-24">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Overview</h1>
-          <p className="m-0 mt-1 text-sm text-muted">
-            {srcLabel} · {rows.length} invoice deadlines across {months.length} months ({overdueAll} overdue relative to 15.05.2026). Click any deadline to inspect risk or open the invoice.
-          </p>
-        </div>
-        <Link href={routes.inbox} className="pp-btn pp-btn-s no-underline">
-          Open Invoices →
-        </Link>
-      </div>
-
-      {/* Compact month & status KPI bar */}
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="pp-card px-4 py-3">
-          <div className="text-[11px] font-medium tracking-wide text-muted uppercase">{monthLabel} deadlines</div>
-          <div className="num mt-1 text-xl font-medium text-ink">{monthRows.length} bills</div>
-          <div className="num mt-0.5 text-xs text-muted">
-            CHF {fmt(monthPayChf + monthBlockedChf)} total
-          </div>
-        </div>
-        <div className="pp-card px-4 py-3">
-          <div className="text-[11px] font-medium tracking-wide text-[#166534] uppercase">Approved (Pay)</div>
-          <div className="num mt-1 text-xl font-medium text-[#166534]">{monthPay.length} bills</div>
-          <div className="num mt-0.5 text-xs text-muted">CHF {fmt(monthPayChf)} in {MO[m - 1]}</div>
-        </div>
-        <div className="pp-card px-4 py-3">
-          <div className="text-[11px] font-medium tracking-wide text-[#b42318] uppercase">Blocked (Don’t pay)</div>
-          <div className="num mt-1 text-xl font-medium text-[#b42318]">{monthBlocked.length} bills</div>
-          <div className="num mt-0.5 text-xs text-muted">CHF {fmt(monthBlockedChf)} stopped</div>
-        </div>
-        <div className="pp-card px-4 py-3">
-          <div className="text-[11px] font-medium tracking-wide text-muted uppercase">Queue overdue</div>
-          <div className="num mt-1 text-xl font-medium text-[#b42318]">{overdueAll} bills</div>
-          <div className="mt-0.5 text-xs text-muted">Before reference date 15.05.2026</div>
-        </div>
+      <div className="mb-5">
+        <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Overview</h1>
+        <p className="m-0 mt-1 text-sm text-muted">Every invoice deadline on one calendar, next to its check status and risk score.</p>
       </div>
 
       <section aria-labelledby="ov-cal-h" className="pp-card pp-cal">
@@ -337,7 +297,7 @@ export function OverviewScreen() {
               {monthLabel}
               <span className="num text-[13px] font-normal text-muted">{monthRows.length} due</span>
             </h2>
-            <p className="pp-p">Real invoice due dates from your active split. Dark chips pass checks (Pay); red chips fail a check (Don’t pay).</p>
+            <p className="pp-p">Click a deadline to inspect risk, checks, or open the invoice.</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

@@ -123,12 +123,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="flex flex-row items-center gap-3 p-2 min-[901px]:mt-auto min-[901px]:flex-col min-[901px]:items-start min-[901px]:border-t min-[901px]:border-line min-[901px]:px-2 min-[901px]:pt-4 min-[901px]:pb-1">
-            <span className="hidden max-w-[190px] text-xs leading-4 text-subtle min-[901px]:block">
-              Built for the Artificialy challenge. Runs on-prem, in the spirit of their PrivateAI Suite.
-            </span>
             <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-lg border border-[rgba(23,23,23,0.1)] px-2 text-xs whitespace-nowrap text-muted">
               <span aria-hidden="true" className="size-1.5 flex-none rounded-full bg-live" />
-              <span className="truncate">On-prem · Apertus-8B-Artificialy</span>
+              <span className="truncate">On-prem · OculAI</span>
             </span>
             <span
               role="img"

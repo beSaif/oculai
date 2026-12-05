@@ -14,7 +14,6 @@ interface Props {
   shown: readonly VendorEntry[];
   idx: DocIndex;
   withInvoices: number;
-  setLabel: string;
 }
 
 const Chevron = () => (
@@ -30,7 +29,7 @@ const rowClass = (on: boolean) =>
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-export function VendorList({ sel, onSelect, q, setQ, filter, setFilter, shown, idx, withInvoices, setLabel }: Props) {
+export function VendorList({ sel, onSelect, q, setQ, filter, setFilter, shown, idx, withInvoices }: Props) {
   // No vendor in the database is on the blacklist today; the chip shows only when one is.
   const chips: [Filter, string, number][] = [
     ["all", "All", VENDOR_ENTRIES.length],
@@ -104,7 +103,7 @@ export function VendorList({ sel, onSelect, q, setQ, filter, setFilter, shown, i
             <span className="flex min-w-0 flex-auto flex-col gap-1.5">
               <span className="text-[14px] leading-[1.35] font-medium text-ink">Unknown vendors</span>
               <span className="num text-[13px] text-muted">
-                {plural(idx.unknownCount, "invoice")} in the {setLabel.toLowerCase()} from {plural(idx.unknown.length, "name")}
+                {plural(idx.unknownCount, "invoice")} from {plural(idx.unknown.length, "name")}
               </span>
               <span className="mt-1 flex">
                 <Pill tone="red" icon={<IconNo />}>

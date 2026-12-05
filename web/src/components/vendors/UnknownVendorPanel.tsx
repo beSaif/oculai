@@ -3,7 +3,7 @@ import { blacklistOfGroup, plainReason, type UnknownGroup } from "./model";
 import { DocTable, FADE, H3, IconNo, Pill } from "./ui";
 
 /** Invoices whose UID is missing or not in the company database, grouped by the name on the invoice. */
-export function UnknownVendorPanel({ groups, count, S, setLabel }: { groups: readonly UnknownGroup[]; count: number; S: DatasetState; setLabel: string }) {
+export function UnknownVendorPanel({ groups, count, S }: { groups: readonly UnknownGroup[]; count: number; S: DatasetState }) {
   return (
     <div className={`rounded-[8px] border border-[rgba(23,23,23,0.10)] bg-white ${FADE}`}>
       <div className="border-b border-[rgba(23,23,23,0.10)] px-6 pt-6 pb-5">
@@ -14,7 +14,7 @@ export function UnknownVendorPanel({ groups, count, S, setLabel }: { groups: rea
           </Pill>
         </div>
         <p className="mt-1.5 mb-0 text-muted">
-          {count === 1 ? "1 invoice" : `${count} invoices`} in the {setLabel.toLowerCase()} {count === 1 ? "has" : "have"} no UID, or a UID
+          {count === 1 ? "1 invoice has" : `${count} invoices have`} no UID, or a UID
           no vendor in the company database has. Grouped by the name on the invoice. These are not paid.
         </p>
       </div>

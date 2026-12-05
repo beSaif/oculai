@@ -217,7 +217,7 @@ function queueSummary(r: Obj, heading = "Queue summary"): string {
   const n = Number(r.count);
   if (!n) return "Nothing matches that filter right now.";
 
-  const scope = r.due_month ? `${r.due_month} deadlines` : r.min_risk ? `High-risk (${r.min_risk}+) bills` : "matching invoices";
+  const scope = r.due_month ? `${r.due_month} deadlines` : r.min_risk ? `High-risk (${r.min_risk}+) bills` : "invoices";
   const topIssues = arr(r.top_issues)
     .slice(0, 3)
     .map((t) => `${t.issue} (${t.count} · ${chfFmt(t.chf)})`)
@@ -226,7 +226,7 @@ function queueSummary(r: Obj, heading = "Queue summary"): string {
   const firstBad = invs.find((x) => x.recommendation === "not_pay") ?? invs[0];
 
   const lines = [
-    `**${heading} — ${n} ${scope}** in **${String(r.data_set)}** (${chfFmt(r.total_chf)} total):`,
+    `**${heading} — ${n} ${scope}** (${chfFmt(r.total_chf)} total):`,
     "",
     `- **Pay (ready):** ${r.pay} bills · **${chfFmt(r.pay_chf)}**`,
     `- **Don’t pay (blocked):** ${r.not_pay} bills · **${chfFmt(r.not_pay_chf)}**`,

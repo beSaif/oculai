@@ -226,10 +226,7 @@ export function InboxScreen() {
           <div className="min-w-0">
             <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Invoices</h1>
             <p className="m-0 mt-1 text-[13px] leading-5 text-muted">
-              {src.label} · {src.n} invoices · {source === "train" ? "answers known" : "model answers only"} · sorted overdue first (ref 15.05.2026) ·{" "}
-              <Link href={routes.settings} className="lnk">
-                Change in Settings
-              </Link>
+              {src.n} invoices · overdue pinned first, upcoming sorted by risk score
             </p>
           </div>
         </div>
@@ -426,7 +423,7 @@ export function InboxScreen() {
                     {filtersActive ? "No invoices match." : TAB_EMPTY[tabNow]}
                   </p>
                   <p className="m-0 mt-1 text-sm leading-5 text-muted">
-                    {filtersActive ? "Try a shorter search." : "Switch views, or change the data set in Settings."}
+                    {filtersActive ? "Try a shorter search." : "Switch views or adjust filters above."}
                   </p>
                   {filtersActive && (
                     <button

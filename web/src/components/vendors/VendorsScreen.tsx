@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { COMPANY_DB, sourceLabel } from "@/lib/dataset";
+import { COMPANY_DB } from "@/lib/dataset";
 import { useDataset } from "@/lib/dataset-store";
 import { entryOf, indexDocs, UNKNOWN, VENDOR_ENTRIES } from "./model";
 import { FADE_KEYFRAMES } from "./ui";
@@ -21,7 +21,6 @@ export function VendorsScreen() {
 
   const { source, edits } = S;
   const idx = useMemo(() => indexDocs({ source, edits }), [source, edits]);
-  const setLabel = sourceLabel(source);
 
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -52,8 +51,7 @@ export function VendorsScreen() {
             <path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5" />
             <path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
           </svg>
-          Company database: {VENDOR_ENTRIES.length} vendors, {COMPANY_DB.blacklist.length} on the blacklist, {COMPANY_DB.paid.length} past payments ·
-          invoices from the {setLabel.toLowerCase()}
+          Company database: {VENDOR_ENTRIES.length} vendors, {COMPANY_DB.blacklist.length} on the blacklist, {COMPANY_DB.paid.length} past payments
         </span>
       </div>
 
@@ -68,13 +66,12 @@ export function VendorsScreen() {
           shown={shown}
           idx={idx}
           withInvoices={idx.byVendor.size}
-          setLabel={setLabel}
         />
         <section aria-label="Vendor record" className="min-w-0 flex-[999_1_560px]">
           {sel === UNKNOWN ? (
-            <UnknownVendorPanel groups={idx.unknown} count={idx.unknownCount} S={S} setLabel={setLabel} />
+            <UnknownVendorPanel groups={idx.unknown} count={idx.unknownCount} S={S} />
           ) : entry ? (
-            <VendorRecordPanel key={entry.id} e={entry} docs={idx.byVendor.get(entry.v.vendor_key) ?? []} S={S} setLabel={setLabel} />
+            <VendorRecordPanel key={entry.id} e={entry} docs={idx.byVendor.get(entry.v.vendor_key) ?? []} S={S} />
           ) : (
             <div className="rounded-[8px] border border-[rgba(23,23,23,0.10)] bg-white px-8 py-16 text-center text-muted">
               <p className="m-0 text-[16px] font-medium text-ink">{sel ? `No vendor ${sel} in the company database` : "No vendor selected"}</p>

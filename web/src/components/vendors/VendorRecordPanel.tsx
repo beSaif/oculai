@@ -11,17 +11,16 @@ interface Props {
   e: VendorEntry;
   docs: readonly DocView[];
   S: DatasetState;
-  setLabel: string;
 }
 
-export function VendorRecordPanel({ e, docs, S, setLabel }: Props) {
+export function VendorRecordPanel({ e, docs, S }: Props) {
   const { v, bl } = e;
   const paid = paidOf(v);
   const [tab, setTab] = useState<Tab>(docs.length || !paid.length ? "invoices" : "paid");
   const ibanDiffs = v.iban ? docs.filter((d) => d.flat.iban && d.flat.iban !== v.iban).length : 0;
 
   const glance = [
-    { k: `Invoices in ${setLabel.toLowerCase()}`, val: String(docs.length) },
+    { k: "Invoices", val: String(docs.length) },
     { k: "Past payments", val: String(paid.length) },
     { k: "Last paid", val: paid.length ? dmy(paid[0].paid_on) : "—" },
   ];
@@ -126,7 +125,7 @@ export function VendorRecordPanel({ e, docs, S, setLabel }: Props) {
             <DocTable docs={docs} S={S} ibanOnFile={v.iban} />
           ) : (
             <p className="m-0 rounded-[8px] border border-[rgba(23,23,23,0.10)] p-5 text-body">
-              No invoices from this vendor in the {setLabel.toLowerCase()}.
+              No invoices from this vendor.
             </p>
           ))}
 
