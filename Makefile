@@ -37,3 +37,4 @@ web-data: # build the JSON the web app reads from the CSVs and the company datab
 web-layout: # page images and where each value is printed on them, for the invoice screen (runs OCR: about 30 min the first time)
 	uv run python scripts/build_doc_layout.py
 	uv run python scripts/build_field_boxes.py
+	uv run python scripts/build_qr_boxes.py

@@ -5,6 +5,7 @@
  * Coordinates are 0..1 of the page as read: the straightened page when the invoice was a photo.
  */
 import boxesJson from "@/data/generated/boxes.json";
+import qrJson from "@/data/generated/qr.json";
 import type { DocField } from "./dataset";
 
 /** [page index, x1, y1, x2, y2] */
@@ -23,7 +24,14 @@ export interface DocBoxes {
 const BOXES = boxesJson as unknown as Record<string, DocBoxes>;
 
 export const boxesOf = (id: string): DocBoxes | undefined => BOXES[id];
+/** Where the QR code is printed (scripts/build_qr_boxes.py), when the invoice has one: [page index, x1, y1, x2, y2]. */
+export const qrOf = (id: string): FieldBox | undefined => (qrJson as unknown as Record<string, FieldBox>)[id];
 export const hasPhoto = (b: DocBoxes) => b.pg.some((p) => p.photo);
+/**
+ * The width of a page of shape `a` (height / width) at `zoom` percent, where 100 fits the whole page in the viewer.
+ * Resolved against the viewer's scroll box, which sets `container-type: size`.
+ */
+export const fitWidth = (a: number, zoom: number) => `calc(min(100cqw, 100cqh / ${a}) * ${zoom / 100})`;
 export const pageSrc = (id: string, page: number, photo = false) => `/api/docs/${id}/page/${page + 1}${photo ? "?v=photo" : ""}`;
 
 /** A page point on the photo it was straightened from. */
