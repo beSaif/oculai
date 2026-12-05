@@ -1,0 +1,208 @@
+[
+ {
+  "id": "doc-36cf221fc9e5",
+  "output": {
+   "line_items_sum": 9859.25,
+   "stated_subtotal": 9859.25,
+   "vat": [
+    {
+     "rate": 8.1,
+     "base": 9859.25,
+     "stated": 798.6,
+     "expected": 798.6
+    }
+   ],
+   "subtotal_plus_vat": 10657.85,
+   "stated_total": 10657.85,
+   "failed_checks": [],
+   "reason": "Line items, VAT and total all agree.",
+   "decision": "pay"
+  }
+ },
+ {
+  "id": "doc-aa759550140b",
+  "output": {
+   "line_items_sum": 4992.5,
+   "stated_subtotal": 4992.5,
+   "vat": [
+    {
+     "rate": 8.1,
+     "base": 4992.5,
+     "stated": 404.39,
+     "expected": 404.39
+    }
+   ],
+   "subtotal_plus_vat": 5396.89,
+   "stated_total": 5396.89,
+   "failed_checks": [],
+   "reason": "Line items, VAT and total all agree.",
+   "decision": "pay"
+  }
+ },
+ {
+  "id": "doc-36ebc6c52d7c",
+  "output": {
+   "line_items_sum": 12020.0,
+   "stated_subtotal": 12020.0,
+   "vat": [
+    {
+     "rate": 8.1,
+     "base": 12020.0,
+     "stated": 973.62,
+     "expected": 973.62
+    }
+   ],
+   "subtotal_plus_vat": 12993.62,
+   "stated_total": 12993.62,
+   "failed_checks": [],
+   "reason": "Line items, VAT and total all agree.",
+   "decision": "pay"
+  }
+ },
+ {
+  "id": "doc-3930c9d3cd8b",
+  "output": {
+   "line_items_sum": 562.5,
+   "stated_subtotal": 562.5,
+   "vat": [
+    {
+     "rate": 2.6,
+     "base": 103.5,
+     "stated": 2.69,
+     "expected": 2.69
+    },
+    {
+     "rate": 8.1,
+     "base": 459.0,
+     "stated": 37.18,
+     "expected": 37.18
+    }
+   ],
+   "subtotal_plus_vat": 602.37,
+   "stated_total": 602.37,
+   "failed_checks": [],
+   "reason": "Line items, VAT and total all agree.",
+   "decision": "pay"
+  }
+ },
+ {
+  "id": "doc-cbc2b69c6550",
+  "output": {
+   "line_items_sum": 9929.0,
+   "stated_subtotal": 9929.0,
+   "vat": [
+    {
+     "rate": 8.1,
+     "base": 9929.0,
+     "stated": 804.25,
+     "expected": 804.25
+    }
+   ],
+   "subtotal_plus_vat": 10733.25,
+   "stated_total": 10733.25,
+   "failed_checks": [],
+   "reason": "Line items, VAT and total all agree.",
+   "decision": "pay"
+  }
+ },
+ {
+  "id": "doc-926c2a05435b",
+  "output": {
+   "line_items_sum": 14047.5,
+   "stated_subtotal": 14047.5,
+   "vat": [
+    {
+     "rate": 8.1,
+     "base": 14047.5,
+     "stated": 1137.85,
+     "expected": 1137.85
+    }
+   ],
+   "subtotal_plus_vat": 15185.35,
+   "stated_total": 15185.35,
+   "failed_checks": [],
+   "reason": "Line items, VAT and total all agree.",
+   "decision": "pay"
+  }
+ },
+ {
+  "id": "doc-7e7582afa34b",
+  "output": {
+   "line_items_sum": 10350.0,
+   "stated_subtotal": 10350.0,
+   "vat": [
+    {
+     "rate": 8.1,
+     "base": 10350.0,
+     "stated": 838.35,
+     "expected": 838.35
+    }
+   ],
+   "subtotal_plus_vat": 11188.35,
+   "stated_total": 11188.35,
+   "failed_checks": [],
+   "reason": "Line items, VAT and total all agree.",
+   "decision": "pay"
+  }
+ },
+ {
+  "id": "doc-2a3aba7eff2f",
+  "output": {
+   "line_items_sum": 3040.0,
+   "stated_subtotal": 3040.0,
+   "vat": [
+    {
+     "rate": 8.1,
+     "base": 3040.0,
+     "stated": 246.24,
+     "expected": 246.24
+    }
+   ],
+   "subtotal_plus_vat": 3286.24,
+   "stated_total": 3286.24,
+   "failed_checks": [],
+   "reason": "Line items, VAT and total all agree.",
+   "decision": "pay"
+  }
+ },
+ {
+  "id": "doc-5aa970ee5d6d",
+  "output": {
+   "line_items_sum": 662150.5,
+   "stated_subtotal": 662150.5,
+   "vat": [
+    {
+     "rate": 8.1,
+     "base": 662150.5,
+     "stated": 53634.19,
+     "expected": 53634.19
+    }
+   ],
+   "subtotal_plus_vat": 715784.69,
+   "stated_total": 715784.69,
+   "failed_checks": [],
+   "reason": "Line items, VAT and total all agree.",
+   "decision": "pay"
+  }
+ },
+ {
+  "id": "doc-63a7989f12e7",
+  "output": {
+   "line_items_sum": 750.0,
+   "stated_subtotal": 750.0,
+   "vat": [
+    {
+     "rate": 8.1,
+     "base": 750.0,
+     "stated": 60.75,
+     "expected": 60.75
+    }
+   ],
+   "subtotal_plus_vat": 810.75,
+   "stated_total": 810.75,
+   "failed_checks": [],
+   "reason": "Line items, VAT and total all agree.",
+   "decision": "pay"
+  }
+ }
+]

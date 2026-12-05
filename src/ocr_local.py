@@ -99,6 +99,7 @@ def run_local_ocr(
     det_limit_side: int = 1280,
     force_prep: bool = False,
     limit: int | None = None,
+    split: str | None = None,
 ) -> dict[str, Any]:
     ensure_models(models_dir)
     manifest_path = cache_dir / "manifest.jsonl"
@@ -108,6 +109,8 @@ def run_local_ocr(
         print(json.dumps(prep_stats, indent=2), flush=True)
 
     manifest = [json.loads(l) for l in manifest_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    if split is not None:
+        manifest = [r for r in manifest if r["split"] == split]
     if limit is not None:
         manifest = manifest[:limit]
 
@@ -173,6 +176,7 @@ def main() -> None:
     parser.add_argument("--det-limit-side", type=int, default=1280)
     parser.add_argument("--force-prep", action="store_true")
     parser.add_argument("--limit", type=int, default=None, help="Optional cap on number of docs for quick smoke tests.")
+    parser.add_argument("--split", choices=["train", "test"], default=None, help="Only OCR this split (default: both).")
     args = parser.parse_args()
 
     summary = run_local_ocr(
@@ -184,6 +188,7 @@ def main() -> None:
         det_limit_side=args.det_limit_side,
         force_prep=args.force_prep,
         limit=args.limit,
+        split=args.split,
     )
     print(json.dumps(summary, indent=2))
 
