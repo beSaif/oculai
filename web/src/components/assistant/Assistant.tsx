@@ -12,13 +12,13 @@ import { currentScreen, screenLabel, subscribeScreen } from "./screen";
 import type { InvoiceRow, Proposal } from "./tools";
 
 /**
- * The assistant. On desktop the panel takes the sidebar's place on the left edge, so it
+ * The assistant. On desktop the panel is a card floating in the sidebar's place, so it
  * costs no extra width; on narrow screens it slides over the page from the right. It
  * never covers the app with a backdrop, because the assistant works on what is on
  * screen and the user needs to see it happen.
  */
 
-/** Width of the panel when it replaces the sidebar (the page frame reads it too). */
+/** Width of the card when it replaces the sidebar (the page frame adds its 12px margins). */
 export const ASSISTANT_WIDTH = 340;
 const OPEN_KEY = "assistant-open";
 
@@ -237,7 +237,7 @@ function Ask({ item }: { item: Extract<Item, { kind: "ask" }> }) {
 function Row({ item }: { item: Item }) {
   switch (item.kind) {
     case "user":
-      return <div className="max-w-[88%] self-end rounded-lg bg-hover px-3 py-2 text-[14px] leading-[22px] whitespace-pre-wrap text-ink">{item.text}</div>;
+      return <div className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-ink px-3.5 py-2 text-[14px] leading-[22px] whitespace-pre-wrap text-white">{item.text}</div>;
     case "assistant":
       return <Prose text={item.text} />;
     case "step":
@@ -269,7 +269,7 @@ function Row({ item }: { item: Item }) {
       return (
         <>
           <Ask item={item} />
-          {item.answer != null && <div className="max-w-[88%] self-end rounded-lg bg-hover px-3 py-2 text-[14px] leading-[22px] text-ink">{item.answer}</div>}
+          {item.answer != null && <div className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-ink px-3.5 py-2 text-[14px] leading-[22px] whitespace-pre-wrap text-white">{item.answer}</div>}
         </>
       );
     case "error":
@@ -380,18 +380,13 @@ export function Assistant() {
             if (e.key === "Escape") setOpen(false);
           }}
           style={{ "--as-w": `${ASSISTANT_WIDTH}px` } as CSSProperties}
-          className="fixed inset-y-0 right-0 z-40 flex w-[400px] max-w-full animate-[as-in_220ms_cubic-bezier(0.22,1,0.36,1)_both] flex-col border-l border-[rgba(23,23,23,0.10)] bg-surface shadow-[-12px_0_32px_rgba(23,23,23,0.10)] motion-reduce:animate-none max-[640px]:w-full min-[901px]:right-auto min-[901px]:left-0 min-[901px]:w-(--as-w) min-[901px]:animate-[as-in-l_220ms_cubic-bezier(0.22,1,0.36,1)_both] min-[901px]:border-r min-[901px]:border-l-0 min-[901px]:shadow-none"
+          className="fixed inset-y-0 right-0 z-40 flex w-[400px] max-w-full animate-[as-in_220ms_cubic-bezier(0.22,1,0.36,1)_both] flex-col overflow-hidden border-l border-[rgba(23,23,23,0.10)] bg-surface shadow-[-12px_0_32px_rgba(23,23,23,0.10)] motion-reduce:animate-none max-[640px]:w-full min-[901px]:top-3 min-[901px]:right-auto min-[901px]:bottom-3 min-[901px]:left-3 min-[901px]:w-(--as-w) min-[901px]:animate-[as-in-l_220ms_cubic-bezier(0.22,1,0.36,1)_both] min-[901px]:rounded-2xl min-[901px]:border min-[901px]:border-line min-[901px]:shadow-[0_1px_2px_rgba(23,23,23,0.04),0_12px_32px_-16px_rgba(23,23,23,0.16)]"
         >
-          <header className="flex flex-none items-center gap-2 border-b border-line py-3 pr-3 pl-4">
-            <OscarAvatar pose={pose} size={40} />
-            <div className="min-w-0 flex-1">
-              <h2 className="m-0 text-[15px] leading-6 font-medium text-ink">Oscar</h2>
-              {S.meta?.live && (
-                <div className="flex items-center gap-1.5 text-[12px] leading-4 text-muted">
-                  <span aria-hidden="true" className="size-1.5 flex-none rounded-full bg-live" />
-                  <span className="truncate">{`${S.meta.model} · on-prem`}</span>
-                </div>
-              )}
+          <header className="flex flex-none items-center gap-2 py-3 pr-2 pl-4">
+            <OscarAvatar pose={pose} size={32} />
+            <div className="flex min-w-0 flex-1 items-baseline gap-2">
+              <h2 className="m-0 flex-none text-[15px] leading-6 font-medium text-ink">Oscar</h2>
+              {S.meta?.live && <span className="truncate text-[12px] leading-4 text-subtle">{`${S.meta.model} · on-prem`}</span>}
             </div>
             {S.items.length > 0 && (
               <button type="button" onClick={() => chat.reset()} className={ICON_BTN} aria-label={t("New chat")} title={t("New chat")}>
@@ -409,30 +404,20 @@ export function Assistant() {
             </button>
           </header>
 
-          <div ref={log} role="log" aria-live="polite" aria-label={t("Conversation")} className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-4">
+          <div ref={log} role="log" aria-live="polite" aria-label={t("Conversation")} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
             {S.items.length === 0 ? (
-              <div className="flex flex-1 flex-col gap-4">
-                <p className="m-0 text-[14px] leading-[22px] text-body">
-                  {t(
-                    "Ask about an invoice, the queue or this page. I can look things up, show you where they are, and prepare a release, a block, a reopen or a correction for you to approve.",
-                  )}
-                </p>
-                {/* The starters sit at the bottom, next to the input. */}
-                <div className="mt-auto flex flex-col gap-1.5">
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+                <OscarAvatar pose="hello" size={88} />
+                <p className="m-0 max-w-[240px] text-[15px] leading-6 text-ink">{t("Hi, I’m Oscar. What should I check?")}</p>
+                <div className="mt-2 flex flex-wrap justify-center gap-1.5">
                   {starters(pathname).map((s) => (
                     <button
                       key={s}
                       type="button"
                       onClick={() => send(t(s))}
-                      className="btn-s inline-flex min-h-10 items-center justify-between gap-3 rounded-lg border border-line-strong bg-surface px-3.5 text-left text-[14px] text-ink"
+                      className="btn-s inline-flex min-h-8 items-center rounded-full border border-line-strong bg-surface px-3 text-[13px] text-ink"
                     >
                       {t(s)}
-                      <span className="text-subtle">
-                        <Icon>
-                          <path d="M5 12h14" />
-                          <path d="m13 6 6 6-6 6" />
-                        </Icon>
-                      </span>
                     </button>
                   ))}
                 </div>
@@ -449,20 +434,13 @@ export function Assistant() {
             )}
           </div>
 
-          <footer className="flex-none border-t border-line px-4 pt-2.5 pb-4">
-            <div className="mb-2 flex items-center gap-1.5 px-1 text-[12px] leading-4 text-muted" title={t("Sent with every message, so the assistant knows what you are looking at")}>
-              <Icon size={14}>
-                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-                <circle cx="12" cy="12" r="3" />
-              </Icon>
-              <span className="truncate">{t("Sees: {screen}", { screen: t(sees) })}</span>
-            </div>
+          <footer className="flex-none px-3 pb-3">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 if (canType) send(draft);
               }}
-              className="flex items-end gap-2 rounded-lg border border-line-strong bg-surface py-1.5 pr-1.5 pl-3 focus-within:border-ink focus-within:shadow-[0_0_0_1px_#171717]"
+              className="flex items-end gap-2 rounded-[22px] bg-hover py-1.5 pr-1.5 pl-4 focus-within:bg-surface focus-within:shadow-[0_0_0_1px_#171717]"
             >
               <label htmlFor="as-input" className="absolute size-px overflow-hidden [clip:rect(0_0_0_0)]">
                 {t("Message to the assistant")}
@@ -483,7 +461,7 @@ export function Assistant() {
                 className="min-h-8 flex-1 resize-none border-0 bg-transparent py-1.5 text-[14px] leading-5 text-ink !outline-none placeholder:text-subtle"
               />
               {S.busy && !S.waiting ? (
-                <button type="button" onClick={() => chat.stop()} aria-label={t("Stop")} title={t("Stop")} className="btn-s inline-flex size-8 flex-none items-center justify-center rounded-lg border border-line-strong bg-surface text-ink">
+                <button type="button" onClick={() => chat.stop()} aria-label={t("Stop")} title={t("Stop")} className="btn-s inline-flex size-8 flex-none items-center justify-center rounded-full border border-line-strong bg-surface text-ink">
                   <span className="size-2.5 rounded-[2px] bg-ink" />
                 </button>
               ) : (
@@ -491,7 +469,7 @@ export function Assistant() {
                   type="submit"
                   disabled={!draft.trim()}
                   aria-label={t("Send")}
-                  className="btn-p inline-flex size-8 flex-none items-center justify-center rounded-lg border-0 bg-ink text-white disabled:cursor-not-allowed disabled:bg-hover disabled:text-subtle"
+                  className="btn-p inline-flex size-8 flex-none items-center justify-center rounded-full border-0 bg-ink text-white disabled:cursor-not-allowed disabled:bg-[#e4e4e7] disabled:text-subtle"
                 >
                   <Icon>
                     <path d="M12 19V5" />
@@ -500,6 +478,13 @@ export function Assistant() {
                 </button>
               )}
             </form>
+            <div className="mt-1.5 flex items-center justify-center gap-1 px-2 text-[11px] leading-4 text-subtle" title={t("Sent with every message, so the assistant knows what you are looking at")}>
+              <Icon size={11}>
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              </Icon>
+              <span className="truncate">{t(sees)}</span>
+            </div>
           </footer>
         </aside>
       )}

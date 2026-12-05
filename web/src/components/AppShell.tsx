@@ -162,7 +162,7 @@ const useOpenCount = () => useRows().filter((x) => x.status === "open").length;
 
 /**
  * Page frame shared by every screen. On desktop the sidebar is a card floating on the
- * page background; an open assistant takes its place instead of adding a second column,
+ * page background; an open assistant card floats in its place instead of adding a second column,
  * so the page keeps its width. Below 901px a top bar replaces it.
  */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -170,7 +170,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useHtmlLang();
   return (
     <div
-      style={{ "--rail": `${chatOpen ? ASSISTANT_WIDTH : SIDEBAR_WIDTH}px` } as CSSProperties}
+      style={{ "--rail": `${chatOpen ? ASSISTANT_WIDTH + 24 : SIDEBAR_WIDTH}px` } as CSSProperties}
       className="min-h-screen bg-page text-body max-[900px]:pb-16 min-[901px]:pl-(--rail)"
     >
       {!chatOpen && <Sidebar />}
