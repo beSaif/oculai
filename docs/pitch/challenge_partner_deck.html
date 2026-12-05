@@ -1,0 +1,1382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oculai pitch · challenge partner</title>
+<script>
+/* Everything the deck cannot know by itself. Edit here, reload the page. */
+const CONFIG = {
+  team: "Team Invincibles",
+  members: [],                      // ["Ada", "Linus"]
+  repo: null,                       // "github.com/you/repo"
+  demoUrl: "http://localhost:3000", // also settable on the demo slide, or with ?demo=http://127.0.0.1:8790
+
+  /* BENCHMARKS: real numbers from docs/BENCHMARKS.md (commit 40f2038), the same ones as the
+     benchmark dashboard. Out-of-fold = 200 training invoices scored by models that never saw their vendor.
+     Costs are US$ per 1,000 invoices: APIs metered; self-hosted = rented GPU kept busy with batches. */
+  bench: {
+    mock: false,
+    security: { value: "0",     label: "invoices sent to a third-party cloud",  vs: "OCR, Apertus and the checks run on one GPU the company controls." },
+    cost:     { value: "$0.84", label: "per 1,000 invoices, on one rented GPU", vs: "GPT-6.1 Sol: $8.75 · Claude Opus 5.5: $33.57" },
+    latency:  { value: "3,471", label: "invoices an hour, on one GPU",          vs: "Michael’s 614 invoices in about 11 minutes" },
+    /* median seconds for one scanned invoice, by step (0 = milliseconds, not measured) */
+    stages: [
+      ["Clean the page + OCR (CPU)", 6.64],
+      ["Apertus reads the fields", 7.35],
+      ["Apertus reads the VAT lines", 4.23],
+      ["Checks against the records", 0],
+    ],
+    /* US$ per 1,000 invoices; the last row is ours */
+    costPer1000: [
+      ["Claude Opus 5.5 (API)", 33.57],
+      ["Apertus-70B, not fine-tuned (2 GPUs)", 14.39],
+      ["GPT-6.1 Sol (API)", 8.75],
+      ["Claude Haiku 5.5 (API)", 0.90],
+      ["Apertus-8B fine-tuned, one GPU", 0.84],
+    ],
+    /* out-of-fold score, 200 invoices; [name, score, ours?] */
+    oof: [
+      ["Apertus-8B, not fine-tuned", 0.6245],
+      ["Apertus-70B, not fine-tuned", 0.8973],
+      ["Apertus-8B fine-tuned (ours)", 0.9873, true],
+      ["GPT-6.1 Sol", 0.9992],
+      ["Claude Opus 5.5", 0.9998],
+    ],
+    /* Kaggle public leaderboard, 100 test invoices */
+    kaggle: [
+      ["Apertus-8B, not fine-tuned", 0.55130],
+      ["Apertus-70B, not fine-tuned", 0.82667],
+      ["GPT-6.1 Sol", 0.99838],
+      ["Apertus-8B fine-tuned, one model", 0.99846, true],
+      ["Apertus-8B fine-tuned, 9 checkpoints", 1.00000, true],
+    ],
+  },
+};
+/* challenge_partner_deck.html#6 (the demo) is the deep link; the html-ppt runtime spells it #/7. */
+(function () {
+  const fix = () => { const m = /^#(\d+)$/.exec(location.hash); if (m) location.replace("#/" + m[1]); };
+  const m = /^#(\d+)$/.exec(location.hash);
+  if (m) history.replaceState(null, "", location.pathname + location.search + "#/" + m[1]);
+  addEventListener("hashchange", fix);
+})();
+</script>
+
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/themes/neo-brutalism.css">
+<link rel="stylesheet" href="assets/animations/animations.css">
+
+<style>
+@font-face { font-family: "Archivo Black"; src: url("assets/fonts/archivo-black.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Space Grotesk"; src: url("assets/fonts/space-grotesk.woff2") format("woff2"); font-weight: 300 700; font-display: block; }
+@font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: block; }
+
+/* The Office: copier paper, manila folders, typewriter title cards */
+:root {
+  --font-sans: "Space Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: "Space Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-type: "American Typewriter", "Courier New", Courier, monospace;
+  --font-num: "Archivo Black", "Arial Black", Impact, sans-serif;
+  --font-mono: "JetBrains Mono", Menlo, Consolas, monospace;
+  --font-stamp: "American Typewriter", "Courier New", Courier, monospace;
+  --ink: #1d1d1b; --paper: #f4f1e8; --paper-2: #ebe6d6; --card: #fffdf7;
+  --manila: #e6cf8f; --pay: #1f46d6; --refuse: #e0261b; --calm: #2f8f5e; --sage: #e3eedf;
+  --night: #16151a; --night-text: #efe9dc; --night-dim: #a29d93;
+  --border: var(--ink); --line: 4px solid var(--ink);
+  --shadow: 6px 6px 0 var(--ink); --shadow-lg: 8px 8px 0 var(--ink);
+  --bar-h: 64px;
+  --bg: var(--paper); --text-1: var(--ink); --text-2: #2f2f2c; --text-3: #5d5a52;
+  --accent: var(--manila); --accent-ink: var(--ink);
+}
+html, body { background: #151515; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 5px solid var(--pay); outline-offset: 4px; }
+
+.slide { justify-content: flex-start; padding: 146px 104px calc(var(--bar-h) + 44px); background: var(--paper); color: var(--ink); overflow: hidden; }
+.slide.yellow { background: var(--manila); }
+.slide.late { background: radial-gradient(1100px 700px at 75% 40%, #3a2224 0%, var(--night) 65%); color: var(--night-text); }
+.slide.sun { background: radial-gradient(1000px 800px at 22% 40%, #fff6d6 0%, #f6efd9 40%, var(--sage) 85%); }
+.slide.plain-top { padding-top: 84px; }
+.deck:not(.ready) .slide { transition: none; }
+.deck:not(.ready) [data-anim] { animation: none !important; }
+
+h1, h2 { font-family: var(--font-display); font-weight: 700; margin: 0; letter-spacing: -.02em; text-wrap: balance; }
+h1 { font-size: 124px; line-height: 1.02; letter-spacing: -.04em; }
+h2 { font-size: 64px; line-height: 1.08; letter-spacing: -.025em; }
+.cover h1, .close h1, h2.type { font-family: var(--font-type); letter-spacing: -.04em; }
+h2 .when { display: block; font-family: var(--font-mono); font-size: 30px; font-weight: 700; letter-spacing: 0; margin-bottom: 10px; opacity: .7; }
+p { margin: 0; font-size: 36px; line-height: 1.38; font-weight: 500; }
+p + p { margin-top: 26px; }
+p.big { font-size: 40px; }
+.small { font-size: 27px; line-height: 1.4; font-weight: 500; color: var(--text-2); }
+.code { font-family: var(--font-mono); font-size: .86em; }
+mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.card { background: var(--card); color: var(--ink); border: var(--line); box-shadow: var(--shadow-lg); }
+
+/* Memes */
+.meme { margin: 0; width: var(--w, 512px); flex: none; border: var(--line); box-shadow: var(--shadow-lg); background: #fff; transform: rotate(calc(var(--tilt, 1.2deg) * .4)); }
+.meme img { display: block; width: 100%; height: auto; }
+.late .meme { border-color: #000; box-shadow: 8px 8px 0 #000; }
+
+/* Rubber stamps */
+.stamp { display: inline-block; font-family: var(--font-stamp); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; line-height: 1.1; padding: .14em .44em .06em; border: .13em double currentColor; border-radius: .14em; color: var(--pay); white-space: nowrap; mix-blend-mode: multiply; opacity: .9; }
+.stamp.no { color: var(--refuse); }
+.stamp.thrown { position: absolute; font-size: 104px; pointer-events: none; z-index: 8; animation: thud 170ms ease-out; }
+@keyframes thud { from { transform: var(--r) scale(2.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .stamp.thrown { animation: none; } }
+.twss { position: absolute; left: 50%; bottom: calc(var(--bar-h) + 80px); transform: translateX(-50%); z-index: 9; font-family: var(--font-sans); font-size: 52px; font-weight: 700; color: #fff; background: rgba(0,0,0,.82); padding: 10px 30px; white-space: nowrap; pointer-events: none; }
+
+/* Mockumentary lower third */
+.chyron { position: absolute; display: flex; flex-direction: column; padding: 14px 28px 16px; background: rgba(255,255,255,.95); color: var(--ink); border-left: 10px solid var(--ink); box-shadow: 0 6px 24px rgba(0,0,0,.18); z-index: 4; }
+.chyron b { font-family: var(--font-sans); font-size: 42px; line-height: 1.1; font-weight: 700; }
+.chyron span { font-family: var(--font-sans); font-size: 26px; font-weight: 500; color: var(--text-3); }
+
+/* ---------- Story HUD: act, day of the week, clock, mood ---------- */
+.hud { position: absolute; top: 40px; left: 104px; right: 104px; display: flex; align-items: center; gap: 34px; font-family: var(--font-mono); font-size: 22px; font-weight: 700; }
+.hud .act { padding: 6px 14px; border: 3px solid currentColor; text-transform: uppercase; letter-spacing: .08em; }
+.hud .week { display: flex; gap: 6px; }
+.hud .week i { font-style: normal; padding: 6px 12px; opacity: .38; }
+.hud .week i.past { opacity: .62; text-decoration: line-through; }
+.hud .week i.on { opacity: 1; background: var(--ink); color: var(--manila); }
+.late .hud .week i.on { background: var(--manila); color: var(--ink); }
+.hud .clock { opacity: .75; }
+.hud .mood { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.hud .mood b { display: block; width: 260px; height: 20px; border: 3px solid currentColor; position: relative; }
+.hud .mood b i { position: absolute; inset: 0 auto 0 0; background: var(--mood-c); }
+
+/* ---------- 1 cover ---------- */
+.cover .title-block { position: absolute; left: 104px; top: 50%; translate: 0 -50%; width: 860px; }
+.cover h1 { max-width: 7em; }
+.cover .team-name { margin-top: 40px; font-size: 44px; line-height: 1.2; }
+.cover .team-name b { display: block; font-weight: 600; }
+.cover .team-name b.placeholder { opacity: .4; font-style: italic; }
+.cover .team-name span { display: block; margin-top: 10px; font-size: 30px; font-weight: 500; opacity: .75; }
+.cover .meme { position: absolute; right: 110px; top: 320px; --w: 640px; --tilt: 3deg; }
+.cover .paper { position: absolute; right: 130px; top: 330px; width: 560px; height: 370px; background: #fff; border: 4px solid var(--ink); transform: rotate(-2deg); box-shadow: 6px 6px 0 rgba(0,0,0,.2); }
+.cover .paper.p2 { right: 110px; top: 350px; transform: rotate(-4deg); }
+.cover .badge { position: absolute; right: 84px; top: 292px; z-index: 3; background: var(--refuse); color: #fff; font-family: var(--font-num); font-size: 40px; padding: 8px 22px; transform: rotate(4deg); border: 4px solid var(--ink); }
+
+/* ---------- 2 monday: the inbox, each question pinned to its row ---------- */
+.pile { position: relative; flex: 1; min-height: 0; margin-top: 30px; }
+.inbox { width: 780px; overflow: visible; }
+.inbox header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: var(--line); background: var(--paper-2); font-family: var(--font-display); font-weight: 700; font-size: 32px; }
+.inbox header b { font-family: var(--font-mono); font-size: 22px; background: var(--refuse); color: #fff; padding: 4px 14px; }
+.inbox ul { list-style: none; margin: 0; padding: 0; }
+.inbox li { position: relative; display: grid; grid-template-columns: 250px 1fr auto; gap: 16px; align-items: center; height: 76px; padding: 0 24px; border-bottom: 2px solid #ddd8c8; font-size: 24px; font-weight: 500; }
+.inbox li b { font-weight: 700; }
+.inbox li .tag { font-family: var(--font-mono); font-size: 17px; font-weight: 700; border: 2px solid var(--ink); padding: 2px 10px; }
+.inbox li .tag.ph { background: var(--ink); color: #fff; }
+.inbox li.more { height: 58px; color: var(--text-3); font-style: italic; border-bottom: 0; }
+/* a question bubble hangs off the right edge of its row (past the card's padding), joined by a rule */
+.bubble { position: absolute; left: calc(100% + 72px); top: 50%; translate: 0 -50%; white-space: nowrap; padding: 12px 22px; background: #fff; color: var(--ink); border: 4px solid var(--ink); border-radius: 26px; font-size: 25px; line-height: 1.2; font-weight: 600; font-style: normal; box-shadow: 5px 5px 0 rgba(0,0,0,.18); z-index: 2; }
+.bubble::before { content: ""; position: absolute; right: 100%; top: 50%; width: 72px; border-top: 4px solid var(--ink); }
+.pile .meme { position: absolute; right: 0; bottom: 0; --w: 400px; --tilt: 2deg; z-index: 4; }
+/* click-to-reveal: [data-step] stays hidden until the presenter advances */
+[data-step]:not(.shown) { visibility: hidden; }
+.bubble.shown { animation: kf-zoom .6s cubic-bezier(.22,1.3,.36,1) both; animation-delay: calc(var(--i, 0) * .45s); }
+.meme.shown { animation: kf-zoom .7s cubic-bezier(.22,1.3,.36,1) both; }
+
+/* ---------- 4 outside / inside ---------- */
+.two { display: grid; grid-template-columns: 1fr 1fr; margin-top: 36px; flex: 1; min-height: 0; border: 4px solid #000; }
+.two > div { position: relative; padding: 28px 40px 30px; display: flex; flex-direction: column; }
+.two .out { background: #f1ede4; color: var(--ink); }
+.two .in { background: #2a1013; color: #fbe9e6; border-left: 4px solid #000; }
+.two .tag { font-family: var(--font-mono); font-size: 22px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
+.two .meme { margin-top: 22px; }
+.two .out .meme { --w: 448px; --tilt: -1.4deg; }
+.two .in .meme { --w: 344px; --tilt: 1.6deg; }
+.chat-out { align-self: flex-end; margin-top: auto; max-width: 420px; padding: 16px 22px; background: var(--pay); color: #fff; font-size: 30px; font-weight: 600; border-radius: 26px 26px 6px 26px; }
+.chat-out small { display: block; margin-top: 6px; font-size: 18px; opacity: .8; }
+.in .grid { display: grid; grid-template-columns: auto 1fr; gap: 30px; align-items: start; }
+.in .stats { margin-top: 26px; display: grid; gap: 12px; font-family: var(--font-mono); font-size: 22px; font-weight: 700; }
+.in .stats div { border-bottom: 2px dashed rgba(255,255,255,.25); padding-bottom: 8px; display: flex; justify-content: space-between; gap: 12px; }
+.in .stats em { font-style: normal; color: #ff8a7d; white-space: nowrap; }
+.prog { margin-top: auto; }
+.prog .lbl { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.prog .bar { height: 24px; border: 3px solid currentColor; }
+.prog .bar i { display: block; height: 100%; width: 6.7%; background: var(--refuse); }
+
+/* ---------- 5 the tip ---------- */
+.tip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 60px; align-items: center; margin-top: 36px; flex: 1; min-height: 0; }
+.chatwin { background: #fff; color: var(--ink); border: var(--line); box-shadow: var(--shadow-lg); }
+.chatwin header { padding: 14px 22px; border-bottom: var(--line); font-family: var(--font-display); font-weight: 700; font-size: 28px; display: flex; align-items: center; gap: 14px; }
+.chatwin header i { width: 18px; height: 18px; border-radius: 50%; background: var(--calm); display: inline-block; }
+.chatwin .msgs { padding: 24px 24px 28px; display: grid; gap: 14px; }
+.msg { max-width: 760px; padding: 14px 20px; background: #eef0f6; border-radius: 6px 24px 24px 24px; font-size: 28px; font-weight: 500; line-height: 1.32; }
+.msg b.who { display: block; font-size: 19px; font-family: var(--font-mono); color: var(--text-3); margin-bottom: 2px; }
+.linkcard { max-width: 760px; border: 3px solid var(--ink); display: grid; grid-template-columns: 116px 1fr; }
+.linkcard .ico { background: var(--manila); display: grid; place-items: center; border-right: 3px solid var(--ink); font-family: var(--font-num); font-size: 28px; line-height: 1; text-align: center; }
+.linkcard div:last-child { padding: 14px 20px; font-size: 23px; font-weight: 500; }
+.linkcard div:last-child b { display: block; font-size: 29px; font-weight: 700; }
+.tip .meme { --w: 448px; --tilt: 2deg; }
+
+/* ---------- 6 the folder ---------- */
+.pipe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 36px; counter-reset: st; }
+.pipe .st { position: relative; padding: 20px 24px 24px; }
+.pipe .st b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 40px; margin-bottom: 8px; }
+.pipe .st b::before { counter-increment: st; content: counter(st); display: inline-grid; place-items: center; width: 46px; height: 46px; margin-right: 14px; background: var(--ink); color: #fff; font-family: var(--font-num); font-size: 24px; vertical-align: 6px; }
+.pipe .st p { font-size: 26px; line-height: 1.32; }
+.pipe .st:not(:last-child)::after { content: "→"; position: absolute; right: -24px; top: 26px; font-size: 34px; font-weight: 700; transform: translateX(50%); z-index: 2; }
+.pipe .st.ai { background: var(--pay); color: #fff; }
+.pipe .st.ai b::before { background: #fff; color: var(--pay); }
+.result { display: grid; grid-template-columns: 1fr auto; gap: 56px; align-items: end; margin-top: auto; }
+.result .nums { display: grid; gap: 18px; }
+.result .num { display: flex; align-items: baseline; gap: 22px; padding: 12px 26px 14px; }
+.result .num b { font-family: var(--font-num); font-size: 64px; line-height: 1; }
+.result .num span { font-size: 28px; font-weight: 600; }
+.result .num.go { background: var(--sage); }
+.result .meme { --w: 544px; --tilt: -1.5deg; }
+
+/* ---------- 7 live demo ---------- */
+.slide.demo { padding: 0; background: #fff; display: flex; flex-direction: column; }
+.deck.on-demo .deck-footer { display: none; }
+.dbar { flex: none; height: 44px; display: flex; gap: 10px; align-items: center; padding: 0 12px; background: #000; color: #fff; }
+.dbar .label { font-family: var(--font-display); font-weight: 700; font-size: 20px; margin-right: 4px; white-space: nowrap; color: var(--manila); }
+.dbar input { flex: 0 1 380px; min-width: 0; height: 30px; border: 0; background: #2a2a2a; color: #fff; padding: 0 10px; font-family: var(--font-mono); font-size: 17px; font-weight: 500; }
+.dbar .btn { padding: 3px 12px; font-size: 17px; font-weight: 700; border: 0; background: var(--manila); color: #000; white-space: nowrap; }
+.stagebox { position: relative; flex: 1; min-height: 0; background: #fff; }
+#frame { display: block; border: 0; background: #fff; transform-origin: 0 0;
+  width: calc(100% * var(--deck-scale, 1)); height: calc(100% * var(--deck-scale, 1)); transform: scale(calc(1 / var(--deck-scale, 1))); }
+#demoOff { position: absolute; inset: 0; display: none; flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 140px; background: var(--paper); }
+#demoOff.on { display: flex; }
+#demoOff p { margin-top: 26px; }
+#demoStatus { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; color: #bdbdbd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#demoStatus.bad { color: #ff8a80; }
+.dbar .nav { margin-left: auto; display: flex; gap: 6px; }
+.dbar .nav .btn { width: 40px; padding: 3px 0; font-family: var(--font-num); }
+.print-only { display: none; }
+
+/* ---------- 8 nothing paid without Michael ---------- */
+.chain { display: grid; grid-template-columns: repeat(4, 1fr) 1.15fr .8fr; gap: 18px; margin-top: 46px; align-items: stretch; }
+.chain .lk { position: relative; padding: 22px 22px 24px; font-size: 25px; line-height: 1.32; font-weight: 500; }
+.chain .lk b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 31px; margin-bottom: 8px; }
+.chain .eye { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-family: var(--font-mono); font-size: 19px; font-weight: 700; color: var(--pay); }
+.chain .eye svg { width: 34px; height: 22px; }
+.chain .gate { background: var(--manila); text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.chain .gate img { width: 128px; height: 128px; border-radius: 50%; border: 4px solid var(--ink); object-fit: cover; margin-bottom: 10px; }
+.chain .gate b { font-size: 32px; }
+.chain .gate .stamps { display: flex; gap: 10px; margin-top: 10px; }
+.chain .gate .stamps .stamp { font-size: 22px; }
+.chain .paid { background: var(--sage); display: flex; flex-direction: column; justify-content: center; }
+.chain .lk:not(:last-child)::after { content: ""; position: absolute; right: -18px; top: 50%; width: 18px; height: 4px; background: var(--ink); }
+.chips { display: flex; gap: 18px; flex-wrap: wrap; margin-top: auto; }
+.chips span { font-size: 28px; font-weight: 700; padding: 12px 24px; background: #fff; border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); }
+.chips span::before { content: "✓ "; color: var(--calm); }
+
+/* ---------- 9 doubts ---------- */
+.doubts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 70px; align-items: center; margin-top: 30px; flex: 1; min-height: 0; }
+.doubts .meme { --w: 560px; --tilt: -1.6deg; }
+.fears { display: grid; gap: 24px; }
+.fear { padding: 20px 28px 24px; }
+.fear .k { font-family: var(--font-mono); font-size: 21px; font-weight: 800; letter-spacing: .14em; color: var(--refuse); }
+.fear q { display: block; margin-top: 8px; font-family: var(--font-display); font-weight: 700; font-size: 38px; line-height: 1.14; quotes: "“" "”"; }
+
+
+/* ---------- 10/11 benchmarks ---------- */
+.mockflag { display: none; position: absolute; right: 104px; top: 140px; z-index: 6; font-family: var(--font-stamp); font-size: 34px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--refuse); border: 6px double var(--refuse); padding: 6px 20px 2px; transform: rotate(5deg); background: rgba(255,255,255,.75); }
+.is-mock .mockflag { display: block; }
+.mocknote { display: none; margin-top: 18px; font-family: var(--font-mono); font-size: 21px; font-weight: 700; color: var(--refuse); }
+.is-mock .mocknote { display: block; }
+.answers-wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 56px; align-items: center; margin-top: 34px; flex: 1; min-height: 0; }
+.answers-wrap .meme { --w: 432px; --tilt: 2deg; }
+.answers { display: grid; gap: 20px; }
+.ans { display: grid; grid-template-columns: 250px 300px minmax(0, 1fr); gap: 24px; align-items: center; padding: 16px 26px 18px; }
+.ans .k { font-family: var(--font-mono); font-size: 21px; font-weight: 800; letter-spacing: .12em; }
+.ans .k span { display: block; margin-top: 6px; font-family: var(--font-sans); letter-spacing: 0; font-size: 19px; font-weight: 500; color: var(--text-3); text-decoration: line-through; text-decoration-color: var(--calm); text-decoration-thickness: 3px; }
+.ans b { display: block; font-family: var(--font-num); font-weight: 400; font-size: 76px; line-height: 1.05; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; }
+.ans .lbl { display: block; font-size: 27px; font-weight: 700; line-height: 1.22; }
+.ans .vs { display: block; margin-top: 6px; font-size: 22px; line-height: 1.3; font-weight: 500; color: var(--text-2); }
+.ans.sec { background: var(--sage); }
+
+.charts { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; margin-top: 40px; flex: 1; min-height: 0; }
+.chart { padding: 26px 34px 28px; display: flex; flex-direction: column; }
+.chart h3 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 38px; }
+.chart .sub { margin-top: 6px; font-size: 24px; font-weight: 500; color: var(--text-3); }
+.stack { display: flex; height: 76px; margin-top: 30px; border: 3px solid var(--ink); }
+.stack i { display: block; height: 100%; }
+.stack i + i { border-left: 3px solid var(--card); }
+.legend { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 12px; }
+.legend li { display: grid; grid-template-columns: 28px 1fr auto; gap: 16px; align-items: center; font-size: 27px; font-weight: 500; }
+.legend li i { width: 28px; height: 28px; border: 3px solid var(--ink); }
+.legend li span:last-child { font-family: var(--font-mono); font-weight: 700; }
+.legend li.total { border-top: 3px solid var(--ink); padding-top: 12px; font-weight: 700; }
+.bars { margin-top: 30px; display: grid; gap: 24px; }
+.bars .b .lb { display: flex; justify-content: space-between; font-size: 27px; font-weight: 600; margin-bottom: 8px; }
+.bars .b .lb span:last-child { font-family: var(--font-mono); font-weight: 800; }
+.bars .b .tr { height: 42px; background: #ece7da; }
+.bars .b .tr i { display: block; height: 100%; background: var(--text-3); }
+.bars .b.us .tr i { background: var(--calm); }
+.bars .b.us .lb { color: var(--calm); }
+.chart .foot { margin-top: auto; padding-top: 18px; font-size: 21px; font-weight: 500; color: var(--text-3); }
+
+/* ---------- architecture ---------- */
+.arch { display: grid; grid-template-columns: 140px 165px 205px 165px 290px 185px 190px 150px; gap: 30px; margin-top: 44px; align-items: center; }
+.arch > * { position: relative; }
+.arch > *:not(:last-child)::after { content: "→"; position: absolute; right: -15px; top: 50%; translate: 50% -50%; font-size: 30px; font-weight: 700; }
+.arch .col { display: grid; gap: 12px; }
+.arch .col::after { right: -15px; }
+.node { padding: 14px 16px 16px; font-size: 19px; line-height: 1.28; font-weight: 500; }
+.node b { display: block; font-family: var(--font-display); font-size: 24px; line-height: 1.12; font-weight: 700; margin-bottom: 4px; }
+.node .t { display: block; margin-top: 6px; font-family: var(--font-mono); font-size: 16px; font-weight: 700; opacity: .75; }
+.node.sm { padding: 10px 14px 12px; }
+.node.sm b { font-size: 21px; margin-bottom: 2px; }
+.node.ai { background: var(--pay); color: #fff; }
+.node.opt { border-style: dashed; box-shadow: none; background: transparent; }
+.node.go { background: var(--sage); }
+.node.end { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.node.end .stamp { font-size: 22px; }
+.arch-note { margin-top: 30px; display: flex; gap: 34px; font-size: 22px; font-weight: 600; color: var(--text-2); }
+.arch-note i { display: inline-block; width: 26px; height: 18px; margin-right: 10px; vertical-align: -2px; border: 3px solid var(--ink); }
+.arch-note i.ai { background: var(--pay); }
+.arch-note i.opt { border-style: dashed; }
+
+/* ---------- model comparison ---------- */
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 44px; flex: none; }
+.bars.tight { gap: 14px; margin-top: 22px; }
+.bars.tight .b .lb { font-size: 24px; margin-bottom: 4px; }
+.bars.tight .b .tr { height: 30px; }
+.bars.dense { gap: 10px; margin-top: 18px; }
+.bars.dense .b .lb { font-size: 22px; margin-bottom: 3px; }
+.bars.dense .b .tr { height: 22px; }
+.bars .b.big .tr i { background: var(--pay); }
+.bars .b.big .lb { color: var(--pay); }
+.callouts { display: flex; gap: 18px; margin-top: 20px; flex-wrap: wrap; }
+.callouts span { font-family: var(--font-num); font-size: 30px; padding: 8px 18px 10px; background: var(--sage); border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); }
+.callouts span small { font-family: var(--font-sans); font-size: 21px; font-weight: 600; margin-left: 8px; }
+
+/* ---------- price tags ---------- */
+.prices { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 32px; margin-top: 34px; flex: 1; min-height: 0; align-items: start; }
+.ptable { width: 100%; border-collapse: collapse; font-size: 25px; }
+.ptable th { font-family: var(--font-mono); font-size: 19px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; text-align: right; padding: 14px 14px; border-bottom: var(--line); }
+.ptable td { padding: 15px 14px; border-bottom: 2px solid #ddd8c8; text-align: right; font-family: var(--font-mono); font-weight: 700; white-space: nowrap; }
+.ptable th:first-child, .ptable td:first-child { text-align: left; font-family: var(--font-sans); }
+.ptable td:first-child { font-weight: 600; }
+.ptable td.where { font-family: var(--font-sans); font-weight: 500; font-size: 23px; color: var(--text-3); text-align: left; }
+.ptable th.where { text-align: left; }
+.ptable tr.us td { background: var(--sage); }
+.ptable tr.us td:first-child { font-weight: 800; }
+.ptable tr:last-child td { border-bottom: 0; }
+.savings { display: grid; gap: 18px; }
+.save { display: grid; grid-template-columns: 190px 1fr; gap: 20px; align-items: center; padding: 16px 24px 18px; }
+.save b { font-family: var(--font-num); font-weight: 400; font-size: 68px; line-height: 1; color: var(--calm); }
+.save span { font-size: 25px; font-weight: 600; line-height: 1.25; }
+.prices .foot { margin-top: 26px; font-size: 22px; font-weight: 500; color: var(--text-3); }
+
+/* ---------- fine-tuning ---------- */
+.ft { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 40px; margin-top: 34px; flex: 1; min-height: 0; align-items: start; }
+.recipe { display: grid; grid-template-columns: 200px 1fr; margin: 18px 0 0; }
+.recipe dt { font-family: var(--font-mono); font-size: 19px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 12px 0; border-bottom: 2px solid #ddd8c8; }
+.recipe dd { margin: 0; font-size: 24px; line-height: 1.3; font-weight: 500; padding: 10px 0; border-bottom: 2px solid #ddd8c8; }
+.ba { display: grid; gap: 16px; margin-top: 18px; }
+.ba div { display: grid; grid-template-columns: 1fr auto 40px auto; gap: 14px; align-items: baseline; padding: 14px 24px 16px; }
+.ba .k { font-size: 26px; font-weight: 700; }
+.ba s { font-family: var(--font-num); font-size: 40px; color: var(--text-3); text-decoration-color: var(--refuse); text-decoration-thickness: 4px; }
+.ba em { font-style: normal; font-size: 30px; font-weight: 700; text-align: center; }
+.ba b { font-family: var(--font-num); font-weight: 400; font-size: 60px; line-height: 1; color: var(--calm); }
+
+/* ---------- 12 Friday ---------- */
+.peace { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 64px; margin-top: 34px; align-items: center; flex: 1; min-height: 0; }
+.peace .meme { --w: 688px; --tilt: -1.4deg; }
+.done header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: var(--line); background: #e4efe0; font-family: var(--font-display); font-weight: 700; font-size: 30px; }
+.done header b { font-family: var(--font-mono); font-size: 22px; background: var(--calm); color: #fff; padding: 4px 14px; }
+.done ul { list-style: none; margin: 0; padding: 10px 0; }
+.done li { padding: 10px 24px; font-size: 27px; font-weight: 500; display: flex; align-items: center; }
+.done li::before { content: "✓"; flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; margin-right: 16px; background: var(--calm); color: #fff; font-weight: 800; font-size: 21px; }
+.quote { margin-top: 40px; font-family: var(--font-display); font-weight: 700; font-size: 46px; line-height: 1.18; }
+.quote small { display: block; margin-top: 12px; font-family: var(--font-sans); font-size: 25px; font-weight: 600; color: var(--text-3); }
+
+/* ---------- 13 every team has a Michael ---------- */
+.close h1 { font-size: 116px; margin-top: 30px; max-width: 12em; }
+.close .lede { margin-top: 30px; font-size: 44px; }
+.journey { position: absolute; left: 104px; right: 104px; bottom: calc(var(--bar-h) + 90px); display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; }
+.journey div { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; font-family: var(--font-mono); font-size: 22px; font-weight: 700; text-align: center; }
+.journey img { width: 196px; height: 196px; border-radius: 50%; object-fit: cover; border: 5px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); background: #fff; }
+.journey em { font-style: normal; font-family: var(--font-sans); font-size: 24px; font-weight: 600; color: var(--text-2); }
+.journey::before { content: ""; position: absolute; left: 10%; right: 10%; top: 98px; height: 6px; background: linear-gradient(90deg, #8b8a96, var(--refuse) 35%, var(--manila) 62%, var(--calm)); z-index: -1; }
+
+/* ---------- 14 verdict ---------- */
+.end { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 60px; align-items: center; margin-top: 20px; padding-bottom: 60px; flex: 1; min-height: 0; }
+.end .meme { --w: 608px; --tilt: -1.6deg; }
+.verdict { display: flex; gap: 36px; margin-top: 48px; }
+.verdict button { font-family: var(--font-stamp); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 74px; line-height: 1.1; white-space: nowrap; padding: 26px 46px 16px; background: #fff; border: 9px double var(--pay); color: var(--pay); border-radius: 12px; box-shadow: 10px 10px 0 #000; }
+.verdict button.no { border-color: var(--refuse); color: var(--refuse); }
+.verdict button:active { transform: translate(10px, 10px); box-shadow: none; }
+#nogod { position: absolute; right: 80px; top: 280px; --w: 656px; --tilt: 3deg; z-index: 7; display: none; }
+#nogod.on { display: block; animation: kf-zoom .5s cubic-bezier(.22,1.3,.36,1) both; }
+.byline { position: absolute; left: 104px; bottom: calc(var(--bar-h) + 40px); }
+
+/* ---------- Deck chrome ---------- */
+.deck-footer { left: 0; right: 0; bottom: 0; height: var(--bar-h); padding: 0 24px; background: #000; color: #fff; font-size: 22px; font-weight: 500; pointer-events: auto; z-index: 30; }
+.deck-footer .nav { display: flex; align-items: center; gap: 12px; }
+.deck-footer button { width: 60px; height: 42px; background: var(--manila); color: #000; border: 0; font-family: var(--font-num); font-size: 26px; line-height: 1; padding: 0 0 3px; }
+.deck-footer button:hover { background: #fff; }
+.deck-footer .slide-number { margin-left: 12px; font-family: var(--font-mono); font-size: 24px; font-weight: 700; }
+.deck-footer .keys { display: flex; gap: 30px; color: #cfcfcf; }
+.deck-footer kbd { font-family: var(--font-mono); font-size: 19px; font-weight: 700; color: #000; background: #fff; padding: 2px 8px; margin-right: 8px; }
+.progress-bar { display: none; }
+
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { background: #fff !important; height: auto !important; }
+  .deck { width: 1920px !important; }
+  .slide { width: 1920px !important; height: 1080px !important; max-height: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .stamp.thrown, .dbar, .stagebox { display: none !important; }
+  .slide.demo { padding: 76px 104px; background: var(--paper); justify-content: center; }
+  .print-only { display: block; }
+  [data-anim], [data-step] { animation: none !important; }
+  [data-step] { visibility: visible !important; }
+}
+
+/* slide 9 · on-premises picture */
+.prem { display: grid; grid-template-columns: minmax(0, 1fr) 70px 360px; align-items: stretch; margin-top: 34px; flex: 1; min-height: 0; }
+.bldg { position: relative; border: 6px solid var(--ink); background: var(--sage); padding: 58px 30px 26px; display: flex; flex-direction: column; gap: 22px; box-shadow: 10px 10px 0 var(--ink); }
+.bldg-tag { position: absolute; left: -6px; top: -6px; background: var(--ink); color: #fff; font-family: var(--font-mono); font-size: 21px; font-weight: 700; letter-spacing: .04em; padding: 10px 18px; }
+.bsteps { display: grid; grid-template-columns: minmax(0,1fr) 34px minmax(0,1fr) 34px minmax(0,1fr) 34px minmax(0,1fr); gap: 6px; flex: 1; align-items: stretch; }
+.barrow { align-self: center; text-align: center; font-size: 40px; font-weight: 800; }
+.bstep { position: relative; padding: 22px 22px 20px; display: flex; flex-direction: column; gap: 10px; }
+.bstep .bn { width: 44px; height: 44px; border: 3px solid var(--ink); border-radius: 50%; display: grid; place-items: center; font-family: var(--font-num); font-size: 22px; background: var(--card); color: var(--ink); }
+.bstep b { font-family: var(--font-display); font-size: 32px; line-height: 1.05; }
+.bstep p { margin: 0; font-size: 23px; line-height: 1.3; font-weight: 500; }
+.bstep .bhow { margin-top: auto; font-family: var(--font-mono); font-size: 17px; font-weight: 700; padding: 7px 10px; border: 2px solid currentColor; align-self: flex-start; }
+.bstep.ai { background: var(--pay); color: #fff; }
+.bstep.go { background: #fff6d6; }
+.bstep.bfin { background: var(--card); }
+.bstamps { display: flex; gap: 10px; flex-wrap: wrap; }
+.bstamps .stamp { font-size: 24px; }
+.brain { border: 3px dashed var(--ink); background: var(--card); padding: 14px 20px; font-size: 23px; line-height: 1.35; font-weight: 500; }
+.brain b { font-weight: 800; }
+.wall { position: relative; display: flex; align-items: center; justify-content: center; }
+.wall::before { content: ""; position: absolute; left: 6px; right: 6px; top: 50%; border-top: 5px dashed var(--text-3, #8c887d); }
+.wall .cut { position: relative; z-index: 1; width: 52px; height: 52px; border-radius: 50%; background: var(--refuse); color: #fff; border: 4px solid var(--ink); display: grid; place-items: center; font-size: 28px; font-weight: 900; }
+.cloud { align-self: center; padding: 26px 28px; background: #eceae4; border-style: dashed; box-shadow: none; color: #5b5953; display: flex; flex-direction: column; gap: 12px; }
+.cloud b { font-family: var(--font-display); font-size: 34px; line-height: 1.05; text-decoration: line-through; text-decoration-color: var(--refuse); text-decoration-thickness: 5px; }
+.cloud p { margin: 0 0 6px; font-size: 22px; line-height: 1.3; font-weight: 500; }
+.zero { display: flex; align-items: baseline; gap: 14px; font-size: 24px; font-weight: 700; color: var(--ink); }
+.zero span { font-family: var(--font-num); font-size: 48px; line-height: 1; color: var(--calm); min-width: 34px; }
+
+/* slide 9 · Pareto frontier */
+.par { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 32px; margin-top: 26px; flex: 1; min-height: 0; }
+.par-chart { padding: 20px 24px 12px; display: flex; flex-direction: column; min-height: 0; }
+.par-chart h3 { font-size: 34px; }
+.par-svg { flex: 1; min-height: 0; margin-top: 8px; }
+.par-svg svg { width: 100%; height: 100%; display: block; }
+.par-front { display: grid; grid-template-rows: auto repeat(5, minmax(0, 1fr)); gap: 14px; min-height: 0; }
+.pf-h { margin: 0; font-size: 34px; text-align: right; }
+.pf { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 128px; align-items: center; gap: 18px; padding: 10px 22px; }
+.pf i { width: 22px; height: 22px; display: block; }
+.pf i.sq { background: var(--calm); }
+.pf i.ci { border-radius: 50%; background: var(--pay); border: 3px solid var(--ink); }
+.pf strong { font-size: 29px; font-weight: 700; line-height: 1.1; }
+.pf b { font-family: var(--font-num); font-weight: 400; font-size: 60px; line-height: 1; color: var(--ink); text-align: right; }
+.pf em { font-style: normal; font-family: var(--font-mono); font-size: 22px; font-weight: 700; line-height: 1.3; text-align: right; }
+.pf.us { background: var(--sage); border-width: 5px; }
+.pf.us b { color: var(--calm); }
+
+/* slide 10 · Michael relieved */
+.relief { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.relief .meme { --w: 100%; --tilt: 1.4deg; }
+.relief .quote { margin: 4px 0 0; font-size: 28px; line-height: 1.25; font-weight: 700; }
+.relief .quote small { display: block; margin-top: 6px; font-family: var(--font-mono); font-size: 17px; font-weight: 700; opacity: .7; }
+.relief .savings { gap: 14px; }
+.relief .save { grid-template-columns: 130px 1fr; padding: 10px 20px 12px; }
+.relief .save b { font-size: 52px; }
+.relief .save span { font-size: 22px; }
+
+/* fine-tuning without the test set */
+.gen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; margin-top: 44px; flex: none; }
+.gen-src .gen-box { padding: 20px 22px; }
+.gen-lead { margin: 0 0 22px; font-size: 52px; font-weight: 700; letter-spacing: -.02em; color: var(--calm); }
+.gen-hp { display: grid; grid-template-columns: 180px 1fr; margin: 0; }
+.gen-hp dt { font-family: var(--font-mono); font-size: 19px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--pay); padding: 15px 0; border-bottom: 2px solid #ddd8c8; }
+.gen-hp dd { margin: 0; font-size: 28px; font-weight: 600; padding: 11px 0; border-bottom: 2px solid #ddd8c8; }
+.gen > .card { padding: 26px 30px; display: flex; flex-direction: column; min-height: 0; }
+.gen > .card:first-child { justify-content: space-between; }
+.gen h3 { margin: 0; font-family: var(--font-mono); font-size: 20px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.gen-src { display: flex; flex-direction: column; gap: 6px; margin-top: 18px; }
+.gen-box { display: grid; grid-template-columns: 120px 1fr; column-gap: 20px; align-items: center; border: 3px solid var(--ink); background: #fff; padding: 12px 18px; }
+.gen-box b { grid-row: span 2; font-family: var(--font-display, 'Archivo Black'), sans-serif; font-size: 54px; line-height: 1; }
+.gen-box strong { font-size: 26px; line-height: 1.15; }
+.gen-box span { font-size: 19px; line-height: 1.3; color: var(--text-3); font-weight: 500; }
+.gen-box.out { background: var(--sage); }
+.gen-arrow { font-family: var(--font-mono); font-size: 17px; font-weight: 700; padding-left: 36px; color: var(--text-3); }
+.gen-zero { margin-top: 14px; display: flex; align-items: center; gap: 18px; border: 3px solid var(--refuse); color: var(--refuse); background: #fff; padding: 10px 18px; font-size: 25px; font-weight: 700; transform: rotate(-1deg); }
+.gen-zero b { font-family: var(--font-display, 'Archivo Black'), sans-serif; font-size: 56px; line-height: 1; }
+.gen-zero small { display: block; font-family: var(--font-mono); font-size: 15px; font-weight: 700; color: var(--text-3); }
+
+/* InvoiceBenchmark */
+.ib-tags { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 22px; }
+.ib-tags span { border: 3px solid var(--ink); background: var(--card); padding: 6px 16px; font-family: var(--font-mono); font-size: 21px; font-weight: 800; }
+.ib-tags span.red { border-color: var(--refuse); color: var(--refuse); }
+.ib { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px; margin-top: 22px; flex: 1; min-height: 0; }
+.ib-card { padding: 22px 28px; display: flex; flex-direction: column; min-height: 0; }
+.ib-card h3 { font-size: 34px; margin: 0; }
+.ibt { height: 100%; background: #ece7da; border: 2px solid var(--ink); }
+.ibt u { display: block; height: 100%; background: var(--ink); text-decoration: none; }
+.ib-big { display: flex; flex-direction: column; gap: 26px; margin-top: 26px; }
+.ib-row { display: grid; grid-template-columns: minmax(0, 1fr) 190px; column-gap: 18px; row-gap: 6px; align-items: center; }
+.ib-row span { grid-column: 1 / -1; font-size: 27px; font-weight: 700; }
+.ib-row .ibt { height: 46px; }
+.ib-row b { font-family: var(--font-num); font-weight: 400; font-size: 54px; line-height: 1; justify-self: end; }
+.ib-row.us .ibt u { background: var(--calm); }
+.ib-row.us b { color: var(--calm); }
+.ib-fmt { margin-top: auto; display: grid; gap: 12px; }
+.ib-fmt div { display: grid; grid-template-columns: 1fr auto 40px auto; align-items: baseline; gap: 10px; border-top: 2px solid #ddd8c8; padding-top: 10px; }
+.ib-fmt strong { font-size: 26px; }
+.ib-fmt em { font-style: normal; font-family: var(--font-mono); font-size: 28px; font-weight: 700; color: var(--text-3); }
+.ib-fmt i { font-style: normal; font-size: 28px; text-align: center; }
+.ib-fmt b { font-family: var(--font-mono); font-size: 34px; font-weight: 800; color: var(--calm); }
+.ib-list { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 5px; margin-top: 16px; flex: 1; min-height: 0; }
+.ibb { display: grid; grid-template-columns: 18px 250px 1fr 92px; align-items: center; gap: 12px; }
+.ibb i { width: 16px; height: 16px; display: block; }
+.ibb i.sq { background: var(--ink); }
+.ibb i.ci { border-radius: 50%; background: var(--pay); }
+.ibb span { font-size: 21px; font-weight: 600; white-space: nowrap; }
+.ibb .ibt { height: 24px; }
+.ibb .ibt u { background: #8c887d; }
+.ibb b { font-family: var(--font-mono); font-size: 21px; font-weight: 800; text-align: right; }
+.ibb.us span, .ibb.us b { color: var(--calm); font-weight: 800; }
+.ibb.us .ibt u { background: var(--calm); }
+.ibb.us i.sq { background: var(--calm); }
+.ib-gate { margin: 14px 0 0; font-size: 28px; font-weight: 700; color: var(--calm); }
+
+/* get the model (Hugging Face) */
+.hf { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 32px; margin-top: 26px; flex: 1; min-height: 0; }
+.hf-main { padding: 0; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.hf-hdr { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px 24px; background: var(--paper-2, #ebe6d6); border-bottom: var(--line); font-family: var(--font-mono); font-size: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.hf-hdr span + span { text-transform: none; font-weight: 500; font-size: 17px; letter-spacing: 0; }
+.hf-body { padding: 24px 26px; display: flex; flex-direction: column; justify-content: space-between; gap: 22px; flex: 1; min-height: 0; }
+.hf-link { display: block; padding: 14px 22px; background: #fdf3c4; border: 3px solid var(--ink); color: var(--ink); text-decoration: none; font-family: var(--font-mono); font-size: 21px; line-height: 1.35; }
+.hf-link b { font-size: 26px; color: var(--pay); text-decoration: underline; text-underline-offset: 4px; word-break: break-all; }
+.hf-facts { display: flex; align-items: center; gap: 18px; font-size: 28px; font-weight: 700; }
+.hf-facts i { font-style: normal; color: var(--text-3); }
+.hf-code { margin: 0; padding: 14px 20px; flex: none; background: var(--ink); color: #f4f1e8; font-family: var(--font-mono); font-size: 21px; line-height: 1.5; white-space: pre; overflow: hidden; }
+.hf-code .k { color: #e6cf8f; } .hf-code .s { color: #9fd8b3; }
+.hf-side { display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 20px; min-height: 0; }
+.hf-fact { padding: 14px 24px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.hf-fact b { font-family: var(--font-num); font-weight: 400; font-size: 52px; line-height: 1; }
+.hf-fact span { font-size: 23px; line-height: 1.3; font-weight: 500; color: var(--text-2); }
+.hf-fact.hi { background: var(--sage); }
+.hf-fact.hi b { color: var(--calm); }
+
+/* limitations and future work */
+.fw { display: grid; grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr); grid-template-rows: auto repeat(3, minmax(0, 1fr)); gap: 18px 0; margin-top: 30px; flex: 1; min-height: 0; align-items: stretch; }
+.fw-h { font-family: var(--font-mono); font-size: 24px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.fw-lim, .fw-next { padding: 18px 28px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.fw-lim { border-left: 14px solid var(--refuse); }
+.fw-next { border-left: 14px solid var(--calm); background: var(--sage); }
+.fw strong { font-size: 36px; font-weight: 700; line-height: 1.1; }
+.fw span { font-size: 25px; font-weight: 500; line-height: 1.3; color: var(--text-2); }
+.fw-arrow { display: flex; align-items: center; justify-content: center; font-size: 52px; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <div class="deck-footer">
+    <span class="nav">
+      <button id="prev" aria-label="Previous slide">‹</button>
+      <button id="next" aria-label="Next slide">›</button>
+      <span class="slide-number" data-current="1" data-total="18"></span>
+    </span>
+    <span class="keys">
+      <span><kbd>←</kbd><kbd>→</kbd>move</span>
+      <span><kbd>D</kbd>demo</span>
+      <span><kbd>F</kbd>fullscreen</span>
+    </span>
+  </div>
+
+  <!-- 1 · cover: project name, team name, meme. Team and members come from CONFIG. -->
+  <section class="slide yellow cover plain-top" data-title="Oculai">
+    <div class="title-block">
+      <h1 data-anim="fade-up">Oculai</h1>
+      <p class="team-name" data-anim="fade-up"><b data-team-name></b><span data-team-members></span></p>
+    </div>
+    <div class="paper p2" aria-hidden="true"></div><div class="paper" aria-hidden="true"></div>
+    <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-614.jpg" alt="Michael Scott, mouth wide open: 614 unread invoices, in four languages?!"></figure>
+    <span class="badge" aria-hidden="true">614</span>
+    <div class="notes">This is a story about one week at Dunder Mifflin. Angela quit, and corporate needs someone to cover accounts payable. That someone is Michael.</div>
+  </section>
+
+  <!-- 2 · Monday: the pile and its puzzles (two clicks: questions, then the meme) -->
+  <section class="slide" data-act="Act I · The pile" data-day="0" data-time="08:57" data-mood="40" data-title="Monday: the pile">
+    <h2><span class="when">Monday, 08:57</span>614 invoices. Every one is a little puzzle.</h2>
+    <div class="pile">
+      <div class="inbox card" data-anim="fade-right">
+        <header>Accounts payable <b>614 unread</b></header>
+        <ul>
+          <li><b>Müller Bau AG</b><span>Rechnung 2026-0412</span><span class="tag">PDF</span><span class="bubble" data-step="1" style="--i:0">Subtotal + VAT isn’t the total. Pay it?</span></li>
+          <li><b>Bureau Lemaire SA</b><span>Facture n° 2026-118</span><span class="tag">scan</span><span class="bubble" data-step="1" style="--i:1">Is this the IBAN we have on file?</span></li>
+          <li><b>Tipografia Ticino</b><span>Fattura FT 2026/118</span><span class="tag">PDF</span><span class="bubble" data-step="1" style="--i:2">Didn’t we already pay this one?</span></li>
+          <li><b>Garage Rossi</b><span>IMG_4471.jpg</span><span class="tag ph">photo</span><span class="bubble" data-step="1" style="--i:3">A photo. Of a desk. At an angle.</span></li>
+          <li><b>(no sender)</b><span>scan0032.pdf</span><span class="tag">scan</span><span class="bubble" data-step="1" style="--i:4">Is this vendor on a blacklist?</span></li>
+          <li class="more"><span>… and 609 more</span><span></span><span></span></li>
+        </ul>
+      </div>
+      <figure class="meme" data-step="2"><img src="memes/michael-no-idea.jpg" alt="Michael Scott: I knew exactly what to do. But in a much more real sense, I had no idea what to do."></figure>
+    </div>
+    <div class="notes">Monday morning. Angela, who ran accounts payable, quit, and Michael now owns it. 614 invoices, payment run on Friday.
+(click) And every one is a puzzle. Subtotal plus VAT doesn't add up, so do I pay it? Is that the IBAN we have on file? Didn't we already pay this one? This one's a photo of a desk. Is this vendor on a blacklist?
+(click) Angela knew all of this and wrote none of it down. Get one wrong and the money is gone.</div>
+  </section>
+
+  <!-- 5 · the tip -->
+  <section class="slide yellow" data-act="Act II · The tip" data-day="2" data-time="10:14" data-mood="40" data-title="Oscar has a link">
+    <h2><span class="when">Wednesday, 10:14</span>Oscar from accounting has a link.</h2>
+    <div class="tip">
+      <div class="chatwin" data-anim="fade-up">
+        <header><i></i>Oscar Martinez · Accounting</header>
+        <div class="msgs">
+          <div class="msg"><b class="who">Oscar</b>Michael. Are you doing those BY HAND?</div>
+          <div class="msg"><b class="who">Oscar</b>Try this. It reads them, checks them against our records and says pay or don’t pay. You just review.</div>
+          <div class="linkcard"><div class="ico">PAY<br>?</div><div><b>Oculai</b>An accounts-payable clerk that shows its work. Runs on Apertus.</div></div>
+        </div>
+      </div>
+      <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-its-happening.jpg" alt="Michael Scott: Oh my god, okay, it's happening, everybody stay calm."></figure>
+    </div>
+    <div class="notes">Wednesday morning, Oscar notices. One message, one link. This is the turn of the story.</div>
+  </section>
+
+  <!-- 7 · live demo -->
+  <section class="slide demo" id="demo" data-title="Live demo">
+    <div class="dbar">
+      <span class="label">What Michael sees · live</span>
+      <input id="demoUrl" type="url" spellcheck="false" aria-label="Address of the site to embed">
+      <button class="btn" id="demoLoad">Load</button>
+      <button class="btn" id="demoOpen">Open in a tab</button>
+      <div id="demoStatus" role="status"></div>
+      <span class="nav"><button class="btn" id="demoPrev" aria-label="Previous slide">‹</button><button class="btn" id="demoNext" aria-label="Next slide">›</button></span>
+    </div>
+    <div class="stagebox">
+      <iframe id="frame" title="Live demo" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+      <div id="demoOff"><h2>Nothing is answering at <span class="code" data-off-url></span></h2><p>Start the dev server, then press Load.</p></div>
+    </div>
+    <div class="print-only"><h2>Live demo</h2><p style="margin-top:40px">Shown live in the room, running at <span class="code" data-demo-url></span>.</p></div>
+  </section>
+
+  <!-- 9 · doubts -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:00" data-mood="52" data-title="The doubts">
+    <h2><span class="when">Thursday, 16:00</span>Then the doubts creep in.</h2>
+    <div class="doubts">
+      <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-stitious.jpg" alt="Michael Scott: I'm not superstitious, but I am a little stitious."></figure>
+      <div class="fears">
+        <div class="fear card" data-anim="fade-left"><span class="k">SECURITY</span><q>Are our bank details going to someone else’s cloud?</q></div>
+        <div class="fear card" data-anim="fade-left"><span class="k">COST</span><q>What does every invoice cost us?</q></div>
+        <div class="fear card" data-anim="fade-left"><span class="k">SPEED</span><q>Will I sit watching a spinner all day?</q></div>
+      </div>
+    </div>
+    <div class="notes">He trusts it. But he is a little stitious. Where does our data go? What does it cost? Is it fast enough to be worth it? These are exactly the questions a finance team asks before buying anything.</div>
+  </section>
+
+  <!-- 10 · answers -->
+  <section class="slide bench-slide" data-act="Act III · Trust" data-day="3" data-time="16:20" data-mood="76" data-title="Explain it like he's five">
+    <h2><span class="when">Thursday, 16:20</span>Oscar explains the benchmarks.</h2>
+    <span class="mockflag">Mock data</span>
+    <div class="answers-wrap">
+      <div>
+        <div class="answers">
+          <div class="ans card sec" data-anim="fade-up"><span class="k">SECURITY<span>“Someone else’s cloud?”</span></span><b data-bench="security.value"></b><span><span class="lbl" data-bench="security.label"></span><span class="vs" data-bench="security.vs"></span></span></div>
+          <div class="ans card" data-anim="fade-up"><span class="k">COST<span>“What does it cost?”</span></span><b data-bench="cost.value"></b><span><span class="lbl" data-bench="cost.label"></span><span class="vs" data-bench="cost.vs"></span></span></div>
+          <div class="ans card" data-anim="fade-up"><span class="k">SPEED<span>“A spinner all day?”</span></span><b data-bench="latency.value"></b><span><span class="lbl" data-bench="latency.label"></span><span class="vs" data-bench="latency.vs"></span></span></div>
+        </div>
+        <p class="mocknote">Placeholder numbers for now. The real benchmarks replace them before the final pitch.</p>
+      </div>
+      <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-explain-five.jpg" alt="Michael Scott: Why don't you explain this to me like I'm five."></figure>
+    </div>
+    <div class="notes">"Why don't you explain this to me like I'm five." One number for each fear. Security: not one invoice leaves the building; OCR, Apertus and the checks all run on one GPU. Cost: 84 cents per thousand invoices, against $8.75 for GPT-6.1 Sol and $33.57 for Claude Opus. Speed: one GPU clears 3,471 invoices an hour, so Michael's whole pile takes about eleven minutes.</div>
+  </section>
+
+  <!-- 12 · architecture -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:30" data-mood="88" data-title="What happens to one invoice">
+    <h2><span class="when">Thursday, 16:30</span>What happens to one invoice.</h2>
+    <div class="arch">
+      <div class="node card" data-anim="fade-up"><b>Invoice</b>PDF, scan or a photo of a desk</div>
+      <div class="node card" data-anim="fade-up"><b>Clean the page</b>Find the paper, straighten it<span class="t">prep.py</span></div>
+      <div class="col">
+        <div class="node sm card" data-anim="fade-up"><b>Text layer</b>digital PDFs</div>
+        <div class="node sm card" data-anim="fade-up"><b>PP-OCRv6</b>offline, on the CPU</div>
+        <div class="node sm card" data-anim="fade-up"><b>Swiss QR bill</b>decoded exactly</div>
+        <div class="node sm card opt" data-anim="fade-up"><b>Zoomed crops</b>optional VLM</div>
+      </div>
+      <div class="node card" data-anim="fade-up"><b>Rebuild the layout</b>rows, columns, totals kept<span class="t">layout_v3.py</span></div>
+      <div class="col">
+        <div class="node card ai" data-anim="fade-up"><b>Stage 1 · Apertus-8B + our adapter</b>15 fields as JSON<span class="t">7.35 s</span></div>
+        <div class="node card ai" data-anim="fade-up"><b>Stage 2 · same weights, adapter off</b>the printed VAT lines<span class="t">4.23 s</span></div>
+      </div>
+      <div class="node card" data-anim="fade-up"><b>Check against the page</b>no value that isn’t printed<span class="t">eval_pathb.py</span></div>
+      <div class="node card go" data-anim="fade-up"><b>23 checks</b>vendors, blacklist, already paid, IBAN, VAT</div>
+      <div class="node card end" data-anim="zoom-pop"><b>Michael</b><span class="stamp">pay</span><span class="stamp no">not pay</span></div>
+    </div>
+    <div class="arch-note"><span><i class="ai"></i>Apertus on the GPU: one model, two passes, 19 GB</span><span><i></i>Plain code, milliseconds</span><span><i class="opt"></i>Optional</span></div>
+    <div class="chips"><span>No cloud API anywhere</span><span>Every model pinned and checksummed</span><span>Every refusal has a written reason</span></div>
+    <div class="notes">Under the hood. The page is cleaned and read by OCR on the CPU, and Swiss QR bills are decoded exactly. Apertus-8B with our fine-tuned adapter reads the fields; the same weights, with the adapter switched off, read the VAT lines, so it's one model in memory doing two jobs. Then plain code takes over: any value that isn't actually printed on the page is thrown out, and 23 checks against the company records decide pay or not pay. And Michael still has the last word.</div>
+  </section>
+
+  <!-- 8 · fine-tuning without the test set -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:35" data-mood="90" data-title="It never saw the test data">
+    <h2><span class="when">Thursday, 16:35</span>It never saw the test data.</h2>
+    <div class="gen">
+      <div class="card" data-anim="fade-up">
+        <h3>Where the training rows come from</h3>
+        <div class="gen-src">
+          <div class="gen-box"><b>400</b><strong>Training invoices</strong><span>the only data used</span></div>
+          <div class="gen-arrow">↓ split by vendor</div>
+          <div class="gen-box"><b>5</b><strong>Vendor-disjoint folds</strong><span>always tested on unseen vendors</span></div>
+        </div>
+        <div class="gen-zero"><b>0</b><div>of the 200 test invoices used</div></div>
+      </div>
+      <div class="card gen-right" data-anim="fade-up">
+        <p class="gen-lead">→ A generalized model.</p>
+        <dl class="gen-hp">
+          <dt>LoRA</dt><dd>r 16 · α 32 · drop 0.05</dd>
+          <dt>Layers</dt><dd>q k v o · up down</dd>
+          <dt>Optimiser</dt><dd>AdamW 1e-4 → 1e-5 cosine</dd>
+          <dt>Loss</dt><dd>answer tokens only</dd>
+          <dt>Shipped</dt><dd>epoch 2 of 3 · seed 101</dd>
+          <dt>Adapter</dt><dd>152.1 MiB</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="notes">We trained only on the 400 training invoices, split into five folds by vendor, so every score is on suppliers the model has never seen. None of the 200 test invoices was used. That keeps the model general. On the right, the recipe: a rank-16 LoRA adapter, 152 MB, epoch 2 shipped.</div>
+  </section>
+
+  <!-- 13 · cost vs accuracy, Pareto frontier -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:40" data-mood="91" data-title="On the Pareto frontier">
+    <h2><span class="when">Thursday, 16:40</span>On the Pareto frontier, and the only self-hosted model on it.</h2>
+    <div class="par">
+      <div class="chart card par-chart" data-anim="fade-up">
+        <h3>Score vs cost per 1,000 invoices</h3>
+        <div class="par-svg"><svg id="parSvg" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Score against cost per 1,000 invoices for 13 models. The Pareto frontier runs GPT-6 Luna $0.50 0.9856, Apertus-8B v3 $0.84 0.9873, Claude Haiku 5.5 $0.90 0.9941, GPT-6.1 Sol $8.75 0.9992, Gemini 4 Hydrogen $15.32 0.9998. Among self-hosted models the frontier is Qwen3-8B then Apertus-8B v3."></svg></div>
+      </div>
+      <div class="par-front">
+        <h3 class="pf-h">Cost, with ours as 1×</h3>
+          <div class="pf card"><i class="ci"></i><strong>GPT-6 Luna</strong><b>0.6×</b><em>$0.50<br>0.9856</em></div>
+          <div class="pf card us"><i class="sq"></i><strong>Apertus-8B v3 (ours)</strong><b>1×</b><em>$0.84<br>0.9873</em></div>
+          <div class="pf card"><i class="ci"></i><strong>Claude Haiku 5.5</strong><b>1.1×</b><em>$0.90<br>0.9941</em></div>
+          <div class="pf card"><i class="ci"></i><strong>GPT-6.1 Sol</strong><b>10×</b><em>$8.75<br>0.9992</em></div>
+          <div class="pf card"><i class="ci"></i><strong>Gemini 4 Hydrogen</strong><b>18×</b><em>$15.32<br>0.9998</em></div>
+      </div>
+    </div>
+    <div class="notes">Here's every model we tested on one picture: how good it is against what it costs. The blue line is the frontier, the models where nothing cheaper does better. We're on it, at 84 cents per thousand invoices. Against GPT-6 Luna, the cheapest, we're slightly more accurate and more than twice as fast. Claude Haiku costs about the same and is under a point better, but every invoice goes to someone else's cloud. GPT-6.1 Sol and Gemini Hydrogen are a point more accurate at ten and eighteen times the price. And among models a company can run itself, the dashed green line, nothing comes close: the next best, Gemma, is a point and a half lower, more than twice the price and half the speed. Apertus out of the box is down at the bottom, at 0.62.</div>
+  </section>
+
+  <!-- 10 · speed vs accuracy -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:45" data-mood="92" data-title="Speed vs accuracy">
+    <h2><span class="when">Thursday, 16:45</span>11.6 s an invoice, on one GPU.</h2>
+    <div class="par">
+      <div class="chart card par-chart" data-anim="fade-up">
+        <h3>Score vs seconds per invoice</h3>
+        <div class="par-svg"><svg id="spdSvg" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Score against seconds per invoice (Stage 1 plus Stage 2, median) for 13 models. Fastest frontier: GPT-6.1 Sol 6.7 s 0.9992, then Claude Opus 5.5 8.2 s 0.9998. Self-hosted frontier: Qwen3-8B 8.2 s 0.8695, Qwen3.5-9B 11.4 s 0.8722, Apertus-8B v3 11.6 s 0.9873."></svg></div>
+      </div>
+      <div class="par-front">
+        <h3 class="pf-h">Time, with ours as 1×</h3>
+          <div class="pf card"><i class="ci"></i><strong>GPT-6.1 Sol</strong><b>0.6×</b><em>6.7 s<br>0.9992</em></div>
+          <div class="pf card"><i class="ci"></i><strong>Claude Opus 5.5</strong><b>0.7×</b><em>8.2 s<br>0.9998</em></div>
+          <div class="pf card us"><i class="sq"></i><strong>Apertus-8B v3 (ours)</strong><b>1×</b><em>11.6 s<br>0.9873</em></div>
+          <div class="pf card"><i class="sq"></i><strong>Gemma-4-12B</strong><b>2.1×</b><em>24.3 s<br>0.9735</em></div>
+          <div class="pf card"><i class="ci"></i><strong>GPT-6 Luna</strong><b>2.3×</b><em>27.1 s<br>0.9856</em></div>
+      </div>
+    </div>
+    <div class="notes">Now speed. One invoice through both passes takes us 11.6 seconds; batched on one GPU that drops to about one second each. The fastest cloud models, Sol and Opus, are a few seconds quicker, but every invoice leaves the building and costs ten to forty times more. Against the models a company can run itself, only the two Qwen models are quicker, and they score about 0.87. Gemma takes twice as long for a lower score, and GPT-6 Luna, the cheapest API, is 2.3 times slower than us.</div>
+  </section>
+
+  <!-- 11 · InvoiceBenchmark, an open benchmark it never saw -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:50" data-mood="93" data-title="InvoiceBenchmark">
+    <h2><span class="when">Thursday, 16:50</span>An open benchmark it never saw: 199 of 200 totals read exactly.</h2>
+    <div class="ib-tags"><span>InvoiceBenchmark · jngb-labs</span><span>Open research set · MIT</span><span>200 invoices · EN · DE · CH</span><span class="red">0 invoices in training</span></div>
+    <div class="ib">
+      <div class="card ib-card" data-anim="fade-up">
+        <h3>Printed total, read exactly</h3>
+        <div class="ib-big">
+          <div class="ib-row"><span>Apertus-8B base</span><div class="ibt"><u style="width:90.5%"></u></div><b>90.5%</b></div>
+          <div class="ib-row us"><span>Apertus-8B v3 (ours)</span><div class="ibt"><u style="width:99.5%"></u></div><b>99.5%</b></div>
+        </div>
+        <div class="ib-fmt">
+          <div><strong>German format</strong><em>71.6%</em><i>→</i><b>98.5%</b></div>
+          <div><strong>English · Swiss</strong><em>100%</em><i>→</i><b>100%</b></div>
+        </div>
+      </div>
+      <div class="card ib-card" data-anim="fade-up">
+        <h3>Arithmetic audit by the model alone</h3>
+        <div class="ib-list">
+          <div class="ibb"><i class="sq"></i><span>Gemma-4-12B</span><div class="ibt"><u style="width:86.0%"></u></div><b>86.0%</b></div>
+          <div class="ibb"><i class="ci"></i><span>Gemini 4 Carbon</span><div class="ibt"><u style="width:81.5%"></u></div><b>81.5%</b></div>
+          <div class="ibb"><i class="ci"></i><span>Claude Haiku 5.5</span><div class="ibt"><u style="width:80.5%"></u></div><b>80.5%</b></div>
+          <div class="ibb"><i class="ci"></i><span>Claude Opus 5.5</span><div class="ibt"><u style="width:80.0%"></u></div><b>80.0%</b></div>
+          <div class="ibb"><i class="ci"></i><span>GPT-6.1 Sol</span><div class="ibt"><u style="width:80.0%"></u></div><b>80.0%</b></div>
+          <div class="ibb"><i class="ci"></i><span>GPT-6 Luna</span><div class="ibt"><u style="width:80.0%"></u></div><b>80.0%</b></div>
+          <div class="ibb"><i class="ci"></i><span>Gemini 4 Hydrogen</span><div class="ibt"><u style="width:79.5%"></u></div><b>79.5%</b></div>
+          <div class="ibb"><i class="sq"></i><span>Qwen3.5-9B</span><div class="ibt"><u style="width:76.0%"></u></div><b>76.0%</b></div>
+          <div class="ibb"><i class="sq"></i><span>Qwen3-8B</span><div class="ibt"><u style="width:72.0%"></u></div><b>72.0%</b></div>
+          <div class="ibb"><i class="ci"></i><span>DeepSeek V4.1</span><div class="ibt"><u style="width:72.0%"></u></div><b>72.0%</b></div>
+          <div class="ibb"><i class="sq"></i><span>Apertus-70B base</span><div class="ibt"><u style="width:68.5%"></u></div><b>68.5%</b></div>
+          <div class="ibb us"><i class="sq"></i><span>Apertus-8B v3 (ours)</span><div class="ibt"><u style="width:62.5%"></u></div><b>62.5%</b></div>
+          <div class="ibb"><i class="sq"></i><span>Apertus-8B base</span><div class="ibt"><u style="width:56.5%"></u></div><b>56.5%</b></div>
+        </div>
+        <p class="ib-gate">In OculAI, the code gate does the math.</p>
+      </div>
+    </div>
+    <div class="notes">To check we didn't just learn Elsinore's invoices, we ran a public research benchmark we never trained on: InvoiceBenchmark, 200 invoices in English, German and Swiss number formats, MIT licensed. Reading the printed total, our model gets 199 of 200 exactly, up from 90.5% for Apertus out of the box; on German number formats it jumps from 72% to 98.5%. The benchmark also has an arithmetic audit, where the model itself has to spot that the numbers don't add up. There we're honest: we score 62.5%, because we taught the model to copy what's printed, not to correct it. That's deliberate: in OculAI, the arithmetic is checked by code, which never gets it wrong.</div>
+  </section>
+
+  <!-- 12 · get the model (from frontend v3-michael #/14) -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:55" data-mood="94" data-title="Get the model">
+    <h2><span class="when">Thursday, 16:55</span>Open on Hugging Face. One GPU. 3,471 invoices an hour.</h2>
+    <div class="hf">
+      <div class="card hf-main" data-anim="fade-up">
+        <div class="hf-hdr"><span>🤗 Fine-tuned adapter</span></div>
+        <div class="hf-body">
+          <a class="hf-link" href="https://huggingface.co/RishyanthReddy/apertus-artificialy-invoice-classification" target="_blank" rel="noopener noreferrer">huggingface.co/<br><b>RishyanthReddy/apertus-artificialy-invoice-classification</b></a>
+          <div class="hf-facts"><span>swiss-ai/Apertus-v1.5-8B</span><i>+</i><span>LoRA r 16 · 152.1 MiB</span></div>
+          <pre class="hf-code"><span class="k">from</span> transformers <span class="k">import</span> AutoModelForImageTextToText
+<span class="k">from</span> peft <span class="k">import</span> PeftModel
+
+base  = AutoModelForImageTextToText.from_pretrained(
+          <span class="s">"swiss-ai/Apertus-v1.5-8B"</span>, torch_dtype=<span class="s">"bfloat16"</span>)
+model = PeftModel.from_pretrained(
+          base, <span class="s">"RishyanthReddy/apertus-artificialy-invoice-classification"</span>)</pre>
+        </div>
+      </div>
+      <div class="hf-side">
+        <div class="card hf-fact" data-anim="fade-left"><b>19.05 GB</b><span>peak VRAM, one invoice at a time<br>fits a single 24 GB GPU</span></div>
+        <div class="card hf-fact" data-anim="fade-left"><b>43.65 GB</b><span>peak VRAM, 24 invoices at once<br>fits one 48 GB L40S / A40</span></div>
+        <div class="card hf-fact hi" data-anim="fade-left"><b>3,471 / h</b><span>on one RTX PRO 6000<br>3.47× the 1,000 / hour target</span></div>
+        <div class="card hf-fact" data-anim="fade-left"><b>$0.84</b><span>per 1,000 invoices, end to end<br>no data leaves the building</span></div>
+      </div>
+    </div>
+    <div class="notes">Everything is public. The adapter is on Hugging Face: 152 megabytes, loaded on top of the open Apertus 8B base with three lines of code. The eval suite next to it has the runner, the prompts and every result file, so anyone can reproduce our numbers. One invoice at a time needs 19 GB of GPU memory, so a single 24 GB card is enough. Batched 24 at a time it needs 44 GB and clears 3,471 invoices an hour on one card, three and a half times the 1,000 an hour target, at 84 cents per thousand.</div>
+  </section>
+
+  <!-- 13 · limitations and future work -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:58" data-mood="95" data-title="Limitations and future work">
+    <h2><span class="when">Thursday, 16:58</span>What’s not solved yet, and what’s next.</h2>
+    <div class="fw">
+      <div class="fw-h">Limitation</div><div></div><div class="fw-h">Future work</div>
+        <div class="fw-lim card" data-anim="fade-up"><strong>Domain coverage</strong><span>Synthetic European invoices, 23 rules. Other tax regimes and forgeries untested.</span></div>
+        <div class="fw-arrow">→</div>
+        <div class="fw-next card" data-anim="fade-up"><strong>Wider coverage</strong><span>Test on other tax regimes and forged-invoice sets.</span></div>
+        <div class="fw-lim card" data-anim="fade-up"><strong>Arithmetic audit</strong><span>0 inconsistencies flagged on Condition B (62.5%).</span></div>
+        <div class="fw-arrow">→</div>
+        <div class="fw-next card" data-anim="fade-up"><strong>Audit mode</strong><span>Train audit examples; the code gate stays the referee.</span></div>
+        <div class="fw-lim card" data-anim="fade-up"><strong>Runtime</strong><span>Eager Transformers; vLLM support for Apertus pending. Scan OCR: 6.64 s.</span></div>
+        <div class="fw-arrow">→</div>
+        <div class="fw-next card" data-anim="fade-up"><strong>Faster serving</strong><span>vLLM continuous batching, GPU OCR for scans.</span></div>
+    </div>
+    <div class="notes">Three things we haven't solved. First, coverage: Elsinore is synthetic European invoices against 23 rules; other tax regimes and deliberately forged invoices are untested, so that's the next test set. Second, the arithmetic audit: our model copies what's printed and flagged zero inconsistencies on the benchmark's audit; we'd add audit examples to training, but the code gate stays the referee. Third, speed: we serve with plain Transformers because vLLM support for Apertus was still pending, and scanned pages spend 6.6 seconds in OCR; vLLM batching and GPU OCR are the obvious next steps.</div>
+  </section>
+
+  <!-- 12 · Friday -->
+  <section class="slide sun" data-act="Act IV · Friday" data-day="4" data-time="16:30" data-mood="97" data-title="Michael goes home early">
+    <h2><span class="when">Friday, 16:30</span>Michael goes home early.</h2>
+    <div class="peace">
+      <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-love-you-guys.jpg" alt="Michael Scott holding Pam's and Jim's hands: I... love you guys so much."></figure>
+      <div>
+        <div class="done card" data-anim="fade-left">
+          <header>Accounts payable <b>0 to review</b></header>
+          <ul>
+            <li>Payment run sent at 11:02</li>
+            <li>Every refusal has a reason he read</li>
+            <li>Nothing paid he didn’t approve</li>
+          </ul>
+        </div>
+        <p class="quote" data-anim="fade-up">“I don’t process invoices any more. I review decisions.”<small>Michael Scott, five days in</small></p>
+      </div>
+    </div>
+    <div class="notes">Friday afternoon. The payment run went out before lunch. He leaves early, and he is actually nice to people. That's the product: not a robot that pays, a clerk that does the reading so a person can do the deciding.</div>
+  </section>
+
+  <!-- 14 · price tags -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:50" data-mood="94" data-title="Same answers, a fraction of the bill">
+    <h2><span class="when">Thursday, 16:50</span>Near-frontier answers, a fraction of the bill.</h2>
+    <div class="prices">
+      <div>
+        <div class="card" data-anim="fade-up">
+          <table class="ptable">
+            <thead><tr><th>Model</th><th>Score</th><th>$/1k</th><th>Sec</th><th class="where">Runs on</th></tr></thead>
+            <tbody>
+              <tr class="us"><td>Apertus-8B fine-tuned</td><td>0.9873</td><td>$0.84</td><td>11.6</td><td class="where">own GPU</td></tr>
+              <tr><td>GPT-6.1 Sol</td><td>0.9992</td><td>$8.75</td><td>6.7</td><td class="where">their cloud</td></tr>
+              <tr><td>Gemini 4 Hydrogen</td><td>0.9998</td><td>$15.32</td><td>10.5</td><td class="where">their cloud</td></tr>
+              <tr><td>Claude Opus 5.5</td><td>0.9998</td><td>$33.57</td><td>8.2</td><td class="where">their cloud</td></tr>
+              <tr><td>Apertus-70B, not fine-tuned</td><td>0.8973</td><td>$14.39</td><td>45.4</td><td class="where">2 big GPUs</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="foot">Score: 200 unseen-vendor invoices. $/1k: US$ per 1,000 invoices. Sec: median for one invoice. Self-hosted cost assumes the GPU is kept busy with batches.</p>
+      </div>
+      <div class="relief">
+        <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-happy-tears.jpg" alt="Michael Scott smiling with happy tears: 614 invoices read and checked before my coffee got cold."></figure>
+        <p class="quote" data-anim="fade-up">“A fraction of the price, and nobody outside ever sees an invoice?”<small>Michael Scott, finally breathing out</small></p>
+        <div class="savings">
+          <div class="save card" data-anim="fade-left"><b>40×</b><span>cheaper than Claude Opus 5.5</span></div>
+          <div class="save card" data-anim="fade-left"><b>5.5×</b><span>the API bill if you send page images, not our OCR text</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="notes">Michael's reaction says it: he can breathe out. Here's the price tag next to the accuracy. The frontier APIs are a point or so more accurate, and they charge ten to forty times more, and every invoice, with its bank details, leaves the building. The untrained 70B is less accurate, seventeen times more expensive and four times slower. And reading the OCR text instead of the images is what keeps everyone's bill down: send page images to the same APIs and they cost up to five and a half times more.</div>
+  </section>
+
+  <!-- 15 · fine-tuning -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="17:00" data-mood="96" data-title="How Apertus learned Angela's job">
+    <h2><span class="when">Thursday, 17:00</span>How Apertus learned Angela’s job.</h2>
+    <div class="ft">
+      <div class="chart card" data-anim="fade-up">
+        <h3>The recipe</h3>
+        <dl class="recipe">
+          <dt>Start from</dt><dd>Apertus-v1.5-8B, open weights, Apache-2.0</dd>
+          <dt>Method</dt><dd>LoRA adapter, rank 16, on attention and MLP layers; base weights untouched</dd>
+          <dt>Examples</dt><dd>705, built only from the 400 training invoices; zero test overlap</dd>
+          <dt>Taught to</dt><dd>answer “null” when a value is redacted, ignore the buyer’s own UID, keep the vendor’s typos, read wrapped references</dd>
+          <dt>Training</dt><dd>AdamW 1e-4, cosine schedule, 3 epochs; epoch 2 shipped</dd>
+          <dt>Result</dt><dd>a 152 MB adapter that runs on one GPU</dd>
+        </dl>
+      </div>
+      <div class="chart card" data-anim="fade-up">
+        <h3>Before and after</h3>
+        <span class="sub">Same 200 invoices, vendors never seen in training</span>
+        <div class="ba">
+          <div class="card"><span class="k">Score</span><s>0.62</s><em>→</em><b>0.99</b></div>
+          <div class="card"><span class="k">Paid by mistake</span><s>5</s><em>→</em><b>1</b></div>
+          <div class="card"><span class="k">Held by mistake</span><s>45</s><em>→</em><b>1</b></div>
+        </div>
+        <p class="foot">Five folds split by vendor, so it is scored only on suppliers it has never met.</p>
+      </div>
+    </div>
+    <div class="notes">How did a small model get this good? We didn't retrain Apertus, we taught it. A small adapter, 152 megabytes, trained on 705 examples built only from the training invoices. Most of them teach it what not to do: say null when a number is blacked out, never copy our own company's UID, keep the vendor's typos as printed. Scored only on vendors it had never seen: the score goes from 0.62 to 0.99, invoices paid by mistake from 5 to 1, and invoices wrongly held from 45 to 1.</div>
+  </section>
+
+  <!-- 13 · every team has a Michael -->
+  <section class="slide yellow close plain-top" data-title="Every finance team has a Michael">
+    <h1 data-anim="fade-up">Every finance team has a Michael.</h1>
+    <p class="lede" data-anim="fade-up">Let’s give him his evenings back.</p>
+    <div class="journey">
+      <div><img src="memes/faces/face-mon-am.jpg" alt="">Mon 08:57<em>614 unread</em></div>
+      <div><img src="memes/faces/face-mon-pm.jpg" alt="">Mon 14:30<em>no idea what to do</em></div>
+      <div><img src="memes/faces/face-tue.jpg" alt="">Tue 22:40<em>crying inside</em></div>
+      <div><img src="memes/faces/face-wed.jpg" alt="">Wed 10:14<em>it’s happening</em></div>
+      <div><img src="memes/faces/face-fri.jpg" alt="">Fri 16:30<em>home early</em></div>
+    </div>
+    <div class="notes">Close on the journey: shock, confusion, tears, hope, peace. Every finance team has a Michael.</div>
+  </section>
+
+  <!-- 14 · verdict -->
+  <section class="slide yellow" data-title="Thank you">
+    <h2 class="type" style="font-size:118px">Thank you.<br>Questions?</h2>
+    <div class="end">
+      <div>
+        <p class="big" style="max-width:19em">Judges, stamp your verdict on us:</p>
+        <div class="verdict">
+          <button data-verdict="pay">Pay</button>
+          <button class="no" data-verdict="no">Not pay</button>
+        </div>
+      </div>
+      <figure class="meme" data-anim="zoom-pop"><img src="memes/office-dwight-verdict.png" alt="Meme, Dwight: the judges are undecided? False. They are reaching for the pay stamp."></figure>
+    </div>
+    <figure class="meme" id="nogod" aria-hidden="true"><img src="memes/office-michael-notpay.png" alt="Meme, Michael Scott: judges stamp not pay. No, God! No God please no!"></figure>
+    <p class="byline small"><span data-team></span><span data-repo></span></p>
+    <div class="notes">Press P or N, or click a stamp. Not pay gets a reaction from Michael.</div>
+  </section>
+
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const deck = $(".deck"), slides = $$(".deck > .slide");
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const demoIdx = slides.findIndex(s => s.id === "demo");
+const at = () => Math.max(0, slides.findIndex(s => s.classList.contains("is-active")));
+const go = n => { location.hash = "#/" + (Math.max(0, Math.min(slides.length - 1, n)) + 1); };
+
+/* ---------- Story HUD ---------- */
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+slides.forEach(s => {
+  if (!s.dataset.act) return;
+  const day = +s.dataset.day, mood = +s.dataset.mood;
+  const hud = document.createElement("div");
+  hud.className = "hud";
+  hud.setAttribute("aria-hidden", "true");
+  hud.innerHTML = `<span class="act">${s.dataset.act}</span>
+    <span class="week">${DAYS.map((d, i) => `<i class="${i === day ? "on" : i < day ? "past" : ""}">${d}</i>`).join("")}</span>
+    <span class="clock">${s.dataset.time}</span>
+    <span class="mood"><span>Michael’s mood</span><b><i style="width:${mood}%;--mood-c:hsl(${Math.round(mood * 1.3)} 70% 48%)"></i></b></span>`;
+  s.prepend(hud);
+});
+
+/* ---------- Stamps, that's what she said ---------- */
+function stamp(no) {
+  const el = document.createElement("span");
+  el.className = "stamp thrown" + (no ? " no" : "");
+  el.textContent = no ? "not pay" : "pay";
+  el.style.left = 560 + Math.random() * 760 + "px";
+  el.style.top = 170 + Math.random() * 560 + "px";
+  const r = `rotate(${(Math.random() * 28 - 14).toFixed(1)}deg)`;
+  el.style.setProperty("--r", r);
+  el.style.transform = r;
+  slides[at()].appendChild(el);
+  if (no && at() === slides.length - 1) $("#nogod").classList.add("on");
+}
+const clearStamps = () => { $$(".stamp.thrown, .twss").forEach(el => el.remove()); $("#nogod").classList.remove("on"); };
+function thatsWhatSheSaid() {
+  $$(".twss").forEach(el => el.remove());
+  const el = document.createElement("div");
+  el.className = "twss"; el.textContent = "That’s what she said.";
+  slides[at()].appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+$$("[data-verdict]").forEach(b => b.onclick = () => stamp(b.dataset.verdict === "no"));
+
+/* ---------- Team ---------- */
+$$("[data-team]").forEach(el => el.textContent = CONFIG.team ? `${[CONFIG.team, ...CONFIG.members].join(", ")}. ` : "");
+$$("[data-team-name]").forEach(el => { el.textContent = CONFIG.team ? `from ${CONFIG.team}` : "Team name"; el.classList.toggle("placeholder", !CONFIG.team); });
+$$("[data-team-members]").forEach(el => el.textContent = CONFIG.members.join(" · "));
+$$("[data-repo]").forEach(el => el.textContent = CONFIG.repo || "");
+
+/* ---------- Benchmarks (mock until CONFIG.bench.mock is false) ---------- */
+const B = CONFIG.bench;
+if (B.mock) $$(".bench-slide").forEach(s => s.classList.add("is-mock"));
+$$("[data-bench]").forEach(el => el.textContent = el.dataset.bench.split(".").reduce((o, k) => o && o[k], B) ?? "?");
+/* Big benchmark numbers shrink to fit, whatever the real values turn out to be. */
+function fitNumbers() {
+  $$(".ans b").forEach(el => {
+    el.style.fontSize = "";
+    let fs = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 1 && fs > 30) el.style.fontSize = (fs -= 3) + "px";
+  });
+}
+if (document.fonts) document.fonts.ready.then(fitNumbers); else addEventListener("load", fitNumbers);
+$$("[data-eye]").forEach(el => el.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 34 22" aria-hidden="true"><path d="M2 11 Q17 -4 32 11 Q17 26 2 11 Z" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="17" cy="11" r="5" fill="currentColor"/></svg>`));
+(function charts() {
+  const colors = ["#8b8a96", "#e6cf8f", "#1f46d6", "#2f8f5e", "#1d1d1b"];
+  if ($("#stack")) {
+  const total = B.stages.reduce((a, [, v]) => a + v, 0);
+  $("#stack").innerHTML = B.stages.map(([n, v], i) => `<i title="${n}: ${v} s" style="flex:${v} 0 0;background:${colors[i % colors.length]}"></i>`).join("");
+  $("#legend").innerHTML = B.stages.map(([n, v], i) => `<li><i style="background:${colors[i % colors.length]}"></i><span>${n}</span><span>${v ? v + " s" : "instant"}</span></li>`).join("")
+    + `<li class="total"><span></span><span>Total</span><span>${+total.toFixed(2)} s</span></li>`;
+  }
+  const max = Math.max(...B.costPer1000.map(([, v]) => v));
+  const w = v => Math.max(3, Math.log10(v + 1) / Math.log10(max + 1) * 100);
+  const last = B.costPer1000.length - 1;
+  if ($("#costbars")) $("#costbars").innerHTML = B.costPer1000.map(([n, v], i) =>
+    `<div class="b${i === last ? " us" : ""}"><div class="lb"><span>${n}</span><span>$${v.toFixed(2)}</span></div><div class="tr"><i style="width:${w(v).toFixed(1)}%"></i></div></div>`).join("");
+  /* score bars from 0.50 to 1.00; ours in green */
+  const scoreBars = (id, rows, digits) => {
+    const el = $(id); if (!el) return;
+    el.innerHTML = rows.map(([n, v, us]) => `<div class="b${us ? " us" : ""}"><div class="lb"><span>${n}</span><span>${v.toFixed(digits)}</span></div><div class="tr"><i style="width:${Math.max(2, (v - 0.5) / 0.5 * 100).toFixed(1)}%"></i></div></div>`).join("");
+  };
+  scoreBars("#oofbars", B.oof, 4);
+  scoreBars("#kagglebars", B.kaggle, 5);
+})();
+
+/* ---------- Live demo (same mechanism as v1) ---------- */
+const frame = $("#frame"), urlBox = $("#demoUrl"), statusEl = $("#demoStatus"), off = $("#demoOff");
+let loaded = null, frameReady = false, startPending = false;
+function say(text, bad) { statusEl.textContent = text; statusEl.classList.toggle("bad", !!bad); }
+function loadDemo(force) {
+  const url = urlBox.value.trim();
+  if (!url || (!force && loaded === url)) return;
+  loaded = url;
+  store.set("demoUrl", url);
+  off.classList.remove("on");
+  frameReady = false;
+  frame.src = url;
+  say(`Loading ${url}`);
+  fetch(url, { mode: "no-cors", cache: "no-store" }).then(
+    () => { if (loaded === url) say(`Live. If the frame stays blank, the site blocks embedding: use “Open in a tab”.`); },
+    () => { if (loaded !== url) return; $("[data-off-url]").textContent = url; off.classList.add("on"); say(`Nothing is answering at ${url}. Start the dev server, then press Load.`, true); }
+  );
+}
+urlBox.value = new URLSearchParams(location.search).get("demo") || store.get("demoUrl") || CONFIG.demoUrl;
+say("The site loads when this slide is shown.");
+$("#demoLoad").onclick = () => loadDemo(true);
+$("#demoOpen").onclick = () => window.open(urlBox.value.trim(), "_blank", "noopener");
+$$("[data-demo-url]").forEach(el => el.textContent = urlBox.value);
+new MutationObserver(() => {
+  const on = slides[demoIdx].classList.contains("is-active");
+  deck.classList.toggle("on-demo", on);
+  if (on) loadDemo(false);
+  else takeKeys();
+}).observe(slides[demoIdx], { attributes: true, attributeFilter: ["class"] });
+function takeKeys() { if (document.activeElement === frame) { frame.blur(); window.focus(); } }
+frame.addEventListener("load", () => {
+  frameReady = !!frame.src && frame.src !== "about:blank";
+  if (frameReady && startPending) setTimeout(sendStart, 400);
+});
+function sendStart() { startPending = false; frame.focus(); frame.contentWindow.postMessage({ type: "demo-start" }, "*"); }
+function startDemo() {
+  go(demoIdx);
+  if (frameReady && loaded === urlBox.value.trim()) sendStart();
+  else startPending = true;
+}
+addEventListener("message", e => {
+  if (e.source !== frame.contentWindow || !e.data || e.data.type !== "deck-nav") return;
+  takeKeys();
+  if (e.data.dir) go(at() + Math.sign(e.data.dir));
+});
+
+/* ---------- Click-to-reveal steps. Elements with data-step="n" show one group per
+   forward key or click; entering a slide forwards hides them, entering it backwards shows them all. */
+const pending = () => $$("[data-step]:not(.shown)", slides[at()]);
+function step() {
+  const left = pending();
+  if (!left.length) return false;
+  const n = left[0].dataset.step;
+  left.filter(el => el.dataset.step === n).forEach(el => el.classList.add("shown"));
+  return true;
+}
+const hashIdx = () => { const m = /^#\/(\d+)/.exec(location.hash); return m ? +m[1] - 1 : 0; };
+let lastIdx = hashIdx();
+function resetSteps(n, forward) {
+  if (slides[n]) $$("[data-step]", slides[n]).forEach(el => el.classList.toggle("shown", !forward));
+}
+resetSteps(lastIdx, true);
+addEventListener("hashchange", () => { const n = hashIdx(); if (n !== lastIdx) resetSteps(n, n > lastIdx); lastIdx = n; });
+
+/* ---------- Navigation. The runtime handles arrows, space, Home/End and F;
+   this runs first (capture) to add D, P, N, C, W and keep typing in a field from moving slides. */
+$("#prev").onclick = () => go(at() - 1);
+$("#next").onclick = () => step() || go(at() + 1);
+$("#demoPrev").onclick = () => go(at() - 1);
+$("#demoNext").onclick = () => go(at() + 1);
+addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target, k = e.key.toLowerCase();
+  if (t.matches && t.matches("input, textarea, select")) {
+    if (t === urlBox && k === "enter") loadDemo(true);
+    e.stopPropagation(); return;
+  }
+  if (t.matches && t.matches("button") && (k === " " || k === "enter")) { e.stopPropagation(); return; }
+  if ((k === "arrowright" || k === " " || k === "pagedown" || k === "enter") && step()) { /* revealed a step */ }
+  else if (k === "d") startDemo();
+  else if (k === "p") stamp(false);
+  else if (k === "n") stamp(true);
+  else if (k === "c") clearStamps();
+  else if (k === "w") thatsWhatSheSaid();
+  else if (k === "t" || k === "a" || k === "s" || k === "o") { /* runtime extras, off for this deck */ }
+  else return;
+  e.stopPropagation(); e.preventDefault();
+}, true);
+addEventListener("load", () => setTimeout(() => {
+  $$("[data-anim]").forEach(el => el.classList.remove("anim-" + el.dataset.anim));
+  deck.classList.add("ready");
+}, 150));
+</script>
+<script>
+/* Slide 9 · Pareto frontier. Numbers: docs/BENCHMARKS.md §4.1 (OOF score, steady US$ per 1,000). */
+(function () {
+  'use strict';
+  var M = [
+    { n: 'Apertus-8B v3 (ours)', s: .9873, c: .84, self: true, ours: true },
+    { n: 'Apertus-8B base', s: .6245, c: 1.55, self: true },
+    { n: 'Apertus-70B base', s: .8973, c: 14.39, self: true },
+    { n: 'Qwen3-8B', s: .8695, c: .74, self: true },
+    { n: 'Qwen3.5-9B', s: .8722, c: .98, self: true },
+    { n: 'Gemma-4-12B', s: .9735, c: 1.94, self: true },
+    { n: 'GPT-6 Luna', s: .9856, c: .50, pos: [-22, 34, 'start'] },
+    { n: 'Haiku 5.5', s: .9941, c: .90 },
+    { n: 'DeepSeek V4.1', s: .9910, c: 2.85 },
+    { n: 'GPT-6.1 Sol', s: .9992, c: 8.75 },
+    { n: 'Hydrogen', s: .9998, c: 15.32 },
+    { n: 'Opus 5.5', s: .9998, c: 33.57 },
+    { n: 'Carbon', s: .9992, c: 83.39 }
+  ];
+  function frontier(list) {
+    var out = [], best = -Infinity;
+    list.slice().sort(function (a, b) { return a.c - b.c || b.s - a.s; }).forEach(function (m) { if (m.s > best) { out.push(m); best = m.s; } });
+    return out;
+  }
+  function draw() {
+    var svg = document.getElementById('parSvg');
+    if (!svg || svg.dataset.drawn) return;
+    svg.dataset.drawn = '1';
+    var NS = 'http://www.w3.org/2000/svg', ink = '#1d1d1b', paper = '#fffdf7', blue = '#1f46d6', green = '#2f8f5e';
+    var W = 1000, H = 560, L = 100, R = 28, T = 10, B = 74;
+    var cMin = .4, cMax = 100, eMin = 1e-4, eMax = .5;
+    var X = function (c) { return L + Math.log(c / cMin) / Math.log(cMax / cMin) * (W - L - R); };
+    var Y = function (s) { var e = Math.max(eMin, 1 - s); return T + (Math.log10(e) - Math.log10(eMin)) / (Math.log10(eMax) - Math.log10(eMin)) * (H - T - B); };
+    function el(tag, a, txt) {
+      var n = document.createElementNS(NS, tag);
+      Object.keys(a || {}).forEach(function (k) { n.setAttribute(k, a[k]); });
+      if (txt !== undefined) n.textContent = txt;
+      svg.appendChild(n);
+      return n;
+    }
+    var mono = 'JetBrains Mono, monospace', sans = 'Space Grotesk, sans-serif';
+    el('rect', { x: L, y: T, width: W - L - R, height: H - T - B, fill: '#f8f5ec', stroke: ink, 'stroke-width': 2 });
+    [.5, .9, .99, .999, .9999].forEach(function (s) {
+      var y = Y(s);
+      el('line', { x1: L, y1: y, x2: W - R, y2: y, stroke: '#d8d2c3', 'stroke-width': 1 });
+      el('text', { x: L - 10, y: y + 6, 'text-anchor': 'end', 'font-family': mono, 'font-size': 16, 'font-weight': 700, fill: ink }, String(s));
+    });
+    [.5, 1, 2, 5, 10, 20, 50, 100].forEach(function (c) {
+      var x = X(c);
+      el('line', { x1: x, y1: T, x2: x, y2: H - B, stroke: '#e3ddce', 'stroke-width': 1 });
+      el('text', { x: x, y: H - B + 25, 'text-anchor': 'middle', 'font-family': mono, 'font-size': 16, 'font-weight': 700, fill: ink }, '$' + (c < 1 ? c.toFixed(2) : c));
+    });
+
+    el('text', { x: 22, y: (T + H - B) / 2, transform: 'rotate(-90 22 ' + (T + H - B) / 2 + ')', 'text-anchor': 'middle', 'font-family': sans, 'font-size': 22, 'font-weight': 700, fill: ink }, 'Score ↑');
+    el('text', { x: (L + W - R) / 2, y: H - 8, 'text-anchor': 'middle', 'font-family': sans, 'font-size': 22, 'font-weight': 700, fill: ink }, 'US$ per 1,000 invoices →');
+    var boxes = [];
+    function step(list, attrs) {
+      if (list.length < 2) return;
+      var d = 'M ' + X(list[0].c) + ' ' + Y(list[0].s);
+      for (var i = 1; i < list.length; i++) {
+        var xa = X(list[i - 1].c), ya = Y(list[i - 1].s), xb = X(list[i].c), yb = Y(list[i].s);
+        d += ' H ' + xb + ' V ' + yb;
+        boxes.push({ x0: xa, y0: ya - 5, x1: xb, y1: ya + 5 }, { x0: xb - 5, y0: Math.min(ya, yb), x1: xb + 5, y1: Math.max(ya, yb) });
+      }
+      el('path', Object.assign({ d: d, fill: 'none', 'stroke-linejoin': 'miter' }, attrs));
+    }
+    var all = frontier(M), selfOnly = frontier(M.filter(function (m) { return m.self; }));
+    step(all, { stroke: blue, 'stroke-width': 6 });
+    step(selfOnly, { stroke: green, 'stroke-width': 4, 'stroke-dasharray': '10 8' });
+
+    M.forEach(function (m) {
+      var x = X(m.c), y = Y(m.s), on = all.indexOf(m) >= 0;
+      if (m.ours) el('circle', { cx: x, cy: y, r: 22, fill: '#e6cf8f', stroke: ink, 'stroke-width': 2.5 });
+      if (m.self) el('rect', { x: x - 9, y: y - 9, width: 18, height: 18, fill: m.ours ? green : ink, stroke: paper, 'stroke-width': 2 });
+      else el('circle', { cx: x, cy: y, r: 9, fill: on ? blue : paper, stroke: ink, 'stroke-width': 3 });
+      boxes.push({ x0: x - 13, y0: y - 13, x1: x + 13, y1: y + 13 });
+    });
+
+    var cand = [[16, 6, 'start'], [-16, 6, 'end'], [0, -20, 'middle'], [0, 32, 'middle'], [14, -16, 'start'], [14, 28, 'start'], [-14, -16, 'end'], [-14, 28, 'end'], [-12, 32, 'start'],
+      [28, -36, 'start'], [28, 46, 'start'], [-28, -36, 'end'], [-28, 46, 'end'], [44, 80, 'start'], [-34, 70, 'end'], [0, 74, 'middle'], [56, -74, 'start'], [-46, -58, 'end'], [-8, 34, 'start'], [-8, 58, 'start'], [-10, 30, 'start'], [-12, 52, 'start'], [-12, 76, 'start']];
+    var rank = function (m) { return m.ours ? 2 : all.indexOf(m) >= 0 ? 1 : 0; };
+    M.slice().sort(function (a, b) { return rank(b) - rank(a); }).forEach(function (m) {
+      var x = X(m.c), y = Y(m.s), fs = m.ours ? 21 : 17, w = m.n.length * (m.ours ? 11.8 : 9.2);
+      var cs = m.pos ? [m.pos].concat(cand) : cand;
+      for (var i = 0; i < cs.length; i++) {
+        var c = cs[i], tx = x + c[0], ty = y + c[1];
+        var x0 = c[2] === 'start' ? tx : c[2] === 'end' ? tx - w : tx - w / 2, b = { x0: x0 - 3, y0: ty - fs, x1: x0 + w + 3, y1: ty + 6 };
+        if (b.x0 < L + 10 || b.x1 > W - R - 2 || b.y0 < T + 2 || b.y1 > H - B - 2) continue;
+        if (boxes.some(function (o) { return b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0; })) continue;
+        boxes.push(b);
+        if (Math.abs(c[0]) > 20 || Math.abs(c[1]) > 40) el('line', { x1: x, y1: y, x2: c[2] === 'start' ? b.x0 : c[2] === 'end' ? b.x1 : tx, y2: ty - fs / 3, stroke: '#8c887d', 'stroke-width': 1.5 });
+        el('text', { x: tx, y: ty, 'text-anchor': c[2], 'font-family': sans, 'font-size': fs, 'font-weight': rank(m) ? 700 : 500, fill: m.ours ? '#245e40' : m.self ? ink : '#3b3a36' }, m.n);
+        return;
+      }
+      console.warn('pareto: no free spot for label', m.n);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', draw, { once: true });
+  else draw();
+})();
+</script>
+<script>
+/* Slide 10 · speed · Pareto frontier. Numbers: docs/BENCHMARKS.md §4.1 (OOF score, steady US$ per 1,000). */
+(function () {
+  'use strict';
+  var M = [
+    { n: 'Apertus-8B v3 (ours)', s: .9873, c: 11.579, self: true, ours: true, pos: [30, 8, 'start'] },
+    { n: 'Apertus-8B base', s: .6245, c: 12.458, self: true },
+    { n: 'Apertus-70B base', s: .8973, c: 45.373, self: true },
+    { n: 'Qwen3-8B', s: .8695, c: 8.203, self: true },
+    { n: 'Qwen3.5-9B', s: .8722, c: 11.427, self: true },
+    { n: 'Gemma-4-12B', s: .9735, c: 24.333, self: true },
+    { n: 'GPT-6 Luna', s: .9856, c: 27.067 },
+    { n: 'Haiku 5.5', s: .9941, c: 8.575 },
+    { n: 'DeepSeek V4.1', s: .9910, c: 8.458 },
+    { n: 'GPT-6.1 Sol', s: .9992, c: 6.665 },
+    { n: 'Hydrogen', s: .9998, c: 10.514 },
+    { n: 'Opus 5.5', s: .9998, c: 8.202 },
+    { n: 'Carbon', s: .9992, c: 28.897 }
+  ];
+  function frontier(list) {
+    var out = [], best = -Infinity;
+    list.slice().sort(function (a, b) { return a.c - b.c || b.s - a.s; }).forEach(function (m) { if (m.s > best) { out.push(m); best = m.s; } });
+    return out;
+  }
+  function draw() {
+    var svg = document.getElementById('spdSvg');
+    if (!svg || svg.dataset.drawn) return;
+    svg.dataset.drawn = '1';
+    var NS = 'http://www.w3.org/2000/svg', ink = '#1d1d1b', paper = '#fffdf7', blue = '#1f46d6', green = '#2f8f5e';
+    var W = 1000, H = 560, L = 100, R = 28, T = 10, B = 74;
+    var cMin = 5.5, cMax = 60, eMin = 1e-4, eMax = .5;
+    var X = function (c) { return L + Math.log(c / cMin) / Math.log(cMax / cMin) * (W - L - R); };
+    var Y = function (s) { var e = Math.max(eMin, 1 - s); return T + (Math.log10(e) - Math.log10(eMin)) / (Math.log10(eMax) - Math.log10(eMin)) * (H - T - B); };
+    function el(tag, a, txt) {
+      var n = document.createElementNS(NS, tag);
+      Object.keys(a || {}).forEach(function (k) { n.setAttribute(k, a[k]); });
+      if (txt !== undefined) n.textContent = txt;
+      svg.appendChild(n);
+      return n;
+    }
+    var mono = 'JetBrains Mono, monospace', sans = 'Space Grotesk, sans-serif';
+    el('rect', { x: L, y: T, width: W - L - R, height: H - T - B, fill: '#f8f5ec', stroke: ink, 'stroke-width': 2 });
+    [.5, .9, .99, .999, .9999].forEach(function (s) {
+      var y = Y(s);
+      el('line', { x1: L, y1: y, x2: W - R, y2: y, stroke: '#d8d2c3', 'stroke-width': 1 });
+      el('text', { x: L - 10, y: y + 6, 'text-anchor': 'end', 'font-family': mono, 'font-size': 16, 'font-weight': 700, fill: ink }, String(s));
+    });
+    [6, 8, 10, 15, 20, 30, 45].forEach(function (c) {
+      var x = X(c);
+      el('line', { x1: x, y1: T, x2: x, y2: H - B, stroke: '#e3ddce', 'stroke-width': 1 });
+      el('text', { x: x, y: H - B + 25, 'text-anchor': 'middle', 'font-family': mono, 'font-size': 16, 'font-weight': 700, fill: ink }, c + ' s');
+    });
+
+    el('text', { x: 22, y: (T + H - B) / 2, transform: 'rotate(-90 22 ' + (T + H - B) / 2 + ')', 'text-anchor': 'middle', 'font-family': sans, 'font-size': 22, 'font-weight': 700, fill: ink }, 'Score ↑');
+    el('text', { x: (L + W - R) / 2, y: H - 8, 'text-anchor': 'middle', 'font-family': sans, 'font-size': 22, 'font-weight': 700, fill: ink }, '← faster · seconds per invoice');
+    var boxes = [];
+    function step(list, attrs) {
+      if (list.length < 2) return;
+      var d = 'M ' + X(list[0].c) + ' ' + Y(list[0].s);
+      for (var i = 1; i < list.length; i++) {
+        var xa = X(list[i - 1].c), ya = Y(list[i - 1].s), xb = X(list[i].c), yb = Y(list[i].s);
+        d += ' H ' + xb + ' V ' + yb;
+        boxes.push({ x0: xa, y0: ya - 5, x1: xb, y1: ya + 5 }, { x0: xb - 5, y0: Math.min(ya, yb), x1: xb + 5, y1: Math.max(ya, yb) });
+      }
+      el('path', Object.assign({ d: d, fill: 'none', 'stroke-linejoin': 'miter' }, attrs));
+    }
+    var all = frontier(M), selfOnly = frontier(M.filter(function (m) { return m.self; }));
+    step(all, { stroke: blue, 'stroke-width': 6 });
+    step(selfOnly, { stroke: green, 'stroke-width': 4, 'stroke-dasharray': '10 8' });
+
+    M.forEach(function (m) {
+      var x = X(m.c), y = Y(m.s), on = all.indexOf(m) >= 0;
+      if (m.ours) el('circle', { cx: x, cy: y, r: 22, fill: '#e6cf8f', stroke: ink, 'stroke-width': 2.5 });
+      if (m.self) el('rect', { x: x - 9, y: y - 9, width: 18, height: 18, fill: m.ours ? green : ink, stroke: paper, 'stroke-width': 2 });
+      else el('circle', { cx: x, cy: y, r: 9, fill: on ? blue : paper, stroke: ink, 'stroke-width': 3 });
+      boxes.push({ x0: x - 13, y0: y - 13, x1: x + 13, y1: y + 13 });
+    });
+
+    var cand = [[16, 6, 'start'], [-16, 6, 'end'], [0, -20, 'middle'], [0, 32, 'middle'], [14, -16, 'start'], [14, 28, 'start'], [-14, -16, 'end'], [-14, 28, 'end'], [-12, 32, 'start'],
+      [28, -36, 'start'], [28, 46, 'start'], [-28, -36, 'end'], [-28, 46, 'end'], [44, 80, 'start'], [-34, 70, 'end'], [0, 74, 'middle'], [56, -74, 'start'], [-46, -58, 'end'], [-8, 34, 'start'], [-8, 58, 'start'], [-10, 30, 'start'], [-12, 52, 'start'], [-12, 76, 'start']];
+    var rank = function (m) { return m.ours ? 2 : all.indexOf(m) >= 0 ? 1 : 0; };
+    M.slice().sort(function (a, b) { return rank(b) - rank(a); }).forEach(function (m) {
+      var x = X(m.c), y = Y(m.s), fs = m.ours ? 21 : 17, w = m.n.length * (m.ours ? 11.8 : 9.2);
+      var cs = m.pos ? [m.pos].concat(cand) : cand;
+      for (var i = 0; i < cs.length; i++) {
+        var c = cs[i], tx = x + c[0], ty = y + c[1];
+        var x0 = c[2] === 'start' ? tx : c[2] === 'end' ? tx - w : tx - w / 2, b = { x0: x0 - 3, y0: ty - fs, x1: x0 + w + 3, y1: ty + 6 };
+        if (b.x0 < L + 10 || b.x1 > W - R - 2 || b.y0 < T + 2 || b.y1 > H - B - 2) continue;
+        if (boxes.some(function (o) { return b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0; })) continue;
+        boxes.push(b);
+        if (Math.abs(c[0]) > 20 || Math.abs(c[1]) > 40) el('line', { x1: x, y1: y, x2: c[2] === 'start' ? b.x0 : c[2] === 'end' ? b.x1 : tx, y2: ty - fs / 3, stroke: '#8c887d', 'stroke-width': 1.5 });
+        el('text', { x: tx, y: ty, 'text-anchor': c[2], 'font-family': sans, 'font-size': fs, 'font-weight': rank(m) ? 700 : 500, fill: m.ours ? '#245e40' : m.self ? ink : '#3b3a36' }, m.n);
+        return;
+      }
+      console.warn('pareto: no free spot for label', m.n);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', draw, { once: true });
+  else draw();
+})();
+</script>
+<script src="assets/runtime.js"></script>
+<script>
+(function () {
+  const d = document.querySelector(".deck");
+  const fit = () => {
+    const h = Math.max(1080, Math.round(1920 * innerHeight / innerWidth));
+    d.style.setProperty("--deck-h", h + "px");
+    d.style.setProperty("--deck-scale", String(Math.min(innerWidth / 1920, innerHeight / h)));
+  };
+  fit();
+  addEventListener("resize", fit);
+  if (window.visualViewport) visualViewport.addEventListener("resize", fit);
+  if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
