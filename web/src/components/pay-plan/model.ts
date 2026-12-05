@@ -116,14 +116,8 @@ export interface Plan {
 /* ---------------- which invoices are acceptable ---------------- */
 function verdict(inv: PlanInvoice): { ok: boolean; why: string } {
   if (inv.d === "pay") return { ok: true, why: inv.why };
-  return {
-    ok: false,
-    why:
-      inv.d === "review"
-        ? "Needs review: " + inv.why.toLowerCase()
-        : // Lower-case the first word, but not an acronym (IBAN, PDF).
-          "Don’t pay: " + (/^[A-Z]{2}/.test(inv.why) ? inv.why : inv.why.charAt(0).toLowerCase() + inv.why.slice(1)),
-  };
+  // Lower-case the first word, but not an acronym (IBAN, UID).
+  return { ok: false, why: "Don’t pay: " + (/^[A-Z]{2}/.test(inv.why) ? inv.why : inv.why.charAt(0).toLowerCase() + inv.why.slice(1)) };
 }
 
 const EPS = 0.005;

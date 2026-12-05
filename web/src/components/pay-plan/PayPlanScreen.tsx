@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { routes } from "@/lib/routes";
 import "./pay-plan.css";
 import { TODAY, fd, fdd, inWeeks, money, prevBiz, reasoning, reminders, type Plan, type PlanState, type Planned } from "./model";
 import { planActions, usePlan } from "./store";
@@ -176,7 +178,9 @@ export function PayPlanScreen() {
             <ul className="pp-out">
               {R.out.map((x) => (
                 <li key={x.id}>
-                  <span className="pp-v">{x.v}</span>
+                  <Link href={routes.invoice(x.id)} className="pp-v lnk">
+                    {x.v}
+                  </Link>
                   <span className="num">{money(x.amt, x.cur)}</span>
                   <span className="pp-sub">{x.reason}</span>
                 </li>
@@ -232,7 +236,9 @@ function QueueRow({ x, R, p, open, onToggle }: { x: Planned; R: Plan; p: PlanSta
       <div className="pp-grid">
         <span className="pp-rank mono">{x.rank}</span>
         <span className="min-w-0">
-          <span className="pp-v">{x.v}</span>
+          <Link href={routes.invoice(x.id)} className="pp-v lnk">
+                    {x.v}
+                  </Link>
           <span className="pp-sub">{x.no}</span>
         </span>
         <span>

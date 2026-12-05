@@ -1,38 +1,68 @@
+import { docsOf, reasonOf, viewOf, type DocView } from "@/lib/dataset";
 import type { Currency } from "@/lib/types";
 
 /**
- * Sample invoices for the Pay plan and the Overview calendar, as in the guided-demo
- * replica (`index.html`). The real data sets carry due dates before December 2026,
- * so they cannot fill a December plan; these do.
+ * Invoices for the Pay plan and the Overview calendar. Each one is a real train-set
+ * invoice, so it opens its own invoice page. The data sets carry due dates before
+ * December 2026, so each invoice is given a December due date from the slots below;
+ * the slot amounts pick the invoice of the closest amount, which keeps the plan
+ * fitting the weekly budgets.
  */
 export interface PlanInvoice {
+  /** Invoice id in the data set (doc-…). */
   id: string;
   /** Vendor */
   v: string;
   /** Invoice number */
   no: string;
+  /** December due date given for the plan. */
   due: string;
   cur: Currency;
   amt: number;
   /** What the checks said. */
-  d: "pay" | "review" | "stop";
+  d: "pay" | "stop";
   why: string;
 }
 
-export const PLAN_INVOICES: readonly PlanInvoice[] = [
-  { id: "inv-012", v: "Bürobedarf Meier AG", no: "4471", due: "2026-12-31", cur: "CHF", amt: 412.3, d: "pay", why: "6 of 6 checks pass" },
-  { id: "inv-010", v: "DataForge GmbH", no: "DF-0042", due: "2026-12-09", cur: "EUR", amt: 18900, d: "stop", why: "Unknown vendor, no PO" },
-  { id: "inv-009", v: "CleanTeam Basel GmbH", no: "CT-11-2026", due: "2026-12-15", cur: "CHF", amt: 2160, d: "pay", why: "6 of 6 checks pass" },
-  { id: "inv-007", v: "Garage Rossi SA", no: "R-559", due: "2026-12-29", cur: "CHF", amt: 742.5, d: "review", why: "Total read below 0.85" },
-  { id: "inv-006", v: "Swisscom (Schweiz) AG", no: "7310-2211-48", due: "2026-12-30", cur: "CHF", amt: 1289.4, d: "pay", why: "All checks pass" },
-  { id: "inv-005", v: "Alpenfrisch GmbH", no: "2026-3307", due: "2026-12-10", cur: "CHF", amt: 3540, d: "stop", why: "18% over the PO" },
-  { id: "inv-003", v: "Tipografia Ticino Sagl", no: "FT 2026/118", due: "2026-12-03", cur: "CHF", amt: 980, d: "stop", why: "Already paid on 12 Nov" },
-  { id: "inv-002", v: "Bureau Lemaire SA", no: "F-7781", due: "2026-12-05", cur: "CHF", amt: 12400, d: "stop", why: "IBAN differs from vendor record" },
-  { id: "inv-001", v: "Müller Elektro AG", no: "RE-2026-0412", due: "2026-12-20", cur: "CHF", amt: 4872.35, d: "pay", why: "6 of 6 checks pass" },
-  { id: "inv-004", v: "Nordic Cloud Ltd", no: "INV-55021", due: "2026-12-31", cur: "EUR", amt: 2150, d: "pay", why: "All checks pass" },
-  { id: "inv-008", v: "Imprimerie Vaudoise SA", no: "22871", due: "2026-12-27", cur: "CHF", amt: 6215, d: "stop", why: "PDF edited after it was issued" },
-  { id: "inv-011", v: "Hotel Les Trois Rois", no: "88412", due: "2026-12-22", cur: "CHF", amt: 3120.8, d: "pay", why: "Total off by CHF 0.05, inside tolerance" },
+/** December due dates, with the amount and decision each slot looks for. */
+const SLOTS: ReadonlyArray<{ due: string; cur: Currency; amt: number; d: PlanInvoice["d"] }> = [
+  { due: "2026-12-31", cur: "CHF", amt: 412.3, d: "pay" },
+  { due: "2026-12-09", cur: "EUR", amt: 18900, d: "stop" },
+  { due: "2026-12-15", cur: "CHF", amt: 2160, d: "pay" },
+  { due: "2026-12-29", cur: "CHF", amt: 742.5, d: "stop" },
+  { due: "2026-12-30", cur: "CHF", amt: 1289.4, d: "pay" },
+  { due: "2026-12-10", cur: "CHF", amt: 3540, d: "stop" },
+  { due: "2026-12-03", cur: "CHF", amt: 980, d: "stop" },
+  { due: "2026-12-05", cur: "CHF", amt: 12400, d: "stop" },
+  { due: "2026-12-20", cur: "CHF", amt: 4872.35, d: "pay" },
+  { due: "2026-12-31", cur: "EUR", amt: 2150, d: "pay" },
+  { due: "2026-12-27", cur: "CHF", amt: 6215, d: "stop" },
+  { due: "2026-12-22", cur: "CHF", amt: 3120.8, d: "pay" },
 ];
+
+function pickInvoices(): PlanInvoice[] {
+  const pool = docsOf("train")
+    .map((rec) => viewOf(rec, "train"))
+    .filter((v): v is DocView => !!v.flat.name && !!v.flat.number && v.flat.total != null && (v.flat.currency === "CHF" || v.flat.currency === "EUR"));
+  const used = new Set<string>();
+  const out: PlanInvoice[] = [];
+  for (const s of SLOTS) {
+    const want = s.d === "pay" ? "pay" : "not_pay";
+    const fits = (v: DocView, cur: boolean) => !used.has(v.rec.id) && v.decision === want && (!cur || v.flat.currency === s.cur);
+    const cands = pool.filter((v) => fits(v, true)).length ? pool.filter((v) => fits(v, true)) : pool.filter((v) => fits(v, false));
+    const best = cands.reduce<DocView | undefined>(
+      (a, v) => (!a || Math.abs(Number(v.flat.total) - s.amt) < Math.abs(Number(a.flat.total) - s.amt) ? v : a),
+      undefined,
+    );
+    if (!best) continue;
+    used.add(best.rec.id);
+    const f = best.flat;
+    out.push({ id: best.rec.id, v: f.name!, no: f.number!, due: s.due, cur: f.currency as Currency, amt: Number(f.total), d: s.d, why: reasonOf(best) });
+  }
+  return out;
+}
+
+export const PLAN_INVOICES: readonly PlanInvoice[] = pickInvoices();
 
 export const PLAN_HOLIDAYS: ReadonlySet<string> = new Set(["2026-12-25", "2027-01-01"]);
 
