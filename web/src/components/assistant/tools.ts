@@ -96,7 +96,7 @@ function viewById(id: string): DocView | null {
 const nameOf = (x: DocRow) => `${x.vendor} · ${x.number}`;
 const amountOf = (x: DocRow) => (x.ds.noTotal ? "no total" : `${x.cur} ${fmt(x.total)}`);
 const unknownInvoice = (ref: unknown) =>
-  fail(`No invoice matches "${str(ref) || "(none given)"}" in the ${sourceLabel(getDataset().source).toLowerCase()}. Use find_invoices to look it up.`, "Couldn’t find that invoice");
+  fail(`No invoice matches "${str(ref) || "(none given)"}" in the ${sourceLabel(getDataset().source).toLowerCase()}. Use find_invoices to look it up, or ask_user which invoice they mean. Never guess an id.`, "Couldn’t find that invoice");
 
 /* ---------- read ---------- */
 

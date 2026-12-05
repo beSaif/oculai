@@ -2,9 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 import type { ChatEvent, ChatRequest, ToolCall, WireMessage } from "@/lib/assistant/protocol";
-import { TOOL_BY_NAME } from "@/lib/assistant/tool-defs";
+import { missingArgs, TOOL_BY_NAME } from "@/lib/assistant/tool-defs";
 import { describeScreen } from "./screen";
-import { planWrite, runTool, showForProposal, type InvoiceRow, type Proposal, type ToolEnv } from "./tools";
+import { planWrite, resolveInvoice, runTool, showForProposal, type InvoiceRow, type Proposal, type ToolEnv } from "./tools";
 
 /**
  * The conversation and the loop that drives it: ask the model, run the tools it
@@ -147,6 +147,17 @@ async function handleCall(call: ToolCall, signal: AbortSignal): Promise<string> 
   const def = TOOL_BY_NAME[call.name];
   if (!def) return json({ error: `There is no tool called "${call.name}".` });
   if (signal.aborted) return json({ error: "Stopped by the user before this ran." });
+  // Refused quietly: nothing is shown, the model is told why and answers on the next step.
+  let missing = missingArgs(def, call.args);
+  // No invoice_id means the invoice open on screen, when there is one.
+  if (missing.includes("invoice_id") && resolveInvoice("")) {
+    call = { ...call, args: { ...call.args, invoice_id: "" } };
+    missing = missing.filter((k) => k !== "invoice_id");
+  }
+  if (missing.length)
+    return json({
+      error: `Not run: ${missing.join(", ")} is required and was empty or a placeholder. Do not call a tool without a real value. An invoice number or vendor name the user gave works as invoice_id. If you need no tool, answer the user in words; if you do not know which invoice they mean, call ask_user.`,
+    });
 
   if (def.cls === "ask") {
     const question = typeof call.args.question === "string" ? call.args.question : "Can you tell me more?";

@@ -47,7 +47,7 @@ export type PageName = (typeof PAGES)[number];
 
 const INVOICE_ID = {
   type: "string",
-  description: "Invoice id such as doc-00aa7906af32 (from find_invoices or the context). An invoice number or a vendor name also works.",
+  description: "Invoice id such as doc-xxxxxxxxxxxx (from find_invoices or the context). An invoice number or a vendor name also works.",
 };
 const FIELD = {
   type: "string",
@@ -148,7 +148,7 @@ export const TOOLS: ToolDef[] = [
     parameters: {
       type: "object",
       properties: {
-        invoice_ids: { type: "array", items: { type: "string" }, description: 'Invoice ids, for example ["doc-00aa7906af32"].' },
+        invoice_ids: { type: "array", items: { type: "string" }, description: 'Invoice ids, for example ["doc-xxxxxxxxxxxx"].' },
         action: { type: "string", enum: ["release", "block", "reopen"] },
       },
       required: ["invoice_ids", "action"],
@@ -172,3 +172,22 @@ export const TOOLS: ToolDef[] = [
 ];
 
 export const TOOL_BY_NAME: Record<string, ToolDef> = Object.fromEntries(TOOLS.map((t) => [t.name, t]));
+
+/** Required arguments that may be an empty string: an empty correction means "not on the invoice". */
+const MAY_BE_EMPTY = new Set(["value"]);
+/** What the model writes when it has no value: "", "none", "this", the example id doc-xxxxxxxxxxxx… */
+const PLACEHOLDER = /^\s*(|none|null|undefined|n\/?a|unknown|this|it|current|-|doc-x+)\s*$/i;
+
+/**
+ * The required arguments a call left out or sent empty. Apertus sometimes calls a tool with
+ * `invoice_id: ""`, `"none"` or the example id when it has nothing to look up; such a call is refused before it runs.
+ */
+export function missingArgs(def: ToolDef, args: Record<string, unknown>): string[] {
+  return (def.parameters.required ?? []).filter((k) => {
+    const v = args[k];
+    if (v == null) return true;
+    if (typeof v === "string") return !MAY_BE_EMPTY.has(k) && PLACEHOLDER.test(v);
+    if (Array.isArray(v)) return v.length === 0;
+    return false;
+  });
+}
