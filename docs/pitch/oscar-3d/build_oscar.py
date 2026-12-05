@@ -20,6 +20,7 @@ if "--out" in argv:
     OUT = argv[argv.index("--out") + 1]
 
 FPS, END = 24, 120
+WAVE_BEND, WAVE_TWIST = 72, -90
 OUTLINES = False
 R = math.radians
 
@@ -424,27 +425,40 @@ for o in (frown, *mouth_open.children):
     o.hide_render = o.hide_viewport = o.parent is mouth_open or o is frown
 
 # ---- arms: pivots at the shoulders, capsule + cuff + hand hang down -Z
-arms = {}
-for sx in (-1, 1):
-    sh = empty(f"Shoulder.{sx}", (0.55 * sx, 0, 0.78), hip)
-    sl = capsule(f"Sleeve.{sx}", 0.5, 0.14, SHIRT, sh)
-    for v in sl.data.vertices:  # wide at the shoulder, narrower at the wrist
-        t = max(0.0, min(1.0, -v.co.z / 0.6))
+#      with an elbow halfway, so a wave can bend the forearm up instead of
+#      raising one straight arm (which reads as a salute).
+ELBOW = 0.3
+arms, elbows = {}, {}
+
+
+def taper(o, z0):
+    """Wide at the shoulder, narrower at the wrist; z0 is the object's offset below the shoulder."""
+    for v in o.data.vertices:
+        t = max(0.0, min(1.0, (z0 - v.co.z) / 0.6))
         v.co.x *= 1 - 0.18 * t
         v.co.y *= 1 - 0.18 * t
-    cyl(f"Cuff.{sx}", (0, 0, -0.6), 0.125, 0.08, COLLAR, sh)
-    palm = sphere(f"Hand.{sx}", (0, 0, -0.71), (0.075, 0.11, 0.1), SKIN, sh)
+
+
+for sx in (-1, 1):
+    sh = empty(f"Shoulder.{sx}", (0.55 * sx, 0, 0.78), hip)
+    taper(capsule(f"Sleeve.{sx}", ELBOW, 0.14, SHIRT, sh), 0)
+    el = empty(f"Elbow.{sx}", (0, 0, -ELBOW), sh)
+    el.rotation_mode = "ZYX"  # twist the forearm first, then bend it
+    taper(capsule(f"Forearm.{sx}", 0.5 - ELBOW, 0.14, SHIRT, el), ELBOW)
+    e = -ELBOW
+    cyl(f"Cuff.{sx}", (0, 0, -0.6 - e), 0.125, 0.08, COLLAR, el)
+    palm = sphere(f"Hand.{sx}", (0, 0, -0.71 - e), (0.075, 0.11, 0.1), SKIN, el)
     for k, fy in enumerate((-0.065, 0.0, 0.065)):
-        f = capsule(f"Finger.{sx}.{k}", 0.075 - 0.01 * abs(k - 1), 0.037, SKIN, sh)
-        f.location = (0, fy, -0.775)
+        f = capsule(f"Finger.{sx}.{k}", 0.075 - 0.01 * abs(k - 1), 0.037, SKIN, el)
+        f.location = (0, fy, -0.775 - e)
         f.rotation_euler = (R(-10), R(-8 * sx), 0)
-    th = capsule(f"Thumb.{sx}", 0.06, 0.036, SKIN, sh)
-    th.location = (-0.02 * sx, -0.085, -0.68)
+    th = capsule(f"Thumb.{sx}", 0.06, 0.036, SKIN, el)
+    th.location = (-0.02 * sx, -0.085, -0.68 - e)
     th.rotation_euler = (R(-55), R(-15 * sx), 0)
-    arms[sx] = sh
+    arms[sx], elbows[sx] = sh, el
 
 # ---- the stamp, held in the right hand (sx = -1), counter-rotated to stay upright
-grip = empty("StampGrip", (0, -0.02, -0.74), arms[-1])
+grip = empty("StampGrip", (0, -0.02, -0.74 + ELBOW), elbows[-1])  # the right elbow never bends
 grip.rotation_mode = "ZYX"
 sphere("StampKnob", (0, 0, 0.0), (0.085, 0.085, 0.07), INK, grip, outline=0.008)
 cyl("StampHandle", (0, 0, -0.13), 0.045, 0.2, INK, grip, outline=0.008)
@@ -469,14 +483,32 @@ for f in range(1, END + 1, 12):
     key(body, "scale", f, 0.72 + 0.01 * math.sin(ph), index=2)
 key(hip, "location", END, 0.8, index=2)
 
-# left arm (character's left, +X): wave hello, then rest
+# left arm (character's left, +X): wave hello with the elbow bent, then rest.
+# The upper arm goes out to the side, the forearm points up with the palm to
+# the camera, and the forearm rocks side to side.
 L = 1
+el = elbows[L]
+
+
+def elbow(frame, bend, twist=0.0):
+    el.rotation_euler = (0, R(bend), R(twist))
+    el.keyframe_insert("rotation_euler", frame=frame)
+
+
 pose_arm(L, 1, 0, -12)
-pose_arm(L, 8, -15, -150)
+elbow(1, 0)
+pose_arm(L, 8, -10, -88)
+elbow(8, -WAVE_BEND, WAVE_TWIST)
 for i, f in enumerate(range(12, 40, 5)):
-    pose_arm(L, f, -15, -165 if i % 2 == 0 else -135, 18 if i % 2 == 0 else -18)
-pose_arm(L, 46, 0, -12)
+    elbow(f, -WAVE_BEND - (15 if i % 2 == 0 else -15), WAVE_TWIST)
+pose_arm(L, 40, -10, -88)
+elbow(40, -WAVE_BEND, WAVE_TWIST)
+pose_arm(L, 46, -5, -35)  # lower with the elbow still bent, so the arm never sticks straight out
+elbow(46, -WAVE_BEND, WAVE_TWIST)
+pose_arm(L, 52, 0, -12)
+elbow(52, 0)
 pose_arm(L, END, 0, -12)
+elbow(END, 0)
 
 # right arm: lift the stamp, slam it at frame 70, lift off, rest
 Rt = -1
