@@ -6,8 +6,7 @@ import type { Currency } from "@/lib/types";
  * Invoices for the Pay plan and the Overview calendar. Each one is a real train-set
  * invoice, so it opens its own invoice page. The data sets carry due dates before
  * December 2026, so each invoice is given a December due date from the slots below;
- * the slot amounts pick the invoice of the closest amount, which keeps the plan
- * fitting the weekly budgets.
+ * the slot amounts pick the invoice of the closest amount.
  */
 export interface PlanInvoice {
   /** Invoice id in the data set (doc-…). */
@@ -31,7 +30,7 @@ export interface PlanInvoice {
 const SLOTS: ReadonlyArray<{ due: string; cur: Currency; amt: number; d: PlanInvoice["d"] }> = [
   { due: "2026-12-31", cur: "CHF", amt: 412.3, d: "pay" },
   { due: "2026-12-09", cur: "EUR", amt: 18900, d: "stop" },
-  { due: "2026-12-15", cur: "CHF", amt: 2160, d: "pay" },
+  { due: "2026-12-09", cur: "CHF", amt: 2160, d: "pay" },
   { due: "2026-12-29", cur: "CHF", amt: 742.5, d: "stop" },
   { due: "2026-12-30", cur: "CHF", amt: 1289.4, d: "pay" },
   { due: "2026-12-10", cur: "CHF", amt: 3540, d: "stop" },
@@ -40,7 +39,7 @@ const SLOTS: ReadonlyArray<{ due: string; cur: Currency; amt: number; d: PlanInv
   { due: "2026-12-20", cur: "CHF", amt: 4872.35, d: "pay" },
   { due: "2026-12-31", cur: "EUR", amt: 2150, d: "pay" },
   { due: "2026-12-27", cur: "CHF", amt: 6215, d: "stop" },
-  { due: "2026-12-22", cur: "CHF", amt: 3120.8, d: "pay" },
+  { due: "2026-12-11", cur: "CHF", amt: 3120.8, d: "pay" },
 ];
 
 function pickInvoices(): PlanInvoice[] {
@@ -69,19 +68,10 @@ export const PLAN_INVOICES: readonly PlanInvoice[] = pickInvoices();
 
 export const PLAN_HOLIDAYS: ReadonlySet<string> = new Set(["2026-12-25", "2027-01-01"]);
 
-/** The weeks the plan fills, each with its own budget. */
-export const PLAN_WEEKS: ReadonlyArray<{ start: string; label: string }> = [
-  { start: "2026-12-07", label: "7–11 Dec" },
-  { start: "2026-12-14", label: "14–18 Dec" },
-  { start: "2026-12-21", label: "21–24 Dec" },
-  { start: "2026-12-28", label: "28–31 Dec" },
-];
+/** The next payment run: the invoices that have to go out by its Friday are paid this week. */
+export const PLAN_WEEK = { start: "2026-12-07", end: "2026-12-11" };
 
 export const PLAN_DEFAULTS = {
-  monthly: 15000,
-  weekly: [2500, 5000, 3500, 4000],
-  /** % weight of the due date; the amount gets the rest. */
-  wDue: 70,
   /** Reminder, business days before the pay day. */
   lead: 2,
 };

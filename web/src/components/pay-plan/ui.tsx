@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { usePlanToast } from "./store";
 
 const icon = (size: number, sw: number, children: ReactNode) => (
@@ -55,33 +55,6 @@ export function PlanToastHost() {
           )}
         </div>
       )}
-    </div>
-  );
-}
-
-/** A CHF amount that is applied on blur or Enter, not on every keystroke. */
-export function AmountInput({ id, value, step, onCommit }: { id: string; value: number; step: number; onCommit: (v: number) => void }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const commit = () => {
-    if (draft != null) onCommit(+draft);
-    setDraft(null);
-  };
-  return (
-    <div className="pp-in">
-      <span>CHF</span>
-      <input
-        id={id}
-        type="number"
-        min={0}
-        step={step}
-        inputMode="numeric"
-        value={draft ?? String(value)}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-        }}
-      />
     </div>
   );
 }
