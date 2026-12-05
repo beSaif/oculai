@@ -43,18 +43,6 @@ const NAV: NavItem[] = [
     label: "Overview",
     icon: svg(
       <>
-        <rect x="3" y="3" width="7" height="9" rx="1" />
-        <rect x="14" y="3" width="7" height="5" rx="1" />
-        <rect x="14" y="12" width="7" height="9" rx="1" />
-        <rect x="3" y="16" width="7" height="5" rx="1" />
-      </>,
-    ),
-  },
-  {
-    href: routes.payPlan,
-    label: "Pay plan",
-    icon: svg(
-      <>
         <rect x="3" y="5" width="18" height="16" rx="2" />
         <path d="M3 10h18" />
         <path d="M8 3v4" />

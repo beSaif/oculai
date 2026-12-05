@@ -120,7 +120,9 @@
 .pp-chip-k { display: inline-block; width: 18px; height: 10px; border-radius: 3px; border: 1px dashed #a3a3a3; background: #fff; }
 .pp-chip-k.is-s { border: 1px solid var(--pp-ink); background: var(--pp-ink); }
 .pp-due-k { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--pp-red); }
-.pp-cal-g { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.55fr)) 128px; border-top: 1px solid var(--pp-line); }
+.pp-cal-wrap { overflow: visible; }
+@media (max-width: 1080px) { .pp-cal-wrap { overflow-x: auto; } }
+.pp-cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 136px; min-width: 880px; border-top: 1px solid var(--pp-line); }
 .pp-cal-hd { padding: 8px 10px; font-size: 12px; font-weight: 500; color: var(--pp-mut); border-left: 1px solid var(--pp-soft); }
 .pp-cal-hd:first-child { border-left: 0; }
 .pp-day { position: relative; min-height: 104px; padding: 6px 6px 8px; border-top: 1px solid var(--pp-soft); border-left: 1px solid var(--pp-soft); display: flex; flex-direction: column; gap: 4px; transition: background 150ms, box-shadow 150ms; }

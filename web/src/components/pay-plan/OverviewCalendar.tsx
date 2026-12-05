@@ -1,90 +1,294 @@
 "use client";
 
 import Link from "next/link";
-import { findDoc, sourceLabel, vendorHistory, viewOf, type DocCheckKey } from "@/lib/dataset";
+import { useEffect, useMemo, useState } from "react";
+import { DivergingRiskBar, riskColor, riskPillClasses } from "@/components/risk/RiskVisuals";
+import { QUEUE_AS_OF } from "@/lib/constants";
+import { sourceLabel, type DocRow } from "@/lib/dataset";
 import { useDataset, useRows } from "@/lib/dataset-store";
-import { dmy, fmt } from "@/lib/format";
+import { fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import "./pay-plan.css";
 
-const RULE_LABELS: Record<DocCheckKey, string> = {
-  vendor: "Unknown or missing vendor UID",
-  duplicate: "Duplicate already-paid invoice",
-  blacklist: "Blacklisted vendor, UID or IBAN",
-  iban: "Invalid IBAN checksum or mismatch",
-  amounts: "Printed VAT math or amount error",
-  complete: "Missing required header field",
-  reference: "Invalid QR / RF payment reference",
-  dates: "Due date before issue date",
-};
+type CalFilter = "all" | "pay" | "not_pay" | "high";
 
-/** Real-data Risk, Shield & Historical Spend-Spike Overview over the active dataset. */
+const MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH_FULL = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const LEGAL_SUFFIX = /\b(AG|SA|GmbH|Sàrl|Sagl|S\.à r\.l\.|S\.p\.A\.|S\.A\.|Ltd)\b/gi;
+
+function shortName(name: string): string {
+  const cleaned = name.replace(LEGAL_SUFFIX, "").replace(/\s+/g, " ").trim();
+  return cleaned || name;
+}
+
+function monthRange(ym: string) {
+  const [y, m] = ym.split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1));
+  const last = new Date(Date.UTC(y, m, 0));
+  const startDow = (first.getUTCDay() + 6) % 7; // 0 = Mon
+  const start = new Date(Date.UTC(y, m - 1, 1 - startDow));
+  const endDow = (last.getUTCDay() + 6) % 7;
+  const end = new Date(Date.UTC(y, m - 1, last.getUTCDate() + (6 - endDow)));
+  const totalDays = Math.round((+end - +start) / 86400000) + 1;
+  const rows = Math.round(totalDays / 7);
+  return { y, m, start, rows };
+}
+
+function isoUtc(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+function addDays(d: Date, n: number): Date {
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + n));
+}
+
+function compactMoney(cur: string, n: number): string {
+  if (n >= 100000) return `${cur} ${Math.round(n / 1000)}k`;
+  return `${cur} ${Math.round(n).toLocaleString("de-CH")}`;
+}
+
+/** Overview: every invoice deadline on one navigable calendar, powered by the live dataset & Risk Score. */
 export function OverviewScreen() {
   const S = useDataset();
   const rows = useRows();
   const srcLabel = sourceLabel(S.source);
 
-  const safe = rows.filter((r) => r.decision === "pay");
-  const blocked = rows.filter((r) => r.decision === "not_pay");
-  const safeChf = safe.reduce((s, r) => s + r.chf, 0);
-  const blockedChf = blocked.reduce((s, r) => s + r.chf, 0);
-  const overdueN = rows.filter((r) => r.risks.overdue).length;
-  const dueSoonN = rows.filter((r) => r.risks.dueSoon).length;
+  const [month, setMonth] = useState<string>(QUEUE_AS_OF.slice(0, 7));
+  const [filter, setFilter] = useState<CalFilter>("all");
+  const [popId, setPopId] = useState<string | null>(null);
+  const [expandedDays, setExpandedDays] = useState<Record<string, boolean>>({});
 
-  // Breakdown of blocked invoices & CHF by primary failing policy check.
-  const byRule = new Map<string, { label: string; count: number; chf: number }>();
-  for (const r of blocked) {
-    const k = r.failed ?? "complete";
-    const prev = byRule.get(k) ?? { label: RULE_LABELS[k] ?? k, count: 0, chf: 0 };
-    prev.count += 1;
-    prev.chf += r.chf;
-    byRule.set(k, prev);
+  // All distinct YYYY-MM months containing due dates, sorted chronologically.
+  const months = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of rows) {
+      if (!r.ds.due) continue;
+      const ym = r.ds.due.slice(0, 7);
+      counts.set(ym, (counts.get(ym) ?? 0) + 1);
+    }
+    if (!counts.has(QUEUE_AS_OF.slice(0, 7))) counts.set(QUEUE_AS_OF.slice(0, 7), 0);
+    return [...counts.entries()]
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([ym, count]) => ({ ym, count }));
+  }, [rows]);
+
+  const activeMonth = months.some((x) => x.ym === month) ? month : (months[months.length - 1]?.ym ?? QUEUE_AS_OF.slice(0, 7));
+  const monthIdx = months.findIndex((x) => x.ym === activeMonth);
+
+  const filtered = useMemo(() => {
+    return rows.filter((r) => {
+      if (filter === "pay") return r.decision === "pay";
+      if (filter === "not_pay") return r.decision === "not_pay";
+      if (filter === "high") return r.risks.score >= 70;
+      return true;
+    });
+  }, [rows, filter]);
+
+  const byDay = useMemo(() => {
+    const map = new Map<string, DocRow[]>();
+    for (const r of filtered) {
+      if (!r.ds.due) continue;
+      const list = map.get(r.ds.due) ?? [];
+      list.push(r);
+      map.set(r.ds.due, list);
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => b.risks.score - a.risks.score || b.chf - a.chf);
+    }
+    return map;
+  }, [filtered]);
+
+  // Close chip popover on outside click or Escape.
+  useEffect(() => {
+    if (!popId) return;
+    const down = (e: MouseEvent) => {
+      if (!(e.target instanceof Element) || !e.target.closest(".pp-pop, [data-chip]")) setPopId(null);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPopId(null);
+    };
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("mousedown", down);
+      document.removeEventListener("keydown", key);
+    };
+  }, [popId]);
+
+  const { y, m, start, rows: calRows } = monthRange(activeMonth);
+  const monthLabel = `${MONTH_FULL[m - 1]} ${y}`;
+
+  // Stats for active month
+  const monthRows = filtered.filter((r) => r.ds.due?.startsWith(activeMonth));
+  const monthPay = monthRows.filter((r) => r.decision === "pay");
+  const monthBlocked = monthRows.filter((r) => r.decision === "not_pay");
+  const monthPayChf = monthPay.reduce((s, r) => s + r.chf, 0);
+  const monthBlockedChf = monthBlocked.reduce((s, r) => s + r.chf, 0);
+  const overdueAll = rows.filter((r) => r.risks.overdue).length;
+
+  const cells: React.ReactNode[] = [];
+  for (let r = 0; r < calRows; r++) {
+    let wkPayChf = 0;
+    let wkBlkChf = 0;
+    let wkCount = 0;
+
+    for (let c = 0; c < 7; c++) {
+      const d = addDays(start, r * 7 + c);
+      const k = isoUtc(d);
+      const dayItems = byDay.get(k) ?? [];
+      for (const item of dayItems) {
+        wkCount += 1;
+        if (item.decision === "pay") wkPayChf += item.chf;
+        else wkBlkChf += item.chf;
+      }
+
+      const isOut = d.getUTCMonth() !== m - 1;
+      const isOff = c >= 5;
+      const isToday = k === QUEUE_AS_OF;
+      const cls = ["pp-day", isOut ? "is-out" : "", isOff ? "is-off" : "", isToday ? "is-today" : ""].filter(Boolean).join(" ");
+
+      const showAll = !!expandedDays[k];
+      const visible = showAll ? dayItems : dayItems.slice(0, 3);
+      const openItem = dayItems.find((x) => x.id === popId);
+
+      cells.push(
+        <div key={k} className={cls}>
+          <div className="pp-day-h">
+            <span className="pp-day-n">
+              {d.getUTCDate()}
+              {d.getUTCDate() === 1 ? ` ${MO[d.getUTCMonth()]}` : ""}
+            </span>
+            {isToday ? (
+              <span className="pp-tag">Ref date</span>
+            ) : dayItems.length > 0 ? (
+              <span className="num text-[10px] text-muted">{dayItems.length} due</span>
+            ) : null}
+          </div>
+
+          {visible.map((x) => {
+            const isPay = x.decision === "pay";
+            return (
+              <button
+                key={x.id}
+                type="button"
+                data-chip={x.id}
+                onClick={() => setPopId(popId === x.id ? null : x.id)}
+                title={`${x.vendor} · ${x.cur} ${fmt(x.total)} · Risk ${x.risks.score} (${x.risks.band})`}
+                className={`pp-chip !cursor-pointer ${isPay ? "is-s" : "!border-[#f5c2c0] !bg-[#fef2f2] !text-[#b42318]"} ${popId === x.id ? "is-on" : ""}`}
+              >
+                <span className="flex w-full items-baseline justify-between gap-1">
+                  <span className="pp-chip-v">{shortName(x.vendor)}</span>
+                  <span
+                    className={`num flex-none text-[10px] font-semibold ${
+                      isPay ? (x.risks.score >= 70 ? "text-[#fca5a5]" : "text-white/80") : riskColor(x.risks.band)
+                    }`}
+                  >
+                    R{x.risks.score}
+                  </span>
+                </span>
+                <span className="pp-chip-a num">{x.ds.noTotal ? "No total" : compactMoney(x.cur, x.total)}</span>
+              </button>
+            );
+          })}
+
+          {dayItems.length > 3 && (
+            <button
+              type="button"
+              onClick={() => setExpandedDays((prev) => ({ ...prev, [k]: !prev[k] }))}
+              className="mt-0.5 rounded border border-line bg-page px-1.5 py-0.5 text-left text-[11px] font-medium text-muted hover:text-ink"
+            >
+              {showAll ? "Show fewer" : `+${dayItems.length - 3} more deadlines`}
+            </button>
+          )}
+
+          {openItem && (
+            <div
+              className={`pp-pop ${c >= 4 ? "pp-pop-r" : ""} ${r >= calRows - 2 ? "!top-auto !bottom-[calc(100%-6px)]" : ""}`}
+              role="dialog"
+              aria-label={`${openItem.vendor} deadline`}
+            >
+              <div className="pp-pop-h">
+                <div className="min-w-0">
+                  <div className="truncate font-semibold text-ink">{openItem.vendor}</div>
+                  <div className="mono text-[11px] text-muted">{openItem.number}</div>
+                </div>
+                <button type="button" className="pp-x" onClick={() => setPopId(null)} aria-label="Close">
+                  ×
+                </button>
+              </div>
+
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="pp-pop-amt num">
+                  {openItem.cur} {fmt(openItem.total)}
+                </span>
+                <span className={`num rounded-full border px-2 py-0.5 text-[11px] font-semibold ${riskPillClasses(openItem.risks.band)}`}>
+                  {openItem.risks.score} {openItem.risks.band} risk
+                </span>
+              </div>
+
+              <div className="rounded-lg border border-line bg-page/60 p-2">
+                <DivergingRiskBar model={openItem.risks.model} payment={openItem.risks.payment} />
+                <div className="num mt-1 flex justify-between text-[11px] text-muted">
+                  <span className="text-[#6d28d9]">
+                    Model {openItem.risks.model} (OCR {openItem.risks.mOcr} · LLM {openItem.risks.mLlm})
+                  </span>
+                  <span className="text-[#0369a1]">Payment {openItem.risks.payment}</span>
+                </div>
+              </div>
+
+              <div className={`pp-pop-st ${openItem.decision === "pay" ? "is-s" : "!bg-[#fef2f2] !text-[#b42318]"}`}>
+                {openItem.decision === "pay" ? "Pay · checks cleared" : `Don't pay · ${openItem.ds.issue}`}
+              </div>
+
+              <p className="pp-pop-fit">{openItem.risks.dueNote}</p>
+
+              <div className="pp-pop-a">
+                <Link href={routes.invoice(openItem.id)} className="pp-btn pp-btn-p no-underline">
+                  Open invoice →
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>,
+      );
+    }
+
+    const wkTotal = wkPayChf + wkBlkChf;
+    const payPct = wkTotal > 0 ? Math.round((wkPayChf / wkTotal) * 100) : 0;
+    cells.push(
+      <div key={`w${r}`} className="pp-cal-w">
+        <span className="pp-sub">{wkCount ? `${wkCount} deadline${wkCount === 1 ? "" : "s"}` : "No deadlines"}</span>
+        <span className="num text-[13px]">{wkTotal > 0 ? `CHF ${Math.round(wkTotal).toLocaleString("de-CH")}` : "—"}</span>
+        {wkTotal > 0 && (
+          <>
+            <span className="pp-bar" title={`Pay ${payPct}% · Don't pay ${100 - payPct}%`}>
+              <i className="pp-seg pp-seg-s" style={{ width: `${payPct}%` }} />
+              {wkBlkChf > 0 && <i className="pp-seg" style={{ width: `${100 - payPct}%` }} />}
+            </span>
+            <span className="pp-sub num text-[11px]">
+              {wkPayChf > 0 ? `Pay ${Math.round(wkPayChf / 1000)}k` : "Pay 0"}
+              {wkBlkChf > 0 ? ` · Blk ${Math.round(wkBlkChf / 1000)}k` : ""}
+            </span>
+          </>
+        )}
+      </div>,
+    );
   }
-  const ruleBars = [...byRule.values()].sort((a, b) => b.count - a.count || b.chf - a.chf);
-  const maxRuleCount = Math.max(1, ...ruleBars.map((x) => x.count));
 
-  // Real historical spend spikes: compare current invoice against ElsinoreDB paid_invoices vendor avg (>= 2 past bills).
-  const spikes = rows
-    .map((r) => {
-      const doc = findDoc(r.id);
-      if (!doc) return null;
-      const v = viewOf(doc.rec, doc.split, S.edits[r.id]);
-      const hist = vendorHistory(v.flat.uid);
-      if (!hist || hist.count < 2 || hist.avgChf <= 0 || r.chf <= 0) return null;
-      const ratio = r.chf / hist.avgChf;
-      if (ratio < 2.0) return null;
-      return { r, histCount: hist.count, avgChf: hist.avgChf, ratio };
-    })
-    .filter((x): x is NonNullable<typeof x> => x !== null)
-    .sort((a, b) => b.ratio - a.ratio);
-
-  // Real due-date maturity buckets (zero fake dates).
-  const buckets = [
-    {
-      label: "Overdue · 2024–2025",
-      items: rows.filter((r) => (r.ds.due ?? "9999") < "2026-01-01"),
-      tone: "pp-red",
-    },
-    {
-      label: "Overdue · Jan–14 May 2026",
-      items: rows.filter((r) => {
-        const d = r.ds.due ?? "";
-        return d >= "2026-01-01" && d < "2026-05-15";
-      }),
-      tone: "pp-red",
-    },
-    {
-      label: "Due <= 14d · 15–29 May 2026",
-      items: rows.filter((r) => r.risks.dueSoon),
-      tone: "",
-    },
-    {
-      label: "Upcoming · 30 May–Aug 2026",
-      items: rows.filter((r) => (r.ds.due ?? "") > "2026-05-29"),
-      tone: "",
-    },
-  ];
-  const maxBucketChf = Math.max(1, ...buckets.map((b) => b.items.reduce((s, x) => s + x.chf, 0)));
+  const refYm = QUEUE_AS_OF.slice(0, 7);
 
   return (
     <main className="pp mx-auto box-border max-w-[1520px] px-8 pt-6 pb-24 max-[720px]:p-4 max-[720px]:pb-24">
@@ -92,7 +296,7 @@ export function OverviewScreen() {
         <div>
           <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Overview</h1>
           <p className="m-0 mt-1 text-sm text-muted">
-            {srcLabel} ({rows.length} invoices) · real rule blocks, vendor spend-spike checks against 632 paid bills, and due-date maturity (ref 15.05.2026).
+            {srcLabel} · {rows.length} invoice deadlines across {months.length} months ({overdueAll} overdue relative to 15.05.2026). Click any deadline to inspect risk or open the invoice.
           </p>
         </div>
         <Link href={routes.inbox} className="pp-btn pp-btn-s no-underline">
@@ -100,118 +304,151 @@ export function OverviewScreen() {
         </Link>
       </div>
 
-      {/* Top 4 summary cards */}
-      <div className="mb-4 grid grid-cols-4 gap-3 max-[1000px]:grid-cols-2 max-[640px]:grid-cols-1">
-        <div className="pp-card px-4 py-3.5">
-          <div className="text-xs font-medium text-stop">Blocked by checks</div>
-          <div className="num mt-1 text-xl leading-7 font-medium text-ink">CHF {fmt(blockedChf)}</div>
-          <div className="num text-xs text-muted">{blocked.length} of {rows.length} invoices stopped</div>
+      {/* Compact month & status KPI bar */}
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="pp-card px-4 py-3">
+          <div className="text-[11px] font-medium tracking-wide text-muted uppercase">{monthLabel} deadlines</div>
+          <div className="num mt-1 text-xl font-medium text-ink">{monthRows.length} bills</div>
+          <div className="num mt-0.5 text-xs text-muted">
+            CHF {fmt(monthPayChf + monthBlockedChf)} total
+          </div>
         </div>
-        <div className="pp-card px-4 py-3.5">
-          <div className="text-xs font-medium text-[#166534]">Approved (Pay)</div>
-          <div className="num mt-1 text-xl leading-7 font-medium text-ink">CHF {fmt(safeChf)}</div>
-          <div className="num text-xs text-muted">{safe.length} ready in Pay plan</div>
+        <div className="pp-card px-4 py-3">
+          <div className="text-[11px] font-medium tracking-wide text-[#166534] uppercase">Approved (Pay)</div>
+          <div className="num mt-1 text-xl font-medium text-[#166534]">{monthPay.length} bills</div>
+          <div className="num mt-0.5 text-xs text-muted">CHF {fmt(monthPayChf)} in {MO[m - 1]}</div>
         </div>
-        <div className="pp-card px-4 py-3.5">
-          <div className="text-xs font-medium text-muted">Payment timing urgency</div>
-          <div className="num mt-1 text-xl leading-7 font-medium text-ink">{overdueN} overdue</div>
-          <div className="num text-xs text-muted">{dueSoonN} due within 14 days</div>
+        <div className="pp-card px-4 py-3">
+          <div className="text-[11px] font-medium tracking-wide text-[#b42318] uppercase">Blocked (Don’t pay)</div>
+          <div className="num mt-1 text-xl font-medium text-[#b42318]">{monthBlocked.length} bills</div>
+          <div className="num mt-0.5 text-xs text-muted">CHF {fmt(monthBlockedChf)} stopped</div>
         </div>
-        <div className="pp-card px-4 py-3.5">
-          <div className="text-xs font-medium text-muted">Vendor spend spikes (≥ 2×)</div>
-          <div className="num mt-1 text-xl leading-7 font-medium text-ink">{spikes.length} flagged</div>
-          <div className="num text-xs text-muted">vs vendor average in 632 paid_invoices</div>
+        <div className="pp-card px-4 py-3">
+          <div className="text-[11px] font-medium tracking-wide text-muted uppercase">Queue overdue</div>
+          <div className="num mt-1 text-xl font-medium text-[#b42318]">{overdueAll} bills</div>
+          <div className="mt-0.5 text-xs text-muted">Before reference date 15.05.2026</div>
         </div>
       </div>
 
-      {/* Due-date maturity across actual dataset dates */}
-      <section aria-labelledby="ov-mat" className="pp-card pp-budget">
+      <section aria-labelledby="ov-cal-h" className="pp-card pp-cal">
         <div className="pp-head">
           <div>
-            <h2 id="ov-mat" className="pp-h">Due-date maturity across real invoices</h2>
-            <p className="pp-p">Real extracted due dates across the active {srcLabel.toLowerCase()}, grouped relative to 15.05.2026.</p>
+            <h2 id="ov-cal-h" className="pp-h">
+              {monthLabel}
+              <span className="num text-[13px] font-normal text-muted">{monthRows.length} due</span>
+            </h2>
+            <p className="pp-p">Real invoice due dates from your active split. Dark chips pass checks (Pay); red chips fail a check (Don’t pay).</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 rounded-lg border border-line-strong bg-white p-0.5">
+              <button
+                type="button"
+                aria-label="Previous month with deadlines"
+                disabled={monthIdx <= 0}
+                onClick={() => monthIdx > 0 && setMonth(months[monthIdx - 1].ym)}
+                className="h-7 rounded-md border-0 bg-transparent px-2 text-sm text-body hover:bg-hover disabled:opacity-35"
+              >
+                ‹
+              </button>
+              <select
+                aria-label="Select month"
+                value={activeMonth}
+                onChange={(e) => {
+                  setMonth(e.target.value);
+                  setPopId(null);
+                }}
+                className="num h-7 border-0 bg-transparent px-1 text-[13px] font-medium text-ink outline-none"
+              >
+                {months.map((entry) => {
+                  const [yy, mm] = entry.ym.split("-").map(Number);
+                  return (
+                    <option key={entry.ym} value={entry.ym}>
+                      {MO[mm - 1]} {yy} ({entry.count})
+                    </option>
+                  );
+                })}
+              </select>
+              <button
+                type="button"
+                aria-label="Next month with deadlines"
+                disabled={monthIdx < 0 || monthIdx >= months.length - 1}
+                onClick={() => monthIdx >= 0 && monthIdx < months.length - 1 && setMonth(months[monthIdx + 1].ym)}
+                className="h-7 rounded-md border-0 bg-transparent px-2 text-sm text-body hover:bg-hover disabled:opacity-35"
+              >
+                ›
+              </button>
+            </div>
+
+            {activeMonth !== refYm && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMonth(refYm);
+                  setPopId(null);
+                }}
+                className="pp-btn pp-btn-s"
+              >
+                Jump to May 2026
+              </button>
+            )}
           </div>
         </div>
-        <div className="pp-weeks">
-          {buckets.map((b) => {
-            const totalChf = b.items.reduce((s, x) => s + x.chf, 0);
-            const blockedN = b.items.filter((x) => x.decision === "not_pay").length;
-            const pct = Math.min(100, Math.round((totalChf / maxBucketChf) * 100));
-            return (
-              <div key={b.label} className="pp-wk">
-                <div className={`pp-wk-l ${b.tone}`}>{b.label}</div>
-                <div className="num text-base font-medium text-ink">{b.items.length} invoices</div>
-                <div className="pp-bar" aria-hidden="true">
-                  <i className="pp-seg pp-seg-s" style={{ width: `${pct}%` }} />
-                </div>
-                <div className="pp-wk-f num">
-                  <span>CHF {fmt(totalChf)}</span>
-                  <span>{blockedN} blocked</span>
-                </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-2.5">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter deadlines">
+            {(
+              [
+                ["all", "All due"],
+                ["pay", "Pay only"],
+                ["not_pay", "Blocked only"],
+                ["high", "High risk 70+"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={filter === k}
+                onClick={() => {
+                  setFilter(k);
+                  setPopId(null);
+                }}
+                className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
+                  filter === k ? "border-ink bg-ink text-white" : "border-[#d4d4d4] bg-white text-body hover:bg-hover"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="pp-cal-tools">
+            <span className="pp-legend-i">
+              <i className="pp-chip-k is-s" />
+              Pay
+            </span>
+            <span className="pp-legend-i">
+              <i className="pp-chip-k !border-[#f5c2c0] !bg-[#fef2f2]" />
+              Blocked
+            </span>
+            <span className="pp-legend-i">
+              <span className="num text-[11px] font-medium text-ink">R##</span>
+              Risk Score
+            </span>
+          </div>
+        </div>
+
+        <div className="pp-cal-wrap">
+          <div className="pp-cal-g" role="grid" aria-label={monthLabel}>
+            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Week total"].map((w) => (
+              <div key={w} className="pp-cal-hd" role="columnheader">
+                {w}
               </div>
-            );
-          })}
+            ))}
+            {cells}
+          </div>
         </div>
       </section>
-
-      <div className="pp-side">
-        {/* Blocked breakdown by failing rule */}
-        <section aria-labelledby="ov-blk" className="pp-card">
-          <div className="pp-head">
-            <div>
-              <h2 id="ov-blk" className="pp-h">Why money was blocked ({blocked.length})</h2>
-              <p className="pp-p">Every refusal traced directly to ElsinoreDB, Swiss QR/IBAN, dates, or Stage-2 VAT checks.</p>
-            </div>
-            <Link href={`${routes.inbox}?tab=dontpay`} className="pp-btn pp-btn-s no-underline">
-              Inspect Don&apos;t pay
-            </Link>
-          </div>
-          <ul className="m-0 list-none px-5 pb-4">
-            {ruleBars.map((rb) => (
-              <li key={rb.label} className="border-t border-[rgba(23,23,23,0.06)] py-2.5">
-                <div className="mb-1 flex items-baseline justify-between gap-2 text-[13px]">
-                  <span className="font-medium text-ink">{rb.label}</span>
-                  <span className="num text-muted">
-                    {rb.count} · CHF {fmt(rb.chf)}
-                  </span>
-                </div>
-                <div className="pp-bar" aria-hidden="true">
-                  <i className="pp-seg pp-seg-s" style={{ width: `${Math.round((rb.count / maxRuleCount) * 100)}%` }} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* Vendor historical spend-spike radar */}
-        <section aria-labelledby="ov-spk" className="pp-card">
-          <div className="pp-head">
-            <div>
-              <h2 id="ov-spk" className="pp-h">Historical spend spikes ({spikes.length})</h2>
-              <p className="pp-p">Bills at least 2× higher than that vendor&apos;s average across 632 past payments.</p>
-            </div>
-          </div>
-          <ul className="pp-out max-h-[380px] overflow-auto">
-            {spikes.slice(0, 12).map(({ r, histCount, avgChf, ratio }) => (
-              <li key={r.id}>
-                <Link href={routes.invoice(r.id)} className="pp-v truncate">
-                  {r.vendor}
-                  <span className="pp-sub num">
-                    {r.number} · {histCount} past avg CHF {fmt(avgChf)}
-                  </span>
-                </Link>
-                <span className="num text-right font-medium text-ink">
-                  {r.cur} {fmt(r.total)}
-                  <span className="pp-sub">{ratio.toFixed(1)}× avg · {r.ds.due ? dmy(r.ds.due) : "—"}</span>
-                </span>
-                <span className="text-xs font-medium text-review">
-                  {r.decision === "pay" ? "Pay · spike" : r.ds.issue}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
     </main>
   );
 }
