@@ -188,9 +188,7 @@ function DueCalendar() {
           <span className="pp-legend-i">
             <i className="pp-chip-k pp-inv is-stop" />
             Don’t pay
-          </span>
-          <span className="pp-legend-i">Drag a Pay invoice to set its pay day</span>
-        </div>
+          </span>        </div>
       </div>
       <div className="pp-cal-g" role="grid" aria-label={monthName}>
         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => (
