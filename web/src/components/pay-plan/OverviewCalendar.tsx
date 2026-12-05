@@ -62,7 +62,6 @@ function PayCalendar() {
   }, [pop]);
 
   const items = R.acc.filter((x) => x.day && (x.how === "scheduled" || p.ghosts));
-  const nSched = R.acc.filter((x) => x.how === "scheduled").length;
 
   const cells = [];
   for (let r = 0; r < rows; r++) {
@@ -165,7 +164,7 @@ function PayCalendar() {
       <div className="pp-head">
         <div className="pp-cal-nav">
           <h2 id="pp-c" className="pp-h">
-            {monthName} <span className="mono text-[13px] text-muted">{nSched} scheduled</span>
+            {monthName}
           </h2>
           <button type="button" className="pp-btn pp-nav-b" aria-label="Previous month" onClick={() => goMonth(-1)}>
             ‹
