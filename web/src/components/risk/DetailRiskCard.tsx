@@ -5,7 +5,7 @@ import type { DocRisks } from "@/lib/dataset";
 import { DivergingRiskBar, riskColor } from "./RiskVisuals";
 
 export function DetailRiskCard({ risks }: { risks: DocRisks }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const [showMath, setShowMath] = useState(false);
 
   return (
