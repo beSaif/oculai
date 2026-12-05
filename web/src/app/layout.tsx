@@ -15,7 +15,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Aocul AI",
+  title: "OculAI",
   description: "Accounts-payable review: read each invoice and decide whether to pay it.",
 };
 

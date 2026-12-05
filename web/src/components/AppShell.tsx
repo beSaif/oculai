@@ -111,7 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13" />
               </svg>
             </span>
-            Aocul AI
+            OculAI
           </Link>
 
           <nav aria-label="Main" className="flex flex-wrap gap-0.5 min-[901px]:flex-none min-[901px]:flex-col min-[901px]:flex-nowrap">

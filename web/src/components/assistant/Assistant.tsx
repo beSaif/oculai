@@ -418,7 +418,7 @@ export function Assistant() {
               <div className="flex items-center gap-1.5 text-[12px] leading-4 text-muted">
                 <span aria-hidden="true" className="size-1.5 flex-none rounded-full bg-live" />
                 <span className="truncate">
-                  {S.meta?.live ? `Connected · ${S.meta.model}` : "Connected · Aocul AI risk & checks engine"}
+                  {S.meta?.live ? `Connected · ${S.meta.model}` : "Connected · OculAI risk & checks engine"}
                 </span>
               </div>
             </div>

@@ -15,7 +15,7 @@ export function riskPillClasses(band: RiskBand): string {
 }
 
 /**
- * Diverging center-tick risk meter matching the Aocul AI Risk Score design:
+ * Diverging center-tick risk meter matching the OculAI Risk Score design:
  * purple Model uncertainty grows left from center; blue Payment exposure grows right from center.
  */
 export function DivergingRiskBar({

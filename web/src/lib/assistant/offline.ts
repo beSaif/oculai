@@ -3,7 +3,7 @@ import type { ChatEvent, ToolCall, WireMessage } from "./protocol";
 import { PAGES, type PageName } from "./tool-defs";
 
 /**
- * Local deterministic assistant engine connected to the Aocul AI tool layer:
+ * Local deterministic assistant engine connected to the OculAI tool layer:
  * answers queries on Risk Scores, 8 deterministic checks, deadlines, OCR/VAT
  * telemetry, and vendor spend history using the same browser-side tools as
  * remote Apertus tool-calling.

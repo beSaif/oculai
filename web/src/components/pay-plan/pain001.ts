@@ -21,7 +21,7 @@ export function generatePain001Xml(
   debtorIban = "CH9300762011623852957",
 ): string {
   const now = new Date().toISOString().replace(/\.\d+Z$/, "Z");
-  const msgId = `AOCUL-${now.replace(/[^0-9]/g, "").slice(0, 14)}`;
+  const msgId = `OCUL-${now.replace(/[^0-9]/g, "").slice(0, 14)}`;
   const ctrlSum = items.reduce((s, x) => s + x.total, 0).toFixed(2);
   const txs = items
     .map((x, idx) => {
