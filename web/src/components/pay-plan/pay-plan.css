@@ -171,3 +171,12 @@
 /* toast host (the replica put it in the app shell) */
 .pp-toast-host { position: fixed; right: 16px; bottom: 24px; left: 16px; z-index: 50; display: flex; justify-content: center; pointer-events: none; }
 .pp-toast b { font-weight: 500; color: #fca5a5; }
+
+/* Overview: invoices on their due date, coloured by decision */
+.pp-inv { border-style: solid; }
+.pp-inv.is-pay { border-color: #bbf7d0; background: #f0fdf4; color: #14532d; }
+.pp-inv.is-stop { border-color: #fecdca; background: #fef3f2; color: #7a1d14; }
+.pp-inv.is-done { opacity: 0.6; }
+.pp-chip.pp-inv:hover { border-color: currentColor; }
+.pp-more { align-self: flex-start; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 11px; line-height: 16px; color: var(--pp-mut); cursor: pointer; }
+.pp-more:hover { color: var(--pp-ink); text-decoration: underline; }

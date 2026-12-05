@@ -1,149 +1,163 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { PLAN_HOLIDAYS } from "@/data/pay-plan";
-import "./pay-plan.css";
+import { useMemo, useState } from "react";
+import { sourceLabel, type DocRow } from "@/lib/dataset";
+import { useDataset, useRows } from "@/lib/dataset-store";
 import { routes } from "@/lib/routes";
-import { MO, TODAY, add, daysBetween, iso, isBiz, money, shortName, validDays } from "./model";
-import { planActions, usePlan } from "./store";
-import { PlanToastHost } from "./ui";
+import "./pay-plan.css";
+import { D, MO, TODAY, add, daysBetween, iso, isBiz, money, shortName } from "./model";
 
-/** Overview: every payment on one calendar, next to its due date. */
+/** Overview: every invoice of the data set shown in the Inbox, on its due date. */
 export function OverviewScreen() {
   return (
     <main className="pp mx-auto box-border max-w-[1520px] px-8 pt-6 pb-16 max-[720px]:px-4">
       <h1 className="m-0 mb-5 text-[28px] leading-9 font-medium text-ink">Overview</h1>
-      <PayCalendar />
-      <PlanToastHost />
+      <DueCalendar />
     </main>
   );
 }
 
-function PayCalendar() {
-  const { p, R } = usePlan();
-  /** The payment being dragged and the days it may land on. */
-  const [drag, setDrag] = useState<{ id: string; ok: Set<string> } | null>(null);
-  const [over, setOver] = useState<string | null>(null);
-  /** The month on screen, as its first day. Opens on this month. */
-  const [month, setMonth] = useState(() => new Date(TODAY.getFullYear(), TODAY.getMonth(), 1));
-  const goMonth = (n: number) => {
-    setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+/** Cards shown in a day before it folds the rest behind "+N more". */
+const PER_DAY = 3;
+
+const STATUS_LABEL: Record<DocRow["status"], string> = { open: "Open", released: "Released", blocked: "Blocked" };
+
+const firstOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
+const monthKey = (d: Date) => iso(d).slice(0, 7);
+
+function DueCalendar() {
+  const { source } = useDataset();
+  const rows = useRows();
+
+  /** Invoices by due date (YYYY-MM-DD), largest amount first. */
+  const { byDay, noDue, start } = useMemo(() => {
+    const byDay = new Map<string, DocRow[]>();
+    let noDue = 0;
+    let latest: string | null = null;
+    for (const r of rows) {
+      const due = r.ds.due;
+      if (!due) {
+        noDue++;
+        continue;
+      }
+      const list = byDay.get(due);
+      if (list) list.push(r);
+      else byDay.set(due, [r]);
+      if (!latest || due > latest) latest = due;
+    }
+    byDay.forEach((l) => l.sort((a, b) => b.chf - a.chf));
+    // The month to open on: the latest one with a fair number of invoices, so the calendar isn't near empty.
+    const perMonth = new Map<string, number>();
+    byDay.forEach((l, k) => perMonth.set(k.slice(0, 7), (perMonth.get(k.slice(0, 7)) ?? 0) + l.length));
+    const months = [...perMonth.keys()].sort();
+    const start = [...months].reverse().find((m) => (perMonth.get(m) ?? 0) >= 10) ?? latest?.slice(0, 7) ?? null;
+    return { byDay, noDue, start };
+  }, [rows]);
+
+  /** The month picked with the arrows; until then, this month, or the start month if this one has no invoices. */
+  const [picked, setPicked] = useState<Date | null>(null);
+  /** The day whose "+N more" is unfolded. */
+  const [openDay, setOpenDay] = useState<string | null>(null);
+  const hasThisMonth = useMemo(() => [...byDay.keys()].some((k) => k.startsWith(monthKey(TODAY))), [byDay]);
+  const startMonth = start ? D(`${start}-01`) : firstOf(TODAY);
+  const month = picked ?? (hasThisMonth ? firstOf(TODAY) : startMonth);
+  const show = (m: Date) => {
+    setPicked(m);
+    setOpenDay(null);
   };
-  const isThisMonth = month.getFullYear() === TODAY.getFullYear() && month.getMonth() === TODAY.getMonth();
-  // The grid starts on the Monday on or before the 1st and runs to the Sunday after the last day.
+
   const gridStart = add(month, -((month.getDay() + 6) % 7));
   const monthEnd = new Date(month.getFullYear(), month.getMonth() + 1, 0);
-  const rows = Math.ceil((daysBetween(gridStart, monthEnd) + 1) / 7);
+  const weeks = Math.ceil((daysBetween(gridStart, monthEnd) + 1) / 7);
   const monthName = month.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 
-  const items = R.acc.filter((x) => x.day && (x.how === "scheduled" || p.ghosts));
+  const inMonth = [...byDay.entries()].filter(([k]) => k.startsWith(monthKey(month))).flatMap(([, l]) => l);
+  const toPay = inMonth.filter((r) => r.decision === "pay");
+  const toPayChf = toPay.reduce((a, r) => a + r.chf, 0);
 
   const cells = [];
-  for (let r = 0; r < rows; r++) {
+  for (let r = 0; r < weeks; r++) {
     for (let c = 0; c < 7; c++) {
       const d = add(gridStart, r * 7 + c);
       const k = iso(d);
-      const here = items.filter((x) => x.day && +x.day === +d);
-      // A due date gets its own line only when the invoice has no card on the calendar.
-      const dues = R.acc.filter((x) => +x.dueD === +d && !items.includes(x));
+      const here = byDay.get(k) ?? [];
+      const open = openDay === k;
+      const shown = open ? here : here.slice(0, PER_DAY);
       const cls = ["pp-day"];
       if (d.getMonth() !== month.getMonth()) cls.push("is-out");
       if (!isBiz(d)) cls.push("is-off");
       if (+d === +TODAY) cls.push("is-today");
-      if (drag) cls.push(drag.ok.has(k) ? "can-drop" : "no-drop");
-      if (drag && over === k) cls.push("is-over");
-      const canDrop = !!drag && drag.ok.has(k);
       cells.push(
-        <div
-          key={k}
-          className={cls.join(" ")}
-          onDragOver={(e) => {
-            if (!canDrop) return;
-            e.preventDefault();
-            if (over !== k) setOver(k);
-          }}
-          onDragLeave={() => over === k && setOver(null)}
-          onDrop={(e) => {
-            if (!drag || !canDrop) return;
-            e.preventDefault();
-            const id = drag.id;
-            setDrag(null);
-            setOver(null);
-            planActions.moveTo(id, k);
-          }}
-        >
+        <div key={k} className={cls.join(" ")}>
           <div className="pp-day-h">
             <span className="pp-day-n">
               {d.getDate()}
               {d.getDate() === 1 ? " " + MO[d.getMonth()] : ""}
             </span>
-            {+d === +TODAY ? <span className="pp-tag">Today</span> : PLAN_HOLIDAYS.has(k) ? <span className="pp-tag">Holiday</span> : null}
+            {+d === +TODAY && <span className="pp-tag">Today</span>}
           </div>
-          {here.map((x) => (
+          {shown.map((x) => (
             <Link
               key={x.id}
               href={routes.invoice(x.id)}
-              data-chip={x.id}
-              draggable
-              className={"pp-chip" + (x.how === "scheduled" ? " is-s" : "")}
-              title={`${x.v} · ${x.no} · ${money(x.amt, x.cur)}. Open the invoice, or drag to another day.`}
-              onDragStart={(e) => {
-                e.dataTransfer.effectAllowed = "move";
-                e.dataTransfer.setData("text/plain", x.id);
-                setDrag({ id: x.id, ok: new Set(validDays(x).map(iso)) });
-              }}
-              onDragEnd={() => {
-                setDrag(null);
-                setOver(null);
-              }}
+              className={`pp-chip pp-inv ${x.decision === "pay" ? "is-pay" : "is-stop"}${x.status !== "open" ? " is-done" : ""}`}
+              title={`${x.vendor} · ${x.number} · ${money(x.total, x.cur)} · ${x.decision === "pay" ? "Pay" : "Don't pay"} · ${STATUS_LABEL[x.status]}`}
             >
-              <span className="pp-chip-v">{shortName(x.v)}</span>
-              <span className="pp-chip-a num">{money(x.amt, x.cur)}</span>
-              <span className="pp-chip-a num">
-                Due {x.dueD.getDate()} {MO[x.dueD.getMonth()]}
+              <span className="pp-chip-v">{shortName(x.vendor)}</span>
+              <span className="pp-chip-a num">{x.ds.noTotal ? "No total" : money(x.total, x.cur)}</span>
+              <span className="pp-chip-a">
+                {x.decision === "pay" ? "Pay" : "Don’t pay"}
+                {x.status !== "open" && ` · ${STATUS_LABEL[x.status]}`}
               </span>
             </Link>
           ))}
-          {dues.map((x) => (
-            <span key={x.id} className="pp-due" title={`${x.v} is due`}>
-              Due · {shortName(x.v)}
-            </span>
-          ))}
+          {here.length > PER_DAY && (
+            <button type="button" className="pp-more" onClick={() => setOpenDay(open ? null : k)} aria-expanded={open}>
+              {open ? "Show less" : `+${here.length - PER_DAY} more`}
+            </button>
+          )}
         </div>,
       );
     }
   }
 
   return (
-    <section aria-labelledby="pp-c" className={"pp-card pp-cal" + (drag ? " is-dragging" : "")}>
+    <section aria-labelledby="pp-c" className="pp-card pp-cal">
       <div className="pp-head">
-        <div className="pp-cal-nav">
-          <h2 id="pp-c" className="pp-h">
-            {monthName}
-          </h2>
-          <button type="button" className="pp-btn pp-nav-b" aria-label="Previous month" onClick={() => goMonth(-1)}>
-            ‹
-          </button>
-          <button type="button" className="pp-btn pp-nav-b" aria-label="Next month" onClick={() => goMonth(1)}>
-            ›
-          </button>
-          {!isThisMonth && (
-            <button type="button" className="pp-btn pp-nav-b" onClick={() => goMonth((TODAY.getFullYear() - month.getFullYear()) * 12 + TODAY.getMonth() - month.getMonth())}>
-              Today
+        <div>
+          <div className="pp-cal-nav">
+            <h2 id="pp-c" className="pp-h">
+              {monthName}
+            </h2>
+            <button type="button" className="pp-btn pp-nav-b" aria-label="Previous month" onClick={() => show(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
+              ‹
             </button>
-          )}
+            <button type="button" className="pp-btn pp-nav-b" aria-label="Next month" onClick={() => show(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
+              ›
+            </button>
+            {+month !== +startMonth && (
+              <button type="button" className="pp-btn pp-nav-b" onClick={() => show(startMonth)}>
+                Back to {startMonth.toLocaleDateString("en-GB", { month: "short", year: "numeric" })}
+              </button>
+            )}
+          </div>
+          <p className="pp-p num">
+            {inMonth.length
+              ? `${inMonth.length} invoice${inMonth.length === 1 ? "" : "s"} due, ${toPay.length} to pay (${money(toPayChf)})`
+              : "No invoices due this month"}
+            . The {sourceLabel(source).toLowerCase()}, as in the Inbox{noDue > 0 ? `; ${noDue} have no due date` : ""}.
+          </p>
         </div>
         <div className="pp-cal-tools">
           <span className="pp-legend-i">
-            <i className="pp-chip-k is-s" />
-            Scheduled
+            <i className="pp-chip-k pp-inv is-pay" />
+            Pay
           </span>
-          <label className="pp-legend-i">
-            <input type="checkbox" checked={p.ghosts} onChange={(e) => planActions.setGhosts(e.target.checked)} />
-            <i className="pp-chip-k" />
-            Suggested
-          </label>
+          <span className="pp-legend-i">
+            <i className="pp-chip-k pp-inv is-stop" />
+            Don’t pay
+          </span>
         </div>
       </div>
       <div className="pp-cal-g" role="grid" aria-label={monthName}>
