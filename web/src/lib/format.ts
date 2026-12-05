@@ -1,4 +1,4 @@
-import { QUEUE_AS_OF } from "./constants";
+import { TODAY } from "./constants";
 
 /** Swiss number format: 12'400.00 */
 export function fmt(n: number): string {
@@ -6,13 +6,13 @@ export function fmt(n: number): string {
   return (n < 0 ? "-" : "") + int.replace(/\B(?=(\d{3})+(?!\d))/g, "'") + "." + dec;
 }
 
-const T0 = utc(QUEUE_AS_OF);
+const T0 = utc(TODAY);
 function utc(s: string): number {
   const [y, m, d] = s.slice(0, 10).split("-").map(Number);
   return Date.UTC(y, m - 1, d);
 }
 
-/** Days from QUEUE_AS_OF to the date (negative = overdue). */
+/** Days from TODAY to the date (negative = in the past). */
 export function days(s: string): number {
   return Math.round((utc(s) - T0) / 86400000);
 }

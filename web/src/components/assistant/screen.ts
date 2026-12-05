@@ -78,8 +78,10 @@ const PAGE_NAMES: [RegExp, string][] = [
   [/^\/overview/, "Overview"],
   [/^\/inbox/, "Inbox"],
   [/^\/invoices\//, "Invoice"],
+  [/^\/pay-plan/, "Pay plan"],
   [/^\/vendors/, "Vendors"],
   [/^\/audit/, "Audit log"],
+  [/^\/accuracy/, "Accuracy"],
   [/^\/settings/, "Settings"],
 ];
 

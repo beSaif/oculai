@@ -3,54 +3,54 @@
     "name": "inbox",
     "who": "",
     "from": 0,
-    "until": 8.4
+    "until": 13.167
   },
   {
     "name": "open",
     "who": "",
-    "from": 8.4,
-    "until": 16.467
+    "from": 13.167,
+    "until": 22.1
   },
   {
     "name": "read",
     "who": "",
-    "from": 16.467,
-    "until": 24.7
+    "from": 22.1,
+    "until": 34.433
   },
   {
     "name": "fields",
     "who": "",
-    "from": 24.7,
-    "until": 32.9
+    "from": 34.433,
+    "until": 44
   },
   {
     "name": "checks",
     "who": "",
-    "from": 32.9,
-    "until": 41.367
+    "from": 44,
+    "until": 58.567
   },
   {
     "name": "ask",
     "who": "",
-    "from": 41.367,
-    "until": 49.6
+    "from": 58.567,
+    "until": 70.167
   },
   {
     "name": "block",
     "who": "",
-    "from": 49.6,
-    "until": 54
+    "from": 70.167,
+    "until": 74.733
   },
   {
     "name": "payplan",
     "who": "",
-    "from": 54,
-    "until": 61.367
+    "from": 74.733,
+    "until": 81.933
   },
   {
     "name": "audit",
     "who": "",
-    "from": 61.367,
-    "until": 66.733
+    "from": 81.933,
+    "until": 87.533
   }
 ]
