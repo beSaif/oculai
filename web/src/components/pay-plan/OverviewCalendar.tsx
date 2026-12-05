@@ -7,7 +7,7 @@ import { D, MO, TODAY, add, daysBetween, fd, fitOn, iso, isBiz, money, prevBiz, 
 import { planActions, usePlan } from "./store";
 import { ICON, PlanToastHost } from "./ui";
 
-/** Overview: every payment on one calendar, next to its due date and the week’s budget. */
+/** Overview: every payment on one calendar, next to its due date. */
 export function OverviewScreen() {
   return (
     <main className="pp mx-auto box-border max-w-[1520px] px-8 pt-6 pb-16 max-[720px]:px-4">
@@ -140,23 +140,6 @@ function PayCalendar() {
         </div>,
       );
     }
-    const W = R.wk.find((W) => +W.s === +add(gridStart, r * 7));
-    cells.push(
-      W ? (
-        <div key={`w${r}`} className="pp-cal-w">
-          <span className="pp-sub">Week budget</span>
-          <span className={"num" + (W.used > W.budget + 0.005 ? " pp-red" : "")}>{money(W.used).replace("CHF ", "")}</span>
-          <span className="pp-sub num">of {money(W.budget)}</span>
-          <span className="pp-bar">
-            <i className="pp-seg pp-seg-s" style={{ width: `${W.budget ? Math.min(100, (W.used / W.budget) * 100) : 0}%` }} />
-          </span>
-        </div>
-      ) : (
-        <div key={`w${r}`} className="pp-cal-w">
-          <span className="pp-sub">Not planned</span>
-        </div>
-      ),
-    );
   }
 
   return (
@@ -200,7 +183,6 @@ function PayCalendar() {
             {w}
           </div>
         ))}
-        <div className="pp-cal-hd">Week</div>
         {cells}
       </div>
     </section>
