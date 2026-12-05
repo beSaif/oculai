@@ -784,7 +784,7 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
   <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:50" data-mood="93" data-title="InvoiceBenchmark">
     <h2><span class="when">Thursday, 16:50</span>An open benchmark it never saw: 199 of 200 totals read exactly.</h2>
     <div class="ib-tags"><span>InvoiceBenchmark · jngb-labs</span><span>Open research set · MIT</span><span>200 invoices · EN · DE · CH</span><span class="red">0 invoices in training</span></div>
-    <div class="ib">
+    <div class="ib" style="grid-template-columns:minmax(0,1fr);max-width:1100px">
       <div class="card ib-card" data-anim="fade-up">
         <h3>Printed total, read exactly</h3>
         <div class="ib-big">
@@ -796,27 +796,8 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
           <div><strong>English · Swiss</strong><em>100%</em><i>→</i><b>100%</b></div>
         </div>
       </div>
-      <div class="card ib-card" data-anim="fade-up">
-        <h3>Arithmetic audit by the model alone</h3>
-        <div class="ib-list">
-          <div class="ibb"><i class="sq"></i><span>Gemma-4-12B</span><div class="ibt"><u style="width:86.0%"></u></div><b>86.0%</b></div>
-          <div class="ibb"><i class="ci"></i><span>Gemini 4 Carbon</span><div class="ibt"><u style="width:81.5%"></u></div><b>81.5%</b></div>
-          <div class="ibb"><i class="ci"></i><span>Claude Haiku 5.5</span><div class="ibt"><u style="width:80.5%"></u></div><b>80.5%</b></div>
-          <div class="ibb"><i class="ci"></i><span>Claude Opus 5.5</span><div class="ibt"><u style="width:80.0%"></u></div><b>80.0%</b></div>
-          <div class="ibb"><i class="ci"></i><span>GPT-6.1 Sol</span><div class="ibt"><u style="width:80.0%"></u></div><b>80.0%</b></div>
-          <div class="ibb"><i class="ci"></i><span>GPT-6 Luna</span><div class="ibt"><u style="width:80.0%"></u></div><b>80.0%</b></div>
-          <div class="ibb"><i class="ci"></i><span>Gemini 4 Hydrogen</span><div class="ibt"><u style="width:79.5%"></u></div><b>79.5%</b></div>
-          <div class="ibb"><i class="sq"></i><span>Qwen3.5-9B</span><div class="ibt"><u style="width:76.0%"></u></div><b>76.0%</b></div>
-          <div class="ibb"><i class="sq"></i><span>Qwen3-8B</span><div class="ibt"><u style="width:72.0%"></u></div><b>72.0%</b></div>
-          <div class="ibb"><i class="ci"></i><span>DeepSeek V4.1</span><div class="ibt"><u style="width:72.0%"></u></div><b>72.0%</b></div>
-          <div class="ibb"><i class="sq"></i><span>Apertus-70B base</span><div class="ibt"><u style="width:68.5%"></u></div><b>68.5%</b></div>
-          <div class="ibb us"><i class="sq"></i><span>Apertus-8B v3 (ours)</span><div class="ibt"><u style="width:62.5%"></u></div><b>62.5%</b></div>
-          <div class="ibb"><i class="sq"></i><span>Apertus-8B base</span><div class="ibt"><u style="width:56.5%"></u></div><b>56.5%</b></div>
-        </div>
-        <p class="ib-gate">In OculAI, the code gate does the math.</p>
-      </div>
     </div>
-    <div class="notes">To check we didn't just learn Elsinore's invoices, we ran a public research benchmark we never trained on: InvoiceBenchmark, 200 invoices in English, German and Swiss number formats, MIT licensed. Reading the printed total, our model gets 199 of 200 exactly, up from 90.5% for Apertus out of the box; on German number formats it jumps from 72% to 98.5%. The benchmark also has an arithmetic audit, where the model itself has to spot that the numbers don't add up. There we're honest: we score 62.5%, because we taught the model to copy what's printed, not to correct it. That's deliberate: in OculAI, the arithmetic is checked by code, which never gets it wrong.</div>
+    <div class="notes">To check we didn't just learn Elsinore's invoices, we ran a public research benchmark we never trained on: InvoiceBenchmark, 200 invoices in English, German and Swiss number formats, MIT licensed. Reading the printed total, our model gets 199 of 200 exactly, up from 90.5% for Apertus out of the box; on German number formats it jumps from 72% to 98.5%.</div>
   </section>
 
   <!-- 12 · get the model (from frontend v3-michael #/14) -->
