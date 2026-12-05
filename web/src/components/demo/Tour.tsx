@@ -524,7 +524,7 @@ function placeCaption(cap: HTMLElement, holes: Box[]) {
 }
 
 const CSS = `
-.t-launch { position: fixed; left: 252px; bottom: 20px; z-index: 45; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: #171717; color: #fff; font: 500 14px/1 inherit; font-family: inherit; box-shadow: 0 8px 24px rgba(23,23,23,0.22); cursor: pointer; }
+.t-launch { position: fixed; left: calc(var(--rail, 232px) + 20px); bottom: 20px; z-index: 45; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: #171717; color: #fff; font: 500 14px/1 inherit; font-family: inherit; box-shadow: 0 8px 24px rgba(23,23,23,0.22); cursor: pointer; }
 .t-launch:hover { background: #2a2a2a; }
 .t-launch kbd { font: 500 11px/1 var(--font-plex-mono, monospace); padding: 3px 6px; border-radius: 5px; background: rgba(255,255,255,0.14); }
 @media (max-width: 900px) { .t-launch { left: 16px; } }
