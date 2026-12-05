@@ -180,7 +180,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
               <span aria-hidden="true" className="hidden min-w-0 flex-col min-[901px]:flex">
                 <span className="truncate text-[13px] leading-[18px] font-medium text-ink">{CURRENT_USER.name}</span>
-                <span className="truncate text-xs leading-4 text-subtle">Accounts payable</span>
+                <span className="truncate text-xs leading-4 text-subtle">{CURRENT_USER.title}</span>
               </span>
             </div>
           </div>

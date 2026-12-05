@@ -3,7 +3,7 @@
 export type Role = "clerk" | "lead" | "auditor" | "admin";
 
 /** The person signed in: shown in the sidebar and written on every audit-log entry. */
-export const CURRENT_USER = { name: "Michael Scout", initials: "MS", email: "michael.scout@yourcompany.ch" } as const;
+export const CURRENT_USER = { name: "Michael Scout", title: "Regional Manager", initials: "MS", email: "michael.scout@yourcompany.ch" } as const;
 export type SectionId = "dataset" | "demo" | "models" | "rules" | "approvals" | "vendor" | "retention" | "users" | "integrations";
 export type ExportFormat = "csv" | "pain" | "abacus";
 
