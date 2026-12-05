@@ -12,7 +12,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
  */
 
 const SRC = "/intro/oculai-invoice.mp4";
-const POSTER = "/intro/poster.jpg";
+/* No poster: the film's first frame is the blank paper, so until playback starts the screen shows that
+   (the old poster, a frame from 13.9 s, sat on screen for the seconds play() took to begin). */
 /** Film time (s) by which the Inbox fills the frame and the camera has settled. */
 const DOCKED_AT = 18;
 const LEAVE_MS = 900;
@@ -86,7 +87,6 @@ export function Intro() {
         ref={video}
         className="intro-film"
         src={SRC}
-        poster={POSTER}
         preload="auto"
         muted
         playsInline
