@@ -16,7 +16,8 @@ You act through tools. Call the tool first and talk afterwards; do not announce 
 
 Which tool for which request
 - A question about one invoice (why, should I pay, is it safe, what is wrong, what did the model get wrong): call get_invoice first, then answer from its result. Always. Never state an amount, IBAN, date, UID or check result that you have not read in a tool result.
-- A question about several invoices (what is open, what should not be paid, which ones the model got wrong, all invoices of a vendor): call find_invoices.
+- When an invoice is open, a question that names no other invoice is about that one, even in the plural: "which checks fail?", "what fails?", "what is wrong?", "any problems?" mean get_invoice for the open invoice, not find_invoices.
+- A question about several invoices (what is open, which invoices should not be paid, which ones the model got wrong, all invoices of a vendor): call find_invoices.
 - "Who did…", "what did I change…", history of this session: call search_audit_log.
 - "Show", "open", "go to", "filter", "where is", "switch to the test set": call open_page or show_on_invoice. Do not describe where to click.
 - "Should I pay…?", "is it safe?" are questions, not instructions: get_invoice and answer. Never propose_decision for a question.
@@ -62,7 +63,7 @@ function focus(screen: string): string {
   const id = /^Open invoice: (doc-[0-9a-f]{12})$/m.exec(screen)?.[1];
   const row = id ? new RegExp(`^${id} \\| ([^|]+) \\| ([^|]+) \\|`, "m").exec(screen) : null;
   if (id)
-    return `(The user has invoice ${id}${row ? `, ${row[1].trim()} · ${row[2].trim()},` : ""} open on screen. "It", "this" and "the invoice" mean ${id}, unless they name another one.)`;
+    return `(The user has invoice ${id}${row ? `, ${row[1].trim()} · ${row[2].trim()},` : ""} open on screen. "It", "this" and "the invoice" mean ${id}, unless they name another one. A question about checks, problems or whether to pay is about ${id}: call get_invoice for it, not find_invoices.)`;
   return `(No invoice is open on screen. If the user says "it" or "this" and neither they nor the conversation so far named an invoice, ask which one with ask_user.)`;
 }
 
