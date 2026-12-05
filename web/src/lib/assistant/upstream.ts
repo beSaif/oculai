@@ -194,7 +194,7 @@ const REPLY_TOOL = {
   function: {
     name: REPLY,
     description:
-      "Answer in words without any other tool. Only for greetings, thanks and questions about what you can do. A follow-up question about an invoice or about the queue still needs get_invoice or find_invoices, because the data may have changed. Never for anything about an invoice, a list of invoices, a page or an action: those have their own tools, and you do not know the facts without them. If the user says show, list, open, go to or where, that is open_page or show_on_invoice, not this.",
+      "Answer in words without any other tool. Use it for greetings (hi, hey, hello), thanks and questions about what you can do or how you can help: describe your abilities in words, never by calling the other tools. A follow-up question about an invoice or about the queue still needs get_invoice or find_invoices, because the data may have changed. Never for anything about an invoice, a list of invoices, a page or an action: those have their own tools, and you do not know the facts without them. If the user says show, list, open, go to or where, that is open_page or show_on_invoice, not this.",
     parameters: { type: "object", properties: { message: { type: "string", description: "Your answer to the user." } }, required: ["message"] },
   },
 };
@@ -213,6 +213,8 @@ function body(cfg: LlmConfig, messages: WireMessage[]): Record<string, unknown> 
     ],
     tools: [...TOOLS.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.parameters } })), ...(first ? [REPLY_TOOL] : [])],
     tool_choice: first ? "required" : "auto",
+    // One call per step. Left free, Apertus answers "what can you do?" by calling every tool at once.
+    parallel_tool_calls: false,
   };
 }
 

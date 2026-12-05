@@ -1,6 +1,9 @@
 /** Mock settings for the Settings screen (Settings.dc.html). */
 
 export type Role = "clerk" | "lead" | "auditor" | "admin";
+
+/** The person signed in: shown in the sidebar and written on every audit-log entry. */
+export const CURRENT_USER = { name: "Michael Scout", title: "Regional Manager", initials: "MS", email: "michael.scout@yourcompany.ch" } as const;
 export type SectionId = "dataset" | "demo" | "models" | "rules" | "approvals" | "vendor" | "retention" | "users" | "integrations";
 export type ExportFormat = "csv" | "pain" | "abacus";
 
@@ -14,12 +17,15 @@ export interface SettingsUser {
 }
 
 export interface SettingsValues {
+  threshold: string;
   chkVendor: boolean;
   chkIban: boolean;
-  chkQrRef: boolean;
   chkDup: boolean;
+  chkPo: boolean;
+  poTol: string;
   chkTotals: boolean;
   round5: boolean;
+  chkTamper: boolean;
   autoRelease: boolean;
   autoMax: string;
   approveAbove: string;
@@ -41,12 +47,15 @@ export interface SettingsValues {
 export type SettingKey = keyof SettingsValues;
 
 export const DEFAULT_SETTINGS: SettingsValues = {
+  threshold: "0.85",
   chkVendor: true,
   chkIban: true,
-  chkQrRef: true,
   chkDup: true,
+  chkPo: true,
+  poTol: "5",
   chkTotals: true,
   round5: true,
+  chkTamper: true,
   autoRelease: false,
   autoMax: "2000",
   approveAbove: "10000",
@@ -59,7 +68,7 @@ export const DEFAULT_SETTINGS: SettingsValues = {
   keepLogs: "90",
   archivePath: "/srv/ap/archive",
   users: [
-    { id: "u1", name: "Saif K.", email: "saif.kader@yourcompany.ch", role: "admin", last: "Now", you: true },
+    { id: "u1", name: CURRENT_USER.name, email: CURRENT_USER.email, role: "admin", last: "Now", you: true },
     { id: "u2", name: "Nadia Bühler", email: "nadia.buehler@yourcompany.ch", role: "clerk", last: "04.12.2026 09:31" },
     { id: "u3", name: "Lea Meier", email: "lea.meier@yourcompany.ch", role: "lead", last: "04.12.2026 08:47" },
     { id: "u4", name: "Marco Brunner", email: "marco.brunner@yourcompany.ch", role: "auditor", last: "02.12.2026 16:10" },
@@ -72,14 +81,14 @@ export const DEFAULT_SETTINGS: SettingsValues = {
 
 /** [id, label, intro, setting keys that belong to the section] */
 export const SECTIONS: ReadonlyArray<readonly [SectionId, string, string, readonly SettingKey[]]> = [
-  ["dataset", "Data set", "Which invoices the list and detail pages show. Applies at once, on this browser only.", []],
+  ["dataset", "Data set", "Which invoices the inbox and the invoice pages show. Applies at once, on this browser only.", []],
   ["demo", "Demo mode", "A guided tour over the real screens, for presenting. Applies at once, on this browser only.", []],
   ["models", "Models & privacy", "Which models read and decide, and where they run.", []],
   [
     "rules",
     "Decision rules",
-    "Deterministic checks against ElsinoreDB, Swiss QR/IBAN standards, and Stage-2 VAT math.",
-    ["chkVendor", "chkIban", "chkQrRef", "chkDup", "chkTotals", "round5", "autoRelease", "autoMax"],
+    "When an invoice gets Pay, Needs review or Don't pay.",
+    ["threshold", "chkVendor", "chkIban", "chkDup", "chkPo", "poTol", "chkTotals", "round5", "chkTamper", "autoRelease", "autoMax"],
   ],
   ["approvals", "Approvals", "Who has to sign off before money moves.", ["approveAbove", "approver", "leadOnly", "notifyLead"]],
   ["vendor", "Vendor data source", "The company records every invoice is checked against.", ["dbPath", "syncEvery"]],
@@ -93,26 +102,32 @@ export const SECTIONS: ReadonlyArray<readonly [SectionId, string, string, readon
   ],
 ];
 
-export type CheckSetting = "chkVendor" | "chkIban" | "chkQrRef" | "chkDup" | "chkTotals";
+export type CheckSetting = "chkVendor" | "chkIban" | "chkDup" | "chkPo" | "chkTotals" | "chkTamper";
 
 export const RULE_CHECKS: ReadonlyArray<readonly [CheckSetting, string, string]> = [
-  ["chkVendor", "Vendor master & blacklist screening", "UID matches ElsinoreDB vendors; name, UID and IBAN are absent from blacklist."],
-  ["chkIban", "IBAN format & vendor match", "ISO 13616 country length and Mod-97 checksum pass, matching the IBAN on file."],
-  ["chkQrRef", "Swiss QR-IBAN / RF reference check", "Enforces 27-digit QRR Mod-10 and ISO-11649 RF Mod-97 pairing rules."],
-  ["chkDup", "Not paid before", "No earlier payment with the same vendor key and invoice number in paid_invoices."],
-  ["chkTotals", "Dates, totals & Stage-2 printed VAT match", "Due date >= issue date, positive amounts <= 15% VAT bound, and subtotal + VAT = total."],
+  ["chkVendor", "Vendor is in the vendor master", "Supplier name and VAT number match a known vendor."],
+  ["chkIban", "IBAN matches the vendor", "The bank account on the invoice is the one on file for that vendor."],
+  ["chkDup", "Not paid before", "No earlier payment with the same vendor, number and amount."],
+  ["chkPo", "Within the purchase order", "The total fits the open amount of the referenced PO."],
+  ["chkTotals", "Totals add up", "Line items plus VAT equal the total on the invoice."],
+  [
+    "chkTamper",
+    "Document not tampered with",
+    "Looks for edited PDF text layers, mixed fonts in amounts and arithmetic that doesn't match.",
+  ],
 ];
 
 export const MODEL_ROWS = [
-  { job: "Invoice Extraction", what: "Reads all 11 invoice fields into JSON", model: "Apertus-8B-Artificialy", detail: "160 MB LoRA on Apertus-v1.5-8B · 19.05 GB VRAM", host: "gpu-01.internal" },
-  { job: "VAT Math Audit", what: "Checks printed subtotal, VAT rate & total", model: "Apertus-v1.5-8B Base", detail: "Reuses same weights in VRAM · 0 extra memory", host: "gpu-01.internal" },
-  { job: "OCR & Swiss QR", what: "PDF text, scans, photos & QR-bill decode", model: "PyMuPDF + PP-OCRv6 + zxing-cpp", detail: "Local CPU · DE · FR · IT · EN", host: "cpu-01.internal" },
+  { job: "Decision", what: "Pay or Don't pay, with the reason", model: "Apertus 70B Instruct", detail: "open weights · 8-bit", host: "gpu-01.internal" },
+  { job: "Extraction", what: "Reads fields into structured data", model: "Apertus 8B Instruct", detail: "open weights · 16-bit", host: "gpu-01.internal" },
+  { job: "Text reading", what: "OCR for scans and phone photos", model: "Open-source OCR engine", detail: "DE · FR · IT · EN", host: "gpu-01.internal" },
 ] as const;
 
 export const DB_TABLES = [
-  { name: "vendors", use: "Vendor check, VAT/UID & expected IBAN", rows: "140" },
-  { name: "blacklist", use: "Sanctioned UID & IBAN screening", rows: "20" },
-  { name: "paid_invoices", use: "Duplicate invoice number prevention", rows: "632" },
+  { name: "vendors", use: "Vendor check, VAT numbers", rows: "214" },
+  { name: "bank_accounts", use: "IBAN check", rows: "236" },
+  { name: "payments", use: "Duplicate check", rows: "18'402" },
+  { name: "purchase_orders", use: "PO check and tolerance", rows: "1'077" },
 ] as const;
 
 export const ROLE_LABEL: Record<Role, string> = {

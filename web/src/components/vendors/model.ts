@@ -101,5 +101,8 @@ export const blacklistOfGroup = (g: UnknownGroup): Blacklisted | undefined => {
   return undefined;
 };
 
-export const plainReason = (r: string) => r.replace(/_/g, " ");
+/** How many of these invoices are not to be paid. */
+export const notPayCount = (docs: readonly DocView[] | undefined) => (docs ? docs.filter((d) => d.decision !== "pay").length : 0);
+
+export const plainReason =(r: string) => r.replace(/_/g, " ");
 export const groupIban = (s: string) => s.replace(/(.{4})(?=.)/g, "$1 ");

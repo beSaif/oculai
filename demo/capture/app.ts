@@ -1,5 +1,5 @@
 /**
- * Starts Oscar for filming. The app keeps all its state in the browser (localStorage), so there is no
+ * Starts Oculai for filming. The app keeps all its state in the browser (localStorage), so there is no
  * database to clone: a fresh browser context per run is the clean state.
  *
  * To leave the developer's own `web/.next` (and any dev server on :3000) alone, web/ is APFS-cloned once
@@ -24,15 +24,14 @@ const READY = `http://127.0.0.1:${PORT}/inbox`
 
 function pristine() {
   if (existsSync(join(APP, '.next', 'BUILD_ID'))) return
-  console.log('building Oscar for filming (once)…')
+  console.log('building Oculai for filming (once)…')
   rmSync(PRISTINE, { recursive: true, force: true })
   mkdirSync(PRISTINE, { recursive: true })
   execFileSync('rsync', ['-a', '--exclude', '.next', '--exclude', 'node_modules', join(REPO, 'web') + '/', APP + '/'])
   execFileSync('cp', ['-c', '-R', join(REPO, 'web', 'node_modules'), join(APP, 'node_modules')])
   symlinkSync(join(REPO, 'data'), join(PRISTINE, 'data'))
   symlinkSync(join(REPO, 'cache'), join(PRISTINE, 'cache')) // page images for /api/docs/[id]/page
-  const nextBin = join(APP, 'node_modules', '.bin', 'next')
-  execFileSync(nextBin, ['build'], { cwd: APP, stdio: 'inherit', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } })
+  execFileSync('pnpm', ['build'], { cwd: APP, stdio: 'inherit', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } })
 }
 
 async function up(url: string, ms: number) {
@@ -56,8 +55,7 @@ export async function startApp(): Promise<() => void> {
   }
   // no LLM_* env: the assistant uses its scripted replies, so the ⌘K answer is the same every take
   const env = { ...process.env, LLM_BASE_URL: '', LLM_NAME: '', LLM_API_KEY: '', NEXT_TELEMETRY_DISABLED: '1' }
-  const nextBin = join(APP, 'node_modules', '.bin', 'next')
-  const server = spawn(nextBin, ['start', '--port', String(PORT)], { cwd: APP, env, stdio: ['ignore', 'ignore', 'inherit'] })
+  const server = spawn('pnpm', ['start', '--port', String(PORT)], { cwd: APP, env, stdio: ['ignore', 'ignore', 'inherit'] })
   const stop = () => {
     if (server.exitCode === null) server.kill('SIGTERM')
   }

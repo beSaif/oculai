@@ -2,25 +2,40 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { findDoc } from "@/lib/dataset";
 import { routes } from "@/lib/routes";
 import { chat, setToolEnv, useChat, type Item } from "./chat";
+import { OscarAvatar, oscarPose } from "./OscarAvatar";
 import { currentScreen, screenLabel, subscribeScreen } from "./screen";
 import type { InvoiceRow, Proposal } from "./tools";
 
 /**
- * The assistant: a launcher in the corner and a panel docked to the right edge. The
- * panel does not cover the app with a backdrop, because the assistant works on what
- * is on screen and the user needs to see it happen.
+ * The assistant. On desktop the panel takes the sidebar's place on the left edge, so it
+ * costs no extra width; on narrow screens it slides over the page from the right. It
+ * never covers the app with a backdrop, because the assistant works on what is on
+ * screen and the user needs to see it happen.
  */
 
-const WIDTH = 400;
-/** From this viewport width the page makes room for the panel instead of sitting under it. */
-const DOCK_MIN = 1180;
+/** Width of the panel when it replaces the sidebar (the page frame reads it too). */
+export const ASSISTANT_WIDTH = 340;
 const OPEN_KEY = "assistant-open";
 
 const ICON_BTN = "inline-flex size-8 items-center justify-center rounded-lg border-0 bg-transparent text-muted hover:bg-hover hover:text-ink";
+/** Oscar's mark: the stamp from the sidebar logo. */
+export function OscarMark({ size }: { size: number }) {
+  const icon = Math.round(size * 0.57);
+  return (
+    <span aria-hidden="true" style={{ width: size, height: size }} className="inline-flex flex-none items-center justify-center rounded-full bg-ink">
+      <svg width={icon} height={icon} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 22h14" />
+        <path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z" />
+        <path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13" />
+      </svg>
+    </span>
+  );
+}
+
 const RISE = "animate-[as-rise_200ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none";
 
 function Icon({ size = 16, children }: { size?: number; children: ReactNode }) {
@@ -44,7 +59,11 @@ function setOpen(v: boolean) {
   }
   openListeners.forEach((l) => l());
 }
-const useOpen = () =>
+/** Opens the assistant panel, for launchers outside this component (the sidebar). */
+export const openAssistant = () => setOpen(true);
+
+/** Whether the assistant panel is open, for the page frame that hands it the sidebar's place. */
+export const useAssistantOpen = () =>
   useSyncExternalStore(
     (l) => {
       openListeners.add(l);
@@ -185,14 +204,7 @@ function InvoiceList({ rows }: { rows: InvoiceRow[] }) {
                 <span className={r.status === "open" ? REC[r.rec][1] : ""}>{r.status === "open" ? REC[r.rec][0] : r.status.replace(/_/g, " ")}</span>
                 {r.status === "open" && r.rec !== "pay" ? ` · ${r.issue}` : ""}
               </span>
-              <span className="num flex flex-none items-center gap-1.5">
-                {r.riskScore != null && (
-                  <span className={`font-medium ${r.riskScore >= 70 ? "text-[#b42318]" : r.riskScore >= 40 ? "text-[#9a3412]" : "text-[#166534]"}`}>
-                    R{r.riskScore}
-                  </span>
-                )}
-                <span>{r.due}</span>
-              </span>
+              <span className="flex-none">{r.due}</span>
             </span>
           </Link>
         </li>
@@ -268,44 +280,15 @@ function Row({ item }: { item: Item }) {
 /* ---------- starters ---------- */
 
 function starters(path: string): string[] {
-  if (/^\/invoices\/[^/]+$/.test(path)) {
-    return [
-      "Should I pay this? Give full verdict & Risk breakdown",
-      "Break down the Risk score (OCR, LLM, due, amount)",
-      "Which of the 8 checks pass or fail?",
-      "Compare amount against vendor paid history",
-      "Where is the IBAN on the page?",
-    ];
-  }
-  if (path.startsWith("/overview")) {
-    return [
-      "Summarize May 2026 deadlines & cash exposure",
-      "Which High-risk (70+) invoices are overdue?",
-      "Which bills have OCR or VAT mismatches?",
-      "Show blocked (Don’t pay) invoices & CHF stopped",
-    ];
-  }
-  if (path.startsWith("/inbox")) {
-    return [
-      "Which invoices are High risk 70+?",
-      "Summarize open queue, Pay vs Blocked CHF & top issues",
-      "Which bills have OCR or VAT mismatches?",
-      "Show the Don’t pay invoices",
-      "Release everything that is ready",
-    ];
-  }
-  return [
-    "Summarize open queue, Pay vs Blocked CHF & top issues",
-    "Which invoices are High risk 70+?",
-    "Summarize May 2026 deadlines & cash exposure",
-    "What changed in this session?",
-  ];
+  if (/^\/invoices\/[^/]+$/.test(path)) return ["Should I pay this?", "Which checks fail?", "Where is the IBAN on the page?"];
+  if (path.startsWith("/inbox")) return ["What is open?", "Show the Don’t pay invoices", "Release everything that is ready"];
+  return ["What is open?", "Which invoices did the model get wrong?", "Open the audit log"];
 }
 
 /* ---------- the panel ---------- */
 
 export function Assistant() {
-  const open = useOpen();
+  const open = useAssistantOpen();
   const S = useChat();
   const router = useRouter();
   const pathname = usePathname();
@@ -313,7 +296,6 @@ export function Assistant() {
   useSyncExternalStore(subscribeScreen, currentScreen, () => null);
 
   const [draft, setDraft] = useState("");
-  const [showPrompts, setShowPrompts] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
 
@@ -342,20 +324,8 @@ export function Assistant() {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  // On a wide screen the page moves over, so nothing is hidden behind the panel.
   useEffect(() => {
-    if (!open) return;
-    const mq = window.matchMedia(`(min-width: ${DOCK_MIN}px)`);
-    const apply = () => {
-      document.body.style.paddingRight = mq.matches ? `${WIDTH}px` : "";
-    };
-    apply();
-    mq.addEventListener("change", apply);
-    input.current?.focus();
-    return () => {
-      mq.removeEventListener("change", apply);
-      document.body.style.paddingRight = "";
-    };
+    if (open) input.current?.focus();
   }, [open]);
 
   // Follow the conversation.
@@ -373,32 +343,27 @@ export function Assistant() {
   const canType = !S.busy || S.waiting !== null;
   const thinking = S.busy && !S.waiting && !S.items.some((x) => (x.kind === "assistant" && x.streaming) || (x.kind === "step" && x.running));
   const sees = screenLabel(pathname);
+  const pose = oscarPose(S, thinking);
 
   return (
     <>
-      <style>{`@keyframes as-rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@keyframes as-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}`}</style>
+      <style>{`@keyframes as-rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@keyframes as-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}@keyframes as-in-l{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}`}</style>
 
-      {/* Sidebar-docked on desktop, header-bar corner below 900px so tables and Save actions are never covered. */}
+      {/* The launcher on narrow screens: a small pill in the corner, in the page's bottom padding. On wide screens it is in the sidebar, so it never covers the page. */}
       {!open && (
-        <div className="fixed top-3 right-3 z-40 min-[901px]:top-auto min-[901px]:right-auto min-[901px]:bottom-[164px] min-[901px]:left-3 min-[901px]:w-[208px]">
-          <button
-            type="button"
-            data-assistant
-            onClick={() => setOpen(true)}
-            aria-label="Ask Oscar"
-            title="Ask Oscar (⌘K)"
-            aria-keyshortcuts="Meta+K Control+K"
-            className="btn-s flex w-full items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 py-2 text-left text-ink shadow-[0_1px_3px_rgba(23,23,23,0.06)] max-[900px]:w-auto max-[900px]:py-1 max-[900px]:pr-2.5"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/oscar-sticker.png" alt="" draggable={false} className="h-9 w-auto flex-none select-none max-[900px]:h-6" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-[13px] leading-4 font-medium text-ink">Ask Oscar</span>
-              <span className="block text-[11px] leading-4 text-muted max-[900px]:hidden">Explain or act</span>
-            </span>
-            <kbd className="mono rounded border border-line-strong px-1.5 py-0.5 text-[11px] leading-4 font-normal text-muted">⌘K</kbd>
-          </button>
-        </div>
+        <button
+          type="button"
+          data-assistant
+          onClick={() => setOpen(true)}
+          aria-label="Ask Oscar"
+          title="Ask Oscar (⌘K)"
+          aria-keyshortcuts="Meta+K Control+K"
+          className={`${RISE} fixed right-4 bottom-4 z-40 inline-flex min-[901px]:hidden h-10 items-center gap-2 rounded-full border border-[rgba(23,23,23,0.12)] bg-surface py-0 pr-3 pl-1.5 text-[14px] font-medium text-ink shadow-[0_2px_10px_rgba(23,23,23,0.10)] transition-[transform,box-shadow] duration-150 hover:shadow-[0_4px_14px_rgba(23,23,23,0.14)] active:scale-[0.97] motion-reduce:transition-none`}
+        >
+          <OscarAvatar pose="hello" size={28} />
+          Ask Oscar
+          <kbd className="mono rounded border border-line-strong px-1 text-[11px] leading-4 font-normal text-muted max-[640px]:hidden">⌘K</kbd>
+        </button>
       )}
 
       {open && (
@@ -408,19 +373,19 @@ export function Assistant() {
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);
           }}
-          className="fixed inset-y-0 right-0 z-40 flex w-[400px] max-w-full animate-[as-in_220ms_cubic-bezier(0.22,1,0.36,1)_both] flex-col border-l border-[rgba(23,23,23,0.10)] bg-surface motion-reduce:animate-none max-[1179px]:shadow-[-12px_0_32px_rgba(23,23,23,0.10)] max-[640px]:w-full"
+          style={{ "--as-w": `${ASSISTANT_WIDTH}px` } as CSSProperties}
+          className="fixed inset-y-0 right-0 z-40 flex w-[400px] max-w-full animate-[as-in_220ms_cubic-bezier(0.22,1,0.36,1)_both] flex-col border-l border-[rgba(23,23,23,0.10)] bg-surface shadow-[-12px_0_32px_rgba(23,23,23,0.10)] motion-reduce:animate-none max-[640px]:w-full min-[901px]:right-auto min-[901px]:left-0 min-[901px]:w-(--as-w) min-[901px]:animate-[as-in-l_220ms_cubic-bezier(0.22,1,0.36,1)_both] min-[901px]:border-r min-[901px]:border-l-0 min-[901px]:shadow-none"
         >
           <header className="flex flex-none items-center gap-2 border-b border-line py-3 pr-3 pl-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/oscar-sticker.png" alt="" draggable={false} className="-my-1.5 h-11 w-auto flex-none select-none" />
+            <OscarAvatar pose={pose} size={40} />
             <div className="min-w-0 flex-1">
               <h2 className="m-0 text-[15px] leading-6 font-medium text-ink">Oscar</h2>
-              <div className="flex items-center gap-1.5 text-[12px] leading-4 text-muted">
-                <span aria-hidden="true" className="size-1.5 flex-none rounded-full bg-live" />
-                <span className="truncate">
-                  {S.meta?.live ? `Connected · ${S.meta.model}` : "Connected · OculAI risk & checks engine"}
-                </span>
-              </div>
+              {S.meta?.live && (
+                <div className="flex items-center gap-1.5 text-[12px] leading-4 text-muted">
+                  <span aria-hidden="true" className="size-1.5 flex-none rounded-full bg-live" />
+                  <span className="truncate">{`${S.meta.model} · on-prem`}</span>
+                </div>
+              )}
             </div>
             {S.items.length > 0 && (
               <button type="button" onClick={() => chat.reset()} className={ICON_BTN} aria-label="New chat" title="New chat">
@@ -441,6 +406,9 @@ export function Assistant() {
           <div ref={log} role="log" aria-live="polite" aria-label="Conversation" className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-4">
             {S.items.length === 0 ? (
               <div className="flex flex-col gap-4">
+                <div className="pt-6">
+                  <OscarAvatar pose="hello" size={96} />
+                </div>
                 <p className="m-0 text-[14px] leading-[22px] text-body">
                   Ask about an invoice, the queue or this page. I can look things up, show you where they are, and prepare a release, a block, a
                   reopen or a correction for you to approve.
@@ -477,40 +445,12 @@ export function Assistant() {
           </div>
 
           <footer className="flex-none border-t border-line px-4 pt-2.5 pb-4">
-            {S.items.length > 0 && showPrompts && (
-              <div className="mb-2.5 flex flex-wrap gap-1.5 border-b border-line pb-2.5">
-                {starters(pathname).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => {
-                      setShowPrompts(false);
-                      send(s);
-                    }}
-                    className="btn-s rounded-md border border-line-strong bg-page px-2.5 py-1 text-left text-[11.5px] leading-4 font-medium text-ink"
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="mb-2 flex items-center justify-between gap-2 px-1 text-[12px] leading-4 text-muted">
-              <span className="flex min-w-0 items-center gap-1.5" title="Sent with every message, so Oscar knows what you are looking at">
-                <Icon size={14}>
-                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-                  <circle cx="12" cy="12" r="3" />
-                </Icon>
-                <span className="truncate">Sees: {sees}</span>
-              </span>
-              {S.items.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setShowPrompts((p) => !p)}
-                  className="flex-none border-0 bg-transparent p-0 text-[11.5px] font-medium text-ink underline decoration-[rgba(23,23,23,0.3)] underline-offset-2 hover:decoration-ink"
-                >
-                  {showPrompts ? "Hide queries" : "Pre-queries"}
-                </button>
-              )}
+            <div className="mb-2 flex items-center gap-1.5 px-1 text-[12px] leading-4 text-muted" title="Sent with every message, so the assistant knows what you are looking at">
+              <Icon size={14}>
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              </Icon>
+              <span className="truncate">Sees: {sees}</span>
             </div>
             <form
               onSubmit={(e) => {

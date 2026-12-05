@@ -1,4 +1,4 @@
-# Oscar — web app
+# Oculai — web app
 
 The invoice screen and assistant for the Artificialy challenge. It is a Next.js app that reads
 pre-built JSON from `src/data/generated/` and page images from `../cache/web-pages/`.

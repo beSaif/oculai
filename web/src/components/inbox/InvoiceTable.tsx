@@ -12,7 +12,7 @@ import { ArrowDown, Ban, Check } from "./icons";
 
 /** A train or test invoice as a row: `ds` has its issue text, dates and, on train, the model's wrong call. */
 export type InboxRow = DocRow;
-export type SortKey = "risk" | "due" | "amount";
+export type SortKey = "due" | "amount" | "risk";
 export type Sort = { key: SortKey; dir: "asc" | "desc" } | null;
 
 const TH = "border-b border-[rgba(23,23,23,0.10)] text-[13px] font-medium text-muted";
@@ -28,19 +28,17 @@ type Props = {
   grouped?: boolean;
 };
 
-/** The invoice table of the inbox (Queue.dc.html), with sortable Due and Amount. */
+/** The invoice table of the inbox (Queue.dc.html), with sortable Due, Amount and Risk. */
 export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = false }: Props) {
   const body = useRef<HTMLTableSectionElement>(null);
-  const [hoverRisk, setHoverRisk] = useState<{ row: InboxRow; top: number; left: number; placeAbove: boolean } | null>(null);
-
-  const showHoverRisk = (row: InboxRow, el: HTMLElement) => {
+  // The risk breakdown, fixed to the viewport so the table's horizontal scroll does not clip it.
+  const [tip, setTip] = useState<{ row: InboxRow; top: number; left: number; above: boolean } | null>(null);
+  const showTip = (row: InboxRow, el: HTMLElement) => {
     const r = el.getBoundingClientRect();
-    const popW = 290;
-    const left = Math.max(12, Math.min(window.innerWidth - popW - 12, r.right - popW));
-    const placeAbove = r.top > 210;
-    const top = placeAbove ? r.top - 8 : r.bottom + 8;
-    setHoverRisk({ row, top, left, placeAbove });
+    const above = r.top > 210;
+    setTip({ row, left: Math.max(12, Math.min(window.innerWidth - 302, r.right - 290)), top: above ? r.top - 8 : r.bottom + 8, above });
   };
+  const hideTip = () => setTip(null);
 
   // J / K move between rows, Enter opens the focused one (the row link).
   useEffect(() => {
@@ -61,39 +59,25 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = 
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  const sortAria = (k: SortKey) => {
-    if (k === "risk" && !sort && !grouped) return "descending";
-    return sort?.key === k ? (sort.dir === "asc" ? "ascending" : "descending") : "none";
-  };
-  const arrowStyle = (k: SortKey): React.CSSProperties => {
-    const active = sort?.key === k || (k === "risk" && !sort && !grouped);
-    const desc = sort?.key === k ? sort.dir === "desc" : k === "risk";
-    const up = k === "due" ? desc : !desc;
-    return {
-      opacity: active ? 1 : 0.4,
-      transform: `rotate(${up ? "180deg" : "0deg"})`,
-      transition: "transform 150ms cubic-bezier(0.22,1,0.36,1)",
-    };
-  };
-  const headBtn = (k: SortKey) => {
-    const active = sort?.key === k || (k === "risk" && !sort && !grouped);
-    return `inline-flex h-8 items-center gap-1 border-0 bg-transparent px-1 text-[13px] font-medium ${active ? "text-ink" : "text-muted"}`;
-  };
-
-  const overdueRows = rows.filter((x) => x.risks.overdue);
-  const byRiskRows = rows.filter((x) => !x.risks.overdue);
-  const showRiskBands = !loading && !grouped && !sort && rows.length > 0;
+  const sortAria = (k: SortKey) => (sort?.key === k ? (sort.dir === "asc" ? "ascending" : "descending") : "none");
+  const arrowStyle = (k: SortKey): React.CSSProperties => ({
+    opacity: sort?.key === k ? 1 : 0.4,
+    transform: `rotate(${sort?.key === k && sort.dir === "desc" ? "180deg" : "0deg"})`,
+    transition: "transform 150ms cubic-bezier(0.22,1,0.36,1)",
+  });
+  const headBtn = (k: SortKey) =>
+    `inline-flex h-8 items-center gap-1 border-0 bg-transparent px-1 text-[13px] font-medium ${sort?.key === k ? "text-ink" : "text-muted"}`;
 
   return (
-    <div className="relative overflow-x-auto border-t border-[rgba(23,23,23,0.10)]">
-      <table aria-busy={loading} className="w-full min-w-[660px] table-fixed border-collapse text-sm leading-5">
+    <div className="overflow-x-auto border-t border-[rgba(23,23,23,0.10)]">
+      <table aria-busy={loading} className="w-full min-w-[1040px] table-fixed border-collapse text-sm leading-5">
         <colgroup>
-          <col className="w-[23%]" />
-          <col className="w-[13%]" />
+          <col className="w-[25%]" />
+          <col className="w-[12%]" />
           <col className="w-[15%]" />
-          <col className="w-[21%]" />
-          <col className="w-[14%]" />
-          <col className="w-[14%]" />
+          <col className="w-[22%]" />
+          <col className="w-[15%]" />
+          <col className="w-[11%]" />
         </colgroup>
         <caption className="absolute size-px overflow-hidden [clip:rect(0_0_0_0)]">Invoices in the selected view</caption>
         <thead>
@@ -107,7 +91,7 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = 
                 <ArrowDown size={14} style={arrowStyle("due")} className="motion-reduce:transition-none" />
               </button>
             </th>
-            <th scope="col" aria-sort={sortAria("amount")} className={`${TH} px-3 pr-6 text-right`}>
+            <th scope="col" aria-sort={sortAria("amount")} className={`${TH} px-3 pr-8 text-right`}>
               <button type="button" onClick={() => onSort("amount")} className={headBtn("amount")}>
                 Amount
                 <ArrowDown size={14} style={arrowStyle("amount")} />
@@ -152,63 +136,7 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = 
                 </td>
               </tr>
             ))}
-          {showRiskBands && (
-            <>
-              {overdueRows.length > 0 && (
-                <>
-                  <tr className="h-8 border-b border-[#fecaca]/80 bg-[#fef2f2]/90">
-                    <th scope="colgroup" colSpan={6} className="px-4 text-left text-[12px] font-medium text-[#b42318]">
-                      <span>Overdue · {overdueRows.length}</span>
-                      <span className="ml-2 font-normal text-[#b42318]/80">· pinned, most days late first</span>
-                    </th>
-                  </tr>
-                  {overdueRows.map((x) => (
-                    <Row
-                      key={x.id}
-                      x={x}
-                      selected={!!selected[x.id]}
-                      grouped={false}
-                      onHoverRisk={showHoverRisk}
-                      onLeaveRisk={() => setHoverRisk(null)}
-                    />
-                  ))}
-                </>
-              )}
-              {byRiskRows.length > 0 && (
-                <>
-                  <tr className="h-8 border-b border-[rgba(23,23,23,0.10)] bg-page">
-                    <th scope="colgroup" colSpan={6} className="px-4 text-left text-[12px] font-medium text-ink">
-                      <span>By risk · {byRiskRows.length}</span>
-                      <span className="ml-2 font-normal text-muted">· highest first, ties by earlier due date</span>
-                    </th>
-                  </tr>
-                  {byRiskRows.map((x) => (
-                    <Row
-                      key={x.id}
-                      x={x}
-                      selected={!!selected[x.id]}
-                      grouped={false}
-                      onHoverRisk={showHoverRisk}
-                      onLeaveRisk={() => setHoverRisk(null)}
-                    />
-                  ))}
-                </>
-              )}
-            </>
-          )}
-          {!loading &&
-            !grouped &&
-            !showRiskBands &&
-            rows.map((x) => (
-              <Row
-                key={x.id}
-                x={x}
-                selected={!!selected[x.id]}
-                grouped={false}
-                onHoverRisk={showHoverRisk}
-                onLeaveRisk={() => setHoverRisk(null)}
-              />
-            ))}
+          {!loading && !grouped && rows.map((x) => <Row key={x.id} x={x} selected={!!selected[x.id]} grouped={false} onTip={showTip} offTip={hideTip} />)}
           {!loading &&
             grouped &&
             groupByVendor(rows).map((g) => (
@@ -229,29 +157,15 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = 
                   </th>
                 </tr>
                 {g.rows.map((x) => (
-                  <Row
-                    key={x.id}
-                    x={x}
-                    selected={!!selected[x.id]}
-                    grouped
-                    onHoverRisk={showHoverRisk}
-                    onLeaveRisk={() => setHoverRisk(null)}
-                  />
+                  <Row key={x.id} x={x} selected={!!selected[x.id]} grouped onTip={showTip} offTip={hideTip} />
                 ))}
               </Fragment>
             ))}
         </tbody>
       </table>
-      {hoverRisk && (
-        <div
-          className="pointer-events-none fixed z-50"
-          style={{
-            left: hoverRisk.left,
-            top: hoverRisk.top,
-            transform: hoverRisk.placeAbove ? "translateY(-100%)" : undefined,
-          }}
-        >
-          <RiskBreakdownPopover row={hoverRisk.row} />
+      {tip && (
+        <div className="pointer-events-none fixed z-50" style={{ left: tip.left, top: tip.top, transform: tip.above ? "translateY(-100%)" : undefined }}>
+          <RiskBreakdownPopover row={tip.row} />
         </div>
       )}
     </div>
@@ -286,14 +200,14 @@ function Row({
   x,
   selected,
   grouped,
-  onHoverRisk,
-  onLeaveRisk,
+  onTip,
+  offTip,
 }: {
   x: InboxRow;
   selected: boolean;
   grouped: boolean;
-  onHoverRisk: (row: InboxRow, el: HTMLElement) => void;
-  onLeaveRisk: () => void;
+  onTip: (row: InboxRow, el: HTMLElement) => void;
+  offTip: () => void;
 }) {
   const ds = x.ds;
   const issueCls = x.decision === "not_pay" ? "font-medium text-stop" : "text-muted";
@@ -326,28 +240,17 @@ function Row({
       </td>
       <td className="px-3 py-1.5 whitespace-nowrap">
         <div className="num font-medium text-ink">{ds.due ? dmy(ds.due) : "—"}</div>
-        {x.risks.overdue && (
-          <div className="num text-xs leading-4 font-medium text-stop">Overdue {Math.abs(x.dueDays)}d</div>
-        )}
-        {x.risks.dueSoon && (
-          <div className="num text-xs leading-4 font-medium text-review">
-            {x.dueDays === 0 ? "Due today" : `Due in ${x.dueDays}d`}
-          </div>
-        )}
       </td>
-      <td className="num px-3 py-1.5 pr-8 text-right font-medium whitespace-nowrap text-ink">
+      <td className="num px-3 pr-8 text-right font-medium whitespace-nowrap text-ink">
         {ds.noTotal ? (
           <span className="font-normal text-muted">No total</span>
         ) : (
           <>
-            <div>
-              <span className="font-normal text-muted">{x.cur}</span> {fmt(x.total)}
-            </div>
-            {x.risks.highAmount && <div className="text-[11px] leading-4 font-medium text-review">High amount</div>}
+            <span className="font-normal text-muted">{x.cur}</span> {fmt(x.total)}
           </>
         )}
       </td>
-      <td className="px-3 py-1.5">
+      <td className="px-3">
         <span className={`text-[13px] leading-[18px] ${issueCls}`}>{ds.issue}</span>
       </td>
       <td className="px-3 whitespace-nowrap">
@@ -364,16 +267,12 @@ function Row({
         )}
         {x.status !== "open" && <span className="ml-2 text-xs text-muted">{x.status === "released" ? "released" : "blocked"}</span>}
       </td>
-      <td
-        className="px-3 pr-4 whitespace-nowrap"
-        onMouseEnter={(e) => onHoverRisk(x, e.currentTarget)}
-        onMouseLeave={onLeaveRisk}
-      >
+      <td className="px-3 pr-4 whitespace-nowrap" onMouseEnter={(e) => onTip(x, e.currentTarget)} onMouseLeave={offTip}>
         <div
           tabIndex={0}
-          aria-label={`Risk ${x.risks.score} ${x.risks.band}, Model ${x.risks.model}, Payment ${x.risks.payment}`}
-          onFocus={(e) => onHoverRisk(x, e.currentTarget)}
-          onBlur={onLeaveRisk}
+          aria-label={`Risk ${x.risks.score}, ${x.risks.band}: model uncertainty ${x.risks.model}, payment exposure ${x.risks.payment}`}
+          onFocus={(e) => onTip(x, e.currentTarget)}
+          onBlur={offTip}
           className="flex items-center justify-end gap-2 rounded py-1 outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
         >
           <DivergingRiskBar model={x.risks.model} payment={x.risks.payment} compact />

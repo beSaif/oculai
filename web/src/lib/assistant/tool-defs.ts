@@ -42,12 +42,12 @@ export const FIELD_KEYS = [
   "reference",
 ] as const satisfies readonly DocField[];
 
-export const PAGES = ["inbox", "overview", "invoice", "vendors", "audit", "accuracy", "settings"] as const;
+export const PAGES = ["inbox", "invoice", "vendors", "audit", "accuracy", "settings"] as const;
 export type PageName = (typeof PAGES)[number];
 
 const INVOICE_ID = {
   type: "string",
-  description: "Invoice id such as doc-00aa7906af32 (from find_invoices or the context). An invoice number or a vendor name also works.",
+  description: "Invoice id such as doc-xxxxxxxxxxxx (from find_invoices or the context). An invoice number or a vendor name also works.",
 };
 const FIELD = {
   type: "string",
@@ -61,14 +61,14 @@ export const TOOLS: ToolDef[] = [
     name: "get_invoice",
     cls: "read",
     description:
-      "Read everything known about one invoice: the 15 extracted fields, all 8 deterministic checks with details, full Risk Score breakdown (OCR extraction, LLM reasoning, due urgency, amount size), scan/VAT telemetry, vendor historical average, the recommendation, and session status. Call this before explaining or recommending anything about an invoice.",
+      "Read everything known about one invoice: the 15 extracted fields, the eight checks (company database, IBAN and payment reference, dates, amounts) with their details, the risk score and its parts, the recommendation and why, the model's own answer (and on the train set whether it was wrong), corrections and the decision taken so far. Call this before you explain or recommend anything about an invoice.",
     parameters: { type: "object", properties: { invoice_id: INVOICE_ID }, required: ["invoice_id"] },
   },
   {
     name: "find_invoices",
     cls: "read",
     description:
-      "List invoices in the active dataset matching filters (risk score, overdue, due month, OCR/VAT issues, failed checks, recommendation, status, vendor/number query), with live CHF exposure and top failed rule breakdown.",
+      "List invoices of the data set shown now that match filters, with live status. Use it for questions about several invoices (what is open, what should not be paid, what did the model get wrong, all invoices of a vendor). Returns the count and the first 25 matches, largest amount first.",
     parameters: {
       type: "object",
       properties: {
@@ -76,11 +76,6 @@ export const TOOLS: ToolDef[] = [
         status: { type: "string", enum: ["open", "released", "blocked"], description: "Open until someone releases or blocks it." },
         failed_check: { type: "string", enum: ["vendor", "blacklist", "iban", "reference", "duplicate", "complete", "dates", "amounts"], description: "Only invoices where this check fails." },
         model_wrong: { type: "boolean", description: "Train set only: invoices where the model's decision is not the right answer." },
-        min_risk: { type: "number", description: "Only invoices with Risk score >= min_risk (e.g. 70 for High risk)." },
-        overdue: { type: "boolean", description: "Only overdue invoices relative to reference date 15.05.2026." },
-        due_month: { type: "string", description: "Filter by due month YYYY-MM (e.g. '2026-05')." },
-        ocr_or_vat_risk: { type: "boolean", description: "Only invoices with low OCR confidence, missing key OCR fields, VAT mismatch, or guard repair." },
-        sort_by: { type: "string", enum: ["amount", "risk", "due"], description: "Sort order (default amount desc)." },
         query: { type: "string", description: "Text to match against vendor name, invoice number or id." },
       },
     },
@@ -153,7 +148,7 @@ export const TOOLS: ToolDef[] = [
     parameters: {
       type: "object",
       properties: {
-        invoice_ids: { type: "array", items: { type: "string" }, description: 'Invoice ids, for example ["doc-00aa7906af32"].' },
+        invoice_ids: { type: "array", items: { type: "string" }, description: 'Invoice ids, for example ["doc-xxxxxxxxxxxx"].' },
         action: { type: "string", enum: ["release", "block", "reopen"] },
       },
       required: ["invoice_ids", "action"],
@@ -163,7 +158,7 @@ export const TOOLS: ToolDef[] = [
     name: "propose_correction",
     cls: "write",
     description:
-      "Propose a corrected value for one extracted field of an invoice. The user must approve it; the six checks then run again on the corrected values and the recommendation follows them. Dates are dd.mm.yyyy, amounts plain numbers, currency CHF or EUR, country two letters. An empty value means the field is not on the invoice.",
+      "Propose a corrected value for one extracted field of an invoice. The user must approve it; the checks then run again on the corrected values and the recommendation follows them. Dates are dd.mm.yyyy, amounts plain numbers, currency CHF or EUR, country two letters. An empty value means the field is not on the invoice.",
     parameters: {
       type: "object",
       properties: {
@@ -177,3 +172,22 @@ export const TOOLS: ToolDef[] = [
 ];
 
 export const TOOL_BY_NAME: Record<string, ToolDef> = Object.fromEntries(TOOLS.map((t) => [t.name, t]));
+
+/** Required arguments that may be an empty string: an empty correction means "not on the invoice". */
+const MAY_BE_EMPTY = new Set(["value"]);
+/** What the model writes when it has no value: "", "none", "this", the example id doc-xxxxxxxxxxxx… */
+const PLACEHOLDER = /^\s*(|none|null|undefined|n\/?a|unknown|this|it|current|-|doc-x+)\s*$/i;
+
+/**
+ * The required arguments a call left out or sent empty. Apertus sometimes calls a tool with
+ * `invoice_id: ""`, `"none"` or the example id when it has nothing to look up; such a call is refused before it runs.
+ */
+export function missingArgs(def: ToolDef, args: Record<string, unknown>): string[] {
+  return (def.parameters.required ?? []).filter((k) => {
+    const v = args[k];
+    if (v == null) return true;
+    if (typeof v === "string") return !MAY_BE_EMPTY.has(k) && PLACEHOLDER.test(v);
+    if (Array.isArray(v)) return v.length === 0;
+    return false;
+  });
+}

@@ -1,414 +1,203 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { DivergingRiskBar, riskColor, riskPillClasses } from "@/components/risk/RiskVisuals";
-import { QUEUE_AS_OF } from "@/lib/constants";
+import { useMemo, useState } from "react";
 import type { DocRow } from "@/lib/dataset";
 import { useRows } from "@/lib/dataset-store";
-import { fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import "./pay-plan.css";
+import { D, MO, TODAY, add, daysBetween, iso, isBiz, money, shortName } from "./model";
+import { setPayDate, usePayDates } from "./pay-dates";
 
-type CalFilter = "all" | "pay" | "not_pay" | "high";
-
-const MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const MONTH_FULL = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-const LEGAL_SUFFIX = /\b(AG|SA|GmbH|Sàrl|Sagl|S\.à r\.l\.|S\.p\.A\.|S\.A\.|Ltd)\b/gi;
-
-function shortName(name: string): string {
-  const cleaned = name.replace(LEGAL_SUFFIX, "").replace(/\s+/g, " ").trim();
-  return cleaned || name;
-}
-
-function monthRange(ym: string) {
-  const [y, m] = ym.split("-").map(Number);
-  const first = new Date(Date.UTC(y, m - 1, 1));
-  const last = new Date(Date.UTC(y, m, 0));
-  const startDow = (first.getUTCDay() + 6) % 7; // 0 = Mon
-  const start = new Date(Date.UTC(y, m - 1, 1 - startDow));
-  const endDow = (last.getUTCDay() + 6) % 7;
-  const end = new Date(Date.UTC(y, m - 1, last.getUTCDate() + (6 - endDow)));
-  const totalDays = Math.round((+end - +start) / 86400000) + 1;
-  const rows = Math.round(totalDays / 7);
-  return { y, m, start, rows };
-}
-
-function isoUtc(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
-function addDays(d: Date, n: number): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + n));
-}
-
-function compactMoney(cur: string, n: number): string {
-  if (n >= 100000) return `${cur} ${Math.round(n / 1000)}k`;
-  return `${cur} ${Math.round(n).toLocaleString("de-CH")}`;
-}
-
-/** Overview: every payment on one calendar, next to its due date, check status, and risk score. */
+/** Overview: every invoice of the data set shown in the Inbox, on its due date. */
 export function OverviewScreen() {
+  return (
+    <main className="pp mx-auto box-border max-w-[1520px] px-8 pt-6 pb-16 max-[720px]:px-4">
+      <h1 className="m-0 mb-5 text-[28px] leading-9 font-medium text-ink">Overview</h1>
+      <DueCalendar />
+    </main>
+  );
+}
+
+/** Cards shown in a day before it folds the rest behind "+N more". */
+const PER_DAY = 3;
+
+const STATUS_LABEL: Record<DocRow["status"], string> = { open: "Open", released: "Released", blocked: "Blocked" };
+
+const firstOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
+const monthKey = (d: Date) => iso(d).slice(0, 7);
+
+function DueCalendar() {
   const rows = useRows();
+  const payDates = usePayDates();
+  /** The Pay invoice being dragged. */
+  const [drag, setDrag] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
 
-  const [month, setMonth] = useState<string>(QUEUE_AS_OF.slice(0, 7));
-  const [filter, setFilter] = useState<CalFilter>("all");
-  const [popId, setPopId] = useState<string | null>(null);
-  const [expandedDays, setExpandedDays] = useState<Record<string, boolean>>({});
-
-  // All distinct YYYY-MM months containing due dates, sorted chronologically.
-  const months = useMemo(() => {
-    const counts = new Map<string, number>();
+  /** Invoices by the day they sit on: the pay date set by dragging, else the due date. Largest amount first. */
+  const { byDay, start } = useMemo(() => {
+    const byDay = new Map<string, DocRow[]>();
+    let latest: string | null = null;
     for (const r of rows) {
-      if (!r.ds.due) continue;
-      const ym = r.ds.due.slice(0, 7);
-      counts.set(ym, (counts.get(ym) ?? 0) + 1);
+      const due = r.ds.due;
+      if (!due) continue;
+      const day = (r.decision === "pay" && payDates[r.id]) || due;
+      const list = byDay.get(day);
+      if (list) list.push(r);
+      else byDay.set(day, [r]);
+      if (!latest || due > latest) latest = due;
     }
-    if (!counts.has(QUEUE_AS_OF.slice(0, 7))) counts.set(QUEUE_AS_OF.slice(0, 7), 0);
-    return [...counts.entries()]
-      .sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([ym, count]) => ({ ym, count }));
-  }, [rows]);
+    byDay.forEach((l) => l.sort((a, b) => b.chf - a.chf));
+    // The month to open on: the latest one with a fair number of invoices, so the calendar isn't near empty.
+    const perMonth = new Map<string, number>();
+    byDay.forEach((l, k) => perMonth.set(k.slice(0, 7), (perMonth.get(k.slice(0, 7)) ?? 0) + l.length));
+    const months = [...perMonth.keys()].sort();
+    const start = [...months].reverse().find((m) => (perMonth.get(m) ?? 0) >= 10) ?? latest?.slice(0, 7) ?? null;
+    return { byDay, start };
+  }, [rows, payDates]);
 
-  const activeMonth = months.some((x) => x.ym === month) ? month : (months[months.length - 1]?.ym ?? QUEUE_AS_OF.slice(0, 7));
-  const monthIdx = months.findIndex((x) => x.ym === activeMonth);
+  /** The month picked with the arrows; until then, this month, or the start month if this one has no invoices. */
+  const [picked, setPicked] = useState<Date | null>(null);
+  /** The day whose "+N more" is unfolded. */
+  const [openDay, setOpenDay] = useState<string | null>(null);
+  const hasThisMonth = useMemo(() => [...byDay.keys()].some((k) => k.startsWith(monthKey(TODAY))), [byDay]);
+  const startMonth = start ? D(`${start}-01`) : firstOf(TODAY);
+  const month = picked ?? (hasThisMonth ? firstOf(TODAY) : startMonth);
+  const show = (m: Date) => {
+    setPicked(m);
+    setOpenDay(null);
+  };
 
-  const filtered = useMemo(() => {
-    return rows.filter((r) => {
-      if (filter === "pay") return r.decision === "pay";
-      if (filter === "not_pay") return r.decision === "not_pay";
-      if (filter === "high") return r.risks.score >= 70;
-      return true;
-    });
-  }, [rows, filter]);
+  const gridStart = add(month, -((month.getDay() + 6) % 7));
+  const monthEnd = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+  const weeks = Math.ceil((daysBetween(gridStart, monthEnd) + 1) / 7);
+  const monthName = month.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 
-  const byDay = useMemo(() => {
-    const map = new Map<string, DocRow[]>();
-    for (const r of filtered) {
-      if (!r.ds.due) continue;
-      const list = map.get(r.ds.due) ?? [];
-      list.push(r);
-      map.set(r.ds.due, list);
-    }
-    for (const list of map.values()) {
-      list.sort((a, b) => b.risks.score - a.risks.score || b.chf - a.chf);
-    }
-    return map;
-  }, [filtered]);
-
-  // Close chip popover on outside click or Escape.
-  useEffect(() => {
-    if (!popId) return;
-    const down = (e: MouseEvent) => {
-      if (!(e.target instanceof Element) || !e.target.closest(".pp-pop, [data-chip]")) setPopId(null);
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPopId(null);
-    };
-    document.addEventListener("mousedown", down);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("mousedown", down);
-      document.removeEventListener("keydown", key);
-    };
-  }, [popId]);
-
-  const { y, m, start, rows: calRows } = monthRange(activeMonth);
-  const monthLabel = `${MONTH_FULL[m - 1]} ${y}`;
-
-  // Items due in the selected month
-  const monthRows = filtered.filter((r) => r.ds.due?.startsWith(activeMonth));
-
-  const cells: React.ReactNode[] = [];
-  for (let r = 0; r < calRows; r++) {
-    let wkPayChf = 0;
-    let wkBlkChf = 0;
-    let wkCount = 0;
-
+  const cells = [];
+  for (let r = 0; r < weeks; r++) {
     for (let c = 0; c < 7; c++) {
-      const d = addDays(start, r * 7 + c);
-      const k = isoUtc(d);
-      const dayItems = byDay.get(k) ?? [];
-      for (const item of dayItems) {
-        wkCount += 1;
-        if (item.decision === "pay") wkPayChf += item.chf;
-        else wkBlkChf += item.chf;
-      }
-
-      const isOut = d.getUTCMonth() !== m - 1;
-      const isOff = c >= 5;
-      const isToday = k === QUEUE_AS_OF;
-      const cls = ["pp-day", isOut ? "is-out" : "", isOff ? "is-off" : "", isToday ? "is-today" : ""].filter(Boolean).join(" ");
-
-      const showAll = !!expandedDays[k];
-      const visible = showAll ? dayItems : dayItems.slice(0, 3);
-      const openItem = dayItems.find((x) => x.id === popId);
-
+      const d = add(gridStart, r * 7 + c);
+      const k = iso(d);
+      const here = byDay.get(k) ?? [];
+      const open = openDay === k;
+      const shown = open ? here : here.slice(0, PER_DAY);
+      const cls = ["pp-day"];
+      if (d.getMonth() !== month.getMonth()) cls.push("is-out");
+      if (!isBiz(d)) cls.push("is-off");
+      if (+d === +TODAY) cls.push("is-today");
+      // A pay date can go on any business day.
+      const canDrop = !!drag && isBiz(d);
+      if (drag) cls.push(canDrop ? "can-drop" : "no-drop");
+      if (drag && over === k) cls.push("is-over");
       cells.push(
-        <div key={k} className={cls}>
+        <div
+          key={k}
+          className={cls.join(" ")}
+          onDragOver={(e) => {
+            if (!canDrop) return;
+            e.preventDefault();
+            if (over !== k) setOver(k);
+          }}
+          onDragLeave={() => over === k && setOver(null)}
+          onDrop={(e) => {
+            if (!drag || !canDrop) return;
+            e.preventDefault();
+            const x = rows.find((r) => r.id === drag);
+            // Dropped back on its due date: no separate pay date any more.
+            setPayDate(drag, x && x.ds.due === k ? null : k);
+            setDrag(null);
+            setOver(null);
+          }}
+        >
           <div className="pp-day-h">
             <span className="pp-day-n">
-              {d.getUTCDate()}
-              {d.getUTCDate() === 1 ? ` ${MO[d.getUTCMonth()]}` : ""}
+              {d.getDate()}
+              {d.getDate() === 1 ? " " + MO[d.getMonth()] : ""}
             </span>
-            {isToday ? (
-              <span className="pp-tag">Today</span>
-            ) : dayItems.length > 0 ? (
-              <span className="num text-[10px] text-muted">{dayItems.length} due</span>
-            ) : null}
+            {+d === +TODAY && <span className="pp-tag">Today</span>}
           </div>
-
-          {visible.map((x) => {
-            const isPay = x.decision === "pay";
+          {shown.map((x) => {
+            const pay = x.decision === "pay";
+            // Only an open Pay invoice gets a pay date; released ones are paid, Don't pay ones never are.
+            const movable = pay && x.status === "open";
+            const due = x.ds.due ? D(x.ds.due) : null;
+            const moved = pay && !!payDates[x.id];
             return (
-              <button
+              <Link
                 key={x.id}
-                type="button"
-                data-chip={x.id}
-                onClick={() => setPopId(popId === x.id ? null : x.id)}
-                title={`${x.vendor} · ${x.cur} ${fmt(x.total)} · Risk ${x.risks.score} (${x.risks.band})`}
-                className={`pp-chip !cursor-pointer ${isPay ? "is-s" : "!border-[#f5c2c0] !bg-[#fef2f2] !text-[#b42318]"} ${popId === x.id ? "is-on" : ""}`}
+                href={routes.invoice(x.id)}
+                draggable={movable}
+                onDragStart={(e) => {
+                  if (!movable) return e.preventDefault();
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", x.id);
+                  setDrag(x.id);
+                }}
+                onDragEnd={() => {
+                  setDrag(null);
+                  setOver(null);
+                }}
+                className={`pp-chip pp-inv ${pay ? "is-pay" : "is-stop"}${moved ? " is-moved" : ""}${movable ? " is-movable" : ""}${x.status !== "open" ? " is-done" : ""}`}
+                title={`${x.vendor} · ${x.number} · ${money(x.total, x.cur)} · ${pay ? "Pay" : "Don't pay"} · ${STATUS_LABEL[x.status]}${movable ? ". Drag to set the pay day." : ""}`}
               >
-                <span className="flex w-full items-baseline justify-between gap-1">
-                  <span className="pp-chip-v">{shortName(x.vendor)}</span>
-                  <span
-                    className={`num flex-none text-[10px] font-semibold ${
-                      isPay ? (x.risks.score >= 70 ? "text-[#fca5a5]" : "text-white/80") : riskColor(x.risks.band)
-                    }`}
-                  >
-                    R{x.risks.score}
-                  </span>
+                <span className="pp-chip-v">{shortName(x.vendor)}</span>
+                <span className="pp-chip-a num">{x.ds.noTotal ? "No total" : money(x.total, x.cur)}</span>
+                <span className="pp-chip-a">
+                  {moved && due ? `Pay · due ${due.getDate()} ${MO[due.getMonth()]}` : pay ? "Pay" : "Don’t pay"}
+                  {x.status !== "open" && ` · ${STATUS_LABEL[x.status]}`}
                 </span>
-                <span className="pp-chip-a num">{x.ds.noTotal ? "No total" : compactMoney(x.cur, x.total)}</span>
-              </button>
+              </Link>
             );
           })}
-
-          {dayItems.length > 3 && (
-            <button
-              type="button"
-              onClick={() => setExpandedDays((prev) => ({ ...prev, [k]: !prev[k] }))}
-              className="mt-0.5 rounded border border-line bg-page px-1.5 py-0.5 text-left text-[11px] font-medium text-muted hover:text-ink"
-            >
-              {showAll ? "Show fewer" : `+${dayItems.length - 3} more deadlines`}
+          {here.length > PER_DAY && (
+            <button type="button" className="pp-more" onClick={() => setOpenDay(open ? null : k)} aria-expanded={open}>
+              {open ? "Show less" : `+${here.length - PER_DAY} more`}
             </button>
-          )}
-
-          {openItem && (
-            <div
-              className={`pp-pop ${c >= 4 ? "pp-pop-r" : ""} ${r >= calRows - 2 ? "!top-auto !bottom-[calc(100%-6px)]" : ""}`}
-              role="dialog"
-              aria-label={`${openItem.vendor} deadline`}
-            >
-              <div className="pp-pop-h">
-                <div className="min-w-0">
-                  <div className="truncate font-semibold text-ink">{openItem.vendor}</div>
-                  <div className="mono text-[11px] text-muted">{openItem.number}</div>
-                </div>
-                <button type="button" className="pp-x" onClick={() => setPopId(null)} aria-label="Close">
-                  ×
-                </button>
-              </div>
-
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="pp-pop-amt num">
-                  {openItem.cur} {fmt(openItem.total)}
-                </span>
-                <span className={`num rounded-full border px-2 py-0.5 text-[11px] font-semibold ${riskPillClasses(openItem.risks.band)}`}>
-                  {openItem.risks.score} {openItem.risks.band} risk
-                </span>
-              </div>
-
-              <div className="rounded-lg border border-line bg-page/60 p-2">
-                <DivergingRiskBar model={openItem.risks.model} payment={openItem.risks.payment} />
-                <div className="num mt-1 flex justify-between text-[11px] text-muted">
-                  <span className="text-[#6d28d9]">
-                    Model {openItem.risks.model} (OCR {openItem.risks.mOcr} · LLM {openItem.risks.mLlm})
-                  </span>
-                  <span className="text-[#0369a1]">Payment {openItem.risks.payment}</span>
-                </div>
-              </div>
-
-              <div className={`pp-pop-st ${openItem.decision === "pay" ? "is-s" : "!bg-[#fef2f2] !text-[#b42318]"}`}>
-                {openItem.decision === "pay" ? "Pay · checks cleared" : `Don't pay · ${openItem.ds.issue}`}
-              </div>
-
-              <p className="pp-pop-fit">{openItem.risks.dueNote}</p>
-
-              <div className="pp-pop-a">
-                <Link href={routes.invoice(openItem.id)} className="pp-btn pp-btn-p no-underline">
-                  Open invoice →
-                </Link>
-              </div>
-            </div>
           )}
         </div>,
       );
     }
-
-    const wkTotal = wkPayChf + wkBlkChf;
-    const payPct = wkTotal > 0 ? Math.round((wkPayChf / wkTotal) * 100) : 0;
-    cells.push(
-      <div key={`w${r}`} className="pp-cal-w">
-        <span className="pp-sub">{wkCount ? `${wkCount} deadline${wkCount === 1 ? "" : "s"}` : "No deadlines"}</span>
-        <span className="num text-[13px]">{wkTotal > 0 ? `CHF ${Math.round(wkTotal).toLocaleString("de-CH")}` : "—"}</span>
-        {wkTotal > 0 && (
-          <>
-            <span className="pp-bar" title={`Pay ${payPct}% · Don't pay ${100 - payPct}%`}>
-              <i className="pp-seg pp-seg-s" style={{ width: `${payPct}%` }} />
-              {wkBlkChf > 0 && <i className="pp-seg" style={{ width: `${100 - payPct}%` }} />}
-            </span>
-            <span className="pp-sub num text-[11px]">
-              {wkPayChf > 0 ? `Pay ${Math.round(wkPayChf / 1000)}k` : "Pay 0"}
-              {wkBlkChf > 0 ? ` · Blk ${Math.round(wkBlkChf / 1000)}k` : ""}
-            </span>
-          </>
-        )}
-      </div>,
-    );
   }
 
-  const refYm = QUEUE_AS_OF.slice(0, 7);
-
   return (
-    <main className="pp mx-auto box-border max-w-[1520px] px-8 pt-6 pb-24 max-[720px]:p-4 max-[720px]:pb-24">
-      <div className="mb-5">
-        <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Overview</h1>
-        <p className="m-0 mt-1 text-sm text-muted">Every invoice deadline on one calendar, next to its check status and risk score.</p>
-      </div>
-
-      <section aria-labelledby="ov-cal-h" className="pp-card pp-cal">
-        <div className="pp-head">
-          <div>
-            <h2 id="ov-cal-h" className="pp-h">
-              {monthLabel}
-              <span className="num text-[13px] font-normal text-muted">{monthRows.length} due</span>
+    <section aria-labelledby="pp-c" className={"pp-card pp-cal" + (drag ? " is-dragging" : "")}>
+      <div className="pp-head">
+        <div>
+          <div className="pp-cal-nav">
+            <h2 id="pp-c" className="pp-h">
+              {monthName}
             </h2>
-            <p className="pp-p">Click a deadline to inspect risk, checks, or open the invoice.</p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 rounded-lg border border-line-strong bg-white p-0.5">
-              <button
-                type="button"
-                aria-label="Previous month with deadlines"
-                disabled={monthIdx <= 0}
-                onClick={() => monthIdx > 0 && setMonth(months[monthIdx - 1].ym)}
-                className="h-7 rounded-md border-0 bg-transparent px-2 text-sm text-body hover:bg-hover disabled:opacity-35"
-              >
-                ‹
-              </button>
-              <select
-                aria-label="Select month"
-                value={activeMonth}
-                onChange={(e) => {
-                  setMonth(e.target.value);
-                  setPopId(null);
-                }}
-                className="num h-7 border-0 bg-transparent px-1 text-[13px] font-medium text-ink outline-none"
-              >
-                {months.map((entry) => {
-                  const [yy, mm] = entry.ym.split("-").map(Number);
-                  return (
-                    <option key={entry.ym} value={entry.ym}>
-                      {MO[mm - 1]} {yy} ({entry.count})
-                    </option>
-                  );
-                })}
-              </select>
-              <button
-                type="button"
-                aria-label="Next month with deadlines"
-                disabled={monthIdx < 0 || monthIdx >= months.length - 1}
-                onClick={() => monthIdx >= 0 && monthIdx < months.length - 1 && setMonth(months[monthIdx + 1].ym)}
-                className="h-7 rounded-md border-0 bg-transparent px-2 text-sm text-body hover:bg-hover disabled:opacity-35"
-              >
-                ›
-              </button>
-            </div>
-
-            {activeMonth !== refYm && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMonth(refYm);
-                  setPopId(null);
-                }}
-                className="pp-btn pp-btn-s"
-              >
-                Jump to May 2026
+            <button type="button" className="pp-btn pp-nav-b" aria-label="Previous month" onClick={() => show(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
+              ‹
+            </button>
+            <button type="button" className="pp-btn pp-nav-b" aria-label="Next month" onClick={() => show(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
+              ›
+            </button>
+            {+month !== +startMonth && (
+              <button type="button" className="pp-btn pp-nav-b" onClick={() => show(startMonth)}>
+                Back to {startMonth.toLocaleDateString("en-GB", { month: "short", year: "numeric" })}
               </button>
             )}
           </div>
         </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-2.5">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter deadlines">
-            {(
-              [
-                ["all", "All due"],
-                ["pay", "Pay only"],
-                ["not_pay", "Blocked only"],
-                ["high", "High risk 70+"],
-              ] as const
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={filter === k}
-                onClick={() => {
-                  setFilter(k);
-                  setPopId(null);
-                }}
-                className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
-                  filter === k ? "border-ink bg-ink text-white" : "border-[#d4d4d4] bg-white text-body hover:bg-hover"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+        <div className="pp-cal-tools">
+          <span className="pp-legend-i">
+            <i className="pp-chip-k pp-inv is-pay" />
+            Pay
+          </span>
+          <span className="pp-legend-i">
+            <i className="pp-chip-k pp-inv is-stop" />
+            Don’t pay
+          </span>        </div>
+      </div>
+      <div className="pp-cal-g" role="grid" aria-label={monthName}>
+        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => (
+          <div key={w} className="pp-cal-hd">
+            {w}
           </div>
-
-          <div className="pp-cal-tools">
-            <span className="pp-legend-i">
-              <i className="pp-chip-k is-s" />
-              Pay
-            </span>
-            <span className="pp-legend-i">
-              <i className="pp-chip-k !border-[#f5c2c0] !bg-[#fef2f2]" />
-              Blocked
-            </span>
-            <span className="pp-legend-i">
-              <span className="num text-[11px] font-medium text-ink">R##</span>
-              Risk Score
-            </span>
-          </div>
-        </div>
-
-        <div className="pp-cal-wrap">
-          <div className="pp-cal-g" role="grid" aria-label={monthLabel}>
-            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Week total"].map((w) => (
-              <div key={w} className="pp-cal-hd" role="columnheader">
-                {w}
-              </div>
-            ))}
-            {cells}
-          </div>
-        </div>
-      </section>
-    </main>
+        ))}
+        {cells}
+      </div>
+    </section>
   );
 }

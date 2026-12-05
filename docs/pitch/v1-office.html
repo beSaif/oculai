@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>To pay, or not to pay</title>
+<script>
+/* Everything the deck cannot know by itself. Edit here, reload the page.
+   A value left as null shows up on the slide as "not filled in yet". */
+const CONFIG = {
+  team: null,                       // "Team Yorick"
+  members: [],                      // ["Ada", "Linus"]
+  demoUrl: "http://localhost:3000", // also settable on the demo slide, or with ?demo=http://localhost:5173
+  scores: {
+    extraction: null,               // 0..1, from `make score`
+    decision: null,                 // 0..1, balanced accuracy, from `make score`
+    leaderboard: null,              // public Kaggle score
+    baseline: null,                 // the first number you got, for contrast
+  },
+  models: [],                       // [{ name: "swiss-ai/Apertus-v1.5-8B", job: "reads the invoice", where: "local GPU" }]
+  repo: null,                       // "github.com/you/repo"
+};
+/* index.html#7 is the deep link; the html-ppt runtime spells it #/7. */
+(function () {
+  const fix = () => { const m = /^#(\d+)$/.exec(location.hash); if (m) location.replace("#/" + m[1]); };
+  const m = /^#(\d+)$/.exec(location.hash);
+  if (m) history.replaceState(null, "", location.pathname + location.search + "#/" + m[1]);
+  addEventListener("hashchange", fix);
+})();
+</script>
+
+<!-- html-ppt skill assets, copied next to the deck so it runs from file:// with no network -->
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" id="theme-link" href="assets/themes/neo-brutalism.css">
+<link rel="stylesheet" href="assets/animations/animations.css">
+
+<style>
+/* Local copies of the theme's webfonts (the skill's fonts.css pulls them from a CDN). */
+@font-face { font-family: "Archivo Black"; src: url("assets/fonts/archivo-black.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Space Grotesk"; src: url("assets/fonts/space-grotesk.woff2") format("woff2"); font-weight: 300 700; font-display: block; }
+@font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: block; }
+
+/* Deck tokens on top of neo-brutalism */
+:root {
+  --font-sans: "Space Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: "Archivo Black", "Arial Black", Impact, sans-serif;
+  --font-mono: "JetBrains Mono", Menlo, Consolas, monospace;
+  --font-stamp: "American Typewriter", "Courier New", Courier, monospace;
+  --pay: #1f46d6;
+  --refuse: #e0261b;
+  --line: 4px solid var(--border);
+  --bar-h: 64px;
+  /* The Office: copier paper, manila folders, typewriter title card */
+  --bg: #f4f1e8; --bg-soft: #ebe6d6; --surface: #fffdf7;
+  --accent: #e6cf8f; --accent-ink: #1d1d1b;
+  --text-1: #1d1d1b; --text-2: #2f2f2c; --text-3: #5d5a52;
+  --border: #1d1d1b;
+  --shadow: 6px 6px 0 #1d1d1b; --shadow-lg: 10px 10px 0 #1d1d1b;
+  --font-display: "American Typewriter", "Courier New", Courier, monospace;
+}
+html, body { background: #151515; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 5px solid var(--pay); outline-offset: 4px; }
+
+.slide { justify-content: flex-start; padding: 76px 104px calc(var(--bar-h) + 44px); background: var(--bg); color: var(--text-1); }
+.slide.yellow { background: var(--accent); color: var(--accent-ink); }
+/* No slide-in transition until the deck has settled on its first slide (deep links, headless renders). */
+.deck:not(.ready) .slide { transition: none; }
+.deck:not(.ready) [data-anim] { animation: none !important; }
+
+h1, h2 { font-family: var(--font-display); font-weight: 700; margin: 0; letter-spacing: -.02em; text-wrap: balance; }
+h1 { font-size: 164px; line-height: 1; letter-spacing: -.04em; }
+h2 { font-size: 72px; line-height: 1.1; letter-spacing: -.03em; }
+p { margin: 0; font-size: 38px; line-height: 1.38; font-weight: 500; }
+p + p { margin-top: 28px; }
+p.big { font-size: 42px; }
+.small { font-size: 27px; line-height: 1.4; color: var(--text-2); font-weight: 500; }
+code, .code { font-family: var(--font-mono); font-size: .86em; font-weight: 500; }
+mark { background: var(--accent); color: var(--accent-ink); padding: 0 .16em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 72px; align-items: center; margin-top: 40px; flex: 1; min-height: 0; }
+.box { background: var(--surface); border: var(--line); box-shadow: var(--shadow-lg); }
+
+/* Memes: real images from memegen.link, saved in memes/ */
+.img-frame.meme { --w: 560px; width: var(--w); border: var(--line); border-radius: 0; box-shadow: var(--shadow-lg); background: #fff; transform: rotate(var(--tilt, 1.2deg)); }
+
+/* Rubber stamps */
+.stamp {
+  display: inline-block; font-family: var(--font-stamp); font-weight: 700; text-transform: uppercase;
+  letter-spacing: .06em; line-height: 1.1; padding: .14em .44em .06em; border: .13em double currentColor; border-radius: .14em;
+  color: var(--pay); white-space: nowrap; mix-blend-mode: multiply; opacity: .9;
+}
+.stamp.no { color: var(--refuse); }
+.stamp.thrown { position: absolute; font-size: 104px; pointer-events: none; z-index: 5; animation: thud 170ms ease-out; }
+@keyframes thud { from { transform: var(--r) scale(2.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .stamp.thrown { animation: none; } }
+
+/* 1 cover */
+.cover-lede { margin-top: 40px; max-width: 22em; font-size: 42px; }
+.byline { position: absolute; left: 104px; bottom: calc(var(--bar-h) + 40px); color: inherit; }
+.sheet {
+  position: absolute; right: 120px; top: 108px; width: 500px; height: 680px; padding: 44px 42px;
+  background: #fff; border: var(--line); box-shadow: 16px 16px 0 #000; transform: rotate(4deg);
+}
+.sheet .langs { font-family: var(--font-mono); font-size: 25px; line-height: 1.3; font-weight: 700; }
+.sheet .langs span { display: block; }
+.sheet .langs span + span { color: var(--text-3); font-weight: 500; }
+.sheet .rows { margin-top: 34px; display: grid; gap: 17px; }
+.sheet .rows i { display: block; height: 13px; background: #d9d9d2; }
+.sheet .rows i:nth-child(3n+1) { width: 86%; } .sheet .rows i:nth-child(3n+2) { width: 62%; } .sheet .rows i:nth-child(3n) { width: 74%; }
+.sheet .total { margin-top: 30px; border-top: 4px solid #000; padding-top: 18px; display: flex; justify-content: space-between; }
+.sheet .total i { display: block; height: 20px; width: 34%; background: #000; }
+.sheet .total i + i { width: 26%; }
+.sheet .stamp { position: absolute; font-size: 66px; }
+.sheet .stamp.yes { left: -64px; top: 318px; transform: rotate(-11deg); }
+.sheet .stamp.no { right: -70px; top: 452px; transform: rotate(7deg); }
+
+/* Mockumentary lower third, the talking-head kind */
+.chyron { position: absolute; left: 104px; bottom: calc(var(--bar-h) + 116px); display: flex; flex-direction: column; padding: 14px 28px 16px; background: rgba(255,255,255,.94); border-left: 10px solid var(--text-1); box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+.chyron b { font-family: var(--font-sans); font-size: 44px; line-height: 1.1; font-weight: 700; }
+.chyron span { font-family: var(--font-sans); font-size: 28px; font-weight: 500; color: var(--text-3); }
+#nogod { position: absolute; right: 80px; top: 300px; --w: 820px; --img-ratio: 900/506; --tilt: 3deg; z-index: 6; display: none; }
+#nogod.on { display: block; animation: kf-zoom .5s cubic-bezier(.22,1.3,.36,1) both; }
+.twss { position: absolute; left: 50%; bottom: calc(var(--bar-h) + 80px); transform: translateX(-50%); z-index: 7; font-family: var(--font-sans); font-size: 52px; font-weight: 700; color: #fff; background: rgba(0,0,0,.82); padding: 10px 30px; white-space: nowrap; pointer-events: none; }
+
+/* 2 problem */
+.chips { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 40px; }
+.chips span { font-family: var(--font-mono); font-size: 26px; font-weight: 700; padding: 8px 18px; background: #fff; border: 3px solid #000; }
+.chips span.fmt { background: #000; color: #fff; }
+
+/* 3 data */
+.facts { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 28px; }
+.fact { padding: 18px 28px 24px; }
+.fact b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 98px; line-height: 1; letter-spacing: -.03em; }
+.fact p { font-size: 28px; line-height: 1.3; margin-top: 8px; }
+.fact.zero { background: #000; color: #fff; }
+.fact.zero b { color: var(--accent); }
+.ratio { height: 22px; border: 3px solid #000; background: #fff; margin-top: 16px; }
+.ratio i { display: block; height: 100%; width: 58%; background: var(--refuse); }
+
+/* 4 score */
+.sum { display: flex; align-items: stretch; gap: 30px; margin-top: 44px; }
+.sum .term { padding: 18px 38px 24px; flex: 1; }
+.sum .term b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 160px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.sum .term span { font-size: 32px; font-weight: 500; }
+.sum .term.result { background: var(--accent); }
+.sum .op { align-self: center; font-family: var(--font-display); font-size: 92px; }
+.dial { margin-top: 42px; display: grid; grid-template-columns: 470px 1fr; gap: 22px 30px; align-items: center; font-size: 32px; font-weight: 500; }
+.dial input { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; background: #fff; border: 3px solid #000; margin: 0; }
+.dial input::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 46px; background: var(--pay); border: 3px solid #000; box-shadow: 4px 4px 0 #000; cursor: grab; }
+.dial input::-moz-range-thumb { width: 28px; height: 40px; background: var(--pay); border: 3px solid #000; border-radius: 0; }
+.presets { margin-top: 38px; display: flex; gap: 22px; flex-wrap: wrap; }
+.btn { background: #fff; border: 3px solid #000; padding: 13px 24px; font-size: 28px; font-weight: 700; box-shadow: 5px 5px 0 #000; }
+.btn:active { transform: translate(5px, 5px); box-shadow: none; }
+.note { margin-top: 34px; max-width: 46em; font-size: 30px; }
+
+/* 5 approach */
+.flow { display: grid; grid-template-columns: 1fr auto 1.25fr auto 1.25fr auto 1.1fr; align-items: stretch; gap: 14px; margin-top: 44px; }
+.flow .step { padding: 16px 20px 18px; font-size: 26px; line-height: 1.25; font-weight: 500; box-shadow: var(--shadow); }
+.flow .step b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 30px; margin-bottom: 6px; }
+.flow .step.model { background: var(--pay); color: #fff; }
+.flow .step.out { background: var(--accent); }
+.flow .to { align-self: center; width: 34px; height: 4px; background: #000; position: relative; }
+.flow .to::after { content: ""; position: absolute; right: -2px; top: -9px; border: 11px solid transparent; border-left: 16px solid #000; border-right: 0; }
+
+/* 6 checks */
+.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.check { position: relative; text-align: left; height: 318px; padding: 22px 28px; background: #fff; border: var(--line); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; justify-content: flex-start; }
+.check .n { font-family: var(--font-display); font-size: 30px; width: 54px; height: 54px; display: grid; place-items: center; background: #000; color: #fff; }
+.check .q { font-family: var(--font-display); font-weight: 700; font-size: 33px; line-height: 1.14; margin-top: 16px; letter-spacing: -.01em; }
+.check .hint { margin-top: auto; font-size: 25px; font-weight: 500; color: var(--text-3); }
+.check .how { display: none; margin-top: 10px; font-size: 23px; line-height: 1.34; font-weight: 500; }
+.check .how .code { display: block; margin-top: 6px; font-size: 20px; }
+.check .stamp { display: none; position: absolute; right: 18px; top: 16px; font-size: 32px; transform: rotate(5deg); }
+.check[aria-expanded="true"] { background: var(--bg-soft); }
+.check[aria-expanded="true"] .how { display: block; }
+.check[aria-expanded="true"] .stamp { display: inline-block; }
+.check[aria-expanded="true"] .hint { display: none; }
+.check[aria-expanded="true"] .q { font-size: 27px; margin-top: 12px; }
+.check[aria-expanded="true"] .n { width: 44px; height: 44px; font-size: 24px; }
+.foot { position: absolute; left: 104px; right: 104px; bottom: calc(var(--bar-h) + 30px); }
+
+/* 7 live demo */
+.slide.demo { padding: 0; background: #fff; display: flex; flex-direction: column; }
+/* On the demo slide the deck footer steps aside; this one thin strip is all the chrome. */
+.deck.on-demo .deck-footer { display: none; }
+.bar { flex: none; height: 44px; display: flex; gap: 10px; align-items: center; padding: 0 12px; background: #000; color: #fff; }
+.bar .label { font-family: var(--font-display); font-weight: 700; font-size: 20px; margin-right: 4px; white-space: nowrap; color: var(--accent); }
+.bar input { flex: 0 1 380px; min-width: 0; height: 30px; border: 0; background: #2a2a2a; color: #fff; padding: 0 10px; font-family: var(--font-mono); font-size: 17px; font-weight: 500; }
+.bar .btn { padding: 3px 12px; font-size: 17px; box-shadow: none; border: 0; background: var(--accent); color: #000; white-space: nowrap; }
+.bar .btn:active { transform: none; }
+.stagebox { position: relative; flex: 1; min-height: 0; background: #fff; }
+/* The deck is scaled to fit the screen; undo that for the embedded app so it renders
+   at 1:1 screen pixels, the same as opening it in its own tab. */
+#frame { display: block; border: 0; background: #fff; transform-origin: 0 0;
+  width: calc(100% * var(--deck-scale, 1)); height: calc(100% * var(--deck-scale, 1)); transform: scale(calc(1 / var(--deck-scale, 1))); }
+#demoOff { position: absolute; inset: 0; display: none; flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 140px; background: var(--bg); }
+#demoOff.on { display: flex; }
+#demoOff h2 { max-width: 20em; }
+#demoOff p { margin-top: 26px; }
+#demoStatus { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; color: #bdbdbd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#demoStatus.bad { color: #ff8a80; }
+.bar .nav { margin-left: auto; display: flex; gap: 6px; }
+.bar .nav .btn { width: 40px; padding: 3px 0; font-family: var(--font-display); }
+.print-only { display: none; }
+
+/* 8 results */
+.scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; margin-top: 48px; flex: 1; min-height: 0; }
+.score { padding: 26px 36px 34px; display: flex; flex-direction: column; }
+.score b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 220px; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -.03em; margin-bottom: auto; }
+.score .what { display: block; font-size: 36px; line-height: 1.3; font-weight: 700; }
+.score .todo { display: none; margin-top: 12px; font-size: 26px; line-height: 1.35; font-weight: 500; color: var(--text-3); }
+.score.blank { border-style: dashed; box-shadow: none; background: transparent; }
+.score.blank b { color: #c9c6a8; }
+.score.blank .todo { display: block; }
+#baselineLine:empty { display: none; }
+#baselineLine { margin-top: 40px; }
+
+/* 9 models */
+.empty { border: 4px dashed #000; padding: 26px 30px; font-size: 30px; line-height: 1.4; font-weight: 500; color: var(--text-2); background: #fff; }
+table { border-collapse: collapse; font-size: 29px; font-weight: 500; background: #fff; box-shadow: var(--shadow-lg); width: 100%; }
+th, td { border: var(--line); padding: 14px 20px; text-align: left; vertical-align: top; }
+th { font-family: var(--font-display); font-weight: 700; background: var(--accent); }
+td:first-child { font-family: var(--font-mono); font-size: 25px; }
+
+/* 10 verdict */
+.verdict { display: flex; gap: 36px; margin-top: 52px; }
+.verdict button { font-family: var(--font-stamp); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 78px; line-height: 1.1; white-space: nowrap; padding: 28px 50px 18px; background: #fff; border: 9px double var(--pay); color: var(--pay); border-radius: 12px; box-shadow: 10px 10px 0 #000; }
+.verdict button.no { border-color: var(--refuse); color: var(--refuse); }
+.verdict button:active { transform: translate(10px, 10px); box-shadow: none; }
+
+/* Deck chrome: the runtime's footer slot, made into a visible control strip */
+.deck-footer { left: 0; right: 0; bottom: 0; height: var(--bar-h); padding: 0 24px; background: #000; color: #fff; font-size: 22px; font-weight: 500; pointer-events: auto; z-index: 30; }
+.deck-footer .nav { display: flex; align-items: center; gap: 12px; }
+.deck-footer button { width: 60px; height: 42px; background: var(--accent); color: #000; border: 0; font-family: var(--font-display); font-size: 26px; line-height: 1; padding: 0 0 3px; }
+.deck-footer button:hover { background: #fff; }
+.deck-footer .slide-number { margin-left: 12px; font-family: var(--font-mono); font-size: 24px; font-weight: 700; }
+.deck-footer .keys { display: flex; gap: 30px; color: #cfcfcf; }
+.deck-footer kbd { font-family: var(--font-mono); font-size: 19px; font-weight: 700; color: #000; background: #fff; padding: 2px 8px; margin-right: 8px; }
+.progress-bar { display: none; }
+
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { background: #fff !important; height: auto !important; }
+  .deck { width: 1920px !important; }
+  .slide { width: 1920px !important; height: 1080px !important; max-height: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .stamp.thrown, .bar, .stagebox { display: none !important; }
+  .slide.demo { padding: 76px 104px; background: var(--bg); justify-content: center; }
+  .print-only { display: block; }
+  [data-anim] { animation: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <div class="deck-footer">
+    <span class="nav">
+      <button id="prev" aria-label="Previous slide">‹</button>
+      <button id="next" aria-label="Next slide">›</button>
+      <span class="slide-number" data-current="1" data-total="9"></span>
+    </span>
+    <span class="keys">
+      <span><kbd>←</kbd><kbd>→</kbd>move</span>
+      <span><kbd>D</kbd>demo</span>
+      <span><kbd>F</kbd>fullscreen</span>
+      <span><kbd>P</kbd><kbd>N</kbd>stamp</span>
+      <span><kbd>C</kbd>clear stamps</span>
+      <span><kbd>W</kbd>that’s what she said</span>
+    </span>
+  </div>
+
+  <!-- 1 -->
+  <section class="slide yellow" data-title="To pay, or not to pay">
+    <h1 data-anim="fade-up">To pay, or<br>not to pay.</h1>
+    <p class="cover-lede">An accounts-payable clerk for Elsinore Research AG, built on Apertus.</p>
+    <div class="sheet" aria-hidden="true" data-anim="drop-in">
+      <div class="langs"><span>Invoice</span><span>Rechnung</span><span>Facture</span><span>Fattura</span></div>
+      <div class="rows"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="total"><i></i><i></i></div>
+      <span class="stamp yes">pay</span><span class="stamp no">not pay</span>
+    </div>
+    <div class="chyron" data-anim="fade-up"><b>Apertus</b><span>Assistant (to the) Accounts Payable Clerk</span></div>
+    <p class="byline small"><span data-team></span>Hack Apertus Basel, Artificialy challenge</p>
+    <div class="notes">Elsinore Research AG is the fictional company in the challenge. The system reads each vendor invoice and returns pay or not_pay.</div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide" data-title="The problem">
+    <h2>The one person who knew which invoices to refuse has left.</h2>
+    <div class="split">
+      <div>
+        <p class="big">Elsinore's vendors bill in German, French, Italian and English. Some send a clean PDF. Some send a scan. Some take a photo of the invoice on a desk and send that.</p>
+        <p class="big"><mark>A share of them must not be paid, and nobody wrote down the rules.</mark></p>
+        <div class="chips" aria-hidden="true"><span>DE</span><span>FR</span><span>IT</span><span>EN</span><span class="fmt">PDF</span><span class="fmt">scan</span><span class="fmt">phone photo</span></div>
+      </div>
+      <figure class="img-frame contain meme" style="--w:820px;--img-ratio:900/506" data-anim="zoom-pop"><img src="memes/office-michael-rules.png" alt="Meme, Michael Scott screaming: the clerk who knew the rules quit, and wrote nothing down"></figure>
+    </div>
+    <div class="notes">Four languages, three formats. The rules for refusing an invoice left with the employee.</div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide" data-title="The data">
+    <h2>We know which invoices were refused. Not why.</h2>
+    <div class="split">
+      <div class="facts">
+        <div class="fact box"><b>400</b><p>invoices with answers. <mark>232 of them were refused</mark>, which is 58%.</p><div class="ratio" aria-hidden="true"><i></i></div></div>
+        <div class="fact box"><b>200</b><p>invoices without answers. Those are the ones we get scored on.</p></div>
+        <div class="fact box"><b>1</b><p>SQLite file of company records: 140 vendors, 632 invoices already paid, 20 blacklist entries.</p></div>
+        <div class="fact box zero"><b>0</b><p>explanations.</p></div>
+      </div>
+      <figure class="img-frame contain meme" style="--w:540px;--img-ratio:900/1013;--tilt:-1.4deg" data-anim="zoom-pop"><img src="memes/office-jim-labels.png" alt="Meme, Jim at the whiteboard: refused 232, reasons given 0. We have to find out why."></figure>
+    </div>
+    <div class="notes">400 labelled, 232 refused. 200 unlabelled test invoices. One SQLite dump: 140 vendors, 632 paid invoices, 20 blacklist entries.</div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide" data-title="Apertus reads. Code decides.">
+    <h2>Apertus reads. Code decides.</h2>
+    <div class="split">
+      <div>
+        <p class="big">Apertus turns each PDF into the 11 scored fields, copied exactly as printed. If the invoice prints a wrong total, the wrong total is the right answer.</p>
+        <p class="big">The decision is ordinary code run against the company records. Every refusal comes with a reason a person can check, and the same input gives the same answer twice.</p>
+        <div class="flow" aria-hidden="true">
+          <div class="step box"><b>Invoice</b>PDF, scan or photo</div><span class="to"></span>
+          <div class="step box model"><b>Apertus</b>11 fields, as printed</div><span class="to"></span>
+          <div class="step box"><b>Code</b>checks the records</div><span class="to"></span>
+          <div class="step box out"><b>Decision</b>with a reason</div>
+        </div>
+      </div>
+    </div>
+    <div class="notes">The model only extracts. The decision is deterministic code against the SQLite records.</div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide" data-title="Four reasons to refuse">
+    <h2>Four reasons we refuse an invoice.</h2>
+    <div class="split" style="margin-top:40px">
+      <div class="checks">
+        <button class="check" aria-expanded="false"><span class="n">1</span><span class="q">The vendor is on the blacklist.</span><span class="hint">Click to see how we check</span>
+          <span class="how">20 entries, each with a name, a UID and an IBAN. A match on any one of the three is enough. <span class="code">SELECT reason FROM blacklist WHERE uid = ? OR iban = ?</span></span><span class="stamp no">not pay</span></button>
+        <button class="check" aria-expanded="false"><span class="n">2</span><span class="q">The IBAN is not the one we have on file.</span><span class="hint">Click to see how we check</span>
+          <span class="how">140 known vendors, one IBAN each. A known vendor asking for money at a new account is the oldest trick there is.</span><span class="stamp no">not pay</span></button>
+        <button class="check" aria-expanded="false"><span class="n">3</span><span class="q">We have already paid this invoice.</span><span class="hint">Click to see how we check</span>
+          <span class="how">632 paid invoices, keyed by vendor and invoice number. Same vendor, same number: it is a duplicate.</span><span class="stamp no">not pay</span></button>
+        <button class="check" aria-expanded="false"><span class="n">4</span><span class="q">The printed numbers do not add up.</span><span class="hint">Click to see how we check</span>
+          <span class="how">No table needed. Subtotal against total, due date against issue date, IBAN checksum.</span><span class="stamp no">not pay</span></button>
+      </div>
+      <figure class="img-frame contain meme" style="--w:440px;--img-ratio:900/1008;--tilt:1.6deg" data-anim="zoom-pop"><img src="memes/office-same-dup.png" alt="Meme, Pam: corporate needs you to find the differences between invoice 4471 paid in March and invoice 4471 arrived today. They're the same invoice."></figure>
+    </div>
+    <p class="small foot">These are where the records point. Which ones the refusals really follow is what the experiments are for.</p>
+    <div class="notes">Click each reason to show how it is checked. Any one of them means not_pay.</div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide demo" id="demo" data-title="Live demo">
+    <div class="bar">
+      <span class="label">Live demo</span>
+      <input id="demoUrl" type="url" spellcheck="false" aria-label="Address of the site to embed">
+      <button class="btn" id="demoLoad">Load</button>
+      <button class="btn" id="demoOpen">Open in a tab</button>
+      <div id="demoStatus" role="status"></div>
+      <span class="nav"><button class="btn" id="demoPrev" aria-label="Previous slide">‹</button><button class="btn" id="demoNext" aria-label="Next slide">›</button></span>
+    </div>
+    <div class="stagebox">
+      <iframe id="frame" title="Live demo" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+      <div id="demoOff"><h2>Nothing is answering at <span class="code" data-off-url></span></h2><p>Start the dev server, then press Load.</p></div>
+    </div>
+    <div class="print-only"><h2>Live demo</h2><p style="margin-top:40px">Shown live in the room, running at <span class="code" data-demo-url></span>.</p></div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide" data-title="What we measured">
+    <h2>What we measured.</h2>
+    <div class="scores">
+      <div class="score box" data-score="extraction"><b>0.00</b><span class="what">fields read correctly, on train</span><span class="todo">Not filled in yet: set CONFIG.scores.extraction at the top of this file.</span></div>
+      <div class="score box" data-score="decision"><b>0.00</b><span class="what">balanced decision accuracy, on train</span><span class="todo">Not filled in yet: set CONFIG.scores.decision at the top of this file.</span></div>
+      <div class="score box" data-score="leaderboard"><b>0.00</b><span class="what">public leaderboard</span><span class="todo">Not filled in yet: set CONFIG.scores.leaderboard at the top of this file.</span></div>
+    </div>
+    <p id="baselineLine"></p>
+    <p class="small note">Train numbers come from <span class="code">make score</span>, the same code Kaggle runs.</p>
+    <div class="notes">Numbers come from CONFIG.scores. A question mark means the value has not been filled in.</div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide" data-title="No invoice leaves the building">
+    <h2>No invoice leaves the building.</h2>
+    <div style="flex:1;display:grid;place-items:center;min-height:0">
+      <figure class="img-frame contain meme" style="--w:1000px;--img-ratio:900/590;--tilt:1.4deg" data-anim="zoom-pop"><img src="memes/office-dwight-cloud.png" alt="Meme, Dwight: send bank details to someone else's cloud? False. Identity theft is not a joke, Jim!"></figure>
+    </div>
+    <div class="notes">No invoice leaves the building: everything that touches one runs on infrastructure Elsinore controls.</div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide yellow" data-title="Thank you">
+    <h2 style="font-size:124px">Thank you.<br>Questions?</h2>
+    <div class="split" style="margin-top:20px;padding-bottom:60px">
+      <div>
+        <p class="big" style="max-width:19em">Judges, stamp your verdict on us:</p>
+        <div class="verdict">
+          <button data-verdict="pay">Pay</button>
+          <button class="no" data-verdict="no">Not pay</button>
+        </div>
+      </div>
+      <figure class="img-frame contain meme" style="--w:760px;--img-ratio:900/590;--tilt:-1.6deg" data-anim="zoom-pop"><img src="memes/office-dwight-verdict.png" alt="Meme, Dwight: the judges are undecided? False. They are reaching for the pay stamp."></figure>
+    </div>
+    <figure class="img-frame contain meme" id="nogod" aria-hidden="true"><img src="memes/office-michael-notpay.png" alt="Meme, Michael Scott: judges stamp not pay. No, God! No God please no!"></figure>
+    <p class="byline small"><span data-team></span><span data-repo></span></p>
+    <div class="notes">Press P or N, or click a stamp. Not pay gets a reaction from Michael.</div>
+  </section>
+
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const deck = $(".deck"), slides = $$(".deck > .slide");
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const demoIdx = slides.findIndex(s => s.id === "demo");
+const at = () => Math.max(0, slides.findIndex(s => s.classList.contains("is-active")));
+/* The html-ppt runtime owns navigation and follows the hash. */
+const go = n => { location.hash = "#/" + (Math.max(0, Math.min(slides.length - 1, n)) + 1); };
+
+/* Stamps: P and N on any slide, plus the two buttons on the last one. */
+function stamp(no) {
+  const el = document.createElement("span");
+  el.className = "stamp thrown" + (no ? " no" : "");
+  el.textContent = no ? "not pay" : "pay";
+  el.style.left = 560 + Math.random() * 760 + "px";
+  el.style.top = 170 + Math.random() * 560 + "px";
+  const r = `rotate(${(Math.random() * 28 - 14).toFixed(1)}deg)`;
+  el.style.setProperty("--r", r);
+  el.style.transform = r;
+  slides[at()].appendChild(el);
+  if (no && at() === slides.length - 1) $("#nogod").classList.add("on");
+}
+const clearStamps = () => { $$(".stamp.thrown, .twss").forEach(el => el.remove()); $("#nogod").classList.remove("on"); };
+function thatsWhatSheSaid() {
+  $$(".twss").forEach(el => el.remove());
+  const el = document.createElement("div");
+  el.className = "twss"; el.textContent = "That’s what she said.";
+  slides[at()].appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+
+/* Live demo */
+const frame = $("#frame"), urlBox = $("#demoUrl"), statusEl = $("#demoStatus"), off = $("#demoOff");
+let loaded = null, frameReady = false, startPending = false;
+function say(text, bad) { statusEl.textContent = text; statusEl.classList.toggle("bad", !!bad); }
+function loadDemo(force) {
+  const url = urlBox.value.trim();
+  if (!url || (!force && loaded === url)) return;
+  loaded = url;
+  store.set("demoUrl", url);
+  off.classList.remove("on");
+  frameReady = false;
+  frame.src = url;
+  say(`Loading ${url}`);
+  // The page cannot read another origin's response, only whether something answered.
+  fetch(url, { mode: "no-cors", cache: "no-store" }).then(
+    () => { if (loaded === url) say(`Live. If the frame stays blank, the site blocks embedding: use “Open in a tab”.`); },
+    () => { if (loaded !== url) return; $("[data-off-url]").textContent = url; off.classList.add("on"); say(`Nothing is answering at ${url}. Start the dev server, then press Load.`, true); }
+  );
+}
+urlBox.value = new URLSearchParams(location.search).get("demo") || store.get("demoUrl") || CONFIG.demoUrl;
+say("The site loads when this slide is shown.");
+$("#demoLoad").onclick = () => loadDemo(true);
+$("#demoOpen").onclick = () => window.open(urlBox.value.trim(), "_blank", "noopener");
+$$("[data-demo-url]").forEach(el => el.textContent = urlBox.value);
+/* The iframe gets its address only once the demo slide is the one on screen. */
+new MutationObserver(() => {
+  const on = slides[demoIdx].classList.contains("is-active");
+  deck.classList.toggle("on-demo", on);
+  if (on) loadDemo(false);
+  else takeKeys();
+})
+  .observe(slides[demoIdx], { attributes: true, attributeFilter: ["class"] });
+/* A click inside the demo gives it the keyboard, and keys pressed there never reach
+   this page. The demo (demo-showcase) posts {type:"deck-nav", dir} for slide keys when
+   its guided demo is not running; dir 0 (Esc) only hands the keyboard back. */
+function takeKeys() {
+  if (document.activeElement === frame) { frame.blur(); window.focus(); }
+}
+/* D: go to the demo slide and start its guided demo. The frame only gets its address once
+   the slide is shown, so the start waits for the page to load. */
+frame.addEventListener("load", () => {
+  frameReady = !!frame.src && frame.src !== "about:blank";
+  if (frameReady && startPending) setTimeout(sendStart, 400);
+});
+function sendStart() {
+  startPending = false;
+  frame.focus();
+  frame.contentWindow.postMessage({ type: "demo-start" }, "*");
+}
+function startDemo() {
+  go(demoIdx);
+  if (frameReady && loaded === urlBox.value.trim()) sendStart();
+  else startPending = true;
+}
+addEventListener("message", e => {
+  if (e.source !== frame.contentWindow || !e.data || e.data.type !== "deck-nav") return;
+  takeKeys();
+  if (e.data.dir) go(at() + Math.sign(e.data.dir));
+});
+
+$$(".check").forEach(b => b.onclick = () => b.setAttribute("aria-expanded", b.getAttribute("aria-expanded") !== "true"));
+$$("[data-verdict]").forEach(b => b.onclick = () => stamp(b.dataset.verdict === "no"));
+
+/* Fill in what CONFIG knows, and say plainly what it does not. */
+$$("[data-team]").forEach(el => el.textContent = CONFIG.team ? `${[CONFIG.team, ...CONFIG.members].join(", ")}. ` : "");
+$$("[data-repo]").forEach(el => el.textContent = CONFIG.repo || "");
+$$("[data-score]").forEach(el => {
+  const v = CONFIG.scores[el.dataset.score];
+  if (v == null) { el.classList.add("blank"); $("b", el).textContent = "?"; }
+  else $("b", el).textContent = (+v).toFixed(2);
+});
+if (CONFIG.scores.baseline != null && CONFIG.scores.leaderboard != null)
+  $("#baselineLine").textContent = `Our first submission scored ${(+CONFIG.scores.baseline).toFixed(2)}. This one scores ${(+CONFIG.scores.leaderboard).toFixed(2)}.`;
+(function models() {
+  const box = $("#modelsBox");
+  if (!box) return;
+  if (!CONFIG.models.length) {
+    box.innerHTML = `<p class="empty">Not filled in yet: list every model in CONFIG.models at the top of this file, with what it does and where it runs.</p>`;
+    return;
+  }
+  const t = document.createElement("table");
+  t.innerHTML = "<tr><th>Model</th><th>What it does</th><th>Where it runs</th></tr>";
+  for (const m of CONFIG.models) {
+    const tr = t.insertRow();
+    for (const k of ["name", "job", "where"]) tr.insertCell().textContent = m[k] || "";
+  }
+  box.appendChild(t);
+})();
+
+/* Navigation. The runtime handles arrows, space, Home/End and F. This listener runs
+   first (capture) to add D, P, N, C and to keep typing in a field from moving slides. */
+$("#prev").onclick = () => go(at() - 1);
+$("#next").onclick = () => go(at() + 1);
+$("#demoPrev").onclick = () => go(at() - 1);
+$("#demoNext").onclick = () => go(at() + 1);
+addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target, k = e.key.toLowerCase();
+  if (t.matches && t.matches("input, textarea, select")) {
+    if (t === urlBox && k === "enter") loadDemo(true);
+    e.stopPropagation(); return;
+  }
+  if (t.matches && t.matches("button") && (k === " " || k === "enter")) { e.stopPropagation(); return; }
+  if (k === "d") startDemo();
+  else if (k === "p") stamp(false);
+  else if (k === "n") stamp(true);
+  else if (k === "c") clearStamps();
+  else if (k === "w") thatsWhatSheSaid();
+  else if (k === "t" || k === "a" || k === "s" || k === "o") { /* runtime extras, off for this deck */ }
+  else return;
+  e.stopPropagation(); e.preventDefault();
+}, true);
+/* The slide the deck opens on appears without entry animation; later ones animate. */
+addEventListener("load", () => setTimeout(() => {
+  $$("[data-anim]").forEach(el => el.classList.remove("anim-" + el.dataset.anim));
+  deck.classList.add("ready");
+}, 150));
+</script>
+<script src="assets/runtime.js"></script>
+<script>
+/* Fill the screen: keep the 1920px-wide canvas but make it as tall as the screen's
+   shape asks for (16:10 laptop -> 1920x1200), so there are no black bands top and bottom.
+   Never shorter than 1080, so nothing authored for 16:9 gets clipped. */
+(function () {
+  const d = document.querySelector(".deck");
+  const fit = () => {
+    const h = Math.max(1080, Math.round(1920 * innerHeight / innerWidth));
+    d.style.setProperty("--deck-h", h + "px");
+    d.style.setProperty("--deck-scale", String(Math.min(innerWidth / 1920, innerHeight / h)));
+  };
+  fit();
+  addEventListener("resize", fit);
+  if (window.visualViewport) visualViewport.addEventListener("resize", fit);
+  if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>

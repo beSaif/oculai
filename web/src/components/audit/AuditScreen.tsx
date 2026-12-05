@@ -63,7 +63,7 @@ export function AuditScreen() {
   const isEmpty = all.length === 0;
 
   return (
-    <main className="mx-auto box-border flex max-w-[1520px] flex-col gap-4 px-8 pt-6 pb-24 max-[720px]:p-4 max-[720px]:pb-24">
+    <main className="mx-auto box-border flex max-w-[1520px] flex-col gap-4 px-8 pt-6 pb-12 max-[720px]:p-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Audit log</h1>
@@ -73,7 +73,7 @@ export function AuditScreen() {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-[rgba(23,23,23,0.10)] bg-surface px-4 py-3">
         <Clock size={20} stroke="#262626" className="flex-none" />
         <p className="m-0 flex-[1_1_360px] text-sm leading-5 text-body">
-          Every release, block, reopen and correction you make is written here. The log lives in memory for this browser
+          Every release, block, reopen and correction is written here, with who made it. The log lives in memory for this browser
           session: reloading or closing the page clears it.
         </p>
         <span role="status" className="num text-[13px] leading-5 text-muted">
@@ -87,14 +87,14 @@ export function AuditScreen() {
             <EmptyDoc size={40} stroke="#525252" />
             <h2 className="m-0 mt-2 text-xl leading-7 font-medium text-ink">Nothing done in this session yet</h2>
             <p className="m-0 max-w-[480px] text-sm leading-[22px] text-muted">
-              When you release, block or reopen an invoice, or correct a value read from it, it shows up here with the time
-              and the invoice.
+              When you release, block or reopen an invoice, or correct a value read from it, it shows up here with the time,
+              who did it and the invoice.
             </p>
             <Link
               href={routes.inbox}
               className="btn-p mt-4 box-border inline-flex min-h-11 items-center rounded-lg border-0 bg-ink px-5 text-sm font-medium text-white"
             >
-              Go to invoices
+              Go to the inbox
             </Link>
           </div>
         ) : (

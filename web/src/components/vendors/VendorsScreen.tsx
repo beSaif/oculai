@@ -2,9 +2,9 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { COMPANY_DB } from "@/lib/dataset";
+import { sourceLabel } from "@/lib/dataset";
 import { useDataset } from "@/lib/dataset-store";
-import { entryOf, indexDocs, UNKNOWN, VENDOR_ENTRIES } from "./model";
+import { entryOf, indexDocs, notPayCount, UNKNOWN, VENDOR_ENTRIES, type VendorEntry } from "./model";
 import { FADE_KEYFRAMES } from "./ui";
 import { UnknownVendorPanel } from "./UnknownVendorPanel";
 import { VendorList, type Filter } from "./VendorList";
@@ -17,21 +17,32 @@ export function VendorsScreen() {
   const pathname = usePathname();
   const S = useDataset();
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>("invoices");
 
   const { source, edits } = S;
   const idx = useMemo(() => indexDocs({ source, edits }), [source, edits]);
+  const setLabel = sourceLabel(source);
+
+  const flagged = useMemo(
+    () => new Set(VENDOR_ENTRIES.filter((e) => e.bl || notPayCount(idx.byVendor.get(e.v.vendor_key)) > 0).map((e) => e.id)),
+    [idx],
+  );
 
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return VENDOR_ENTRIES.filter(
-      (e) =>
-        (!t || e.hay.includes(t)) &&
-        (filter === "all" || (filter === "invoices" && idx.byVendor.has(e.v.vendor_key)) || (filter === "blacklisted" && !!e.bl)),
-    );
-  }, [q, filter, idx]);
+    const keep: Record<Filter, (e: VendorEntry) => boolean> = {
+      all: () => true,
+      invoices: (e) => idx.byVendor.has(e.v.vendor_key),
+      flagged: (e) => flagged.has(e.id),
+      blacklisted: (e) => !!e.bl,
+    };
+    // A search looks through every vendor, whatever the filter.
+    return VENDOR_ENTRIES.filter((e) => (t ? e.hay.includes(t) : keep[filter](e)));
+  }, [q, filter, idx, flagged]);
 
-  const sel = params.get("v");
+  // Without a selection, open the first vendor that has invoices, so the record pane is never empty.
+  const fallback = useMemo(() => VENDOR_ENTRIES.find((e) => idx.byVendor.has(e.v.vendor_key))?.id ?? null, [idx]);
+  const sel = params.get("v") ?? fallback;
   const select = (key: string) => {
     const next = new URLSearchParams(params.toString());
     next.set("v", key);
@@ -41,18 +52,10 @@ export function VendorsScreen() {
   const entry = sel && sel !== UNKNOWN ? entryOf(sel) : undefined;
 
   return (
-    <main className="mx-auto box-border max-w-[1520px] px-8 pt-6 pb-24 max-[640px]:px-4 max-[640px]:pb-24">
+    <main className="mx-auto box-border max-w-[1520px] px-8 pt-6 pb-12 max-[640px]:px-4">
       <style>{FADE_KEYFRAMES}</style>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="mb-5">
         <h1 className="m-0 text-[24px] leading-[1.25] font-medium text-ink">Vendors</h1>
-        <span className="num inline-flex items-center gap-1.5 text-[13px] text-muted">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#525252" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <ellipse cx="12" cy="5" rx="8" ry="3" />
-            <path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5" />
-            <path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
-          </svg>
-          Company database: {VENDOR_ENTRIES.length} vendors, {COMPANY_DB.blacklist.length} on the blacklist, {COMPANY_DB.paid.length} past payments
-        </span>
       </div>
 
       <div className="flex flex-wrap items-start gap-6">
@@ -65,13 +68,13 @@ export function VendorsScreen() {
           setFilter={setFilter}
           shown={shown}
           idx={idx}
-          withInvoices={idx.byVendor.size}
+          counts={{ invoices: idx.byVendor.size, flagged: flagged.size }}
         />
         <section aria-label="Vendor record" className="min-w-0 flex-[999_1_560px]">
           {sel === UNKNOWN ? (
-            <UnknownVendorPanel groups={idx.unknown} count={idx.unknownCount} S={S} />
+            <UnknownVendorPanel groups={idx.unknown} S={S} />
           ) : entry ? (
-            <VendorRecordPanel key={entry.id} e={entry} docs={idx.byVendor.get(entry.v.vendor_key) ?? []} S={S} />
+            <VendorRecordPanel key={entry.id} e={entry} docs={idx.byVendor.get(entry.v.vendor_key) ?? []} S={S} setLabel={setLabel} />
           ) : (
             <div className="rounded-[8px] border border-[rgba(23,23,23,0.10)] bg-white px-8 py-16 text-center text-muted">
               <p className="m-0 text-[16px] font-medium text-ink">{sel ? `No vendor ${sel} in the company database` : "No vendor selected"}</p>

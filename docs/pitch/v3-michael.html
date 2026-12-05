@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oculai pitch</title>
+<script>
+/* Everything the deck cannot know by itself. Edit here, reload the page. */
+const CONFIG = {
+  team: "Team Invincibles",
+  members: [],                      // ["Ada", "Linus"]
+  repo: null,                       // "github.com/you/repo"
+  demoUrl: "http://localhost:3000", // also settable on the demo slide, or with ?demo=http://127.0.0.1:8790
+
+  /* BENCHMARKS: ALL MOCK NUMBERS FOR NOW.
+     Replace the values with real measurements, then set mock: false to drop the "mock data" stamps. */
+  bench: {
+    mock: true,
+    security: { value: "0",         label: "invoices sent to a third-party cloud", vs: "OCR, Apertus and the checks run on hardware the company controls." },
+    cost:     { value: "CHF 0.004", label: "per invoice, on our own GPU",          vs: "CHF 9.20 when a person does it by hand" },
+    latency:  { value: "6.2 s",     label: "per invoice, median",                  vs: "614 invoices in 41 minutes on one GPU" },
+    /* seconds per invoice, by pipeline stage */
+    stages: [
+      ["Page cleanup", 0.4],
+      ["OCR + Swiss QR", 1.9],
+      ["Apertus reads the fields", 3.6],
+      ["23 checks against the records", 0.05],
+      ["Decision and reason", 0.25],
+    ],
+    /* CHF per 1,000 invoices; the last row is ours */
+    costPer1000: [
+      ["By hand, 12 min each", 9200],
+      ["Cloud LLM API", 38],
+      ["Our stack, on-prem", 4],
+    ],
+  },
+};
+/* v3-michael.html#6 (the demo) is the deep link; the html-ppt runtime spells it #/7. */
+(function () {
+  const fix = () => { const m = /^#(\d+)$/.exec(location.hash); if (m) location.replace("#/" + m[1]); };
+  const m = /^#(\d+)$/.exec(location.hash);
+  if (m) history.replaceState(null, "", location.pathname + location.search + "#/" + m[1]);
+  addEventListener("hashchange", fix);
+})();
+</script>
+
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/themes/neo-brutalism.css">
+<link rel="stylesheet" href="assets/animations/animations.css">
+
+<style>
+@font-face { font-family: "Archivo Black"; src: url("assets/fonts/archivo-black.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Space Grotesk"; src: url("assets/fonts/space-grotesk.woff2") format("woff2"); font-weight: 300 700; font-display: block; }
+@font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: block; }
+
+/* The Office: copier paper, manila folders, typewriter title cards */
+:root {
+  --font-sans: "Space Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: "Space Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-type: "American Typewriter", "Courier New", Courier, monospace;
+  --font-num: "Archivo Black", "Arial Black", Impact, sans-serif;
+  --font-mono: "JetBrains Mono", Menlo, Consolas, monospace;
+  --font-stamp: "American Typewriter", "Courier New", Courier, monospace;
+  --ink: #1d1d1b; --paper: #f4f1e8; --paper-2: #ebe6d6; --card: #fffdf7;
+  --manila: #e6cf8f; --pay: #1f46d6; --refuse: #e0261b; --calm: #2f8f5e; --sage: #e3eedf;
+  --night: #16151a; --night-text: #efe9dc; --night-dim: #a29d93;
+  --border: var(--ink); --line: 4px solid var(--ink);
+  --shadow: 6px 6px 0 var(--ink); --shadow-lg: 8px 8px 0 var(--ink);
+  --bar-h: 64px;
+  --bg: var(--paper); --text-1: var(--ink); --text-2: #2f2f2c; --text-3: #5d5a52;
+  --accent: var(--manila); --accent-ink: var(--ink);
+}
+html, body { background: #151515; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 5px solid var(--pay); outline-offset: 4px; }
+
+.slide { justify-content: flex-start; padding: 146px 104px calc(var(--bar-h) + 44px); background: var(--paper); color: var(--ink); overflow: hidden; }
+.slide.yellow { background: var(--manila); }
+.slide.late { background: radial-gradient(1100px 700px at 75% 40%, #3a2224 0%, var(--night) 65%); color: var(--night-text); }
+.slide.sun { background: radial-gradient(1000px 800px at 22% 40%, #fff6d6 0%, #f6efd9 40%, var(--sage) 85%); }
+.slide.plain-top { padding-top: 84px; }
+.deck:not(.ready) .slide { transition: none; }
+.deck:not(.ready) [data-anim] { animation: none !important; }
+
+h1, h2 { font-family: var(--font-display); font-weight: 700; margin: 0; letter-spacing: -.02em; text-wrap: balance; }
+h1 { font-size: 124px; line-height: 1.02; letter-spacing: -.04em; }
+h2 { font-size: 64px; line-height: 1.08; letter-spacing: -.025em; }
+.cover h1, .close h1, h2.type { font-family: var(--font-type); letter-spacing: -.04em; }
+h2 .when { display: block; font-family: var(--font-mono); font-size: 30px; font-weight: 700; letter-spacing: 0; margin-bottom: 10px; opacity: .7; }
+p { margin: 0; font-size: 36px; line-height: 1.38; font-weight: 500; }
+p + p { margin-top: 26px; }
+p.big { font-size: 40px; }
+.small { font-size: 27px; line-height: 1.4; font-weight: 500; color: var(--text-2); }
+.code { font-family: var(--font-mono); font-size: .86em; }
+mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.card { background: var(--card); color: var(--ink); border: var(--line); box-shadow: var(--shadow-lg); }
+
+/* Memes */
+.meme { margin: 0; width: var(--w, 512px); flex: none; border: var(--line); box-shadow: var(--shadow-lg); background: #fff; transform: rotate(calc(var(--tilt, 1.2deg) * .4)); }
+.meme img { display: block; width: 100%; height: auto; }
+.late .meme { border-color: #000; box-shadow: 8px 8px 0 #000; }
+
+/* Rubber stamps */
+.stamp { display: inline-block; font-family: var(--font-stamp); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; line-height: 1.1; padding: .14em .44em .06em; border: .13em double currentColor; border-radius: .14em; color: var(--pay); white-space: nowrap; mix-blend-mode: multiply; opacity: .9; }
+.stamp.no { color: var(--refuse); }
+.stamp.thrown { position: absolute; font-size: 104px; pointer-events: none; z-index: 8; animation: thud 170ms ease-out; }
+@keyframes thud { from { transform: var(--r) scale(2.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .stamp.thrown { animation: none; } }
+.twss { position: absolute; left: 50%; bottom: calc(var(--bar-h) + 80px); transform: translateX(-50%); z-index: 9; font-family: var(--font-sans); font-size: 52px; font-weight: 700; color: #fff; background: rgba(0,0,0,.82); padding: 10px 30px; white-space: nowrap; pointer-events: none; }
+
+/* Mockumentary lower third */
+.chyron { position: absolute; display: flex; flex-direction: column; padding: 14px 28px 16px; background: rgba(255,255,255,.95); color: var(--ink); border-left: 10px solid var(--ink); box-shadow: 0 6px 24px rgba(0,0,0,.18); z-index: 4; }
+.chyron b { font-family: var(--font-sans); font-size: 42px; line-height: 1.1; font-weight: 700; }
+.chyron span { font-family: var(--font-sans); font-size: 26px; font-weight: 500; color: var(--text-3); }
+
+/* ---------- Story HUD: act, day of the week, clock, mood ---------- */
+.hud { position: absolute; top: 40px; left: 104px; right: 104px; display: flex; align-items: center; gap: 34px; font-family: var(--font-mono); font-size: 22px; font-weight: 700; }
+.hud .act { padding: 6px 14px; border: 3px solid currentColor; text-transform: uppercase; letter-spacing: .08em; }
+.hud .week { display: flex; gap: 6px; }
+.hud .week i { font-style: normal; padding: 6px 12px; opacity: .38; }
+.hud .week i.past { opacity: .62; text-decoration: line-through; }
+.hud .week i.on { opacity: 1; background: var(--ink); color: var(--manila); }
+.late .hud .week i.on { background: var(--manila); color: var(--ink); }
+.hud .clock { opacity: .75; }
+.hud .mood { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.hud .mood b { display: block; width: 260px; height: 20px; border: 3px solid currentColor; position: relative; }
+.hud .mood b i { position: absolute; inset: 0 auto 0 0; background: var(--mood-c); }
+
+/* ---------- 1 cover ---------- */
+.cover .title-block { position: absolute; left: 104px; top: 50%; translate: 0 -50%; width: 860px; }
+.cover h1 { max-width: 7em; }
+.cover .team-name { margin-top: 40px; font-size: 44px; line-height: 1.2; }
+.cover .team-name b { display: block; font-weight: 600; }
+.cover .team-name b.placeholder { opacity: .4; font-style: italic; }
+.cover .team-name span { display: block; margin-top: 10px; font-size: 30px; font-weight: 500; opacity: .75; }
+.cover .meme { position: absolute; right: 110px; top: 320px; --w: 640px; --tilt: 3deg; }
+.cover .paper { position: absolute; right: 130px; top: 330px; width: 560px; height: 370px; background: #fff; border: 4px solid var(--ink); transform: rotate(-2deg); box-shadow: 6px 6px 0 rgba(0,0,0,.2); }
+.cover .paper.p2 { right: 110px; top: 350px; transform: rotate(-4deg); }
+.cover .badge { position: absolute; right: 84px; top: 292px; z-index: 3; background: var(--refuse); color: #fff; font-family: var(--font-num); font-size: 40px; padding: 8px 22px; transform: rotate(4deg); border: 4px solid var(--ink); }
+
+/* ---------- 2 monday: the inbox, each question pinned to its row ---------- */
+.pile { position: relative; flex: 1; min-height: 0; margin-top: 30px; }
+.inbox { width: 780px; overflow: visible; }
+.inbox header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: var(--line); background: var(--paper-2); font-family: var(--font-display); font-weight: 700; font-size: 32px; }
+.inbox header b { font-family: var(--font-mono); font-size: 22px; background: var(--refuse); color: #fff; padding: 4px 14px; }
+.inbox ul { list-style: none; margin: 0; padding: 0; }
+.inbox li { position: relative; display: grid; grid-template-columns: 250px 1fr auto; gap: 16px; align-items: center; height: 76px; padding: 0 24px; border-bottom: 2px solid #ddd8c8; font-size: 24px; font-weight: 500; }
+.inbox li b { font-weight: 700; }
+.inbox li .tag { font-family: var(--font-mono); font-size: 17px; font-weight: 700; border: 2px solid var(--ink); padding: 2px 10px; }
+.inbox li .tag.ph { background: var(--ink); color: #fff; }
+.inbox li.more { height: 58px; color: var(--text-3); font-style: italic; border-bottom: 0; }
+/* a question bubble hangs off the right edge of its row (past the card's padding), joined by a rule */
+.bubble { position: absolute; left: calc(100% + 72px); top: 50%; translate: 0 -50%; white-space: nowrap; padding: 12px 22px; background: #fff; color: var(--ink); border: 4px solid var(--ink); border-radius: 26px; font-size: 25px; line-height: 1.2; font-weight: 600; font-style: normal; box-shadow: 5px 5px 0 rgba(0,0,0,.18); z-index: 2; }
+.bubble::before { content: ""; position: absolute; right: 100%; top: 50%; width: 72px; border-top: 4px solid var(--ink); }
+.pile .meme { position: absolute; right: 0; bottom: 0; --w: 400px; --tilt: 2deg; z-index: 4; }
+/* click-to-reveal: [data-step] stays hidden until the presenter advances */
+[data-step]:not(.shown) { visibility: hidden; }
+.bubble.shown { animation: kf-zoom .6s cubic-bezier(.22,1.3,.36,1) both; animation-delay: calc(var(--i, 0) * .45s); }
+.meme.shown { animation: kf-zoom .7s cubic-bezier(.22,1.3,.36,1) both; }
+
+/* ---------- 4 outside / inside ---------- */
+.two { display: grid; grid-template-columns: 1fr 1fr; margin-top: 36px; flex: 1; min-height: 0; border: 4px solid #000; }
+.two > div { position: relative; padding: 28px 40px 30px; display: flex; flex-direction: column; }
+.two .out { background: #f1ede4; color: var(--ink); }
+.two .in { background: #2a1013; color: #fbe9e6; border-left: 4px solid #000; }
+.two .tag { font-family: var(--font-mono); font-size: 22px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
+.two .meme { margin-top: 22px; }
+.two .out .meme { --w: 448px; --tilt: -1.4deg; }
+.two .in .meme { --w: 344px; --tilt: 1.6deg; }
+.chat-out { align-self: flex-end; margin-top: auto; max-width: 420px; padding: 16px 22px; background: var(--pay); color: #fff; font-size: 30px; font-weight: 600; border-radius: 26px 26px 6px 26px; }
+.chat-out small { display: block; margin-top: 6px; font-size: 18px; opacity: .8; }
+.in .grid { display: grid; grid-template-columns: auto 1fr; gap: 30px; align-items: start; }
+.in .stats { margin-top: 26px; display: grid; gap: 12px; font-family: var(--font-mono); font-size: 22px; font-weight: 700; }
+.in .stats div { border-bottom: 2px dashed rgba(255,255,255,.25); padding-bottom: 8px; display: flex; justify-content: space-between; gap: 12px; }
+.in .stats em { font-style: normal; color: #ff8a7d; white-space: nowrap; }
+.prog { margin-top: auto; }
+.prog .lbl { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.prog .bar { height: 24px; border: 3px solid currentColor; }
+.prog .bar i { display: block; height: 100%; width: 6.7%; background: var(--refuse); }
+
+/* ---------- 5 the tip ---------- */
+.tip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 60px; align-items: center; margin-top: 36px; flex: 1; min-height: 0; }
+.chatwin { background: #fff; color: var(--ink); border: var(--line); box-shadow: var(--shadow-lg); }
+.chatwin header { padding: 14px 22px; border-bottom: var(--line); font-family: var(--font-display); font-weight: 700; font-size: 28px; display: flex; align-items: center; gap: 14px; }
+.chatwin header i { width: 18px; height: 18px; border-radius: 50%; background: var(--calm); display: inline-block; }
+.chatwin .msgs { padding: 24px 24px 28px; display: grid; gap: 14px; }
+.msg { max-width: 760px; padding: 14px 20px; background: #eef0f6; border-radius: 6px 24px 24px 24px; font-size: 28px; font-weight: 500; line-height: 1.32; }
+.msg b.who { display: block; font-size: 19px; font-family: var(--font-mono); color: var(--text-3); margin-bottom: 2px; }
+.linkcard { max-width: 760px; border: 3px solid var(--ink); display: grid; grid-template-columns: 116px 1fr; }
+.linkcard .ico { background: var(--manila); display: grid; place-items: center; border-right: 3px solid var(--ink); font-family: var(--font-num); font-size: 28px; line-height: 1; text-align: center; }
+.linkcard div:last-child { padding: 14px 20px; font-size: 23px; font-weight: 500; }
+.linkcard div:last-child b { display: block; font-size: 29px; font-weight: 700; }
+.tip .meme { --w: 448px; --tilt: 2deg; }
+
+/* ---------- 6 the folder ---------- */
+.pipe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 36px; counter-reset: st; }
+.pipe .st { position: relative; padding: 20px 24px 24px; }
+.pipe .st b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 40px; margin-bottom: 8px; }
+.pipe .st b::before { counter-increment: st; content: counter(st); display: inline-grid; place-items: center; width: 46px; height: 46px; margin-right: 14px; background: var(--ink); color: #fff; font-family: var(--font-num); font-size: 24px; vertical-align: 6px; }
+.pipe .st p { font-size: 26px; line-height: 1.32; }
+.pipe .st:not(:last-child)::after { content: "→"; position: absolute; right: -24px; top: 26px; font-size: 34px; font-weight: 700; transform: translateX(50%); z-index: 2; }
+.pipe .st.ai { background: var(--pay); color: #fff; }
+.pipe .st.ai b::before { background: #fff; color: var(--pay); }
+.result { display: grid; grid-template-columns: 1fr auto; gap: 56px; align-items: end; margin-top: auto; }
+.result .nums { display: grid; gap: 18px; }
+.result .num { display: flex; align-items: baseline; gap: 22px; padding: 12px 26px 14px; }
+.result .num b { font-family: var(--font-num); font-size: 64px; line-height: 1; }
+.result .num span { font-size: 28px; font-weight: 600; }
+.result .num.go { background: var(--sage); }
+.result .meme { --w: 544px; --tilt: -1.5deg; }
+
+/* ---------- 7 live demo ---------- */
+.slide.demo { padding: 0; background: #fff; display: flex; flex-direction: column; }
+.deck.on-demo .deck-footer { display: none; }
+.dbar { flex: none; height: 44px; display: flex; gap: 10px; align-items: center; padding: 0 12px; background: #000; color: #fff; }
+.dbar .label { font-family: var(--font-display); font-weight: 700; font-size: 20px; margin-right: 4px; white-space: nowrap; color: var(--manila); }
+.dbar input { flex: 0 1 380px; min-width: 0; height: 30px; border: 0; background: #2a2a2a; color: #fff; padding: 0 10px; font-family: var(--font-mono); font-size: 17px; font-weight: 500; }
+.dbar .btn { padding: 3px 12px; font-size: 17px; font-weight: 700; border: 0; background: var(--manila); color: #000; white-space: nowrap; }
+.stagebox { position: relative; flex: 1; min-height: 0; background: #fff; }
+#frame { display: block; border: 0; background: #fff; transform-origin: 0 0;
+  width: calc(100% * var(--deck-scale, 1)); height: calc(100% * var(--deck-scale, 1)); transform: scale(calc(1 / var(--deck-scale, 1))); }
+#demoOff { position: absolute; inset: 0; display: none; flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 140px; background: var(--paper); }
+#demoOff.on { display: flex; }
+#demoOff p { margin-top: 26px; }
+#demoStatus { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; color: #bdbdbd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#demoStatus.bad { color: #ff8a80; }
+.dbar .nav { margin-left: auto; display: flex; gap: 6px; }
+.dbar .nav .btn { width: 40px; padding: 3px 0; font-family: var(--font-num); }
+.print-only { display: none; }
+
+/* ---------- 8 nothing paid without Michael ---------- */
+.chain { display: grid; grid-template-columns: repeat(4, 1fr) 1.15fr .8fr; gap: 18px; margin-top: 46px; align-items: stretch; }
+.chain .lk { position: relative; padding: 22px 22px 24px; font-size: 25px; line-height: 1.32; font-weight: 500; }
+.chain .lk b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 31px; margin-bottom: 8px; }
+.chain .eye { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-family: var(--font-mono); font-size: 19px; font-weight: 700; color: var(--pay); }
+.chain .eye svg { width: 34px; height: 22px; }
+.chain .gate { background: var(--manila); text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.chain .gate img { width: 128px; height: 128px; border-radius: 50%; border: 4px solid var(--ink); object-fit: cover; margin-bottom: 10px; }
+.chain .gate b { font-size: 32px; }
+.chain .gate .stamps { display: flex; gap: 10px; margin-top: 10px; }
+.chain .gate .stamps .stamp { font-size: 22px; }
+.chain .paid { background: var(--sage); display: flex; flex-direction: column; justify-content: center; }
+.chain .lk:not(:last-child)::after { content: ""; position: absolute; right: -18px; top: 50%; width: 18px; height: 4px; background: var(--ink); }
+.chips { display: flex; gap: 18px; flex-wrap: wrap; margin-top: auto; }
+.chips span { font-size: 28px; font-weight: 700; padding: 12px 24px; background: #fff; border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); }
+.chips span::before { content: "✓ "; color: var(--calm); }
+
+/* ---------- 9 doubts ---------- */
+.doubts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 70px; align-items: center; margin-top: 30px; flex: 1; min-height: 0; }
+.doubts .meme { --w: 560px; --tilt: -1.6deg; }
+.fears { display: grid; gap: 24px; }
+.fear { padding: 20px 28px 24px; }
+.fear .k { font-family: var(--font-mono); font-size: 21px; font-weight: 800; letter-spacing: .14em; color: var(--refuse); }
+.fear q { display: block; margin-top: 8px; font-family: var(--font-display); font-weight: 700; font-size: 38px; line-height: 1.14; quotes: "“" "”"; }
+
+
+/* ---------- 10/11 benchmarks ---------- */
+.mockflag { display: none; position: absolute; right: 104px; top: 140px; z-index: 6; font-family: var(--font-stamp); font-size: 34px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--refuse); border: 6px double var(--refuse); padding: 6px 20px 2px; transform: rotate(5deg); background: rgba(255,255,255,.75); }
+.is-mock .mockflag { display: block; }
+.mocknote { display: none; margin-top: 18px; font-family: var(--font-mono); font-size: 21px; font-weight: 700; color: var(--refuse); }
+.is-mock .mocknote { display: block; }
+.answers-wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 56px; align-items: center; margin-top: 34px; flex: 1; min-height: 0; }
+.answers-wrap .meme { --w: 432px; --tilt: 2deg; }
+.answers { display: grid; gap: 20px; }
+.ans { display: grid; grid-template-columns: 250px 300px minmax(0, 1fr); gap: 24px; align-items: center; padding: 16px 26px 18px; }
+.ans .k { font-family: var(--font-mono); font-size: 21px; font-weight: 800; letter-spacing: .12em; }
+.ans .k span { display: block; margin-top: 6px; font-family: var(--font-sans); letter-spacing: 0; font-size: 19px; font-weight: 500; color: var(--text-3); text-decoration: line-through; text-decoration-color: var(--calm); text-decoration-thickness: 3px; }
+.ans b { display: block; font-family: var(--font-num); font-weight: 400; font-size: 76px; line-height: 1.05; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; }
+.ans .lbl { display: block; font-size: 27px; font-weight: 700; line-height: 1.22; }
+.ans .vs { display: block; margin-top: 6px; font-size: 22px; line-height: 1.3; font-weight: 500; color: var(--text-2); }
+.ans.sec { background: var(--sage); }
+
+.charts { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; margin-top: 40px; flex: 1; min-height: 0; }
+.chart { padding: 26px 34px 28px; display: flex; flex-direction: column; }
+.chart h3 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 38px; }
+.chart .sub { margin-top: 6px; font-size: 24px; font-weight: 500; color: var(--text-3); }
+.stack { display: flex; height: 76px; margin-top: 30px; border: 3px solid var(--ink); }
+.stack i { display: block; height: 100%; }
+.stack i + i { border-left: 3px solid var(--card); }
+.legend { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 12px; }
+.legend li { display: grid; grid-template-columns: 28px 1fr auto; gap: 16px; align-items: center; font-size: 27px; font-weight: 500; }
+.legend li i { width: 28px; height: 28px; border: 3px solid var(--ink); }
+.legend li span:last-child { font-family: var(--font-mono); font-weight: 700; }
+.legend li.total { border-top: 3px solid var(--ink); padding-top: 12px; font-weight: 700; }
+.bars { margin-top: 30px; display: grid; gap: 24px; }
+.bars .b .lb { display: flex; justify-content: space-between; font-size: 27px; font-weight: 600; margin-bottom: 8px; }
+.bars .b .lb span:last-child { font-family: var(--font-mono); font-weight: 800; }
+.bars .b .tr { height: 42px; background: #ece7da; }
+.bars .b .tr i { display: block; height: 100%; background: var(--text-3); }
+.bars .b.us .tr i { background: var(--calm); }
+.bars .b.us .lb { color: var(--calm); }
+.chart .foot { margin-top: auto; padding-top: 18px; font-size: 21px; font-weight: 500; color: var(--text-3); }
+
+/* ---------- 12 Friday ---------- */
+.peace { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 64px; margin-top: 34px; align-items: center; flex: 1; min-height: 0; }
+.peace .meme { --w: 688px; --tilt: -1.4deg; }
+.done header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: var(--line); background: #e4efe0; font-family: var(--font-display); font-weight: 700; font-size: 30px; }
+.done header b { font-family: var(--font-mono); font-size: 22px; background: var(--calm); color: #fff; padding: 4px 14px; }
+.done ul { list-style: none; margin: 0; padding: 10px 0; }
+.done li { padding: 10px 24px; font-size: 27px; font-weight: 500; display: flex; align-items: center; }
+.done li::before { content: "✓"; flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; margin-right: 16px; background: var(--calm); color: #fff; font-weight: 800; font-size: 21px; }
+.quote { margin-top: 40px; font-family: var(--font-display); font-weight: 700; font-size: 46px; line-height: 1.18; }
+.quote small { display: block; margin-top: 12px; font-family: var(--font-sans); font-size: 25px; font-weight: 600; color: var(--text-3); }
+
+/* ---------- 13 every team has a Michael ---------- */
+.close h1 { font-size: 116px; margin-top: 30px; max-width: 12em; }
+.close .lede { margin-top: 30px; font-size: 44px; }
+.journey { position: absolute; left: 104px; right: 104px; bottom: calc(var(--bar-h) + 90px); display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; }
+.journey div { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; font-family: var(--font-mono); font-size: 22px; font-weight: 700; text-align: center; }
+.journey img { width: 196px; height: 196px; border-radius: 50%; object-fit: cover; border: 5px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); background: #fff; }
+.journey em { font-style: normal; font-family: var(--font-sans); font-size: 24px; font-weight: 600; color: var(--text-2); }
+.journey::before { content: ""; position: absolute; left: 10%; right: 10%; top: 98px; height: 6px; background: linear-gradient(90deg, #8b8a96, var(--refuse) 35%, var(--manila) 62%, var(--calm)); z-index: -1; }
+
+/* ---------- 14 verdict ---------- */
+.end { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 60px; align-items: center; margin-top: 20px; padding-bottom: 60px; flex: 1; min-height: 0; }
+.end .meme { --w: 608px; --tilt: -1.6deg; }
+.verdict { display: flex; gap: 36px; margin-top: 48px; }
+.verdict button { font-family: var(--font-stamp); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 74px; line-height: 1.1; white-space: nowrap; padding: 26px 46px 16px; background: #fff; border: 9px double var(--pay); color: var(--pay); border-radius: 12px; box-shadow: 10px 10px 0 #000; }
+.verdict button.no { border-color: var(--refuse); color: var(--refuse); }
+.verdict button:active { transform: translate(10px, 10px); box-shadow: none; }
+#nogod { position: absolute; right: 80px; top: 280px; --w: 656px; --tilt: 3deg; z-index: 7; display: none; }
+#nogod.on { display: block; animation: kf-zoom .5s cubic-bezier(.22,1.3,.36,1) both; }
+.byline { position: absolute; left: 104px; bottom: calc(var(--bar-h) + 40px); }
+
+/* ---------- Deck chrome ---------- */
+.deck-footer { left: 0; right: 0; bottom: 0; height: var(--bar-h); padding: 0 24px; background: #000; color: #fff; font-size: 22px; font-weight: 500; pointer-events: auto; z-index: 30; }
+.deck-footer .nav { display: flex; align-items: center; gap: 12px; }
+.deck-footer button { width: 60px; height: 42px; background: var(--manila); color: #000; border: 0; font-family: var(--font-num); font-size: 26px; line-height: 1; padding: 0 0 3px; }
+.deck-footer button:hover { background: #fff; }
+.deck-footer .slide-number { margin-left: 12px; font-family: var(--font-mono); font-size: 24px; font-weight: 700; }
+.deck-footer .keys { display: flex; gap: 30px; color: #cfcfcf; }
+.deck-footer kbd { font-family: var(--font-mono); font-size: 19px; font-weight: 700; color: #000; background: #fff; padding: 2px 8px; margin-right: 8px; }
+.progress-bar { display: none; }
+
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { background: #fff !important; height: auto !important; }
+  .deck { width: 1920px !important; }
+  .slide { width: 1920px !important; height: 1080px !important; max-height: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .stamp.thrown, .dbar, .stagebox { display: none !important; }
+  .slide.demo { padding: 76px 104px; background: var(--paper); justify-content: center; }
+  .print-only { display: block; }
+  [data-anim], [data-step] { animation: none !important; }
+  [data-step] { visibility: visible !important; }
+}
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <div class="deck-footer">
+    <span class="nav">
+      <button id="prev" aria-label="Previous slide">‹</button>
+      <button id="next" aria-label="Next slide">›</button>
+      <span class="slide-number" data-current="1" data-total="11"></span>
+    </span>
+    <span class="keys">
+      <span><kbd>←</kbd><kbd>→</kbd>move</span>
+      <span><kbd>D</kbd>demo</span>
+      <span><kbd>F</kbd>fullscreen</span>
+    </span>
+  </div>
+
+  <!-- 1 · cover: project name, team name, meme. Team and members come from CONFIG. -->
+  <section class="slide yellow cover plain-top" data-title="Oculai">
+    <div class="title-block">
+      <h1 data-anim="fade-up">Oculai</h1>
+      <p class="team-name" data-anim="fade-up"><b data-team-name></b><span data-team-members></span></p>
+    </div>
+    <div class="paper p2" aria-hidden="true"></div><div class="paper" aria-hidden="true"></div>
+    <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-614.jpg" alt="Michael Scott, mouth wide open: 614 unread invoices, in four languages?!"></figure>
+    <span class="badge" aria-hidden="true">614</span>
+    <div class="notes">This is a story about one week at Dunder Mifflin. Angela quit, and corporate needs someone to cover accounts payable. That someone is Michael.</div>
+  </section>
+
+  <!-- 2 · Monday: the pile and its puzzles (two clicks: questions, then the meme) -->
+  <section class="slide" data-act="Act I · The pile" data-day="0" data-time="08:57" data-mood="40" data-title="Monday: the pile">
+    <h2><span class="when">Monday, 08:57</span>614 invoices. Every one is a little puzzle.</h2>
+    <div class="pile">
+      <div class="inbox card" data-anim="fade-right">
+        <header>Accounts payable <b>614 unread</b></header>
+        <ul>
+          <li><b>Müller Bau AG</b><span>Rechnung 2026-0412</span><span class="tag">PDF</span><span class="bubble" data-step="1" style="--i:0">Subtotal + VAT isn’t the total. Pay it?</span></li>
+          <li><b>Bureau Lemaire SA</b><span>Facture n° 2026-118</span><span class="tag">scan</span><span class="bubble" data-step="1" style="--i:1">Is this the IBAN we have on file?</span></li>
+          <li><b>Tipografia Ticino</b><span>Fattura FT 2026/118</span><span class="tag">PDF</span><span class="bubble" data-step="1" style="--i:2">Didn’t we already pay this one?</span></li>
+          <li><b>Garage Rossi</b><span>IMG_4471.jpg</span><span class="tag ph">photo</span><span class="bubble" data-step="1" style="--i:3">A photo. Of a desk. At an angle.</span></li>
+          <li><b>(no sender)</b><span>scan0032.pdf</span><span class="tag">scan</span><span class="bubble" data-step="1" style="--i:4">Is this vendor on a blacklist?</span></li>
+          <li class="more"><span>… and 609 more</span><span></span><span></span></li>
+        </ul>
+      </div>
+      <figure class="meme" data-step="2"><img src="memes/michael-no-idea.jpg" alt="Michael Scott: I knew exactly what to do. But in a much more real sense, I had no idea what to do."></figure>
+    </div>
+    <div class="notes">Monday morning. Angela, who ran accounts payable, quit, and Michael now owns it. 614 invoices, payment run on Friday.
+(click) And every one is a puzzle. Subtotal plus VAT doesn't add up, so do I pay it? Is that the IBAN we have on file? Didn't we already pay this one? This one's a photo of a desk. Is this vendor on a blacklist?
+(click) Angela knew all of this and wrote none of it down. Get one wrong and the money is gone.</div>
+  </section>
+
+  <!-- 5 · the tip -->
+  <section class="slide yellow" data-act="Act II · The tip" data-day="2" data-time="10:14" data-mood="40" data-title="Oscar has a link">
+    <h2><span class="when">Wednesday, 10:14</span>Oscar from accounting has a link.</h2>
+    <div class="tip">
+      <div class="chatwin" data-anim="fade-up">
+        <header><i></i>Oscar Martinez · Accounting</header>
+        <div class="msgs">
+          <div class="msg"><b class="who">Oscar</b>Michael. Are you doing those BY HAND?</div>
+          <div class="msg"><b class="who">Oscar</b>Try this. It reads them, checks them against our records and says pay or don’t pay. You just review.</div>
+          <div class="linkcard"><div class="ico">PAY<br>?</div><div><b>Oculai</b>An accounts-payable clerk that shows its work. Runs on Apertus.</div></div>
+        </div>
+      </div>
+      <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-its-happening.jpg" alt="Michael Scott: Oh my god, okay, it's happening, everybody stay calm."></figure>
+    </div>
+    <div class="notes">Wednesday morning, Oscar notices. One message, one link. This is the turn of the story.</div>
+  </section>
+
+  <!-- 7 · live demo -->
+  <section class="slide demo" id="demo" data-title="Live demo">
+    <div class="dbar">
+      <span class="label">What Michael sees · live</span>
+      <input id="demoUrl" type="url" spellcheck="false" aria-label="Address of the site to embed">
+      <button class="btn" id="demoLoad">Load</button>
+      <button class="btn" id="demoOpen">Open in a tab</button>
+      <div id="demoStatus" role="status"></div>
+      <span class="nav"><button class="btn" id="demoPrev" aria-label="Previous slide">‹</button><button class="btn" id="demoNext" aria-label="Next slide">›</button></span>
+    </div>
+    <div class="stagebox">
+      <iframe id="frame" title="Live demo" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+      <div id="demoOff"><h2>Nothing is answering at <span class="code" data-off-url></span></h2><p>Start the dev server, then press Load.</p></div>
+    </div>
+    <div class="print-only"><h2>Live demo</h2><p style="margin-top:40px">Shown live in the room, running at <span class="code" data-demo-url></span>.</p></div>
+  </section>
+
+  <!-- 8 · nothing paid without Michael -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="09:00" data-mood="82" data-title="Nothing paid without him">
+    <h2><span class="when">Thursday, 09:00</span>Nothing gets paid until Michael says so.</h2>
+    <p class="big" style="margin-top:22px;max-width:31em">He can open every step the AI took, and check it against the paper, before a single franc moves.</p>
+    <div class="chain">
+      <div class="lk card" data-anim="fade-up"><b>The original</b>OCR highlights drawn on the paper itself.<span class="eye" data-eye>review</span></div>
+      <div class="lk card" data-anim="fade-up"><b>The fields</b>Each one linked to where it is printed.<span class="eye" data-eye>review</span></div>
+      <div class="lk card" data-anim="fade-up"><b>The checks</b>Every pass and fail, next to the record it was checked against.<span class="eye" data-eye>review</span></div>
+      <div class="lk card" data-anim="fade-up"><b>The decision</b>The reason, in plain words.<span class="eye" data-eye>review</span></div>
+      <div class="lk card gate" data-anim="zoom-pop"><img src="memes/faces/face-mon-pm.jpg" alt="Michael Scott, looking hard at it"><b>Michael decides</b><div class="stamps"><span class="stamp">pay</span><span class="stamp no">not pay</span></div></div>
+      <div class="lk card paid" data-anim="fade-up"><b>Paid</b>Only now.</div>
+    </div>
+    <div class="chips"><span>Override any field</span><span>Reject any decision</span><span>Every action in the audit log</span></div>
+    <div class="notes">This is what makes him trust it. The AI never pays anything. He can open the original, every field, every check, and the reason. He stamps pay or not pay. Only then is anything paid.</div>
+  </section>
+
+  <!-- 9 · doubts -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:00" data-mood="52" data-title="The doubts">
+    <h2><span class="when">Thursday, 16:00</span>Then the doubts creep in.</h2>
+    <div class="doubts">
+      <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-stitious.jpg" alt="Michael Scott: I'm not superstitious, but I am a little stitious."></figure>
+      <div class="fears">
+        <div class="fear card" data-anim="fade-left"><span class="k">SECURITY</span><q>Are our bank details going to someone else’s cloud?</q></div>
+        <div class="fear card" data-anim="fade-left"><span class="k">COST</span><q>What does every invoice cost us?</q></div>
+        <div class="fear card" data-anim="fade-left"><span class="k">SPEED</span><q>Will I sit watching a spinner all day?</q></div>
+      </div>
+    </div>
+    <div class="notes">He trusts it. But he is a little stitious. Where does our data go? What does it cost? Is it fast enough to be worth it? These are exactly the questions a finance team asks before buying anything.</div>
+  </section>
+
+  <!-- 10 · answers -->
+  <section class="slide bench-slide" data-act="Act III · Trust" data-day="3" data-time="16:20" data-mood="76" data-title="Explain it like he's five">
+    <h2><span class="when">Thursday, 16:20</span>Oscar explains the benchmarks.</h2>
+    <span class="mockflag">Mock data</span>
+    <div class="answers-wrap">
+      <div>
+        <div class="answers">
+          <div class="ans card sec" data-anim="fade-up"><span class="k">SECURITY<span>“Someone else’s cloud?”</span></span><b data-bench="security.value"></b><span><span class="lbl" data-bench="security.label"></span><span class="vs" data-bench="security.vs"></span></span></div>
+          <div class="ans card" data-anim="fade-up"><span class="k">COST<span>“What does it cost?”</span></span><b data-bench="cost.value"></b><span><span class="lbl" data-bench="cost.label"></span><span class="vs" data-bench="cost.vs"></span></span></div>
+          <div class="ans card" data-anim="fade-up"><span class="k">SPEED<span>“A spinner all day?”</span></span><b data-bench="latency.value"></b><span><span class="lbl" data-bench="latency.label"></span><span class="vs" data-bench="latency.vs"></span></span></div>
+        </div>
+        <p class="mocknote">Placeholder numbers for now. The real benchmarks replace them before the final pitch.</p>
+      </div>
+      <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-explain-five.jpg" alt="Michael Scott: Why don't you explain this to me like I'm five."></figure>
+    </div>
+    <div class="notes">"Why don't you explain this to me like I'm five." One number for each fear. (These are placeholders until the real benchmark numbers are in.)</div>
+  </section>
+
+  <!-- 11 · where time and money go -->
+  <section class="slide bench-slide" data-act="Act III · Trust" data-day="3" data-time="16:25" data-mood="86" data-title="Where the time and money go">
+    <h2><span class="when">Thursday, 16:25</span>Where the time and the money go.</h2>
+    <span class="mockflag">Mock data</span>
+    <div class="charts">
+      <div class="chart card" data-anim="fade-up">
+        <h3>Seconds per invoice</h3>
+        <span class="sub">Median, one GPU, by step</span>
+        <div class="stack" id="stack"></div>
+        <ul class="legend" id="legend"></ul>
+      </div>
+      <div class="chart card" data-anim="fade-up">
+        <h3>CHF per 1,000 invoices</h3>
+        <span class="sub">Bar length on a log scale</span>
+        <div class="bars" id="costbars"></div>
+        <p class="foot">Reading is the only step that needs a GPU. The checks are plain code and cost next to nothing.</p>
+      </div>
+    </div>
+    <p class="mocknote">Placeholder numbers for now. The real benchmarks replace them before the final pitch.</p>
+    <div class="notes">Where the time goes: most of it is Apertus reading. The checks are instant. And the cost compared with doing it by hand, or sending it to a cloud API.</div>
+  </section>
+
+  <!-- 12 · Friday -->
+  <section class="slide sun" data-act="Act IV · Friday" data-day="4" data-time="16:30" data-mood="97" data-title="Michael goes home early">
+    <h2><span class="when">Friday, 16:30</span>Michael goes home early.</h2>
+    <div class="peace">
+      <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-love-you-guys.jpg" alt="Michael Scott holding Pam's and Jim's hands: I... love you guys so much."></figure>
+      <div>
+        <div class="done card" data-anim="fade-left">
+          <header>Accounts payable <b>0 to review</b></header>
+          <ul>
+            <li>Payment run sent at 11:02</li>
+            <li>Every refusal has a reason he read</li>
+            <li>Nothing paid he didn’t approve</li>
+          </ul>
+        </div>
+        <p class="quote" data-anim="fade-up">“I don’t process invoices any more. I review decisions.”<small>Michael Scott, five days in</small></p>
+      </div>
+    </div>
+    <div class="notes">Friday afternoon. The payment run went out before lunch. He leaves early, and he is actually nice to people. That's the product: not a robot that pays, a clerk that does the reading so a person can do the deciding.</div>
+  </section>
+
+  <!-- 13 · every team has a Michael -->
+  <section class="slide yellow close plain-top" data-title="Every finance team has a Michael">
+    <h1 data-anim="fade-up">Every finance team has a Michael.</h1>
+    <p class="lede" data-anim="fade-up">Let’s give him his evenings back.</p>
+    <div class="journey">
+      <div><img src="memes/faces/face-mon-am.jpg" alt="">Mon 08:57<em>614 unread</em></div>
+      <div><img src="memes/faces/face-mon-pm.jpg" alt="">Mon 14:30<em>no idea what to do</em></div>
+      <div><img src="memes/faces/face-tue.jpg" alt="">Tue 22:40<em>crying inside</em></div>
+      <div><img src="memes/faces/face-wed.jpg" alt="">Wed 10:14<em>it’s happening</em></div>
+      <div><img src="memes/faces/face-fri.jpg" alt="">Fri 16:30<em>home early</em></div>
+    </div>
+    <div class="notes">Close on the journey: shock, confusion, tears, hope, peace. Every finance team has a Michael.</div>
+  </section>
+
+  <!-- 14 · verdict -->
+  <section class="slide yellow" data-title="Thank you">
+    <h2 class="type" style="font-size:118px">Thank you.<br>Questions?</h2>
+    <div class="end">
+      <div>
+        <p class="big" style="max-width:19em">Judges, stamp your verdict on us:</p>
+        <div class="verdict">
+          <button data-verdict="pay">Pay</button>
+          <button class="no" data-verdict="no">Not pay</button>
+        </div>
+      </div>
+      <figure class="meme" data-anim="zoom-pop"><img src="memes/office-dwight-verdict.png" alt="Meme, Dwight: the judges are undecided? False. They are reaching for the pay stamp."></figure>
+    </div>
+    <figure class="meme" id="nogod" aria-hidden="true"><img src="memes/office-michael-notpay.png" alt="Meme, Michael Scott: judges stamp not pay. No, God! No God please no!"></figure>
+    <p class="byline small"><span data-team></span><span data-repo></span></p>
+    <div class="notes">Press P or N, or click a stamp. Not pay gets a reaction from Michael.</div>
+  </section>
+
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const deck = $(".deck"), slides = $$(".deck > .slide");
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const demoIdx = slides.findIndex(s => s.id === "demo");
+const at = () => Math.max(0, slides.findIndex(s => s.classList.contains("is-active")));
+const go = n => { location.hash = "#/" + (Math.max(0, Math.min(slides.length - 1, n)) + 1); };
+
+/* ---------- Story HUD ---------- */
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+slides.forEach(s => {
+  if (!s.dataset.act) return;
+  const day = +s.dataset.day, mood = +s.dataset.mood;
+  const hud = document.createElement("div");
+  hud.className = "hud";
+  hud.setAttribute("aria-hidden", "true");
+  hud.innerHTML = `<span class="act">${s.dataset.act}</span>
+    <span class="week">${DAYS.map((d, i) => `<i class="${i === day ? "on" : i < day ? "past" : ""}">${d}</i>`).join("")}</span>
+    <span class="clock">${s.dataset.time}</span>
+    <span class="mood"><span>Michael’s mood</span><b><i style="width:${mood}%;--mood-c:hsl(${Math.round(mood * 1.3)} 70% 48%)"></i></b></span>`;
+  s.prepend(hud);
+});
+
+/* ---------- Stamps, that's what she said ---------- */
+function stamp(no) {
+  const el = document.createElement("span");
+  el.className = "stamp thrown" + (no ? " no" : "");
+  el.textContent = no ? "not pay" : "pay";
+  el.style.left = 560 + Math.random() * 760 + "px";
+  el.style.top = 170 + Math.random() * 560 + "px";
+  const r = `rotate(${(Math.random() * 28 - 14).toFixed(1)}deg)`;
+  el.style.setProperty("--r", r);
+  el.style.transform = r;
+  slides[at()].appendChild(el);
+  if (no && at() === slides.length - 1) $("#nogod").classList.add("on");
+}
+const clearStamps = () => { $$(".stamp.thrown, .twss").forEach(el => el.remove()); $("#nogod").classList.remove("on"); };
+function thatsWhatSheSaid() {
+  $$(".twss").forEach(el => el.remove());
+  const el = document.createElement("div");
+  el.className = "twss"; el.textContent = "That’s what she said.";
+  slides[at()].appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+$$("[data-verdict]").forEach(b => b.onclick = () => stamp(b.dataset.verdict === "no"));
+
+/* ---------- Team ---------- */
+$$("[data-team]").forEach(el => el.textContent = CONFIG.team ? `${[CONFIG.team, ...CONFIG.members].join(", ")}. ` : "");
+$$("[data-team-name]").forEach(el => { el.textContent = CONFIG.team ? `from ${CONFIG.team}` : "Team name"; el.classList.toggle("placeholder", !CONFIG.team); });
+$$("[data-team-members]").forEach(el => el.textContent = CONFIG.members.join(" · "));
+$$("[data-repo]").forEach(el => el.textContent = CONFIG.repo || "");
+
+/* ---------- Benchmarks (mock until CONFIG.bench.mock is false) ---------- */
+const B = CONFIG.bench;
+if (B.mock) $$(".bench-slide").forEach(s => s.classList.add("is-mock"));
+$$("[data-bench]").forEach(el => el.textContent = el.dataset.bench.split(".").reduce((o, k) => o && o[k], B) ?? "?");
+/* Big benchmark numbers shrink to fit, whatever the real values turn out to be. */
+function fitNumbers() {
+  $$(".ans b").forEach(el => {
+    el.style.fontSize = "";
+    let fs = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 1 && fs > 30) el.style.fontSize = (fs -= 3) + "px";
+  });
+}
+if (document.fonts) document.fonts.ready.then(fitNumbers); else addEventListener("load", fitNumbers);
+$$("[data-eye]").forEach(el => el.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 34 22" aria-hidden="true"><path d="M2 11 Q17 -4 32 11 Q17 26 2 11 Z" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="17" cy="11" r="5" fill="currentColor"/></svg>`));
+(function charts() {
+  const colors = ["#8b8a96", "#e6cf8f", "#1f46d6", "#2f8f5e", "#1d1d1b"];
+  const total = B.stages.reduce((a, [, v]) => a + v, 0);
+  $("#stack").innerHTML = B.stages.map(([n, v], i) => `<i title="${n}: ${v} s" style="flex:${v} 0 0;background:${colors[i % colors.length]}"></i>`).join("");
+  $("#legend").innerHTML = B.stages.map(([n, v], i) => `<li><i style="background:${colors[i % colors.length]}"></i><span>${n}</span><span>${v} s</span></li>`).join("")
+    + `<li class="total"><span></span><span>Total</span><span>${+total.toFixed(2)} s</span></li>`;
+  const max = Math.max(...B.costPer1000.map(([, v]) => v));
+  const w = v => Math.max(3, Math.log10(v + 1) / Math.log10(max + 1) * 100);
+  const last = B.costPer1000.length - 1;
+  $("#costbars").innerHTML = B.costPer1000.map(([n, v], i) =>
+    `<div class="b${i === last ? " us" : ""}"><div class="lb"><span>${n}</span><span>CHF ${v.toLocaleString("de-CH")}</span></div><div class="tr"><i style="width:${w(v).toFixed(1)}%"></i></div></div>`).join("");
+})();
+
+/* ---------- Live demo (same mechanism as v1) ---------- */
+const frame = $("#frame"), urlBox = $("#demoUrl"), statusEl = $("#demoStatus"), off = $("#demoOff");
+let loaded = null, frameReady = false, startPending = false;
+function say(text, bad) { statusEl.textContent = text; statusEl.classList.toggle("bad", !!bad); }
+function loadDemo(force) {
+  const url = urlBox.value.trim();
+  if (!url || (!force && loaded === url)) return;
+  loaded = url;
+  store.set("demoUrl", url);
+  off.classList.remove("on");
+  frameReady = false;
+  frame.src = url;
+  say(`Loading ${url}`);
+  fetch(url, { mode: "no-cors", cache: "no-store" }).then(
+    () => { if (loaded === url) say(`Live. If the frame stays blank, the site blocks embedding: use “Open in a tab”.`); },
+    () => { if (loaded !== url) return; $("[data-off-url]").textContent = url; off.classList.add("on"); say(`Nothing is answering at ${url}. Start the dev server, then press Load.`, true); }
+  );
+}
+urlBox.value = new URLSearchParams(location.search).get("demo") || store.get("demoUrl") || CONFIG.demoUrl;
+say("The site loads when this slide is shown.");
+$("#demoLoad").onclick = () => loadDemo(true);
+$("#demoOpen").onclick = () => window.open(urlBox.value.trim(), "_blank", "noopener");
+$$("[data-demo-url]").forEach(el => el.textContent = urlBox.value);
+new MutationObserver(() => {
+  const on = slides[demoIdx].classList.contains("is-active");
+  deck.classList.toggle("on-demo", on);
+  if (on) loadDemo(false);
+  else takeKeys();
+}).observe(slides[demoIdx], { attributes: true, attributeFilter: ["class"] });
+function takeKeys() { if (document.activeElement === frame) { frame.blur(); window.focus(); } }
+frame.addEventListener("load", () => {
+  frameReady = !!frame.src && frame.src !== "about:blank";
+  if (frameReady && startPending) setTimeout(sendStart, 400);
+});
+function sendStart() { startPending = false; frame.focus(); frame.contentWindow.postMessage({ type: "demo-start" }, "*"); }
+function startDemo() {
+  go(demoIdx);
+  if (frameReady && loaded === urlBox.value.trim()) sendStart();
+  else startPending = true;
+}
+addEventListener("message", e => {
+  if (e.source !== frame.contentWindow || !e.data || e.data.type !== "deck-nav") return;
+  takeKeys();
+  if (e.data.dir) go(at() + Math.sign(e.data.dir));
+});
+
+/* ---------- Click-to-reveal steps. Elements with data-step="n" show one group per
+   forward key or click; entering a slide forwards hides them, entering it backwards shows them all. */
+const pending = () => $$("[data-step]:not(.shown)", slides[at()]);
+function step() {
+  const left = pending();
+  if (!left.length) return false;
+  const n = left[0].dataset.step;
+  left.filter(el => el.dataset.step === n).forEach(el => el.classList.add("shown"));
+  return true;
+}
+const hashIdx = () => { const m = /^#\/(\d+)/.exec(location.hash); return m ? +m[1] - 1 : 0; };
+let lastIdx = hashIdx();
+function resetSteps(n, forward) {
+  if (slides[n]) $$("[data-step]", slides[n]).forEach(el => el.classList.toggle("shown", !forward));
+}
+resetSteps(lastIdx, true);
+addEventListener("hashchange", () => { const n = hashIdx(); if (n !== lastIdx) resetSteps(n, n > lastIdx); lastIdx = n; });
+
+/* ---------- Navigation. The runtime handles arrows, space, Home/End and F;
+   this runs first (capture) to add D, P, N, C, W and keep typing in a field from moving slides. */
+$("#prev").onclick = () => go(at() - 1);
+$("#next").onclick = () => step() || go(at() + 1);
+$("#demoPrev").onclick = () => go(at() - 1);
+$("#demoNext").onclick = () => go(at() + 1);
+addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target, k = e.key.toLowerCase();
+  if (t.matches && t.matches("input, textarea, select")) {
+    if (t === urlBox && k === "enter") loadDemo(true);
+    e.stopPropagation(); return;
+  }
+  if (t.matches && t.matches("button") && (k === " " || k === "enter")) { e.stopPropagation(); return; }
+  if ((k === "arrowright" || k === " " || k === "pagedown" || k === "enter") && step()) { /* revealed a step */ }
+  else if (k === "d") startDemo();
+  else if (k === "p") stamp(false);
+  else if (k === "n") stamp(true);
+  else if (k === "c") clearStamps();
+  else if (k === "w") thatsWhatSheSaid();
+  else if (k === "t" || k === "a" || k === "s" || k === "o") { /* runtime extras, off for this deck */ }
+  else return;
+  e.stopPropagation(); e.preventDefault();
+}, true);
+addEventListener("load", () => setTimeout(() => {
+  $$("[data-anim]").forEach(el => el.classList.remove("anim-" + el.dataset.anim));
+  deck.classList.add("ready");
+}, 150));
+</script>
+<script src="assets/runtime.js"></script>
+<script>
+(function () {
+  const d = document.querySelector(".deck");
+  const fit = () => {
+    const h = Math.max(1080, Math.round(1920 * innerHeight / innerWidth));
+    d.style.setProperty("--deck-h", h + "px");
+    d.style.setProperty("--deck-scale", String(Math.min(innerWidth / 1920, innerHeight / h)));
+  };
+  fit();
+  addEventListener("resize", fit);
+  if (window.visualViewport) visualViewport.addEventListener("resize", fit);
+  if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>

@@ -114,26 +114,28 @@
 }
 
 /* calendar */
+.pp-cal-nav { display: flex; align-items: center; gap: 4px; }
+.pp-cal-nav .pp-h { margin-right: 8px; }
+.pp-nav-b { justify-content: center; min-width: 32px; border: 1px solid var(--pp-line); background: #fff; color: var(--pp-ink); font-size: 13px; }
+.pp-nav-b:hover { background: #f4f4f5; }
 .pp-cal-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 12px; color: var(--pp-mut); }
 .pp-legend-i { display: inline-flex; align-items: center; gap: 6px; }
 .pp-legend-i input { margin: 0; accent-color: var(--pp-ink); }
 .pp-chip-k { display: inline-block; width: 18px; height: 10px; border-radius: 3px; border: 1px dashed #a3a3a3; background: #fff; }
 .pp-chip-k.is-s { border: 1px solid var(--pp-ink); background: var(--pp-ink); }
 .pp-due-k { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--pp-red); }
-.pp-cal-wrap { overflow: visible; }
-@media (max-width: 1080px) { .pp-cal-wrap { overflow-x: auto; } }
-.pp-cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 136px; min-width: 880px; border-top: 1px solid var(--pp-line); }
+.pp-cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--pp-line); }
 .pp-cal-hd { padding: 8px 10px; font-size: 12px; font-weight: 500; color: var(--pp-mut); border-left: 1px solid var(--pp-soft); }
 .pp-cal-hd:first-child { border-left: 0; }
 .pp-day { position: relative; min-height: 104px; padding: 6px 6px 8px; border-top: 1px solid var(--pp-soft); border-left: 1px solid var(--pp-soft); display: flex; flex-direction: column; gap: 4px; transition: background 150ms, box-shadow 150ms; }
-.pp-cal-g > .pp-day:nth-child(8n + 9) { border-left: 0; }
+.pp-cal-g > .pp-day:nth-child(7n + 8) { border-left: 0; }
 .pp-day.is-off { background: #fafafa; }
 .pp-day.is-out .pp-day-n { color: #a3a3a3; }
 .pp-day-h { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 20px; padding: 0 2px; }
 .pp-day-n { font-size: 12px; font-weight: 500; color: var(--pp-ink); font-variant-numeric: tabular-nums; }
 .pp-day.is-today .pp-day-n { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; background: var(--pp-ink); color: #fff; }
 .pp-tag { font-size: 10px; line-height: 14px; padding: 0 5px; border-radius: 4px; background: #f0f0f0; color: var(--pp-mut); white-space: nowrap; }
-.pp-chip { display: flex; flex-direction: column; align-items: flex-start; width: 100%; box-sizing: border-box; padding: 5px 7px; border: 1px dashed #a3a3a3; border-radius: 6px; background: #fff; color: #404040; text-align: left; font-family: inherit; cursor: grab; transition: transform 120ms, box-shadow 120ms; }
+.pp-chip { display: flex; flex-direction: column; align-items: flex-start; width: 100%; box-sizing: border-box; padding: 5px 7px; border: 1px dashed #a3a3a3; border-radius: 6px; background: #fff; color: #404040; text-align: left; font-family: inherit; cursor: pointer; text-decoration: none; transition: transform 120ms, box-shadow 120ms; }
 .pp-chip:hover { border-color: var(--pp-ink); box-shadow: 0 2px 8px rgba(23, 23, 23, 0.12); }
 .pp-chip.is-s { border: 1px solid var(--pp-ink); background: var(--pp-ink); color: #fff; }
 .pp-chip.is-s:hover { background: #2a2a2a; }
@@ -169,3 +171,15 @@
 /* toast host (the replica put it in the app shell) */
 .pp-toast-host { position: fixed; right: 16px; bottom: 24px; left: 16px; z-index: 50; display: flex; justify-content: center; pointer-events: none; }
 .pp-toast b { font-weight: 500; color: #fca5a5; }
+
+/* Overview: invoices on their due date, coloured by decision */
+.pp-inv { border-style: solid; }
+.pp-inv.is-pay { border-color: #bbf7d0; background: #f0fdf4; color: #14532d; }
+.pp-inv.is-stop { border-color: #fecdca; background: #fef3f2; color: #7a1d14; }
+.pp-inv.is-done { opacity: 0.6; }
+.pp-chip.pp-inv:hover { border-color: currentColor; }
+.pp-more { align-self: flex-start; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 11px; line-height: 16px; color: var(--pp-mut); cursor: pointer; }
+.pp-more:hover { color: var(--pp-ink); text-decoration: underline; }
+.pp-inv.is-movable { cursor: grab; }
+.pp-inv.is-movable:active { cursor: grabbing; }
+.pp-inv.is-moved { border-color: #166534; background: #dcfce7; }

@@ -18,7 +18,7 @@ import { routes } from "@/lib/routes";
 const DEMO_ID = "doc-00aa7906af32";
 const DEMO_SEARCH = "Auttomatisme";
 
-const CH = ["Invoices", "Invoice", "Vendors", "Audit log"];
+const CH = ["Inbox", "Invoice", "Vendors", "Accuracy", "Audit log"];
 
 type Getter = () => Element | null | undefined | (Element | null | undefined)[];
 interface T {
@@ -49,7 +49,7 @@ const STEPS: Step[] = [
     async run(T) {
       await T.go(routes.inbox);
       await T.spot(() => $("main section[aria-label=Invoices]"));
-      T.say(`All ${getDataset().source === "train" ? "400" : "200"} invoices sorted <mark>overdue first</mark>, with payment due and high-amount filters.`);
+      T.say(`One <mark>inbox</mark> for all ${getDataset().source === "train" ? "400" : "200"} invoices, with views for <mark>Pay</mark> and <mark>Don’t pay</mark>.`);
       await T.wait(1400);
       await T.click(() => $$("main [aria-label='Saved views'] button")[2]);
       await T.wait(1300);
@@ -117,7 +117,7 @@ const STEPS: Step[] = [
       await onInvoice({ document_view: "standard", panel: "fields" });
       await T.click(byText("main [role=tab]", /^Checks/));
       await T.spot(() => $("main [role=tabpanel]"));
-      T.say(`All company database, Swiss QR/IBAN, date and Stage-2 VAT checks. One fails: <span class="t-red">no vendor has this UID</span>.`);
+      T.say(`Six checks against the <mark>company database</mark>. One fails: <span class="t-red">no vendor has this UID</span>.`);
       await T.wait(2400);
       const decision = () => $("main section[aria-labelledby=ddec-h]");
       await T.spot(decision);
@@ -140,6 +140,16 @@ const STEPS: Step[] = [
   },
   {
     ch: 3,
+    title: "Accuracy",
+    async run(T) {
+      await T.go(routes.accuracy);
+      await T.spot(() => $("main section[aria-labelledby=cm-h]") ?? $("main"));
+      T.say(`On the train set the right answer is known, so every decision is <mark>scored</mark>.`);
+      await T.wait(2000);
+    },
+  },
+  {
+    ch: 4,
     title: "Audit log",
     async run(T) {
       await T.go(routes.audit);
@@ -311,14 +321,8 @@ export function Tour() {
 
   const goStep = useCallback(
     async (i: number) => {
-      if (i < 0) {
-        if (window.parent !== window) window.parent.postMessage({ type: "deck-nav", dir: -1 }, "*");
-        return;
-      }
-      if (i >= STEPS.length) {
-        if (window.parent !== window) window.parent.postMessage({ type: "deck-nav", dir: 1 }, "*");
-        return stop();
-      }
+      if (i >= STEPS.length) return stop();
+      i = Math.max(0, i);
       const tok = ++token.current;
       setIdx(i);
       setHtml("");
@@ -342,18 +346,11 @@ export function Tour() {
     [goStep],
   );
 
-  // Started from Settings or parent deck iframe message.
+  // Started from Settings.
   useEffect(() => {
     const on = (e: Event) => start(Number((e as CustomEvent).detail) || 0);
-    const onMsg = (e: MessageEvent) => {
-      if (e.data && typeof e.data === "object" && (e.data as { type?: string }).type === "demo-start") start(0);
-    };
     window.addEventListener(START_EVENT, on);
-    window.addEventListener("message", onMsg);
-    return () => {
-      window.removeEventListener(START_EVENT, on);
-      window.removeEventListener("message", onMsg);
-    };
+    return () => window.removeEventListener(START_EVENT, on);
   }, [start]);
 
   // Keys: D starts while demo mode is on; arrows, Space and Esc drive a running tour.
@@ -527,7 +524,7 @@ function placeCaption(cap: HTMLElement, holes: Box[]) {
 }
 
 const CSS = `
-.t-launch { position: fixed; left: 252px; bottom: 20px; z-index: 45; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: #171717; color: #fff; font: 500 14px/1 inherit; font-family: inherit; box-shadow: 0 8px 24px rgba(23,23,23,0.22); cursor: pointer; }
+.t-launch { position: fixed; left: calc(var(--rail, 232px) + 20px); bottom: 20px; z-index: 45; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: #171717; color: #fff; font: 500 14px/1 inherit; font-family: inherit; box-shadow: 0 8px 24px rgba(23,23,23,0.22); cursor: pointer; }
 .t-launch:hover { background: #2a2a2a; }
 .t-launch kbd { font: 500 11px/1 var(--font-plex-mono, monospace); padding: 3px 6px; border-radius: 5px; background: rgba(255,255,255,0.14); }
 @media (max-width: 900px) { .t-launch { left: 16px; } }

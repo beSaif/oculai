@@ -1,0 +1,5 @@
+# Blender render output and backups
+frames/
+frames2/
+*.blend1
+poses/oscar.blend

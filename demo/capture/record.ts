@@ -9,7 +9,7 @@
  * `pnpm make` films only the clips that changed. By hand: `pnpm record`, or `ONLY=checks,ask pnpm record`.
  */
 import 'dotenv/config'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { chromium, type Page } from 'playwright'
 import { startApp } from './app'
 import { DPR, SIZE, StopEarly, click, cut, drain, fillTo, finish, hold, moveTo, point, prepare, roll, type } from './film'
@@ -21,10 +21,9 @@ type Line = { id: string; clip: string; offset?: number; after?: string; text: s
 const LINES: Line[] = JSON.parse(readFileSync(new URL('../voice/lines.json', import.meta.url), 'utf8'))
 const VOICE: Record<string, { seconds: number }> = JSON.parse(readFileSync(new URL('../voice/manifest.json', import.meta.url), 'utf8'))
 const TAIL = 0.35
-const SILENT = !process.env.ELEVENLABS_API_KEY || process.env.DEMO_SILENT === '1'
 function need(clip: string) {
   return LINES.filter((l) => l.clip === clip && !l.after).reduce((a, l) => {
-    const s = !SILENT && VOICE[l.id]?.seconds ? VOICE[l.id].seconds : Math.min(7.5, l.text.split(/\s+/).length / 3.0)
+    const s = VOICE[l.id]?.seconds ?? l.text.split(/\s+/).length / 2.5
     return Math.max(a, (l.offset ?? 0.3) + s + TAIL)
   }, 0)
 }
@@ -45,9 +44,7 @@ async function imagesLoaded(page: Page) {
 
 async function main() {
   const stopApp = await startApp()
-  const browser = existsSync(chromium.executablePath())
-    ? await chromium.launch()
-    : await chromium.launch({ channel: 'chrome' })
+  const browser = await chromium.launch()
   try {
     const ctx = await browser.newContext({ viewport: SIZE, deviceScaleFactor: DPR })
     await prepare(ctx)
@@ -119,15 +116,15 @@ async function main() {
     await roll(page, 'checks', '')
     await click(page, page.getByRole('tab', { name: /^Checks/ }))
     await hold(1500)
-    await point(page, main.locator('section[aria-labelledby=dchk-h] li').filter({ hasText: 'Vendor in company database' }))
+    await point(page, main.locator('section[aria-labelledby=dchk-h] li').filter({ hasText: /Vendor (is on file|not found)/ }))
     await hold(1300)
-    await point(page, main.locator('section[aria-labelledby=dchk-h] li').filter({ hasText: 'Not on the blacklist' }))
+    await point(page, main.locator('section[aria-labelledby=dchk-h] li').filter({ hasText: /on the blacklist/i }))
     await hold(1100)
-    await point(page, main.locator('section[aria-labelledby=dchk-h] li').filter({ hasText: 'Not paid before' }))
+    await point(page, main.locator('section[aria-labelledby=dchk-h] li').filter({ hasText: /Not paid before|Already paid|Earlier payments not checked/ }))
     await hold(1100)
-    await point(page, main.locator('section[aria-labelledby=dchk-h] li').filter({ hasText: 'Total follows' }))
+    await point(page, main.locator('section[aria-labelledby=dchk-h] li').filter({ hasText: /Total (follows|is|not)/ }))
     await fill('checks', 3.6)
-    await point(page, main.locator('section[aria-labelledby=dchk-h] li').filter({ hasText: 'IBAN is valid' }))
+    await point(page, main.locator('section[aria-labelledby=dchk-h] li').filter({ hasText: /IBAN (is valid|is invalid|missing|differs)/ }))
     await fill('checks')
     await cut()
 

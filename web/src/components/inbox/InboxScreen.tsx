@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CSV_FILE, INBOX_TABS, TAB_EMPTY, type InboxTab } from "@/data/inbox";
-import { SOURCES } from "@/lib/dataset";
 import { datasetActions, useDataset, useRows } from "@/lib/dataset-store";
 import { fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
@@ -12,8 +11,8 @@ import { Check, DbOff, Download, InboxTray, Retry, Search } from "./icons";
 import { useAssistantScreen } from "@/components/assistant/screen";
 import { RISE, ReleaseDialog, Toast, type ToastState } from "./InboxOverlays";
 import { setInboxOrder } from "@/lib/inbox-order";
-import { groupByVendor, InvoiceTable, type InboxRow, type Sort, type SortKey } from "./InvoiceTable";
 import { RiskLegend } from "@/components/risk/RiskVisuals";
+import { groupByVendor, InvoiceTable, type InboxRow, type Sort, type SortKey } from "./InvoiceTable";
 
 type View = "normal" | "empty" | "loading" | "error";
 const VIEWS: View[] = ["normal", "empty", "loading", "error"];
@@ -25,30 +24,14 @@ const IN_TAB: Record<InboxTab, (x: InboxRow) => boolean> = {
   wrong: (x) => !!x.ds.modelSaid,
 };
 
-export type RiskFilter = "all" | "overdue" | "dueSoon" | "highAmount";
-
-const IN_RISK: Record<RiskFilter, (x: InboxRow) => boolean> = {
-  all: () => true,
-  overdue: (x) => x.risks.overdue,
-  dueSoon: (x) => x.risks.dueSoon,
-  highAmount: (x) => x.risks.highAmount,
-};
-
-const RISK_FILTERS: ReadonlyArray<readonly [RiskFilter, string]> = [
-  ["all", "All bills"],
-  ["overdue", "Overdue first"],
-  ["dueSoon", "Due <= 14d"],
-  ["highAmount", "High >= CHF 50k"],
-];
-
 const BTN_S_SM =
   "btn-s inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#d4d4d4] bg-surface px-3.5 text-sm font-medium text-body";
 const LINK_BTN =
   "min-h-9 border-0 bg-transparent px-1 text-sm font-medium text-ink hover:text-black hover:underline";
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-const cmpStr = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const desc = (a: string, b: string) => (a < b ? 1 : a > b ? -1 : 0);
 
-/** The invoice triage list, overdue bills sorted first. */
+/** The invoice inbox (Queue.dc.html). */
 export function InboxScreen() {
   const params = useSearchParams();
   const raw = params.get("view") as View | null;
@@ -56,7 +39,6 @@ export function InboxScreen() {
 
   const rawTab = params.get("tab") as InboxTab | null;
   const [tab, setTab] = useState<InboxTab>(rawTab && rawTab in IN_TAB ? rawTab : "all");
-  const [risk, setRisk] = useState<RiskFilter>("all");
   const [q, setQ] = useState("");
   const [sort, setSortState] = useState<Sort>(null);
   const [grouped, setGrouped] = useState(params.get("group") === "vendor");
@@ -87,50 +69,37 @@ export function InboxScreen() {
   // here, on the invoice page or through the assistant shows up everywhere.
   const ds = useDataset();
   const source = ds.source;
-  const src = SOURCES.find((s) => s.key === source) ?? SOURCES[0];
   const real = useRows();
   const all: InboxRow[] = view === "empty" ? [] : real;
   // Invoices are pay or don't pay; the train set adds the model's wrong calls.
   const tabs = [...INBOX_TABS, ...(source === "train" ? [["wrong", "Model wrong"] as const] : [])];
   const tabNow: InboxTab = tabs.some(([k]) => k === tab) ? tab : "all";
 
-  // Search + risk filter
+  // Search
   const query = q.trim().toLowerCase();
   const qNum = query.replace(/['\s]/g, "").replace(",", ".");
-  const filtersActive = !!query || risk !== "all";
-  let list = all
-    .filter(IN_TAB[tabNow])
-    .filter(IN_RISK[risk])
-    .filter((x) => {
-      if (!query) return true;
-      const hay = [x.vendor, x.number, fmt(x.total), x.total.toFixed(2), `${x.cur} ${fmt(x.total)}`].join(" | ").toLowerCase();
-      return hay.includes(query) || (!!qNum && /^[0-9.]+$/.test(qNum) && x.total.toFixed(2).includes(qNum));
-    });
+  const filtersActive = !!query;
+  let list = all.filter(IN_TAB[tabNow]).filter((x) => {
+    if (!query) return true;
+    const hay = [x.vendor, x.number, fmt(x.total), x.total.toFixed(2), `${x.cur} ${fmt(x.total)}`].join(" | ").toLowerCase();
+    return hay.includes(query) || (!!qNum && /^[0-9.]+$/.test(qNum) && x.total.toFixed(2).includes(qNum));
+  });
   if (sort) {
+    const k = sort.key === "amount" ? (x: InboxRow) => x.chf : sort.key === "risk" ? (x: InboxRow) => x.risks.score : (x: InboxRow) => x.dueDays;
     const m = sort.dir === "asc" ? 1 : -1;
-    if (sort.key === "risk") {
-      list = [...list].sort(
-        (a, b) => (a.risks.score - b.risks.score) * m || a.dueDays - b.dueDays || b.chf - a.chf || cmpStr(a.id, b.id),
-      );
-    } else {
-      const k = sort.key === "amount" ? (x: InboxRow) => x.chf : (x: InboxRow) => x.dueDays;
-      list = [...list].sort((a, b) => (k(a) - k(b)) * m || b.risks.score - a.risks.score || cmpStr(a.id, b.id));
-    }
+    // Ties by id, so the server and the browser sort them the same way.
+    list = [...list].sort((a, b) => (k(a) - k(b)) * m || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   } else {
-    // Overdue bills pinned first (most days late first); non-overdue sorted by Risk desc, ties by earlier due date.
-    list = [...list].sort((a, b) => {
-      if (a.risks.overdue !== b.risks.overdue) return a.risks.overdue ? -1 : 1;
-      if (a.risks.overdue) {
-        return a.dueDays - b.dueDays || b.risks.score - a.risks.score || b.chf - a.chf || cmpStr(a.id, b.id);
-      }
-      return b.risks.score - a.risks.score || a.dueDays - b.dueDays || b.chf - a.chf || cmpStr(a.id, b.id);
-    });
+    // Newest first. Ties must return 0: a comparator that never does sorts equal dates
+    // differently in V8 (server) and other engines (client), and hydration fails.
+    list = [...list].sort((a, b) => desc(a.ds.issued ?? "", b.ds.issued ?? ""));
   }
 
   const onSort = (k: SortKey) => {
-    const defDir: "asc" | "desc" = k === "due" ? "asc" : "desc";
-    if (sort?.key !== k) setSortState({ key: k, dir: defDir });
-    else if (sort.dir === defDir) setSortState({ key: k, dir: defDir === "desc" ? "asc" : "desc" });
+    const first = k === "due" ? "asc" : "desc";
+    if (sort?.key !== k) setSortState({ key: k, dir: first });
+    else if (sort.dir === first)
+      setSortState({ key: k, dir: sort.dir === "asc" ? "desc" : "asc" });
     else setSortState(null);
   };
 
@@ -186,14 +155,13 @@ export function InboxScreen() {
   // What the assistant sees of this screen, and what it may change on it.
   useAssistantScreen({
     id: "inbox",
-    label: `Invoices · ${tabs.find(([k]) => k === tabNow)?.[1] ?? "All"}${risk !== "all" ? ` · ${risk}` : ""}${query ? ` · “${q.trim()}”` : ""} · ${plural(list.length, "row", "rows")}`,
+    label: `Inbox · ${tabs.find(([k]) => k === tabNow)?.[1] ?? "All"}${query ? ` · “${q.trim()}”` : ""} · ${plural(list.length, "row", "rows")}`,
     snapshot: () => ({
       view,
       data_set: source,
       tab: tabNow,
-      risk,
       search: q.trim() || null,
-      sort: sort ? `${sort.key} ${sort.dir}` : "overdue first",
+      sort: sort ? `${sort.key} ${sort.dir}` : "newest first",
       grouped_by_vendor: grouped,
       rows_shown_in_order: list.map((x) => x.id),
       selected: selected.map((x) => x.id),
@@ -217,17 +185,13 @@ export function InboxScreen() {
     if (view === "normal" && shownIds) setInboxOrder(shownIds.split(","));
   }, [view, shownIds]);
   const anySelected = selCount > 0 && showTable && !loading;
-  const tabScoped = all.filter(IN_TAB[tabNow]);
 
   return (
     <>
-      <main className="mx-auto box-border flex max-w-[1520px] flex-col gap-4 px-8 pt-6 pb-24 max-[720px]:p-4 max-[720px]:pb-24">
+      <main className="mx-auto box-border flex max-w-[1520px] flex-col gap-4 px-8 pt-6 pb-12 max-[720px]:p-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Invoices</h1>
-            <p className="m-0 mt-1 text-[13px] leading-5 text-muted">
-              {src.n} invoices · overdue pinned first, upcoming sorted by risk score
-            </p>
+            <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Inbox</h1>
           </div>
         </div>
 
@@ -286,37 +250,6 @@ export function InboxScreen() {
                 className="box-border h-9 w-full rounded-lg border border-[#d4d4d4] bg-surface pr-3 pl-9 text-sm text-ink"
               />
             </div>
-          </div>
-
-          <div role="group" aria-label="Payment filters" className="flex flex-wrap items-center gap-1.5 border-b border-[rgba(23,23,23,0.06)] bg-page/60 px-4 py-2 text-xs">
-            <span className="mr-1 font-medium text-muted">Priority:</span>
-            {RISK_FILTERS.map(([key, label]) => {
-              const active = risk === key;
-              const cnt = loading || view === "error" ? null : tabScoped.filter(IN_RISK[key]).length;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    setRisk(key);
-                    setSel({});
-                  }}
-                  className={`num inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium ${
-                    active
-                      ? "border-ink bg-ink text-white"
-                      : "btn-s border-[#d4d4d4] bg-surface text-body"
-                  }`}
-                >
-                  <span>{label}</span>
-                  {cnt !== null && (
-                    <span className={`rounded px-1 text-[11px] ${active ? "bg-white/20 text-white" : "bg-hover text-muted"}`}>
-                      {cnt}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
           </div>
 
           {anySelected && (
@@ -423,18 +356,15 @@ export function InboxScreen() {
                     {filtersActive ? "No invoices match." : TAB_EMPTY[tabNow]}
                   </p>
                   <p className="m-0 mt-1 text-sm leading-5 text-muted">
-                    {filtersActive ? "Try a shorter search." : "Switch views or adjust filters above."}
+                    {filtersActive ? "Try a shorter search." : "Switch views, or change the data set in Settings."}
                   </p>
                   {filtersActive && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setQ("");
-                        setRisk("all");
-                      }}
+                      onClick={() => setQ("")}
                       className="btn-s mt-4 min-h-9 rounded-lg border border-[#d4d4d4] bg-surface px-4 text-sm font-medium text-body"
                     >
-                      Clear filters
+                      Clear search
                     </button>
                   )}
                 </div>

@@ -15,8 +15,8 @@ export function riskPillClasses(band: RiskBand): string {
 }
 
 /**
- * Diverging center-tick risk meter matching the OculAI Risk Score design:
- * purple Model uncertainty grows left from center; blue Payment exposure grows right from center.
+ * Diverging risk meter with a centre tick: model uncertainty (purple) grows left,
+ * payment exposure (blue) grows right.
  */
 export function DivergingRiskBar({
   model,
@@ -74,6 +74,10 @@ export function RiskBreakdownPopover({ row }: { row: DocRow }) {
         </span>
       </div>
 
+      {r.failedCheck && (
+        <div className="mt-1.5 text-[11px] leading-4 font-medium text-[#b42318]">High because a check failed: {r.failedCheck}</div>
+      )}
+
       <div className="mt-2.5 border-t border-line pt-2">
         <div className="flex items-baseline justify-between gap-2 text-[12px]">
           <span className="flex items-center gap-1.5 font-medium text-[#6d28d9]">
@@ -111,11 +115,11 @@ export function RiskLegend() {
       <div className="flex flex-wrap items-center gap-4">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-[2px] bg-[#7c3aed]" />
-          <span>Model risk · grows left</span>
+          <span>Model uncertainty · grows left</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-[2px] bg-[#0369a1]" />
-          <span>Payment risk · grows right</span>
+          <span>Payment exposure · grows right</span>
         </span>
       </div>
       <div className="num">

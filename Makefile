@@ -1,4 +1,4 @@
-.PHONY: help uv install download-data lint format test score web-data web-layout prep-v3 run
+.PHONY: help uv install download-data lint format test score web-data web-layout fetch-data prep-v3 run
 export PATH := $(HOME)/.local/bin:$(PATH)
 COMPETITION ?= hackapertus-artificialy
 GROUND_TRUTHS ?= data/train.csv
@@ -37,6 +37,10 @@ web-data: # build the JSON the web app reads from the CSVs and the company datab
 web-layout: # page images and where each value is printed on them, for the invoice screen (runs OCR: about 30 min the first time)
 	uv run python scripts/build_doc_layout.py
 	uv run python scripts/build_field_boxes.py
+	uv run python scripts/build_qr_boxes.py
+
+fetch-data: # download published v3 JSON bundles & 1,693 rendered JPG pages from public Hugging Face dataset
+	uv run python scripts/fetch_backend_data.py
 
 prep-v3: # run CPU PDF prep + Swiss QR + PP-OCRv6 layout reconstruction (no GPU needed)
 	uv run python -m src.pipeline --split test --prep-only

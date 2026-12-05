@@ -3,10 +3,12 @@ import type { ChatEvent, ToolCall, WireMessage } from "./protocol";
 import { PAGES, type PageName } from "./tool-defs";
 
 /**
- * Local deterministic assistant engine connected to the OculAI tool layer:
- * answers queries on Risk Scores, 8 deterministic checks, deadlines, OCR/VAT
- * telemetry, and vendor spend history using the same browser-side tools as
- * remote Apertus tool-calling.
+ * Stands in for the model when no endpoint is configured (LLM_BASE_URL / LLM_NAME):
+ * a small scripted engine that recognises the common requests and drives the same
+ * tools through the same loop. It is not a language model, and the panel says so.
+ * Facts come from tool results, never from here. The data set shown, the corrections
+ * and the decisions live in the browser, so invoices are passed to the tools by id,
+ * number or vendor name and the browser resolves them.
  */
 
 type Obj = Record<string, unknown>;
@@ -14,7 +16,7 @@ type Obj = Record<string, unknown>;
 let seq = 0;
 const say = (text: string): ChatEvent[] => [{ type: "text", delta: text }];
 const callTool = (name: string, args: Obj): ChatEvent[] => {
-  const call: ToolCall = { id: `oscar_${Date.now().toString(36)}_${seq++}`, name, args };
+  const call: ToolCall = { id: `demo_${Date.now().toString(36)}_${seq++}`, name, args };
   return [{ type: "tool_call", call }];
 };
 
@@ -25,31 +27,11 @@ const norm = (s: string) =>
     .replace(/[̀-ͯ]/g, "")
     .replace(/[’‘]/g, "'");
 
-const chfFmt = (n: unknown) => `CHF ${Math.round(Number(n) || 0).toLocaleString("de-CH")}`;
-
 /* ---------- recognising an invoice in free text ---------- */
 
 const ID_RE = /doc-[0-9a-f]{12}/;
 /** Words in vendor names that do not tell one vendor from another. */
-const GENERIC = new Set([
-  "gmbh",
-  "sarl",
-  "s.a.",
-  "s.p.a.",
-  "s.n.c.",
-  "s.r.l.",
-  "invoice",
-  "services",
-  "service",
-  "solutions",
-  "group",
-  "schweiz",
-  "suisse",
-  "svizzera",
-  "basel",
-  "zurich",
-  "geneve",
-]);
+const GENERIC = new Set(["gmbh", "sarl", "s.a.", "s.p.a.", "s.n.c.", "s.r.l.", "invoice", "services", "service", "solutions", "group", "schweiz", "suisse", "svizzera", "basel", "zurich", "geneve"]);
 const ALL = [...docsOf("train"), ...docsOf("test")].map((r) => flatten(r.truth ?? r.model));
 const NAMES = [...new Set(ALL.map((f) => f.name).filter((n): n is string => !!n))].map((name) => ({
   name,
@@ -94,23 +76,27 @@ const FIELD_WORDS: [RegExp, string, string][] = [
 const fieldIn = (t: string) => FIELD_WORDS.find(([re]) => re.test(t));
 
 const PAGE_WORDS: [RegExp, PageName][] = [
-  [/\b(invoices?|inbox|queue)\b/, "inbox"],
-  [/\boverview\b|\bcalendar\b|\bdeadlines?\b/, "overview"],
+  [/\binbox\b|\bqueue\b/, "inbox"],
   [/\bvendors?\b|supplier (list|master)/, "vendors"],
   [/\baudit\b/, "audit"],
+  [/\baccuracy\b|\bevaluation\b|\bmetrics\b/, "accuracy"],
   [/\bsettings?\b/, "settings"],
 ];
 
-const HELP = `Here is what you can ask **Oscar**:
+const HELP = `Here is what I can do in this tool:
 
-- **Risk & Priority**: "Which invoices are High risk 70+?", "Which bills have OCR or VAT mismatches?"
-- **Queue & Deadlines**: "Summarize May 2026 deadlines & cash exposure", "Summarize open queue, Pay vs Blocked CHF & top issues"
-- **Deep Invoice Explanations**: "Should I pay this? Give full verdict & Risk breakdown", "Compare amount against vendor paid history"
-- **Navigation & Actions**: "Show the Don’t pay invoices", "Where is the IBAN on the page?", "Switch to the test set", "Release everything that is ready"
+- **Explain a recommendation**: "Why not pay doc-…?" or, on an invoice, "Should I pay this?"
+- **Look through the data set**: "What is open?", "Which invoices did the model get wrong?"
+- **Show things**: "Show the Don’t pay invoices", "Where is the IBAN?", "Switch to the test set", "Open the audit log"
+- **Prepare actions for your approval**: "Release it", "Block it", "Reopen it", "Set the total to 742.50", "Release everything that is ready"
 
-Releases, blocks, reopens and field edits always wait for your approval.`;
+Releasing, blocking, reopening and corrections always wait for your click.`;
 
-/* ---------- detailed answers built from live tool outputs ---------- */
+const OFFLINE_NOTE =
+  "I’m running on scripted demo replies because no model endpoint is configured, so I only understand a set of common requests. " +
+  "Set LLM_BASE_URL, LLM_API_KEY and LLM_NAME to connect Apertus for free-form questions.";
+
+/* ---------- answers built from tool results ---------- */
 
 function parse(content: string): Obj {
   try {
@@ -124,122 +110,47 @@ const arr = (v: unknown): Obj[] => (Array.isArray(v) ? (v as Obj[]) : []);
 const WORD: Record<string, string> = { pay: "Pay", not_pay: "Don’t pay" };
 
 const NEXT: Record<string, string> = {
-  vendor: "Check the UID against the vendor master. If the vendor is legitimate, add it before releasing any payment.",
-  blacklist: "The vendor or IBAN is blacklisted in company records. Keep this invoice blocked.",
-  iban: "Inspect the IBAN on the scan. If misread, edit it to re-run the checks; if missing or invalid, keep blocked.",
+  vendor: "Next step: check the UID against the vendor master. If the vendor is real, it has to be added before anything is paid.",
+  blacklist: "The vendor or its IBAN is on the blacklist. Block it.",
+  iban: "Next step: look for the IBAN on the page. If it is printed and was misread, correct it and the checks run again; if it is really missing or invalid, block it.",
   iban_differs:
-    "Bank account differs from the verified IBAN on file (payment-redirection risk). Verify with the vendor via a trusted channel before releasing.",
-  duplicate: "Matching paid invoice already exists in ElsinoreDB. Block as duplicate.",
-  complete: "Inspect the scan for the missing required field. Fill it in to re-run checks, or request a corrected invoice.",
-  reference: "QR / RF check-digit validation failed. Confirm the payment slip reference before payout.",
-  dates: "Due date precedes issue date. Verify terms with the vendor before approving.",
-  amounts: "Printed net subtotal + VAT does not reconcile to the total. Inspect scan and block until resolved.",
+    "A bank account that differs from the one on file is the usual pattern of payment-redirection fraud. Next step: compare the IBAN on the page; if it was read right, block it until the vendor confirms the change through a known channel.",
+  reference: "Next step: compare the payment reference and IBAN with the page. If both were read right, the bank would reject the payment: ask the vendor for corrected payment details.",
+  duplicate: "It was paid before. Block it as a duplicate.",
+  complete: "Next step: look on the page for the missing value. If it is there, correct the field and the checks run again.",
+  dates: "Next step: compare both dates with the page. A due date before the issue date is a misread or an altered invoice.",
+  amounts: "Next step: compare subtotal, the VAT lines and total with the page. If they were read right, the total does not follow from them: block it.",
 };
 
+/** The IBAN check fails for a missing, an invalid or a changed IBAN; only a changed one is a fraud pattern. */
 const nextKey = (c: Obj) => (c.check === "iban" && /on file/.test(String(c.detail)) ? "iban_differs" : String(c.check));
 
-function explainRisk(r: Obj): string {
+function explain(r: Obj): string {
   if (r.error) return String(r.error);
-  const rk = (r.risk ?? {}) as Obj;
-  const diag = (r.diag ?? {}) as Obj;
-  const lines = [
-    `**Risk ${rk.score} · ${rk.band}** — ${r.vendor} · ${r.number} (${r.invoice_id})`,
-    "",
-    `- **Model uncertainty (${rk.model}/100):** \`M = 1 − (1 − ${((Number(rk.m_ocr) || 0) / 100).toFixed(2)})(1 − ${((Number(rk.m_llm) || 0) / 100).toFixed(2)})\``,
-    `  - **OCR extraction (${rk.m_ocr}):** ${rk.ocr_note}${diag.ocr_min != null ? ` · min line conf \`${Number(diag.ocr_min).toFixed(2)}\`` : ""}`,
-    `  - **LLM reasoning (${rk.m_llm}):** ${rk.llm_note}${Array.isArray(diag.guard) && diag.guard.length ? ` · guard repaired: ${diag.guard.join(", ")}` : ""}`,
-    `- **Payment exposure (${rk.payment}/100):** \`P = 0.55 × ${((Number(rk.p_due) || 0) / 100).toFixed(2)} + 0.45 × ${((Number(rk.p_size) || 0) / 100).toFixed(2)}\``,
-    `  - **Due urgency (${rk.p_due}):** ${rk.due_note}`,
-    `  - **Amount size (${rk.p_size}):** ${rk.size_note}`,
-    `- **Composite formula:** \`R = max(0.5·M + 0.5·P, 0.85·P, 0.82·M) = ${rk.score}\``,
-  ];
-  if (rk.action_note) lines.push("", `**Next step:** ${rk.action_note}`);
-  return lines.join("\n");
-}
+  const head = `${r.vendor} · ${r.number} (${r.invoice_id}), ${r.amount}${r.due_date ? `, due ${r.due_date}` : ""}.`;
+  const failed = arr(r.checks).filter((c) => c.result === "fail");
+  const bullets = failed.map((c) => `- **${c.label}**: ${c.detail}`).join("\n");
+  const model = r.model_wrong === true ? `\n\nThe model said **${WORD[String(r.model_said)]}**, which is wrong.` : "";
+  const status = r.status !== "open" ? `\n\nIt is already **${r.status}**.` : "";
+  const source = `The recommendation comes from ${r.recommendation_source}.`;
 
-function explainHistory(r: Obj): string {
-  if (r.error) return String(r.error);
-  const hist = r.vendor_history as Obj | null;
-  const head = `${r.vendor} · ${r.number} (${r.invoice_id}) — current amount **${r.amount}**`;
-  if (!hist) {
-    return `${head}\n\nNo historical settled bills exist for this vendor UID in **ElsinoreDB** \`paid_invoices\`. Treat as first-time or unlinked vendor baseline and verify checks (${arr(r.checks).filter((c) => c.result === "pass").length}/${arr(r.checks).length} passing) carefully.`;
+  if (r.recommendation === "not_pay") {
+    if (!failed.length)
+      return `**Don’t pay this one.** ${head}\n\nAll checks pass, so the reason is on the page, not in the extracted fields. ${source}${model}\n\nNext step: read the document before you decide.${status}`;
+    return `**Don’t pay this one.** ${head}\n\n${bullets}\n\n${NEXT[nextKey(failed[0])] ?? ""}${model}${status}`;
   }
-  const ratio = Number(hist.ratio_vs_avg ?? 0);
-  const spike = ratio >= 2 ? ` (**${ratio}× spend spike** vs historical mean)` : ratio > 0 ? ` (${ratio}× historical mean)` : "";
-  return `${head}\n\n- **Historical baseline:** ${hist.paid_count} settled invoice${Number(hist.paid_count) === 1 ? "" : "s"} in ElsinoreDB averaging **${chfFmt(hist.avg_chf)}**${spike}.\n- **Current decision:** **${WORD[String(r.recommendation)]}** · ${r.recommendation_reason}.`;
+  const n = arr(r.checks).filter((c) => c.result === "pass").length;
+  return `**Pay.** ${head}\n\n${n} of ${arr(r.checks).length} checks pass. ${source}${model}${status}`;
 }
 
-function explain(r: Obj, checksOnly = false): string {
-  if (r.error) return String(r.error);
-  const rk = (r.risk ?? {}) as Obj;
-  const hist = r.vendor_history as Obj | null;
-  const allChecks = arr(r.checks);
-  const failed = allChecks.filter((c) => c.result === "fail");
-  const passed = allChecks.filter((c) => c.result === "pass");
-
-  const header = `${r.vendor} · ${r.number} (${r.invoice_id}) — **${r.amount}** (${rk.due_note ?? (r.due_date ? `due ${r.due_date}` : "no due date")}) · **Risk ${rk.score} (${rk.band})**`;
-  const checkList = checksOnly
-    ? allChecks.map((c) => `- **${c.label}** (${c.result === "pass" ? "pass" : "FAIL"}): ${c.detail}`).join("\n")
-    : failed.map((c) => `- **${c.label}**: ${c.detail}`).join("\n");
-
-  const telemetry = `- **Risk breakdown:** Model **${rk.model}** (OCR ${rk.m_ocr}: ${rk.ocr_note} · LLM ${rk.m_llm}: ${rk.llm_note}) · Payment **${rk.payment}** (due ${rk.p_due} · size ${rk.p_size})`;
-  const histLine = hist
-    ? `- **Paid history:** ${hist.paid_count} prior invoices averaging ${chfFmt(hist.avg_chf)}${Number(hist.ratio_vs_avg) >= 2 ? ` (**${hist.ratio_vs_avg}× spike**)` : ""}`
-    : null;
-  const model = r.model_wrong === true ? `- **Note:** Base pipeline predicted **${WORD[String(r.model_said)]}**, overridden by ground truth / checks.` : null;
-  const status = r.status !== "open" ? `- **Session status:** Already **${r.status}**.` : null;
-
-  if (r.recommendation === "not_pay" || checksOnly) {
-    const title = r.recommendation === "not_pay" ? `**Verdict: Don’t pay.** ${header}` : `**Verdict: Pay** (${passed.length}/${allChecks.length} checks pass). ${header}`;
-    const body = [title, "", checkList || `- All **${allChecks.length} checks pass**.`, "", telemetry, histLine, model, status]
-      .filter((x) => x !== null)
-      .join("\n");
-    const action = failed.length ? `\n\n**Next step:** ${NEXT[nextKey(failed[0])] ?? rk.action_note ?? ""}` : "";
-    return `${body}${action}`;
-  }
-
-  return [
-    `**Verdict: Pay.** ${header}`,
-    "",
-    `- **Checks:** ${passed.length}/${allChecks.length} deterministic checks pass.`,
-    telemetry,
-    histLine,
-    model,
-    status,
-    rk.action_note ? `\n**Next step:** ${rk.action_note}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
-}
-
-function queueSummary(r: Obj, heading = "Queue summary"): string {
+function queueSummary(r: Obj): string {
   if (r.error) return String(r.error);
   const n = Number(r.count);
-  if (!n) return "Nothing matches that filter right now.";
-
-  const scope = r.due_month ? `${r.due_month} deadlines` : r.min_risk ? `High-risk (${r.min_risk}+) bills` : "invoices";
-  const topIssues = arr(r.top_issues)
-    .slice(0, 3)
-    .map((t) => `${t.issue} (${t.count} · ${chfFmt(t.chf)})`)
-    .join("; ");
-  const invs = arr(r.invoices);
-  const firstBad = invs.find((x) => x.recommendation === "not_pay") ?? invs[0];
-
-  const lines = [
-    `**${heading} — ${n} ${scope}** (${chfFmt(r.total_chf)} total):`,
-    "",
-    `- **Pay (ready):** ${r.pay} bills · **${chfFmt(r.pay_chf)}**`,
-    `- **Don’t pay (blocked):** ${r.not_pay} bills · **${chfFmt(r.not_pay_chf)}**`,
-    `- **Risk mix:** **${r.high_risk_count} High (70+)** · ${r.medium_risk_count} Medium · ${r.low_risk_count} Low · **${r.overdue_count} overdue**`,
-  ];
-  if (topIssues) lines.push(`- **Top blocking rules:** ${topIssues}`);
-  if (firstBad) {
-    lines.push(
-      "",
-      `**Start with:** ${firstBad.vendor} · ${firstBad.number} (${firstBad.invoice_id}) — **${firstBad.amount}**, Risk **${firstBad.risk_score} (${firstBad.risk_band})** (${firstBad.recommendation === "pay" ? "Pay" : firstBad.issue}).`,
-    );
-  }
-  return lines.join("\n");
+  if (!n) return "Nothing matches. No invoice is open.";
+  const parts = [`**${n} open invoices** in the ${String(r.data_set).toLowerCase()}: ${r.not_pay} should not be paid, ${r.pay} can be released.`];
+  const first = arr(r.invoices).find((x) => x.recommendation === "not_pay");
+  if (first) parts.push(`I would start with ${first.vendor} · ${first.number} (${first.invoice_id}), the largest amount not to pay: ${first.issue}.`);
+  return parts.join("\n\n");
 }
 
 function afterWrite(r: Obj): string {
@@ -249,7 +160,7 @@ function afterWrite(r: Obj): string {
   return "Done.";
 }
 
-/* ---------- engine ---------- */
+/* ---------- the engine ---------- */
 
 export function offlineReply(messages: WireMessage[], screen: string): ChatEvent[] {
   let start = -1;
@@ -259,6 +170,7 @@ export function offlineReply(messages: WireMessage[], screen: string): ChatEvent
   if (start < 0) return say(HELP);
   let turn = messages.slice(start);
   let question = turn[0].content;
+  // Typing instead of approving a card declines it; what was typed is the new request.
   turn.forEach((m, i) => {
     if (m.role !== "tool" || !/^propose_/.test(m.name)) return;
     const r = parse(m.content);
@@ -279,6 +191,7 @@ export function offlineReply(messages: WireMessage[], screen: string): ChatEvent
 
   const openId = /Open invoice: (doc-[0-9a-f]{12})/.exec(screen)?.[1];
   const mentioned = findRef(said);
+  // "it" in a follow-up: the invoice the conversation was last about.
   let lastRef: string | undefined;
   messages.slice(0, start).forEach((m) => {
     if (m.role === "user") lastRef = findRef(m.content) ?? lastRef;
@@ -286,6 +199,7 @@ export function offlineReply(messages: WireMessage[], screen: string): ChatEvent
   });
   const ref = mentioned ?? openId ?? lastRef ?? null;
 
+  /** Continue with the invoice, or ask which one is meant. */
   const need = (then: (ref: string) => ChatEvent[]): ChatEvent[] => {
     if (ref) return then(ref);
     if (answers.length) return say("I couldn’t match that to an invoice. Try the vendor name, the invoice number or the id.");
@@ -328,21 +242,21 @@ export function offlineReply(messages: WireMessage[], screen: string): ChatEvent
     return need((x) => callTool("show_on_invoice", { invoice_id: x, field: pointed[1] }));
   }
 
-  // 5. Session audit history (unless explicitly asking about vendor paid history on an invoice)
-  if (!/vendor|paid history|baseline|average/.test(q) && (/\bhistory\b|\blog\b|what (did i|have i) (do|done|change|changed)|what changed in this session/.test(q) && !/^(open|go to|show)\b.*\baudit( log)?\s*$/.test(q))) {
+  // 5. What was done this session
+  if (/\bhistory\b|\blog\b|what (did i|have i) (do|done|change|changed)|who (released|blocked|changed|decided)/.test(q) && !/^(open|go to|show)\b.*\baudit( log)?\s*$/.test(q)) {
     const r = resultOf("search_audit_log");
     if (!r) return callTool("search_audit_log", mentioned ? { invoice_id: mentioned } : {});
     const rows = arr(r.newest_first).slice(0, 6);
-    if (!rows.length) return say("Nothing has been modified in this session yet (all decisions and edits show up here).");
-    return say(`Latest ${rows.length} of ${r.count} session actions:\n\n` + rows.map((e) => `- ${String(e.when).slice(11)} · ${e.invoice_id}: ${e.what}`).join("\n"));
+    if (!rows.length) return say("Nothing has been done in this session yet.");
+    return say(`The latest ${rows.length} of ${r.count} entries:\n\n` + rows.map((e) => `- ${String(e.when).slice(11)} · ${e.invoice_id}: ${e.what}`).join("\n"));
   }
 
-  // 6. Navigate / filter UI
+  // 6. Go somewhere, filter the inbox or switch the data set
   const wantsNav = /\b(open|go to|goto|show|take me|switch|filter|list|view|bring up)\b/.test(q);
   const dataSet = /\btest( set)?\b/.test(q) ? "test" : /\btrain(ing)?( set)?\b/.test(q) ? "train" : "";
   const tab = /model (got|was|is) wrong|wrong (call|decision)s?|\bwrong\b/.test(q)
     ? "wrong"
-    : /don'?t pay|not pay|flagged|blocked/.test(q)
+    : /don'?t pay|not pay|flagged|risky|problem/.test(q)
       ? "dontpay"
       : /ready|payable|\bpay\b/.test(q)
         ? "pay"
@@ -350,11 +264,10 @@ export function offlineReply(messages: WireMessage[], screen: string): ChatEvent
           ? "all"
           : "";
   const group = /group/.test(q) && /vendor|supplier/.test(q);
-  const wantsSummaryOnly = /exposure|stopped|chf|\bsummar|\bbreakdown|\bwhy\b|\bwhich\b/.test(q);
-  if ((wantsNav && !wantsSummaryOnly) || group || dataSet) {
+  if (wantsNav || group) {
     const page = PAGE_WORDS.find(([re]) => re.test(q))?.[1];
     const nav = resultOf("open_page");
-    if (nav) return say(nav.error ? String(nav.error) : `You are now on **${nav.now_showing}** (${nav.data_set}).`);
+    if (nav) return say(nav.error ? String(nav.error) : `You are now on ${nav.now_showing} (${nav.data_set}).`);
     const set = dataSet ? { data_set: dataSet } : {};
     if (mentioned && !page && !fieldIn(q) && /\b(open|go to|show|view|bring up)\b/.test(q)) return callTool("open_page", { page: "invoice", invoice_id: mentioned });
     if (page && page !== "inbox" && PAGES.includes(page)) return callTool("open_page", { page, ...set });
@@ -362,67 +275,29 @@ export function offlineReply(messages: WireMessage[], screen: string): ChatEvent
       return callTool("open_page", { page: "inbox", ...set, ...(tab ? { inbox_tab: tab } : {}), ...(group ? { group_by_vendor: true } : {}) });
   }
 
-  // 7. Single-invoice pre-queries & deep explanations
-  const asksRiskBreakdown = /\b(break\s?down|explain).*(risk|score)|ocr,\s*llm|\bfactor/.test(q);
-  const asksPaidHistory = /vendor.*(paid|history|average|spike)|paid history|compare amount/.test(q);
-  const asksChecks = /\b8 checks\b|\bchecks pass\b|\bwhich checks\b/.test(q);
-  const asksWhy = /\bwhy\b|should|\bsafe\b|\brisk|fraud|explain|recommend|decide|verdict|wrong|problem|issue|can (i|we) pay|ok to pay|tell me about|what about|summar|\bcheck|\bfail/.test(q);
-  if ((!/\binvoices|bills\b/.test(q) && (asksRiskBreakdown || asksPaidHistory || asksChecks || asksWhy) && ref && (mentioned || openId || /\b(it|this|that)\b/.test(q))) || (mentioned && !wantsNav) || (answers.length && ref)) {
+  // 7. Explain or recommend for one invoice
+  const asksWhy = /\bwhy\b|should|\bsafe\b|\brisk|fraud|explain|recommend|decide|wrong|problem|issue|can (i|we) pay|ok to pay|tell me about|what about|summar|\bcheck|\bfail/.test(q);
+  if ((!/\binvoices\b/.test(q) && asksWhy && ref && (mentioned || openId || /\b(it|this|that)\b/.test(q))) || (mentioned && !wantsNav) || (answers.length && ref)) {
     const r = resultOf("get_invoice");
     if (!r) return callTool("get_invoice", { invoice_id: ref });
-    if (asksRiskBreakdown) return say(explainRisk(r));
-    if (asksPaidHistory) return say(explainHistory(r));
-    if (asksChecks) return say(explain(r, true));
     return say(explain(r));
   }
 
-  // 8. May 2026 / monthly deadlines query
-  if (/\bmay 2026\b|\bdeadline|\bcalendar\b/.test(q)) {
-    const r = resultOf("find_invoices");
-    if (!r) return callTool("find_invoices", { due_month: "2026-05", sort_by: "due" });
-    return say(queueSummary(r, "May 2026 deadlines"));
-  }
-
-  // 9. OCR / VAT anomalies query
-  if (/\bocr\b|\bvat\b|\bmismatch/.test(q)) {
-    const r = resultOf("find_invoices");
-    if (!r) return callTool("find_invoices", { ocr_or_vat_risk: true, sort_by: "risk" });
-    return say(queueSummary(r, "OCR & VAT uncertainty"));
-  }
-
-  // 10. High-risk 70+ / overdue query
-  if (/\bhigh[- ]risk\b|\b70\+/.test(q)) {
-    const r = resultOf("find_invoices");
-    if (!r) return callTool("find_invoices", { min_risk: 70, ...( /\boverdue\b/.test(q) ? { overdue: true } : {} ), sort_by: "risk" });
-    return say(queueSummary(r, "High-risk (70+) triage"));
-  }
-
-  // 11. Blocked / Don't pay bills breakdown
-  if (/blocked|don'?t pay|not pay/.test(q)) {
-    const r = resultOf("find_invoices");
-    if (!r) return callTool("find_invoices", { recommendation: "not_pay", sort_by: "amount" });
-    return say(queueSummary(r, "Blocked (Don’t pay) exposure"));
-  }
-
-  // 12. The model's wrong calls (train set)
+  // 8. The model's wrong calls (train set)
   if (/\bwrong\b|mistake|\berrors?\b/.test(q)) {
     const r = resultOf("find_invoices");
-    if (!r) return callTool("find_invoices", { model_wrong: true, sort_by: "risk" });
+    if (!r) return callTool("find_invoices", { model_wrong: true });
     if (r.error) return say(String(r.error));
-    return say(
-      Number(r.count)
-        ? `The model disagreed with the known ground truth on **${r.count}** invoices in **${String(r.data_set)}** (${chfFmt(r.total_chf)} total). Start with the top cases in the list above.`
-        : "No ground-truth disagreement counts exist on Test because true labels are hidden.",
-    );
+    return say(Number(r.count) ? `The model decided ${r.count} invoices wrongly in the ${String(r.data_set).toLowerCase()}. The largest are in the list above.` : "No wrong calls to show. Answers are only known on the train set.");
   }
 
-  // 13. Queue / overdue / general summary
-  if (asksWhy || /what needs|today|urgent|priorit|status|start|next|\bopen\b|overdue|how many|queue|inbox|anything|cash|exposure/.test(q)) {
+  // 9. The queue
+  if (asksWhy || /what needs|today|urgent|priorit|status|start|next|\bopen\b|how many|queue|inbox|anything/.test(q)) {
     const r = resultOf("find_invoices");
-    if (!r) return callTool("find_invoices", { ...(/\boverdue\b/.test(q) ? { overdue: true } : { status: "open" }), sort_by: "risk" });
-    return say(queueSummary(r, /\boverdue\b/.test(q) ? "Overdue bills" : "Open queue"));
+    if (!r) return callTool("find_invoices", { status: "open" });
+    return say(queueSummary(r));
   }
 
   if (/^(hi|hello|hey|hallo|bonjour|ciao)\b|help|what can you/.test(t)) return say(HELP);
-  return say(`I didn’t match a tool query from that wording. Try one of these:\n\n${HELP}`);
+  return say(`${OFFLINE_NOTE}\n\n${HELP}`);
 }

@@ -5,7 +5,7 @@ import type { DocRisks } from "@/lib/dataset";
 import { DivergingRiskBar, riskColor } from "./RiskVisuals";
 
 export function DetailRiskCard({ risks }: { risks: DocRisks }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const [showMath, setShowMath] = useState(false);
 
   return (
@@ -89,7 +89,7 @@ export function DetailRiskCard({ risks }: { risks: DocRisks }) {
             </button>
             {showMath && (
               <pre className="mt-1.5 overflow-x-auto rounded-lg border border-line bg-page p-2 font-mono text-[10.5px] leading-4 text-body">
-                {`M = 1 − (1 − ${(risks.mOcr / 100).toFixed(2)})(1 − ${(risks.mLlm / 100).toFixed(2)}) = ${risks.model}\nP = 0.55 × ${(risks.pDue / 100).toFixed(2)} + 0.45 × ${(risks.pSize / 100).toFixed(2)} = ${risks.payment}\nR = max(0.5·M + 0.5·P, 0.85·P, 0.82·M) = ${risks.score}`}
+                {`M = 1 − (1 − ${(risks.mOcr / 100).toFixed(2)})(1 − ${(risks.mLlm / 100).toFixed(2)}) = ${risks.model}\nP = 0.55 × ${(risks.pDue / 100).toFixed(2)} + 0.45 × ${(risks.pSize / 100).toFixed(2)} = ${risks.payment}\nR = max(0.5·M + 0.5·P, 0.85·P, 0.82·M) = ${risks.raw}${risks.failedCheck ? `\nFailed check → 70 + 0.3 × ${risks.raw} = ${risks.score}` : ""}`}
               </pre>
             )}
           </div>

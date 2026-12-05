@@ -1187,6 +1187,90 @@ wheels = [
 ]
 
 [[package]]
+name = "oculai"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "huggingface-hub" },
+    { name = "onnxruntime" },
+    { name = "opencv-python-headless" },
+    { name = "pandas" },
+    { name = "pillow" },
+    { name = "pydantic" },
+    { name = "pymupdf" },
+    { name = "pyyaml" },
+    { name = "zxing-cpp" },
+]
+
+[package.optional-dependencies]
+all = [
+    { name = "accelerate" },
+    { name = "openai" },
+    { name = "peft" },
+    { name = "qwen-vl-utils" },
+    { name = "safetensors" },
+    { name = "sentencepiece" },
+    { name = "torch" },
+    { name = "torchvision" },
+    { name = "transformers" },
+]
+api = [
+    { name = "openai" },
+]
+gpu = [
+    { name = "accelerate" },
+    { name = "peft" },
+    { name = "safetensors" },
+    { name = "sentencepiece" },
+    { name = "torch" },
+    { name = "torchvision" },
+    { name = "transformers" },
+]
+vlm = [
+    { name = "qwen-vl-utils" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "kaggle" },
+    { name = "pytest" },
+    { name = "ruff" },
+    { name = "six" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "accelerate", marker = "extra == 'gpu'", specifier = ">=1.16.0" },
+    { name = "huggingface-hub", specifier = ">=2.5.0" },
+    { name = "oculai", extras = ["api", "gpu", "vlm"], marker = "extra == 'all'" },
+    { name = "onnxruntime", specifier = ">=1.32.0" },
+    { name = "openai", marker = "extra == 'api'", specifier = ">=1.59,<2" },
+    { name = "opencv-python-headless", specifier = ">=5.1.0.95" },
+    { name = "pandas", specifier = ">=2.3,<3" },
+    { name = "peft", marker = "extra == 'gpu'", specifier = ">=0.22.0" },
+    { name = "pillow", specifier = ">=13.0.0" },
+    { name = "pydantic", specifier = ">=2.10,<3" },
+    { name = "pymupdf", specifier = ">=2.2" },
+    { name = "pyyaml", specifier = ">=6.0.4" },
+    { name = "qwen-vl-utils", marker = "extra == 'vlm'", specifier = ">=0.0.8" },
+    { name = "safetensors", marker = "extra == 'gpu'", specifier = ">=0.8.0" },
+    { name = "sentencepiece", marker = "extra == 'gpu'", specifier = ">=0.2.3" },
+    { name = "torch", marker = "extra == 'gpu'", specifier = ">=2.4" },
+    { name = "torchvision", marker = "extra == 'gpu'", specifier = ">=0.20" },
+    { name = "transformers", marker = "extra == 'gpu'", specifier = ">=5.25.0" },
+    { name = "zxing-cpp", specifier = ">=3.2.1" },
+]
+provides-extras = ["api", "gpu", "vlm", "all"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "kaggle", specifier = ">=2.2.5" },
+    { name = "pytest", specifier = ">=9.2.0" },
+    { name = "ruff", specifier = ">=0.15" },
+    { name = "six", specifier = ">=1.17.0" },
+]
+
+[[package]]
 name = "onnxruntime"
 version = "1.32.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1255,90 +1339,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/a0/fb/2a03c688595f0c1541c31fe5a767072102f7bed82e3122e9348723c347fb/opencv_python_headless-5.1.0.95-cp37-abi3-win32.whl", hash = "sha256:3d57365e8050a968a60095fa78a108f765b094914f5ad863c45ff5cef8844069", size = 37076072, upload-time = "2026-11-17T14:37:37.864Z" },
     { url = "https://files.pythonhosted.org/packages/26/d1/a52c8d8e1cecf86725930170dfba1c7c1f59674ac8f131e96583aa41433d/opencv_python_headless-5.1.0.95-cp37-abi3-win_amd64.whl", hash = "sha256:2fd11ce2e88feb28869ad5762a31546ce0062e7c55c130c425ccd3918a19e4fa", size = 47789463, upload-time = "2026-11-17T14:37:33.153Z" },
     { url = "https://files.pythonhosted.org/packages/a5/72/0af4755ec5ea9fd7d478900405193f6e2d895383f26a31875e7fc7d22a12/opencv_python_headless-5.1.0.95-cp37-abi3-win_arm64.whl", hash = "sha256:a508c7c30815ccb5990d15427daf1397e33c850d8aab6efc3a5eaff035bebc80", size = 15631616, upload-time = "2026-11-17T14:37:27.735Z" },
-]
-
-[[package]]
-name = "oscar"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "huggingface-hub" },
-    { name = "onnxruntime" },
-    { name = "opencv-python-headless" },
-    { name = "pandas" },
-    { name = "pillow" },
-    { name = "pydantic" },
-    { name = "pymupdf" },
-    { name = "pyyaml" },
-    { name = "zxing-cpp" },
-]
-
-[package.optional-dependencies]
-all = [
-    { name = "accelerate" },
-    { name = "openai" },
-    { name = "peft" },
-    { name = "qwen-vl-utils" },
-    { name = "safetensors" },
-    { name = "sentencepiece" },
-    { name = "torch" },
-    { name = "torchvision" },
-    { name = "transformers" },
-]
-api = [
-    { name = "openai" },
-]
-gpu = [
-    { name = "accelerate" },
-    { name = "peft" },
-    { name = "safetensors" },
-    { name = "sentencepiece" },
-    { name = "torch" },
-    { name = "torchvision" },
-    { name = "transformers" },
-]
-vlm = [
-    { name = "qwen-vl-utils" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "kaggle" },
-    { name = "pytest" },
-    { name = "ruff" },
-    { name = "six" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "accelerate", marker = "extra == 'gpu'", specifier = ">=1.16.0" },
-    { name = "huggingface-hub", specifier = ">=2.5.0" },
-    { name = "onnxruntime", specifier = ">=1.32.0" },
-    { name = "openai", marker = "extra == 'api'", specifier = ">=1.59,<2" },
-    { name = "opencv-python-headless", specifier = ">=5.1.0.95" },
-    { name = "oscar", extras = ["api", "gpu", "vlm"], marker = "extra == 'all'" },
-    { name = "pandas", specifier = ">=2.3,<3" },
-    { name = "peft", marker = "extra == 'gpu'", specifier = ">=0.22.0" },
-    { name = "pillow", specifier = ">=13.0.0" },
-    { name = "pydantic", specifier = ">=2.10,<3" },
-    { name = "pymupdf", specifier = ">=2.2" },
-    { name = "pyyaml", specifier = ">=6.0.4" },
-    { name = "qwen-vl-utils", marker = "extra == 'vlm'", specifier = ">=0.0.8" },
-    { name = "safetensors", marker = "extra == 'gpu'", specifier = ">=0.8.0" },
-    { name = "sentencepiece", marker = "extra == 'gpu'", specifier = ">=0.2.3" },
-    { name = "torch", marker = "extra == 'gpu'", specifier = ">=2.4" },
-    { name = "torchvision", marker = "extra == 'gpu'", specifier = ">=0.20" },
-    { name = "transformers", marker = "extra == 'gpu'", specifier = ">=5.25.0" },
-    { name = "zxing-cpp", specifier = ">=3.2.1" },
-]
-provides-extras = ["api", "gpu", "vlm", "all"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "kaggle", specifier = ">=2.2.5" },
-    { name = "pytest", specifier = ">=9.2.0" },
-    { name = "ruff", specifier = ">=0.15" },
-    { name = "six", specifier = ">=1.17.0" },
 ]
 
 [[package]]
