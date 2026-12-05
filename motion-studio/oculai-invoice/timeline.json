@@ -1,0 +1,46 @@
+{
+  "duration": 20,
+  "vo": [
+    0.3,
+    2.34,
+    6.8,
+    12.15,
+    15.3
+  ],
+  "beats": {
+    "arrive": 0,
+    "read": 2.3,
+    "judge": 6.7,
+    "verdict": 11.95,
+    "morph": 14.2,
+    "dock": 16.5
+  },
+  "w": {
+    "lands": 0.962,
+    "desk": 1.531,
+    "reads": 2.92,
+    "field": 4.023,
+    "column": 4.836,
+    "hardware": 6.044,
+    "own": 5.8,
+    "apertus": 6.8,
+    "document": 8.031,
+    "vendor": 8.82,
+    "fine1": 9.203,
+    "iban": 9.819,
+    "fine2": 10.26,
+    "fine2end": 10.596,
+    "total": 10.875,
+    "missing": 11.479,
+    "risk": 12.15,
+    "fiftytwo": 12.545,
+    "fiftytwoEnd": 13.09,
+    "dont": 13.497,
+    "one": 15.3,
+    "decision": 15.579,
+    "filed": 16.101,
+    "where": 16.438,
+    "works": 16.983,
+    "end5": 17.375
+  }
+}

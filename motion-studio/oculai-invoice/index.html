@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OculAI · invoice film</title>
+<style>
+  @font-face { font-family: 'Plex'; src: url(fonts/IBMPlexSans-400.woff2) format('woff2'); font-weight: 100 700; font-display: block; }
+  @font-face { font-family: 'PlexMono'; src: url(fonts/IBMPlexMono-400.woff2) format('woff2'); font-weight: 400; font-display: block; }
+  @font-face { font-family: 'PlexMono'; src: url(fonts/IBMPlexMono-500.woff2) format('woff2'); font-weight: 500; font-display: block; }
+  html, body { margin: 0; background: #111; }
+  canvas { display: block; max-width: 100vw; max-height: 100vh; margin: auto; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+// =====================================================================================================
+// OculAI · "One shape, never cut". A 20 s product film as a pure function of time.
+//   window.seek(t) paints the exact frame for t (seconds). No timers, no CSS animation,
+//   no requestAnimationFrame, no state carried between frames, no unseeded randomness.
+//   URL: ?t=4.2 (preview a time) · ?aspect=16x9|9x16|1x1 · ?scale=0.5 · ?mode=dash (dashboard fidelity sheet)
+// =====================================================================================================
+
+// ------------------------------------------------------------------ data: edit the invoice here
+const INVOICE = {
+  vendor: 'Telecom Bianchi S.p.A.',
+  vendorAddress: 'Via Giuseppe Verdi 14, 20121 Milano, Italia',
+  vendorVat: 'P.IVA IT 07431220965',
+  number: '00001',
+  issued: '30.03.2026',
+  due: '29.04.2026',
+  refDate: '15.05.2026',
+  overdueDays: 16,
+  billTo: ['Rheinfeld Logistik AG', 'Hafenstrasse 22, 4057 Basel'],
+  currency: 'EUR',
+  lines: [
+    { desc: 'Fibra Business 1 Gbit/s', qty: '1', unit: '289.00', amount: '289.00' },
+    { desc: 'Mobile fleet, 24 SIM', qty: '24', unit: '39.00', amount: '936.00' },
+    { desc: 'SIP trunk, 30 channels', qty: '1', unit: '210.00', amount: '210.00' },
+    { desc: 'Static IP block /29', qty: '1', unit: '45.00', amount: '45.00' },
+  ],
+  subtotal: "1'480.00",
+  vat: '325.60',
+  vatLabel: 'VAT 22%',
+  total: '',                                   // the TOTAL field is blank on purpose
+  iban: 'IT60 X054 2811 1010 0000 0123 456',   // the standard documentation example IBAN: checksum valid
+  terms: 'Payment within 30 days of invoice date',
+  // what the model concludes
+  issue: 'Missing total', decision: "Don’t pay", risk: 52, riskPurple: 6, riskBlue: 17.5,
+};
+
+// The other dashboard rows come from the live Inbox screenshot (refs/inbox_tall.png): real rows 1..N_ROWS fill
+// slots 1.. once the invoice has docked into slot 0. Re-shoot with `node tools/shoot-inbox.mjs`.
+const N_ROWS = 14;
+// counters before -> after the new invoice docks
+const COUNTS = { all: [399, 400], dont: [231, 232] };
+
+// ------------------------------------------------------------------ timeline (rewritten by fit.js)
+/*TIMELINE*/
+const TL = {"duration":20,"vo":[0.3,2.34,6.8,12.15,15.3],"beats":{"arrive":0,"read":2.3,"judge":6.7,"verdict":11.95,"morph":14.2,"dock":16.5},"w":{"lands":0.962,"desk":1.531,"reads":2.92,"field":4.023,"column":4.836,"hardware":6.044,"own":5.8,"apertus":6.8,"document":8.031,"vendor":8.82,"fine1":9.203,"iban":9.819,"fine2":10.26,"fine2end":10.596,"total":10.875,"missing":11.479,"risk":12.15,"fiftytwo":12.545,"fiftytwoEnd":13.09,"dont":13.497,"one":15.3,"decision":15.579,"filed":16.101,"where":16.438,"works":16.983,"end5":17.375}};
+/*END TIMELINE*/
+
+// =====================================================================================================
+// motion primitives (pure)
+// =====================================================================================================
+const TAU = Math.PI * 2;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, u) => a + (b - a) * u;
+const unlerp = (a, b, x) => clamp((x - a) / (b - a));
+const smooth = (u) => { u = clamp(u); return u * u * (3 - 2 * u); };
+const easeInOut = (u) => { u = clamp(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+const easeOut = (u) => 1 - Math.pow(1 - clamp(u), 3);
+const easeIn = (u) => Math.pow(clamp(u), 3);
+
+// Step response of a damped spring released at rest from 0 toward 1 (closed form).
+function springStep(t, w, z) {
+  if (t <= 0) return 0;
+  if (z < 1) {
+    const wd = w * Math.sqrt(1 - z * z);
+    return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t));
+  }
+  if (z === 1) return 1 - Math.exp(-w * t) * (1 + w * t);
+  const s = Math.sqrt(z * z - 1), r1 = -w * (z - s), r2 = -w * (z + s);
+  return 1 - (r2 * Math.exp(r1 * t) - r1 * Math.exp(r2 * t)) / (r2 - r1);
+}
+const SP = {
+  heavy:  [7.5, 0.55],  // paper landing
+  shape:  [7.0, 0.72],  // morph geometry
+  crit:   [7.0, 1.0],   // text that travels: no overshoot
+  critF:  [13, 1.0],
+  critS:  [4.2, 1.0],
+  snappy: [22, 0.62],   // chips, checks
+  snapC:  [20, 1.0],    // snappy but text-safe
+  pill:   [24, 0.68],   // stamp: tiny overshoot
+  cam:    [3.4, 1.0],
+  camF:   [5.5, 1.0],
+  drop:   [9, 0.6],
+};
+const S = (t, t0, name = 'snappy') => { const p = SP[name]; return springStep(t - t0, p[0], p[1]); };
+// value with several targets: one spring per change, summed. keys: [[t0, target, springName], ...]
+function track(t, base, keys, def = 'snappy') {
+  let v = base, prev = base;
+  for (const [t0, target, name] of keys) { v += (target - prev) * S(t, t0, name || def); prev = target; }
+  return v;
+}
+function track2(t, base, keys, def) {
+  return [track(t, base[0], keys.map((k) => [k[0], k[1][0], k[2]]), def), track(t, base[1], keys.map((k) => [k[0], k[1][1], k[2]]), def)];
+}
+const ring = (t, t0, f = 9, d = 7) => (t < t0 ? 0 : Math.exp(-d * (t - t0)) * Math.sin(TAU * f * (t - t0)));
+const blip = (t, t0, dur) => { const u = (t - t0) / dur; return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u); };
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const hash2 = (x, y, s = 0) => mulberry32((x * 374761393 + y * 668265263 + s * 2246822519) | 0)();
+function vnoise(x, y, s = 0) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s);
+  return lerp(lerp(a, b, u), lerp(c, d, u), v);
+}
+const fbm1 = (t, s) => (vnoise(t, 0.5, s) - 0.5) * 1.0 + (vnoise(t * 2.1, 3.5, s) - 0.5) * 0.5;
+
+// =====================================================================================================
+// canvas helpers
+// =====================================================================================================
+const SANS = 'Plex', MONO = 'PlexMono';
+const F = (w, px, mono) => `${w} ${px}px ${mono ? MONO : SANS}`;
+function txt(ctx, s, x, y, o = {}) {
+  ctx.font = F(o.w || 400, o.size || 15, o.mono);
+  ctx.fillStyle = o.color || '#171717';
+  ctx.textAlign = o.align || 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.letterSpacing = (o.ls || 0) + 'px';
+  ctx.fillText(s, x, y);
+  ctx.letterSpacing = '0px';
+}
+const MEAS = new Map();
+function tw(s, w, size, mono, ls = 0) {
+  const k = s + '|' + w + '|' + size + '|' + (mono ? 1 : 0) + '|' + ls;
+  if (MEAS.has(k)) return MEAS.get(k);
+  const c = MEAS_CTX; c.font = F(w, size, mono); c.letterSpacing = ls + 'px';
+  const v = c.measureText(s).width; c.letterSpacing = '0px';
+  MEAS.set(k, v); return v;
+}
+let MEAS_CTX;
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.closePath();
+}
+function fillRR(ctx, x, y, w, h, r, fill, stroke, lw = 1) {
+  rr(ctx, x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { rr(ctx, x + lw / 2, y + lw / 2, w - lw, h - lw, Math.max(0, r - lw / 2)); ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+
+// Lucide icons (ISC licence), 24-unit grid, stroke 2, round caps.
+const ICONS = {
+  inbox: ['M22 12h-6l-2 3h-4l-2-3H2', 'M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'],
+  layout: ['M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', 'M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', 'M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z', 'M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z'],
+  calendar: ['M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M16 2v4', 'M3 10h18', 'M8 2v4', 'M17 14h-6', 'M13 18H7', 'M7 14h.01', 'M17 18h.01'],
+  warehouse: ['M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11', 'M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35a2 2 0 0 1 1.26-1.86l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35z', 'M6 13h12', 'M6 17h12'],
+  file: ['M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z', 'M14 2v4a2 2 0 0 0 2 2h4', 'M10 9H8', 'M16 13H8', 'M16 17H8'],
+  sliders: ['M4 21v-7', 'M4 10V3', 'M12 21v-9', 'M12 8V3', 'M20 21v-5', 'M20 12V3', 'M2 14h4', 'M10 8h4', 'M18 16h4'],
+  search: ['M11 3a8 8 0 1 0 0 16 8 8 0 1 0 0-16z', 'm21 21-4.3-4.3'],
+  ban: ['M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20z', 'm4.9 4.9 14.2 14.2'],
+  check: ['M20 6 9 17l-5-5'],
+  down: ['M12 5v14', 'm19 12-7 7-7-7'],
+  up: ['M12 19V5', 'm5 12 7-7 7 7'],
+  stamp: ['M5 22h14', 'M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z', 'M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13'],
+  x: ['M18 6 6 18', 'm6 6 12 12'],
+  alert: ['M12 8v4', 'M12 16h.01'],
+};
+const ICON_P = {};
+for (const k in ICONS) ICON_P[k] = ICONS[k].map((d) => new Path2D(d));
+function icon(ctx, name, x, y, size, color, stroke = 2, progress = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(size / 24, size / 24);
+  ctx.strokeStyle = color; ctx.lineWidth = stroke; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (progress < 1) { ctx.setLineDash([60 * progress, 200]); }
+  for (const p of ICON_P[name]) ctx.stroke(p);
+  ctx.restore();
+}
+
+// =====================================================================================================
+// dashboard: the live Inbox at 1512 x 851 CSS px (= world units u), from refs/inbox.png + refs/inbox.json
+// =====================================================================================================
+// Geometry comes from refs/inbox.json (tools/shoot-inbox.mjs), so re-shooting the Inbox keeps the film in step with it.
+const INBOX = (() => { const x = new XMLHttpRequest(); x.open('GET', 'refs/inbox.json', false); x.send(); return JSON.parse(x.responseText); })();
+const ASC = 1.025;                                                    // IBM Plex ascent (em): text box top -> baseline
+const IR = INBOX.rows[0], cellOf = (r, i) => r.cells[i], leafOf = (r, i, k = 0) => r.cells[i].leaves[k];
+const WIN = { w: INBOX.viewport[0], h: INBOX.viewport[1], side: INBOX.main.x };
+const CARD = { x: INBOX.card.x, y: INBOX.card.y, w: INBOX.card.w, r: 8 };
+const ROW0 = IR.rect.y, PITCH = INBOX.rowRects[1].y - INBOX.rowRects[0].y;
+const COL = (() => {
+  const amt = leafOf(INBOX.noTotal, 2), risk = cellOf(IR, 5).parts, barL = risk[1].rect.x;
+  return { vendor: leafOf(IR, 0).x, due: leafOf(IR, 1).x, amtR: amt.x + amt.w, issue: leafOf(IR, 3).x, pill: cellOf(IR, 4).parts[0].rect.x,
+    barL, barC: barL + 31, barR: barL + 62, riskR: risk[0].rect.x + risk[0].rect.w };
+})();
+const HEAD = (() => { const r = INBOX.thead_labels.flatMap((t) => t.leaves).find((l) => l.text === 'Risk'); return { y: r.y + 13 * ASC, decision: COL.pill, risk: r.x }; })();
+const pillOf = (i) => { const q = INBOX.tabs[i].pills[0]; return { ...q.rect, bg: q.bg, fg: q.color }; };
+const PILLS = { all: pillOf(0), dont: pillOf(2) };
+const NAV_BADGE = INBOX.navBadge[0].spans.find((x) => /^\d+$/.test(x.text)).rect;
+const SIDE_FOOT = WIN.h - 210;                                        // the sidebar is empty from here down to its foot
+const C = {
+  ink: '#171717', ink2: '#525252', ink3: '#737373', ph: '#8f8f8f', bg: '#fafafa', white: '#ffffff', bar: '#fcfcfc',
+  border: '#e7e7e7', divider: '#f0f0f0', ctrl: '#d4d4d4', chip: '#f4f4f5', chipB: '#e7e7e8',
+  red: '#b42318', red2: '#b7584d', riskN: '#9a3412', grpBg: '#fcf4f3', grpB: '#f7d4d3',
+  dpBg: '#fef3f2', dpB: '#fecdca', pBg: '#f0fdf4', pB: '#bbf7d0', pTx: '#166534',
+  track: '#ebebeb', purple: '#7c3aed', blue: '#2d679c', barBlue: '#0369a1', green: '#3fae5a',
+  sage: '#5d7a68', sageBg: '#f3f6f4', sageB: '#dbe5de',
+};
+const IMG = { main: null, tall: null }, IMG_K = 2;
+// copy a rect of a screenshot (CSS px) to (dx, dy)
+function blit(ctx, img, sx, sy, sw, sh, dx = sx, dy = sy) {
+  if (img) ctx.drawImage(img, sx * IMG_K, sy * IMG_K, sw * IMG_K, sh * IMG_K, dx, dy, sw, sh);
+}
+
+// a number that rolls digit by digit from a to b over progress u (0..1); right-aligned or left-aligned
+function odometer(ctx, a, b, u, x, y, o) {
+  const sa = String(a), sb = String(b);
+  const n = Math.max(sa.length, sb.length);
+  const pa = sa.padStart(n, ' '), pb = sb.padStart(n, ' ');
+  ctx.font = F(o.w || 500, o.size, o.mono);
+  const total = tw(sb, o.w || 500, o.size, o.mono);
+  let cx = o.align === 'right' ? x - total : o.align === 'center' ? x - total / 2 : x;
+  const lh = o.size * 1.15;
+  for (let i = 0; i < n; i++) {
+    const ca = pa[i], cb = pb[i];
+    const wch = tw(cb === ' ' ? '0' : cb, o.w || 500, o.size, o.mono);
+    if (ca === cb || u <= 0) { if ((u <= 0 ? ca : cb) !== ' ') txt(ctx, u <= 0 ? ca : cb, cx, y, { ...o, align: 'left' }); }
+    else if (u >= 1) { txt(ctx, cb, cx, y, { ...o, align: 'left' }); }
+    else {
+      // stagger: rightmost digit rolls first
+      const k = clamp(u * 1.4 - (n - 1 - i) * 0.12);
+      ctx.save(); ctx.beginPath(); ctx.rect(cx - 2, y - o.size * 0.95, wch + 4, o.size * 1.25); ctx.clip();
+      txt(ctx, ca, cx, y - lh * k, { ...o, align: 'left' });
+      txt(ctx, cb, cx, y + lh * (1 - k), { ...o, align: 'left' });
+      ctx.restore();
+    }
+    cx += wch;
+  }
+}
+
+function counterPill(ctx, x, yc, val, active, o = {}) {
+  const size = o.size || 12.5, h = o.h || 19.75;
+  const w = o.wFixed || (tw(String(val.b), 500, size) + (o.padX || 6.4) * 2);
+  fillRR(ctx, x, yc - h / 2, w, h, o.r ?? 7, active ? (o.bgA || C.ink) : (o.bg || C.chip));
+  odometer(ctx, val.a, val.b, val.u, x + w / 2, yc + size * 0.35, { size, w: 500, color: active ? '#ffffff' : (o.color || '#262626'), align: 'center' });
+  return w;
+}
+
+// diverging risk bar: track 62 x 6.5, purple grows left of the centre divider, blue grows right
+function riskBar(ctx, x, yc, p, b, fp = 1, fb = 1, scale = 1) {
+  const L = 62 * scale, H = 7 * scale, cx = x + 31 * scale, r = H / 2;
+  fillRR(ctx, x, yc - H / 2, L, H, r, C.track);
+  const pw = p * scale * fp, bw = b * scale * fb;
+  ctx.save(); rr(ctx, x, yc - H / 2, L, H, r); ctx.clip();
+  if (pw > 0.05) { ctx.fillStyle = C.purple; rr(ctx, cx - pw - r, yc - H / 2, pw + r, H, Math.min(r, (pw + r) / 2)); ctx.fill(); ctx.fillRect(cx - Math.min(pw, r), yc - H / 2, Math.min(pw, r), H); }
+  if (bw > 0.05) { ctx.fillStyle = C.barBlue; rr(ctx, cx, yc - H / 2, bw + 0.01, H, Math.min(r, bw / 2)); ctx.fill(); ctx.fillRect(cx, yc - H / 2, Math.min(bw, r), H); }
+  ctx.restore();
+}
+
+const PILL_W = { pay: 60.73, dont: 95.41 };
+function decisionPill(ctx, x, yc, pay, scale = 1) {
+  const W = (pay ? PILL_W.pay : PILL_W.dont) * scale, H = 24 * scale;
+  fillRR(ctx, x, yc - H / 2, W, H, 8 * scale, pay ? C.pBg : C.dpBg, pay ? C.pB : C.dpB, 1 * scale);
+  icon(ctx, pay ? 'check' : 'ban', x + 9 * scale, yc - 7 * scale, 14 * scale, pay ? C.pTx : C.red, 2);
+  txt(ctx, pay ? 'Pay' : "Don’t pay", x + 28 * scale, yc + 4.33 * scale, { size: 13 * scale, w: 500, color: pay ? C.pTx : C.red });
+  return W;
+}
+
+// one table row, y = row top (window coords)
+const RY = (() => {
+  const c4 = cellOf(IR, 4).parts[0].rect, bar = cellOf(IR, 5).parts[1].rect;
+  return { l1: leafOf(IR, 0).y + 14 * ASC - ROW0, l2: leafOf(IR, 0, 1).y + 12 * ASC - ROW0, mid: leafOf(IR, 1).y + 14 * ASC - ROW0,
+    issue: leafOf(IR, 3).y + 13 * ASC - ROW0, pill: c4.y + c4.h / 2 - ROW0, bar: bar.y + bar.h / 2 - ROW0 };
+})();
+function dashRow(ctx, r, y) {
+  txt(ctx, r.vendor, COL.vendor, y + RY.l1, { size: 14, w: 500 });
+  if (r.no) txt(ctx, r.no, COL.vendor, y + RY.l2, { size: 12, mono: true, color: C.ink2 });
+  txt(ctx, r.due, COL.due, y + RY.mid, { size: 14, w: 500 });
+  txt(ctx, 'No total', COL.amtR, y + RY.mid, { size: 14, w: 400, color: C.ink2, align: 'right' });
+  txt(ctx, 'No total', COL.issue, y + RY.issue, { size: 13, w: 500, color: C.red });
+  decisionPill(ctx, COL.pill, y + RY.pill, r.pay);
+  riskBar(ctx, COL.barL, y + RY.bar, r.p, r.b);
+  txt(ctx, String(r.risk), COL.riskR, y + RY.mid, { size: 13, w: 600, color: C.riskN, align: 'right' });
+}
+const INV_ROW = { vendor: INVOICE.vendor, no: INVOICE.number, due: INVOICE.due, od: INVOICE.overdueDays, cur: null, amt: null, issue: INVOICE.issue, bad: true, pay: false, risk: INVOICE.risk, p: INVOICE.riskPurple, b: INVOICE.riskBlue };
+
+// st: { u: counter roll 0..1, shift: rows shift 0..1 (one slot), insertRow: draw the invoice row in slot 0,
+//       asm: {side, head, card, rows[]} assembly 0..1 (1 = in place), rowNudge(i), noCaps: hide the column heads
+//       the verdict captions fly into }
+function drawDashboard(ctx, st = {}) {
+  const U = st.u ?? 1, A = st.asm || {};
+  const uOf = (k) => (typeof U === 'function' ? U(k) : U);
+  const asm = (k) => (A[k] === undefined ? 1 : A[k]);
+  const M = IMG.main, T = IMG.tall;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, WIN.w, WIN.h); ctx.clip();
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, WIN.w, WIN.h);
+
+  // ---- page header ("Inbox")
+  ctx.save(); ctx.translate(0, -(1 - asm('head')) * 120);
+  blit(ctx, M, WIN.side, 0, WIN.w - WIN.side, CARD.y - 6);
+  ctx.restore();
+
+  // ---- card: tabs + column heads, then the white body the rows sit in
+  ctx.save(); ctx.translate(0, (1 - asm('card')) * 560);
+  blit(ctx, M, CARD.x - 8, CARD.y - 6, CARD.w + 16, ROW0 - CARD.y + 6);
+  ctx.fillStyle = C.white; ctx.fillRect(CARD.x, ROW0, CARD.w, WIN.h + 40);
+  ctx.fillStyle = C.border; ctx.fillRect(CARD.x, ROW0, 1, WIN.h + 40); ctx.fillRect(CARD.x + CARD.w - 1, ROW0, 1, WIN.h + 40);
+  for (const k of ['all', 'dont']) {
+    const P = PILLS[k];
+    fillRR(ctx, P.x, P.y, P.w, P.h, 8, P.bg);
+    odometer(ctx, COUNTS[k][0], COUNTS[k][1], uOf(k), P.x + P.w / 2, P.y + P.h / 2 + 4.2, { size: 12, w: 500, color: P.fg, align: 'center' });
+  }
+  if (st.noCaps) {
+    ctx.fillStyle = C.bg;
+    ctx.fillRect(HEAD.decision - 2, HEAD.y - 16, tw('Decision', 500, 13) + 4, 21); ctx.fillRect(HEAD.risk - 2, HEAD.y - 16, tw('Risk', 500, 13) + 4, 21);
+  }
+  // rows: real row i+1 sits in slot i + shift (shift 0 -> 1 opens slot 0 for the invoice)
+  {
+    const shift = st.shift ?? 1, rowsAsm = A.rows || [];
+    ctx.save(); ctx.beginPath(); ctx.rect(CARD.x, ROW0, CARD.w, WIN.h); ctx.clip();
+    for (let i = 0; i < N_ROWS; i++) {
+      const ra = rowsAsm[i] === undefined ? 1 : rowsAsm[i];
+      const y = ROW0 + (i + shift) * PITCH + (1 - ra) * 560 + (st.rowNudge ? st.rowNudge(i) : 0);
+      if (y > WIN.h + 4) continue;
+      blit(ctx, T, CARD.x, ROW0 + (i + 1) * PITCH, CARD.w, PITCH, CARD.x, y);
+    }
+    if (st.insertRow) {
+      ctx.fillStyle = C.white; ctx.fillRect(CARD.x + 1, ROW0, CARD.w - 2, PITCH);
+      ctx.fillStyle = C.divider; ctx.fillRect(CARD.x + 1, ROW0 + PITCH - 1, CARD.w - 2, 1);
+      dashRow(ctx, INV_ROW, ROW0);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // ---- sidebar
+  ctx.save(); ctx.translate(-(1 - asm('side')) * 260, 0);
+  // The sidebar's foot (Ask Oscar, language, user) sits wherever the browser window ends, so the film leaves it out
+  // and lets the sidebar run on past the frame; the app's own foot shows in its own place at the hand-off.
+  blit(ctx, M, 0, 0, WIN.side, SIDE_FOOT);
+  for (let y = SIDE_FOOT; y < WIN.h; y += 40) blit(ctx, M, 0, SIDE_FOOT - 40, WIN.side, 40, 0, y);
+  {
+    const P = NAV_BADGE;
+    fillRR(ctx, P.x, P.y, P.w, P.h, 9, C.white);
+    odometer(ctx, COUNTS.all[0], COUNTS.all[1], uOf('side'), P.x + P.w / 2, P.y + P.h / 2 + 4.2, { size: 12, w: 500, mono: true, color: C.ink, align: 'center' });
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+// =====================================================================================================
+// world, layout, camera
+// =====================================================================================================
+// World unit u = dashboard CSS px. The desk is the plane z = 0. The invoice page is centred on the origin.
+// The dashboard window lies on the desk so that its first row slot is exactly where the page morphs to.
+const PW = 620, PH = 877;
+const ROWW_W = CARD.w - 2;
+const W0 = { x: -(CARD.x + 1 + ROWW_W / 2), y: 14 - ROW0 };   // dashboard window origin in world
+const ROWW = { x: W0.x + CARD.x + 1, y: W0.y + ROW0, w: ROWW_W, h: PITCH };
+const wx = (x) => W0.x + x, wy = (y) => W0.y + y;      // window -> world
+const pxw = (x) => x - PW / 2, pyw = (y) => y - PH / 2; // page local -> world (page at rest, unrotated)
+const FCAM = 1800;                                     // camera focal constant: height above desk = FCAM / zoom
+
+// Scenes are written against layout(): positions of the side elements and the camera framings (world rects).
+// 16:9 is the delivered cut; 9:16 and 1:1 re-flow the side elements below the page and re-fit every camera.
+function layout(W, H) {
+  const asp = W / H;
+  if (asp > 1.3) {
+    return {
+      list: { x: 410, y: -300 }, node: { x: 850, y: -262 }, check: { x: 560, y: -150 }, verdict: { x: 560, y: 186 },
+      label: { x: -64, y: 58 },
+      cams: {
+        start: { cx: 170, cy: 90, k: 1.12, roll: -0.03 }, arrive: { cx: 0, cy: -8, k: 0.93 }, arriveEnd: { cx: 24, cy: 0, k: 0.97 },
+        read: { cx: 240, cy: -4, k: 1.0 }, readEnd: { cx: 270, cy: 8, k: 0.98 },
+        judge0: { cx: 330, cy: -40, k: 1.0 }, judge: { cx: 470, cy: -12, k: 0.95 }, total: { cx: 450, cy: 40, k: 1.02 },
+        verdict: { cx: 470, cy: 62, k: 1.0 }, morph: { cx: 180, cy: 40, k: 1.02 }, row: { cx: 0, cy: 25, k: 1.6 },
+        dock: { cx: wx(WIN.w / 2), cy: wy(WIN.h / 2), k: W / WIN.w },
+      },
+    };
+  }
+  // portrait / square: side elements stack under the page
+  const sq = asp > 0.8;
+  const kk = (k) => k * (sq ? 1 : 1); // zooms below are per-frame-width
+  return {
+    list: { x: -300, y: 500 }, node: { x: 170, y: 560 }, check: { x: -300, y: 660 }, verdict: { x: -300, y: 940 },
+    label: { x: 48, y: 52 }, leaderSide: 'left',
+    cams: {
+      start: { cx: 150, cy: 200, k: W / 760, roll: -0.03 }, arrive: { cx: 0, cy: 0, k: W / 700 }, arriveEnd: { cx: 0, cy: 10, k: W / 690 },
+      read: { cx: 0, cy: sq ? 160 : 260, k: W / (sq ? 900 : 760) }, readEnd: { cx: 0, cy: sq ? 200 : 300, k: W / (sq ? 920 : 780) },
+      judge: { cx: 0, cy: sq ? 420 : 480, k: W / (sq ? 1100 : 820) }, total: { cx: 0, cy: sq ? 560 : 640, k: W / (sq ? 900 : 760) },
+      verdict: { cx: 0, cy: sq ? 700 : 760, k: W / (sq ? 900 : 760) }, morph: { cx: 0, cy: 300, k: W / 1300 }, row: { cx: 300, cy: 40, k: W / 640 },
+      dock: { cx: wx(sq ? 760 : 680), cy: wy(330), k: W / (sq ? 1060 : 900) },
+    },
+  };
+}
+
+let CAM = { cx: 0, cy: 0, k: 1, roll: 0, W: 1920, H: 1080, base: 1 };
+function scaleAt(z) { const hc = FCAM / CAM.k; return CAM.k * hc / Math.max(1, hc - z); }
+function proj(x, y, z = 0) {
+  const s = scaleAt(z);
+  const dx = (x - CAM.cx) * s, dy = (y - CAM.cy) * s, c = Math.cos(CAM.roll), sn = Math.sin(CAM.roll);
+  return [CAM.W / 2 + dx * c - dy * sn + (CAM.jx || 0), CAM.H / 2 + dx * sn + dy * c + (CAM.jy || 0), s];
+}
+// set the context so that local units are u, origin at world (x,y,z), rotated by rot
+function place(ctx, x, y, z = 0, rot = 0, sc = 1) {
+  const [sx, sy, s] = proj(x, y, z), a = CAM.roll + rot, k = s * sc * CAM.base;
+  ctx.setTransform(Math.cos(a) * k, Math.sin(a) * k, -Math.sin(a) * k, Math.cos(a) * k, sx * CAM.base, sy * CAM.base);
+}
+// directional key light from the upper left: an object at height z casts a soft shadow offset down-right
+const LIGHT = [0.36, 0.62];
+function castShadow(ctx, x, y, z, rot, path, strength = 1) {
+  const layers = [
+    { off: 2 + z * 1.0, blur: 5 + z * 0.5, a: 0.13 / (1 + z / 220) },
+    { off: 0.8 + z * 0.3, blur: 1.5 + z * 0.14, a: 0.2 * Math.max(0, 1 - z / 70) },
+  ];
+  for (const L of layers) {
+    if (L.a * strength < 0.004) continue;
+    place(ctx, x + LIGHT[0] * L.off, y + LIGHT[1] * L.off, 0, rot);
+    const s = scaleAt(0) * CAM.base, a = CAM.roll + rot, BIG = 30000;
+    ctx.save();
+    ctx.translate((-BIG / s) * Math.cos(a), (BIG / s) * Math.sin(a));
+    ctx.shadowColor = `rgba(52,40,24,${(L.a * strength).toFixed(4)})`;
+    ctx.shadowBlur = L.blur * s; ctx.shadowOffsetX = BIG; ctx.shadowOffsetY = 0;
+    ctx.fillStyle = '#000'; path(ctx); ctx.fill();
+    ctx.restore();
+  }
+}
+
+// =====================================================================================================
+// timeline events (all derived from the measured voice: see fit.js)
+// =====================================================================================================
+const Wd = TL.w, B = TL.beats;
+const E = {
+  t0: -0.25, land: 0.86,
+  label1: B.read, scan0: B.read + 0.22, scan1: B.read + 3.05,
+  cols: Wd.column - 0.02, onprem: Wd.own - 0.15,
+  label2: B.judge, straighten: B.judge + 0.15, node: B.judge + 0.08, thumb: B.judge + 0.2, chipsIn: B.judge + 0.38,
+  process: Wd.document - 0.05, processEnd: Wd.vendor - 0.08,
+  item: [Wd.vendor - 0.06, Wd.iban - 0.06, Wd.fine2end + 0.02, Wd.total - 0.04],
+  resolve: [Wd.fine1, Wd.fine2, Wd.fine2end + 0.16, Wd.missing],
+  verdict: B.verdict + 0.04, barP: Wd.risk + 0.06, barB: Wd.risk + 0.22, count0: Wd.fiftytwo, count1: Wd.fiftytwoEnd, stamp: Wd.dont,
+  exit: B.morph - 0.06, morph: B.morph + 0.12, travel: B.morph + 0.14,
+  dock: B.dock, shift: B.dock + 0.82, contact: B.dock + 1.16, counters: B.dock + 1.26,
+};
+const SCAN = (t) => easeInOut(unlerp(E.scan0, E.scan1, t)) * PH;
+function scanTimeFor(y) { // invert SCAN numerically (deterministic)
+  let a = E.scan0, b = E.scan1;
+  for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (SCAN(m) < y) a = m; else b = m; }
+  return (a + b) / 2;
+}
+
+// =====================================================================================================
+// the invoice page (local coords: origin top-left, 620 x 877 u)
+// =====================================================================================================
+const PF = { // detection regions: [x, y, w, h], tag, tag placement
+  vendor: { box: [86, 40, 304, 30], tag: 'vendor', at: 'above' },
+  doctype: { box: [414, 32, 170, 62], tag: 'doc_type', at: 'above' },
+  billto: { box: [36, 136, 246, 70], tag: 'customer', at: 'above' },
+  number: { box: [478, 142, 104, 26], tag: 'invoice_no', at: 'right' },
+  issued: { box: [478, 166, 104, 26], tag: 'issue_date', at: 'right' },
+  due: { box: [478, 190, 104, 26], tag: 'due_date', at: 'right' },
+  table: { box: [40, 244, 540, 194], tag: 'line_items', at: 'above' },
+  amounts: { box: [344, 452, 228, 54], tag: 'subtotal_vat', at: 'right' },
+  total: { box: [446, 518, 126, 38], tag: 'total', at: 'right' },
+  iban: { box: [84, 611, 316, 24], tag: 'iban', at: 'right' },
+  terms: { box: [36, 640, 360, 44], tag: 'terms', at: 'right' },
+  footer: { box: [36, 808, 548, 28], tag: null },
+};
+const PF_KEYS = Object.keys(PF);
+const SNAP = {}; for (const k of PF_KEYS) SNAP[k] = scanTimeFor(PF[k].box[1] + PF[k].box[3] * 0.85) + 0.03;
+const TOTAL_FIELD = PF.total.box;
+const BAND_Y = 1040;                                    // the page collapses toward a line below its foot: its content exits through the top edge, nothing squashes
+const COLS_X = [300, 392, 488];                          // detected column boundaries in the line-item table
+const PAPER = '#fffdf9', PINK = '#2b2b2b', GREY = '#6e6b66', LGREY = '#9a968f', RULE = '#e9e6df';
+
+function tagRect(k) {
+  const f = PF[k], [x, y, w, h] = f.box, tw0 = tw(f.tag, 500, 11, true) + 10;
+  if (f.at === 'right') return [x + w + 6, y + h / 2 - 8, tw0, 16];
+  return [x, y - 19, tw0, 16];
+}
+
+// o: { exclude:{vendorName,number,due,noTotal}, split, noTotal (0..1 slide), my(y) (morph line convergence) }
+function drawPage(ctx, o = {}) {
+  const ex = o.exclude || {}, Y = o.my || ((y) => y), sp = o.split || 0;
+  // logo mark: signal arcs in a teal disc (the vendor's own mark, invented for this fictional vendor)
+  ctx.save(); ctx.translate(44, Y(62) - 22);
+  ctx.fillStyle = '#0f5b6c'; ctx.beginPath(); ctx.arc(20, 20, 20, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  for (const r of [6, 11, 16]) { ctx.beginPath(); ctx.arc(13, 27, r, -Math.PI / 2 + 0.1, -0.1); ctx.stroke(); }
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(13, 27, 2.6, 0, TAU); ctx.fill();
+  ctx.restore();
+  if (!ex.vendorName) txt(ctx, INVOICE.vendor, 96, Y(62), { size: 21, w: 600, color: PINK });
+  txt(ctx, INVOICE.vendorAddress, 96, Y(82), { size: 13, color: GREY });
+  txt(ctx, INVOICE.vendorVat, 96, Y(99), { size: 13, color: GREY });
+  txt(ctx, 'INVOICE', 578, Y(68), { size: 27, w: 600, color: PINK, align: 'right', ls: 3 });
+  txt(ctx, 'Fattura n. ' + INVOICE.number, 576, Y(88), { size: 13, color: LGREY, align: 'right' });
+  ctx.fillStyle = RULE; ctx.fillRect(40, Y(122), 540, 1);
+  // bill to
+  txt(ctx, 'BILL TO', 44, Y(152), { size: 11, w: 600, color: LGREY, ls: 1.2 });
+  txt(ctx, INVOICE.billTo[0], 44, Y(175), { size: 15, w: 500, color: PINK });
+  txt(ctx, INVOICE.billTo[1], 44, Y(195), { size: 13, color: GREY });
+  // meta
+  const meta = [['Invoice no.', INVOICE.number, 160, 'number'], ['Invoice date', INVOICE.issued, 184, null], ['Due date', INVOICE.due, 208, 'due']];
+  for (const [l, v, y, key] of meta) {
+    txt(ctx, l, 352, Y(y), { size: 13, color: LGREY });
+    if (key === 'number' && !ex.number) txt(ctx, v, 576, Y(y), { size: 15, w: 500, mono: true, color: PINK, align: 'right' });
+    else if (key === 'due' && !ex.due) txt(ctx, v, 576, Y(y), { size: 15, w: 600, color: PINK, align: 'right' });
+    else if (!key) txt(ctx, v, 576, Y(y), { size: 15, color: PINK, align: 'right' });
+  }
+  // line items: columns spread apart by `split` once detected
+  const dx = [-7 * sp, -2 * sp, 3 * sp, 8 * sp];
+  ctx.fillStyle = '#f4f2ec'; ctx.fillRect(40, Y(244), 540, 32);
+  const hy = Y(265);
+  txt(ctx, 'DESCRIPTION', 56 + dx[0], hy, { size: 11, w: 600, color: LGREY, ls: 1 });
+  txt(ctx, 'QTY', 376 + dx[1], hy, { size: 11, w: 600, color: LGREY, ls: 1, align: 'right' });
+  txt(ctx, 'UNIT', 474 + dx[2], hy, { size: 11, w: 600, color: LGREY, ls: 1, align: 'right' });
+  txt(ctx, 'AMOUNT (EUR)', 566 + dx[3], hy, { size: 11, w: 600, color: LGREY, ls: 1, align: 'right' });
+  INVOICE.lines.forEach((ln, i) => {
+    const by = Y(276 + i * 40 + 26);
+    txt(ctx, ln.desc, 56 + dx[0], by, { size: 15, color: PINK });
+    txt(ctx, ln.qty, 376 + dx[1], by, { size: 15, color: PINK, align: 'right' });
+    txt(ctx, ln.unit, 474 + dx[2], by, { size: 15, color: GREY, align: 'right' });
+    txt(ctx, ln.amount, 566 + dx[3], by, { size: 15, w: 500, color: PINK, align: 'right' });
+    ctx.fillStyle = RULE; ctx.fillRect(40, Y(276 + (i + 1) * 40), 540, 1);
+  });
+  // amounts
+  txt(ctx, 'Subtotal', 352, Y(474), { size: 13, color: GREY });
+  txt(ctx, INVOICE.subtotal, 566, Y(474), { size: 15, color: PINK, align: 'right' });
+  txt(ctx, INVOICE.vatLabel, 352, Y(498), { size: 13, color: GREY });
+  txt(ctx, INVOICE.vat, 566, Y(498), { size: 15, color: PINK, align: 'right' });
+  ctx.fillStyle = '#d9d5cc'; ctx.fillRect(348, Y(510), 222, 1);
+  txt(ctx, 'TOTAL (EUR)', 352, Y(542), { size: 14, w: 600, color: PINK });
+  // the blank total field
+  {
+    const [x, y, w, h] = [452, Y(523), 114, 30];
+    const pulse = o.pulse || 0;
+    rr(ctx, x, y, w, h, 4);
+    ctx.fillStyle = pulse > 0 ? `rgba(165,50,36,${0.1 * pulse})` : 'rgba(0,0,0,0)'; ctx.fill();
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = pulse > 0 ? mixHex('#d6d1c6', C.red, Math.min(1, pulse * 1.4)) : '#d6d1c6'; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+    if (o.noTotal > 0 && !ex.noTotal) {
+      ctx.save(); rr(ctx, x, y, w, h, 4); ctx.clip();
+      txt(ctx, 'No total', x + w - 10, y + 20 + (1 - o.noTotal) * 26, { size: 14, color: C.ink2, align: 'right' });
+      ctx.restore();
+    }
+  }
+  // payment
+  txt(ctx, 'PAYMENT', 44, Y(604), { size: 11, w: 600, color: LGREY, ls: 1.2 });
+  txt(ctx, 'IBAN', 44, Y(628), { size: 13, color: GREY });
+  txt(ctx, INVOICE.iban, 90, Y(628), { size: 14, w: 500, mono: true, color: PINK });
+  txt(ctx, INVOICE.terms, 44, Y(656), { size: 13, color: GREY });
+  txt(ctx, 'Billing period 01.03.2024 – 31.03.2024', 44, Y(676), { size: 13, color: GREY });
+  ctx.fillStyle = RULE; ctx.fillRect(40, Y(806), 540, 1);
+  txt(ctx, 'Telecom Bianchi S.p.A. · Milano · REA MI-2041177', 44, Y(828), { size: 12, color: LGREY });
+  txt(ctx, 'Page 1 of 1', 576, Y(828), { size: 12, color: LGREY, align: 'right' });
+}
+function mixHex(a, b, u) {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16)), pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  return '#' + pa.map((v, i) => Math.round(lerp(v, pb[i], clamp(u))).toString(16).padStart(2, '0')).join('');
+}
+// page positions of the pieces that later travel into the row (page local, baseline points)
+const PIECE = {
+  vendorName: { x: 96, y: 62, size: 21, w: 600 },
+  number: { xr: 576, y: 160, size: 15, w: 500, mono: true },
+  due: { xr: 576, y: 208, size: 15, w: 600 },
+  noTotal: { xr: 556, y: 543, size: 14, w: 400 },
+};
+
+// =====================================================================================================
+// the desk
+// =====================================================================================================
+let DESK_TEX = null;
+function initDesk() {
+  const n = 384, c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d'), img = g.createImageData(n, n), rnd = mulberry32(90210);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    // fine linen-like grain: two directional value noises + white noise, tileable via modulo lattice
+    const fx = x / n, fy = y / n;
+    const a = vnoiseT(fx * 96, fy * 6, 96, 6, 3), b = vnoiseT(fx * 5, fy * 90, 5, 90, 4), w = rnd();
+    const v = 0.5 * a + 0.32 * b + 0.18 * w;
+    const i = (y * n + x) * 4, lum = (v - 0.5) * 22;
+    img.data[i] = 128 + lum; img.data[i + 1] = 128 + lum; img.data[i + 2] = 128 + lum * 0.9; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); DESK_TEX = c;
+}
+function vnoiseT(x, y, px, py, s) { // tileable value noise
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const h = (i, j) => hash2(((i % px) + px) % px, ((j % py) + py) % py, s);
+  return lerp(lerp(h(xi, yi), h(xi + 1, yi), u), lerp(h(xi, yi + 1), h(xi + 1, yi + 1), u), v);
+}
+let DESK_PAT = null;
+function drawDesk(ctx, t) {
+  if (ctx === NULLCTX) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#e9e6e0'; ctx.fillRect(0, 0, CAM.W * CAM.base, CAM.H * CAM.base);
+  // texture, anchored to the world
+  if (!DESK_PAT) DESK_PAT = ctx.createPattern(DESK_TEX, 'repeat');
+  place(ctx, 0, 0, 0, 0, 1);
+  const m = ctx.getTransform(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  DESK_PAT.setTransform(new DOMMatrix([m.a * 0.9, m.b * 0.9, m.c * 0.9, m.d * 0.9, m.e, m.f]));
+  ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.55;
+  ctx.fillStyle = DESK_PAT; ctx.fillRect(0, 0, CAM.W * CAM.base, CAM.H * CAM.base);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  // key light pool (world anchored, upper left of the page)
+  {
+    const [lx, ly, s] = proj(-700, -900, 0);
+    const g = ctx.createRadialGradient(lx * CAM.base, ly * CAM.base, 0, lx * CAM.base, ly * CAM.base, 2600 * s * CAM.base);
+    g.addColorStop(0, 'rgba(255,252,244,0.55)'); g.addColorStop(0.45, 'rgba(255,250,240,0.18)'); g.addColorStop(1, 'rgba(120,108,90,0.10)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, CAM.W * CAM.base, CAM.H * CAM.base);
+  }
+}
+// soft shadows of window mullions drifting across the desk (multiply), world anchored
+function drawWindowLight(ctx, t, amount) {
+  if (amount <= 0.001) return;
+  ctx.save();
+  place(ctx, 0, 0, 0, 0, 1);
+  ctx.rotate(-0.62);
+  const drift = t * 9;
+  ctx.globalCompositeOperation = 'multiply';
+  for (let i = -3; i <= 3; i++) {
+    const x0 = i * 520 + drift - 140;
+    const g = ctx.createLinearGradient(x0 - 90, 0, x0 + 90, 0);
+    const a = 0.075 * amount;
+    g.addColorStop(0, 'rgba(120,104,80,0)'); g.addColorStop(0.5, `rgba(120,104,80,${a})`); g.addColorStop(1, 'rgba(120,104,80,0)');
+    ctx.fillStyle = g; ctx.fillRect(x0 - 90, -3000, 180, 6000);
+  }
+  ctx.restore();
+}
+
+// =====================================================================================================
+// state(t): everything that moves, as pure functions of t
+// =====================================================================================================
+function camAt(t, Lc) {
+  const c = Lc.cams;
+  const keys = [
+    [E.t0, c.arrive, 'camS'], [1.3, c.arriveEnd, 'camS'],
+    [E.label1 - 0.1, c.read, 'cam'], [E.cols, c.readEnd, 'camS'],
+    [E.label2 - 0.15, c.judge0 || c.judge, 'cam'], [E.item[0] - 0.5, c.judge, 'cam'], [E.item[3] - 0.1, c.total, 'cam'],
+    [E.verdict - 0.05, c.verdict, 'cam'],
+    [E.exit + 0.02, c.morph, 'camF'], [E.travel + 0.5, c.row, 'cam'],
+    [E.dock - 0.04, c.dock, 'camD'],
+  ];
+  const base = c.start;
+  const cx = track(t, base.cx, keys.map((k) => [k[0], k[1].cx, k[2]]));
+  const cy = track(t, base.cy, keys.map((k) => [k[0], k[1].cy, k[2]]));
+  const lk = track(t, Math.log(base.k), keys.map((k) => [k[0], Math.log(k[1].k), k[2]]));
+  const roll = track(t, base.roll || 0, [[E.t0, 0, 'camS']]);
+  // gentle life: slow drift so the frame never freezes before the final hold
+  const life = 1 - smooth(unlerp(E.dock, E.dock + 1.6, t));
+  const dx = fbm1(t * 0.18, 11) * 10 * life, dy = fbm1(t * 0.16, 23) * 7 * life;
+  // impact jolts (screen px): stamp, dock contact
+  const jy = (ring(t, E.stamp, 11, 9) * 7 + ring(t, E.contact, 13, 12) * 2.5);
+  const jx = ring(t, E.stamp, 7, 8) * 2;
+  return { cx: cx + dx, cy: cy + dy, k: Math.exp(lk), roll, jx, jy };
+}
+SP.camS = [2.6, 1.0]; SP.camD = [3.1, 1.0];
+
+const CHIPS = [
+  { key: 'vendor', val: INVOICE.vendor, src: 'vendor' },
+  { key: 'invoice_no', val: INVOICE.number, mono: true, src: 'number' },
+  { key: 'due_date', val: INVOICE.due, src: 'due' },
+  { key: 'iban', val: INVOICE.iban, mono: true, src: 'iban' },
+  { key: 'line_items', val: `${INVOICE.lines.length} lines`, src: 'table' },
+  { key: 'total', val: 'empty', empty: true, src: 'total' },
+];
+const CHECKS = [
+  { text: 'Vendor recognised', kind: 'ok', region: 'vendor' },
+  { text: 'IBAN present, checksum valid', kind: 'ok', region: 'iban' },
+  { text: `Due date ${INVOICE.due} – overdue ${INVOICE.overdueDays}d`, kind: 'warn', region: 'due' },
+  { text: 'Total missing', kind: 'fail', region: 'total' },
+];
+const SUI = 1.25;                        // side UI (chips, node, checklist) scale for phone legibility
+const ITEM_W = 520, ITEM_H = 46, ITEM_P = 58 * SUI;
+const chipW = (c) => 12 + tw(c.key + ':', 400, 12, true) + 7 + tw(c.val, c.mono ? 500 : 500, c.mono ? 13 : 14, c.mono) + 13;
+
+function bez(a, b, c, u) { const v = 1 - u; return [v * v * a[0] + 2 * v * u * b[0] + u * u * c[0], v * v * a[1] + 2 * v * u * b[1] + u * u * c[1]]; }
+
+// =====================================================================================================
+// drawing the film
+// =====================================================================================================
+const Lout = { probes: [] };
+function paint(ctx, t, opts = {}) {
+  const Lc = LAYOUT;
+  const cam = camAt(t, Lc);
+  CAM = { ...CAM, ...cam };
+  const probes = [];
+
+  drawDesk(ctx, t);
+
+  // ---------------------------------------------------------------- the page
+  const landU = clamp((t - E.t0) / (E.land - E.t0));
+  const pz = t < E.land ? 120 * (1 - landU * landU) : Math.max(0, ring(t, E.land, 6, 10) * 1.2);
+  // two phases, summed: a heavy glide that is still travelling at touchdown, then a short friction slide to rest
+  const pPos = [track(t, 900, [[E.t0, 52, 'heavyP'], [E.land, 0, 'slide']]), track(t, 760, [[E.t0, 40, 'heavyP'], [E.land, 0, 'slide']])];
+  const pRot = track(t, 0.46, [[E.t0, -0.05, 'heavyR'], [E.land, -0.032, 'slide'], [E.straighten, 0, 'crit']]);
+  PAGE_POSE = { x: pPos[0], y: pPos[1], rot: pRot };
+  // the morph: page rect -> row strip
+  const mH = S(t, E.morph, 'morphH'), mW = S(t, E.morph + 0.16, 'morphW'), mC = S(t, E.morph, 'morphC');
+  const docked = S(t, E.contact - 0.24, 'drop');
+  const rowZ = 40 * S(t, E.morph + 0.3, 'crit') * (1 - docked) + (t >= E.contact - 0.24 ? 0 : 0);
+  const morphOn = t >= E.morph;
+  const pageW = lerp(PW, ROWW.w, mW), pageH = lerp(PH, ROWW.h, mH);
+  const pcx = lerp(pPos[0], ROWW.x + ROWW.w / 2, mC), pcy = lerp(pPos[1], ROWW.y + ROWW.h / 2, mC);
+  const pRad = lerp(3, 10, mH) * (1 - docked);
+  const pZ = morphOn ? rowZ : pz;
+  probes.push([pcx - pageW / 2, pcy - pageH / 2, pZ], [pcx + pageW / 2, pcy + pageH / 2, pZ]);
+
+  // the dashboard surfaces from the desk around the row (dock)
+  const dockOn = t >= E.dock;
+  const asmU = S(t, E.dock + 0.02, 'shape');
+  const winRect = (() => {
+    const a = { x: ROWW.x, y: ROWW.y, w: ROWW.w, h: ROWW.h }, b = { x: W0.x, y: W0.y, w: WIN.w, h: WIN.h };
+    return { x: lerp(a.x, b.x, asmU), y: lerp(a.y, b.y, asmU), w: lerp(a.w, b.w, asmU), h: lerp(a.h, b.h, asmU), r: lerp(10, 0, asmU) };
+  })();
+
+  // page shadow (before the window: only while it is a page on the desk)
+  const pagePath = (c) => rr(c, -pageW / 2, -pageH / 2, pageW, pageH, pRad);
+  if (!dockOn) castShadow(ctx, pcx, pcy, pZ, morphOn ? 0 : pRot, pagePath, 1);
+
+  // ---------------------------------------------------------------- window (dashboard)
+  const lightAmt = 1 - smooth(unlerp(E.morph, E.dock + 0.6, t));
+  if (dockOn) drawWindowLight(ctx, t, lightAmt);
+  if (dockOn) {
+    const wr = winRect;
+    const wPath = (c) => rr(c, 0, 0, wr.w, wr.h, wr.r);
+    castShadow(ctx, wr.x, wr.y, 6, 0, wPath, 0.9);
+    place(ctx, wr.x, wr.y, 0);
+    ctx.save(); rr(ctx, 0, 0, wr.w, wr.h, wr.r); ctx.clip();
+    ctx.translate(W0.x - wr.x, W0.y - wr.y);
+    const st = {
+      noCaps: true, shift: S(t, E.shift, 'snapC'),
+      u: (k) => { const order = { side: 0, all: 1, dont: 2 }; const o = order[k] ?? 1; return S(t, E.counters + o * 0.055, 'critF'); },
+      asm: {
+        side: S(t, E.dock + 0.16, 'critS2'), head: S(t, E.dock + 0.22, 'critS2'), card: S(t, E.dock + 0.1, 'critS2'),
+        rows: Array.from({ length: N_ROWS }, (_, i) => S(t, E.dock + 0.3 + i * 0.045, 'critS2')),
+      },
+      rowNudge: (i) => 3 * ring(t, E.contact + 0.02 + i * 0.018, 8, 11),
+    };
+    drawDashboard(ctx, st);
+    ctx.restore();
+    probes.push([wr.x, wr.y, 0], [wr.x + wr.w, wr.y + wr.h, 0]);
+  }
+
+  // ---------------------------------------------------------------- the page / row
+  {
+    if (dockOn) castShadow(ctx, pcx, pcy, pZ, 0, pagePath, 0.9 * (1 - docked));
+    place(ctx, pcx, pcy, pZ, morphOn ? 0 : pRot);
+    ctx.save();
+    pagePath(ctx);
+    ctx.fillStyle = mixHex(PAPER, '#ffffff', mH); ctx.fill();
+    // paper light: brighter upper left
+    if (!morphOn || mH < 0.98) {
+      const g = ctx.createLinearGradient(-pageW / 2, -pageH / 2, pageW / 2, pageH / 2);
+      g.addColorStop(0, 'rgba(255,255,255,0.0)'); g.addColorStop(1, `rgba(120,100,70,${0.045 * (1 - mH)})`);
+      ctx.fillStyle = g; ctx.fill();
+    }
+    ctx.clip();
+    if (mH < 0.995) {
+      // the paper's edges close onto an empty band of the page (below the billing lines): content never squashes
+      const mHn = (PH - pageH) / (PH - ROWW.h), cL = PH / 2 + (BAND_Y - PH / 2) * mHn;
+      ctx.translate(-PW / 2, -cL);
+      const my = null;
+      const ex = travellersStarted(t);
+      drawPage(ctx, {
+        exclude: ex, split: S(t, E.cols + 0.12, 'snapC'), noTotal: S(t, E.resolve[3] + 0.4, 'snapC'), my,
+        pulse: pulseAt(t),
+      });
+      if (t > E.scan0 && t < E.scan1 + 0.4) drawScan(ctx, t);
+    }
+    ctx.restore();
+    if (mH < 0.2) { ctx.save(); ctx.translate(-PW / 2, -PH / 2); drawDetections(ctx, t, null); ctx.restore(); }
+    // hairline edge of the paper
+    pagePath(ctx); ctx.strokeStyle = `rgba(60,50,30,${0.08 * (1 - mH)})`; ctx.lineWidth = 0.8; ctx.stroke();
+    if (docked > 0.5) { ctx.fillStyle = C.divider; ctx.fillRect(-pageW / 2, pageH / 2 - 1, pageW, 1); }
+  }
+
+  if (!dockOn) drawWindowLight(ctx, t, lightAmt);
+
+  // ---------------------------------------------------------------- side elements
+  drawChips(ctx, t, Lc, probes);
+  drawNode(ctx, t, Lc, probes);
+  drawChecks(ctx, t, Lc, probes);
+  drawVerdict(ctx, t, Lc, probes);
+  MORPH_RECT = { cx: pcx, cy: pcy, w: pageW, h: pageH };
+  drawTravellers(ctx, t, Lc, probes, rowZ, docked);
+
+  Lout.probes = probes;
+}
+
+function pulseAt(t) {
+  const u = t - E.resolve[3];
+  if (u < 0) return 0;
+  const p = 0.55 + 0.45 * Math.cos(u * TAU * 2.2);
+  return (u < 0.06 ? u / 0.06 : 1) * lerp(1, p, clamp(u / 0.3)) * (t < E.travel + 0.3 ? 1 : 0);
+}
+
+// ---------------------------------------------------------------- detection boxes, scan, columns
+function drawScan(ctx, t) {
+  const y = SCAN(t), u = unlerp(E.scan0, E.scan1, t);
+  const out = smooth(unlerp(E.scan1, E.scan1 + 0.35, t));
+  const yy = y + out * 120;
+  const g = ctx.createLinearGradient(0, yy - 110, 0, yy);
+  g.addColorStop(0, 'rgba(45,103,156,0)'); g.addColorStop(1, 'rgba(45,103,156,0.11)');
+  ctx.fillStyle = g; ctx.fillRect(0, yy - 110, PW, 110);
+  ctx.fillStyle = 'rgba(45,103,156,0.9)'; ctx.fillRect(0, yy - 1, PW, 2);
+}
+function boxState(t, k) {
+  const t0 = SNAP[k];
+  const on = S(t, t0, 'snappy');
+  const off = 1 - S(t, E.exit - 0.12 + PF_KEYS.indexOf(k) * 0.008, 'critF');
+  return { on, line: clamp((t - t0) / 0.22), off, t0 };
+}
+function drawDetections(ctx, t, my) {
+  if (t < SNAP.vendor - 0.05 || t > E.morph + 0.4) return;
+  const Y = my || ((y) => y);
+  const blue = C.blue;
+  for (const k of PF_KEYS) {
+    const st = boxState(t, k); if (st.on <= 0.001 || st.off <= 0.001) continue;
+    let [x, y, w, h] = PF[k].box;
+    const y0 = Y(y), y1 = Y(y + h); y = y0; h = y1 - y0;
+    const grow = (1 - st.on) * 10;                       // brackets snap in from slightly outside
+    const X0 = x - grow, Y0 = y - grow, X1 = x + w + grow, Y1 = y + h + grow;
+    const hi = highlightFor(t, k);
+    const col = hi.color || blue;
+    ctx.save();
+    ctx.globalAlpha = st.off;
+    // light fill + outline drawing on
+    ctx.fillStyle = hi.color ? hi.fill : 'rgba(45,103,156,0.045)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = col; ctx.lineWidth = hi.color ? 1.6 : 1;
+    const per = 2 * (w + h);
+    ctx.setLineDash([per * st.line * st.off, per]); ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
+    // corner brackets
+    ctx.lineWidth = 2.2; ctx.lineCap = 'square';
+    const L = Math.min(10, w / 3, h / 2);
+    for (const [cx, cy, sx, sy] of [[X0, Y0, 1, 1], [X1, Y0, -1, 1], [X0, Y1, 1, -1], [X1, Y1, -1, -1]]) {
+      ctx.beginPath(); ctx.moveTo(cx + sx * L, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + sy * L); ctx.stroke();
+    }
+    ctx.restore();
+    // tag
+    if (PF[k].tag && !chipOwnsTag(t, k)) {
+      const [tx, ty, tW, tH] = tagRect(k);
+      const ty2 = PF[k].at === 'right' ? (Y(PF[k].box[1] + PF[k].box[3] / 2) - 8) : (Y(PF[k].box[1]) - 19);
+      const pop = S(t, st.t0 + 0.08, 'snapC');
+      ctx.save(); ctx.globalAlpha = st.off;
+      ctx.beginPath(); ctx.rect(tx - 2, ty2 - 1, tW + 4, tH + 2); ctx.clip();
+      const off = (1 - pop) * (tH + 2);
+      fillRR(ctx, tx, ty2 + off, tW, tH, 3, col);
+      txt(ctx, PF[k].tag, tx + 5, ty2 + off + 11.5, { size: 11, w: 500, mono: true, color: '#ffffff' });
+      ctx.restore();
+    }
+  }
+  // detected columns: guides draw downward through the table
+  const cu = clamp((t - E.cols) / 0.45);
+  if (cu > 0) {
+    const off = boxState(t, 'table').off;
+    const [tx, ty, tw0, th] = PF.table.box;
+    const ya = Y(ty), yb = Y(ty + th);
+    const sp = S(t, E.cols + 0.12, 'snapC');
+    const xs = [COLS_X[0] - 4.5 * sp, COLS_X[1] + 0.5 * sp, COLS_X[2] + 5.5 * sp];
+    ctx.save(); ctx.globalAlpha = off;
+    ctx.strokeStyle = 'rgba(45,103,156,0.75)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
+    xs.forEach((x, i) => {
+      const u = clamp((t - E.cols - i * 0.07) / 0.38);
+      if (u <= 0) return;
+      ctx.beginPath(); ctx.moveTo(x, ya + 2); ctx.lineTo(x, lerp(ya + 2, yb - 2, easeOut(u))); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    // column tags across the top of the table
+    const names = ['description', 'qty', 'unit', 'amount'], lefts = [40, xs[0], xs[1], xs[2]];
+    names.forEach((n, i) => {
+      const u = S(t, E.cols + 0.1 + i * 0.07, 'snapC'); if (u <= 0.001) return;
+      const w = tw(n, 500, 10, true) + 8, x = lefts[i] + 4, y = ya + 34;
+      ctx.save(); ctx.beginPath(); ctx.rect(x - 1, y - 1, w + 2, 15); ctx.clip();
+      fillRR(ctx, x, y + (1 - u) * 15, w, 13, 2.5, 'rgba(45,103,156,0.14)');
+      txt(ctx, n, x + 4, y + (1 - u) * 15 + 9.8, { size: 10, w: 500, mono: true, color: C.blue });
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+}
+function highlightFor(t, k) {
+  // a check item points back at its region: the box takes the item's colour while the leader line is up
+  for (let i = 0; i < CHECKS.length; i++) {
+    if (CHECKS[i].region !== k) continue;
+    const u = clamp((t - E.item[i] - 0.28) / 0.25) * (1 - clamp((t - E.exit) / 0.2));
+    if (u <= 0) return {};
+    const kind = CHECKS[i].kind;
+    const resolved = t >= E.resolve[i];
+    if (kind === 'ok') return { color: mixHex(C.blue, C.sage, u), fill: `rgba(93,122,104,${0.08 * u})` };
+    if (!resolved && kind === 'fail') return { color: mixHex(C.blue, '#8a8a8a', u), fill: `rgba(120,120,120,${0.05 * u})` };
+    return { color: mixHex(C.blue, C.red, u), fill: `rgba(165,50,36,${0.07 * u})` };
+  }
+  return {};
+}
+
+// ---------------------------------------------------------------- chips (stage 1) -> node (stage 2)
+function chipT(i) { return SNAP[CHIPS[i].src] + 0.14 + (CHIPS[i].src === 'table' ? (E.cols + 0.5 - SNAP.table) : 0); }
+function chipOwnsTag(t, k) { const i = CHIPS.findIndex((c) => c.src === k); return i >= 0 && t >= chipT(i); }
+function chipSlot(i, Lc) { return [Lc.list.x, Lc.list.y + 34 + i * 46 * SUI]; }
+function chipIntoNode(i) { return E.chipsIn + i * 0.1; }
+function drawChips(ctx, t, Lc, probes) {
+  if (t < chipT(0) - 0.01 || t > chipIntoNode(5) + 0.9) return;
+  // list header
+  {
+    const u = S(t, chipT(0), 'snapC'), gone = S(t, chipIntoNode(0) - 0.12, 'crit');
+    const [hx, hy] = [Lc.list.x, Lc.list.y];
+    if (u > 0.001 && gone < 0.999) {
+      place(ctx, hx + 18 * (1 - u) + gone * 40, hy, 20, 0, SUI);
+      ctx.save(); ctx.beginPath(); ctx.rect(-4, -16, 260, 22); ctx.clip();
+      txt(ctx, 'EXTRACTED FIELDS', 0, 2 + (1 - u) * 18 - gone * 22, { size: 11, w: 600, color: C.ink3, ls: 1.4 });
+      ctx.restore();
+    }
+  }
+  const nodeIn = [Lc.node.x - 140 * SUI, Lc.node.y];
+  CHIPS.forEach((c, i) => {
+    const t0 = chipT(i); if (t < t0) return;
+    const k = c.src, [bx, by, bw, bh] = PF[k].box, tr = tagRect(k);
+    const start = [pxw(tr[0]), pyw(tr[1] + 8)];
+    const end = chipSlot(i, Lc);
+    const u = S(t, t0, 'snapC');
+    const ctrl = [(start[0] + end[0]) / 2, Math.min(start[1], end[1]) - 90];
+    let [x, y] = bez(start, ctrl, end, u);
+    let z = 16 + 70 * Math.sin(Math.PI * clamp(u));
+    let sc = 1;
+    const m0 = clamp(u * 1.6), sui = lerp(1, SUI, easeOut(m0));
+    // into the node
+    const ti = chipIntoNode(i), v = S(t, ti, 'crit');
+    if (t >= ti) {
+      const c2 = [(end[0] + nodeIn[0]) / 2 + 30, Math.min(end[1], nodeIn[1]) - 40];
+      [x, y] = bez(end, c2, nodeIn, v);
+      sc = lerp(1, 0.15, easeIn(v));
+      z = 16 + 30 * Math.sin(Math.PI * v);
+      if (v > 0.985) return;
+    }
+    // style morph: from the blue tag to a white chip
+    const m = clamp(u * 1.6);
+    const W = lerp(tr[2], chipW(c), easeOut(m)), H = lerp(16, 34, easeOut(m));
+    castShadow(ctx, x, y, z, 0, (cx) => rr(cx, 0, -H * sc * sui / 2, W * sc * sui, H * sc * sui, 8 * sc * sui), 0.8);
+    place(ctx, x, y, z, 0, sc * sui);
+    rr(ctx, 0, -H / 2, W, H, lerp(3, 8, m));
+    ctx.fillStyle = mixHex(C.blue, '#ffffff', m); ctx.fill();
+    if (m > 0.5) {
+      ctx.save();
+      if (c.empty) ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = c.empty ? '#cfcac0' : C.border; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    }
+    ctx.save(); rr(ctx, 0, -H / 2, W, H, 8); ctx.clip();
+    const ks = lerp(11, 12, m);
+    txt(ctx, c.key + ':', lerp(5, 12, m), 4, { size: ks, w: m < 0.5 ? 500 : 400, mono: true, color: mixHex('#ffffff', C.ink3, m) });
+    if (m > 0.2) {
+      const vx = 12 + tw(c.key + ':', 400, 12, true) + 7;
+      txt(ctx, c.val, vx, 4.8 + (1 - easeOut(clamp((m - 0.2) / 0.8))) * 18, c.empty ? { size: 14, color: '#a8a296' } : { size: c.mono ? 13 : 14, w: 500, mono: c.mono, color: C.ink });
+    }
+    ctx.restore();
+    probes.push([x, y, z]);
+  });
+}
+
+// ---------------------------------------------------------------- the model node + page thumbnail
+function nodeState(t, Lc) {
+  const inU = S(t, E.node, 'crit2');
+  const out = S(t, E.exit + 0.08, 'exitS');
+  return { x: Lc.node.x + (1 - inU) * 420 + out * 1500, y: Lc.node.y - (1 - inU) * 60, z: lerp(260, 36, inU), on: inU };
+}
+SP.crit2 = [8.5, 1.0]; SP.exitS = [6, 1.0]; SP.critS2 = [6.2, 1.0];
+SP.heavyP = [3.5, 0.9]; SP.slide = [6.5, 1.0]; SP.heavyR = [4.2, 0.5];
+function drawNode(ctx, t, Lc, probes) {
+  if (t < E.node - 0.02 || t > E.exit + 1.2) return;
+  const n = nodeState(t, Lc), NW = 280, NH = 92;
+  // connectors with flowing dots (stage 2 inputs)
+  const flowA = clamp((t - E.chipsIn + 0.25) / 0.3) * (1 - clamp((t - E.processEnd) / 0.3));
+  if (flowA > 0) {
+    const ends = [[Lc.list.x + 170, Lc.list.y + 150], thumbDock(Lc)];
+    ends.forEach((p, j) => {
+      const a = [p[0], p[1]], b = [n.x - NW / 2 * SUI, n.y + (j ? -14 : 14) * SUI];
+      const c = [lerp(a[0], b[0], 0.5), j ? b[1] : a[1]];
+      place(ctx, 0, 0, 18);
+      ctx.save(); ctx.globalAlpha = flowA;
+      ctx.strokeStyle = 'rgba(116,62,228,0.35)'; ctx.lineWidth = 1.4; ctx.setLineDash([2, 5]); ctx.lineDashOffset = -t * 40;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(c[0], c[1], b[0], b[1]); ctx.stroke();
+      ctx.restore();
+    });
+  }
+  drawThumb(ctx, t, Lc, n, probes);
+  const path = (c) => rr(c, -NW / 2, -NH / 2, NW, NH, 14);
+  castShadow(ctx, n.x, n.y, n.z, 0, (c) => rr(c, -NW / 2 * SUI, -NH / 2 * SUI, NW * SUI, NH * SUI, 14 * SUI), 1);
+  place(ctx, n.x, n.y, n.z, 0, SUI);
+  const proc = clamp((t - E.process) / (E.processEnd - E.process));
+  const busy = t >= E.process && t < E.processEnd + 0.2;
+  path(ctx); ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.strokeStyle = busy ? mixHex(C.border, '#c8b6f4', blip(t, E.process - 0.1, E.processEnd - E.process + 0.5)) : C.border; ctx.lineWidth = 1; ctx.stroke();
+  // glyph: model mark
+  const gp = 1 + 0.06 * Math.sin((t - E.process) * TAU * 2.2) * (busy ? 1 : 0);
+  ctx.save(); ctx.translate(-NW / 2 + 40, 0); ctx.scale(gp, gp);
+  fillRR(ctx, -22, -22, 44, 44, 11, C.purple);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  const spin = busy ? (t - E.process) * 2.4 : 0;
+  for (let i = 0; i < 4; i++) {
+    const a = spin + i * Math.PI / 2;
+    ctx.beginPath(); ctx.moveTo(Math.cos(a) * 4, Math.sin(a) * 4); ctx.lineTo(Math.cos(a) * 11, Math.sin(a) * 11); ctx.stroke();
+  }
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 2.4, 0, TAU); ctx.fill();
+  ctx.restore();
+  txt(ctx, 'Apertus 8B', -NW / 2 + 76, -6, { size: 19, w: 600 });
+  txt(ctx, 'document + extracted text', -NW / 2 + 76, 16, { size: 13, color: C.ink3 });
+  // progress
+  fillRR(ctx, -NW / 2 + 16, NH / 2 - 11, NW - 32, 3, 1.5, '#efeaf9');
+  if (proc > 0) fillRR(ctx, -NW / 2 + 16, NH / 2 - 11, (NW - 32) * easeInOut(proc), 3, 1.5, C.purple);
+  probes.push([n.x, n.y, n.z]);
+}
+function thumbDock(Lc) { return [Lc.node.x - 300, Lc.node.y - 120]; }
+let PAGE_POSE = { x: 0, y: 0, rot: 0 };
+function drawThumb(ctx, t, Lc, n, probes) {
+  if (t < E.thumb || t > E.process + 0.5) return;
+  const lift = S(t, E.thumb, 'crit2'), fly = S(t, E.thumb + 0.22, 'crit'), into = S(t, E.process - 0.25, 'crit2');
+  const dock = thumbDock(Lc), nodeIn = [n.x - 140 * SUI, n.y - 14 * SUI];
+  // the copy peels off the page exactly where the page is (same pose, same detection boxes), then flies to the node
+  const P = PAGE_POSE, rot = P.rot * (1 - fly);
+  let x = lerp(P.x, dock[0], fly), y = lerp(P.y, dock[1], fly) - Math.sin(Math.PI * fly) * 80;
+  let sc = lerp(1, 0.2, fly), z = 6 + 140 * lift * (1 - into * 0.7);
+  if (into > 0) { x = lerp(x, nodeIn[0], into); y = lerp(y, nodeIn[1], into); sc *= lerp(1, 0.25, easeIn(into)); }
+  if (into > 0.985) return;
+  const path = (c) => rr(c, -PW / 2, -PH / 2, PW, PH, 4);
+  castShadow(ctx, x, y, z, rot, (c) => rr(c, -PW / 2 * sc, -PH / 2 * sc, PW * sc, PH * sc, 4 * sc), 0.8 * lift);
+  place(ctx, x, y, z, rot, sc);
+  ctx.save(); path(ctx); ctx.fillStyle = PAPER; ctx.fill(); ctx.strokeStyle = `rgba(116,62,228,${0.5 * fly})`; ctx.lineWidth = 2 / Math.max(sc, 0.2); ctx.stroke(); ctx.clip();
+  ctx.translate(-PW / 2, -PH / 2); drawPage(ctx, { split: 1 }); drawDetections(ctx, t, null);
+  ctx.restore();
+  probes.push([x, y, z]);
+}
+
+// ---------------------------------------------------------------- checklist
+function itemPos(i, t, Lc) {
+  const n = nodeState(t, Lc);
+  const slot = [Lc.check.x, Lc.check.y + i * ITEM_P];
+  const u = S(t, E.item[i], 'snapC');
+  const from = [n.x - ITEM_W / 2 * SUI, n.y + 30 * SUI];
+  const exitU = S(t, E.exit + 0.12 + i * 0.05, 'exitS');
+  return { x: lerp(from[0], slot[0], u) + exitU * 1600, y: lerp(from[1], slot[1], u), z: lerp(36, 22, u), sc: lerp(0.5, 1, u) * SUI, u };
+}
+function drawChecks(ctx, t, Lc, probes) {
+  CHECKS.forEach((c, i) => {
+    if (t < E.item[i] || t > E.exit + 1.3) return;
+    const p = itemPos(i, t, Lc);
+    const res = t >= E.resolve[i], rU = S(t, E.resolve[i], 'snappy');
+    const col = c.kind === 'ok' ? C.sage : C.red;
+    // leader line back to the region on the invoice
+    const lead = clamp((t - E.item[i] - 0.22) / 0.32) * (1 - clamp((t - E.exit) / 0.22));
+    if (lead > 0) {
+      const [bx, by, bw, bh] = PF[c.region].box;
+      // landscape: leaders meet the page's right edge; portrait/square (checklist below the page): its left edge
+      const left = Lc.leaderSide === 'left';
+      const target = [pxw(left ? -7 : PW + 7), pyw(by + bh / 2)];
+      const a = [p.x, p.y + ITEM_H / 2 * SUI];
+      const m1 = [a[0] - (left ? 60 : 110), a[1]], m2 = [target[0] + (left ? -60 : 90), target[1]];
+      place(ctx, 0, 0, 10);
+      ctx.save();
+      ctx.strokeStyle = (c.kind === 'fail' && !res) ? '#9a9a9a' : col; ctx.lineWidth = 1.5;
+      const pts = []; for (let k = 0; k <= 40; k++) { const s = k / 40, v = 1 - s; pts.push([v * v * v * a[0] + 3 * v * v * s * m1[0] + 3 * v * s * s * m2[0] + s * s * s * target[0], v * v * v * a[1] + 3 * v * v * s * m1[1] + 3 * v * s * s * m2[1] + s * s * s * target[1]]); }
+      const nEnd = Math.max(1, Math.round(40 * easeOut(lead)));
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k <= nEnd; k++) ctx.lineTo(pts[k][0], pts[k][1]); ctx.stroke();
+      if (lead > 0.98) { ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(target[0], target[1], 3.2, 0, TAU); ctx.fill(); }
+      ctx.restore();
+    }
+    const path = (cx) => rr(cx, 0, 0, ITEM_W * p.sc, ITEM_H * p.sc, 10 * p.sc);
+    castShadow(ctx, p.x, p.y, p.z, 0, path, 0.9);
+    place(ctx, p.x, p.y, p.z, 0, p.sc);
+    rr(ctx, 0, 0, ITEM_W, ITEM_H, 10); ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.strokeStyle = res && c.kind === 'fail' ? mixHex(C.border, C.dpB, rU) : C.border; ctx.lineWidth = 1; ctx.stroke();
+    // icon
+    const ix = 26, iy = ITEM_H / 2;
+    if (!res) {
+      for (let d = 0; d < 3; d++) {
+        const a = 0.35 + 0.65 * Math.max(0, Math.sin((t - E.item[i]) * TAU * 1.6 - d * 0.9));
+        ctx.fillStyle = `rgba(140,140,140,${a})`; ctx.beginPath(); ctx.arc(ix - 7 + d * 7, iy, 2.3, 0, TAU); ctx.fill();
+      }
+    } else {
+      const s = lerp(0.6, 1, rU);
+      ctx.save(); ctx.translate(ix, iy); ctx.scale(s, s);
+      ctx.fillStyle = c.kind === 'ok' ? C.sageBg : C.dpBg; ctx.beginPath(); ctx.arc(0, 0, 13, 0, TAU); ctx.fill();
+      ctx.strokeStyle = c.kind === 'ok' ? C.sageB : C.dpB; ctx.lineWidth = 1; ctx.stroke();
+      const draw = clamp((t - E.resolve[i]) / 0.2);
+      if (c.kind === 'ok') icon(ctx, 'check', -8, -8, 16, col, 2.4, draw);
+      else if (c.kind === 'fail') icon(ctx, 'x', -8, -8, 16, col, 2.4, draw);
+      else { icon(ctx, 'alert', -10, -11, 20, col, 2.6, draw); }
+      ctx.restore();
+    }
+    // text (the warn item's "overdue 746d" and the fail item's words travel away during the morph)
+    const tcol = c.kind === 'ok' ? '#3e5446' : (res ? C.red : (c.kind === 'fail' ? '#8a8a8a' : C.red));
+    if (c.kind === 'warn') {
+      const pre = c.text.slice(0, c.text.indexOf('overdue'));
+      txt(ctx, pre, 52, 29.5, { size: 16, w: 500, color: tcol });
+      if (t < E.travel + TRAVEL_DELAY.overdue) txt(ctx, 'overdue ' + INVOICE.overdueDays + 'd', 52 + tw(pre, 500, 16), 29.5, { size: 16, w: 500, color: tcol });
+    } else if (c.kind === 'fail') {
+      if (t < E.travel + TRAVEL_DELAY.issue - 0.06) txt(ctx, c.text, 52, 29.5, { size: 16, w: 500, color: tcol });
+    } else txt(ctx, c.text, 52, 29.5, { size: 16, w: 500, color: tcol });
+    probes.push([p.x, p.y, p.z]);
+  });
+}
+
+// ---------------------------------------------------------------- verdict: risk bar, count, pill stamp
+const VS = { bar: 2.6, pill: 2.4 };
+function verdictGeo(Lc) {
+  const V = Lc.verdict;
+  return {
+    capRisk: [V.x, V.y], bar: [V.x, V.y + 34], num: [V.x + 62 * VS.bar + 64, V.y + 46],
+    capDec: [V.x + 300, V.y], pill: [V.x + 300, V.y + 34],
+  };
+}
+function drawVerdict(ctx, t, Lc, probes) {
+  if (t < E.verdict) return;
+  const g = verdictGeo(Lc);
+  // captions (travel later into the dashboard header)
+  // bar + count + pill stay here until the morph picks them up (drawn by travellers after E.travel)
+  if (t < E.travel + TRAVEL_DELAY.bar) {
+    const grow = S(t, E.verdict + 0.05, 'crit2');
+    const fp = clamp(easeInOut((t - E.barP) / 0.42)), fb = clamp(easeInOut((t - E.barB) / (E.count1 - E.barB)));
+    place(ctx, g.bar[0], g.bar[1], 6);
+    ctx.save(); ctx.beginPath(); ctx.rect(-4, -20, (62 * VS.bar + 8) * grow, 40); ctx.clip();
+    riskBar(ctx, 0, 0, INVOICE.riskPurple, INVOICE.riskBlue, fp, fb, VS.bar);
+    ctx.restore();
+    const n = Math.round(INVOICE.risk * easeOut(unlerp(E.count0, E.count1, t)));
+    if (t >= E.barP) {
+      // the readout rises into place with the fill (at 0), then counts up and lands exactly on the end of "fifty-two"
+      const rise = S(t, E.barP, 'snapC');
+      place(ctx, g.num[0], g.num[1], 6);
+      ctx.save(); ctx.beginPath(); ctx.rect(-80, -40, 90, 50); ctx.clip();
+      txt(ctx, String(n), 0, (1 - rise) * 40, { size: 13.5 * VS.bar, w: 600, color: C.riskN, align: 'right' });
+      ctx.restore();
+    }
+  }
+  if (t < E.travel + TRAVEL_DELAY.pill) {
+    // the pill falls from above the camera and stamps down on "Don't"
+    const fallT0 = E.stamp - 0.34;
+    if (t >= fallT0) {
+      const u = clamp((t - fallT0) / 0.34);
+      const z = t < E.stamp ? 620 * (1 - u * u) : 0;
+      const squash = t < E.stamp ? 1 : 1 + 0.07 * ring(t, E.stamp, 5, 9) / 1.0;
+      const rot = t < E.stamp ? lerp(-0.12, -0.03, u) : -0.03 * (1 - S(t, E.stamp, 'pill'));
+      const W = PILL_W.dont * VS.pill, H = 24 * VS.pill;
+      const path = (c) => rr(c, 0, -H / 2, W, H, 7 * VS.pill);
+      castShadow(ctx, g.pill[0], g.pill[1], z, rot, path, 1);
+      place(ctx, g.pill[0] + W / 2, g.pill[1], z, rot, squash);
+      ctx.translate(-W / 2, 0);
+      decisionPill(ctx, 0, 0, false, VS.pill);
+      // ink press ring
+      const pr = clamp((t - E.stamp) / 0.3);
+      if (pr > 0 && pr < 1) {
+        rr(ctx, -10 * pr, -H / 2 - 10 * pr, W + 20 * pr, H + 20 * pr, 7 * VS.pill + 8 * pr);
+        ctx.strokeStyle = `rgba(165,50,36,${0.5 * (1 - pr)})`; ctx.lineWidth = 2.5 * (1 - pr) + 0.5; ctx.stroke();
+      }
+      probes.push([g.pill[0], g.pill[1], z]);
+    }
+  }
+  // captions
+  if (t < E.travel + TRAVEL_DELAY.caps) {
+    for (const [s, p, d] of [['Risk', g.capRisk, 0], ['Decision', g.capDec, 0.06]]) {
+      const u = S(t, E.verdict + d, 'snapC');
+      place(ctx, p[0], p[1], 6);
+      ctx.save(); ctx.beginPath(); ctx.rect(-2, -18, 120, 24); ctx.clip();
+      txt(ctx, s, 0, (1 - u) * 22, { size: 16, w: 500, color: C.ink2 });
+      ctx.restore();
+    }
+  }
+}
+
+// ---------------------------------------------------------------- travellers: everything that flies into the row
+const TRAVEL_DELAY = { vendor: 0, number: 0.04, due: 0.08, overdue: 0.12, noTotal: 0.16, issue: 0.2, pill: 0.26, bar: 0.3, caps: 0.36 };
+function travellersStarted(t) {
+  const ex = {};
+  if (t >= E.travel + TRAVEL_DELAY.vendor) ex.vendorName = true;
+  if (t >= E.travel + TRAVEL_DELAY.number) ex.number = true;
+  if (t >= E.travel + TRAVEL_DELAY.due) ex.due = true;
+  if (t >= E.travel + TRAVEL_DELAY.noTotal) ex.noTotal = true;
+  return ex;
+}
+const ROWY = (dy) => ROWW.y + dy;            // world y inside slot 0
+const ROWX = (x) => wx(x);                   // window x -> world x
+function travelU(t, k) { return S(t, E.travel + TRAVEL_DELAY[k], 'travel'); }
+SP.travel = [6.6, 1.0]; SP.travelF = [8.5, 1.0]; SP.morphH = [4.6, 0.92]; SP.morphW = [4.8, 0.86]; SP.morphC = [4.6, 1.0];
+function arcZ(u, h = 70) { return h * Math.sin(Math.PI * clamp(u)); }
+function drawTravelText(ctx, s, from, to, u, o) {
+  // from/to: {x,y (baseline), size, w, color, align}
+  const x = lerp(from.x, to.x, u), y = lerp(from.y, to.y, u) - (o.lift || 0) * Math.sin(Math.PI * u);
+  const z = arcZ(u, o.z ?? 60) + (o.zBase || 0);
+  place(ctx, x, y, z);
+  const size = lerp(from.size, to.size, u), w = Math.round(lerp(from.w, to.w, u));
+  const col = mixHex(from.color, to.color, u);
+  const align = to.align || 'left';
+  // lifted text casts a soft shadow onto whatever is below it (sells the peel-off and keeps it legible over page text)
+  const zl = u >= 1 ? 0 : arcZ(u, o.z ?? 60);
+  ctx.save();
+  if (zl > 1.5 && ctx.canvas) {
+    const kk = CAM.k * CAM.base, off = (1 + zl * 0.45) * kk;
+    ctx.shadowColor = `rgba(40,30,15,${0.16 * clamp(zl / 12) / (1 + zl / 120)})`; ctx.shadowBlur = (1.5 + zl * 0.22) * kk;
+    ctx.shadowOffsetX = LIGHT[0] * off; ctx.shadowOffsetY = LIGHT[1] * off;
+  }
+  if (o.roll) {
+    // first glyph rolls to its new case mid-flight
+    const k = clamp((u - 0.25) / 0.35), a = s[0], b = o.roll, rest = s.slice(1);
+    const wa = tw(a, w, size, o.mono), wb = tw(b, w, size, o.mono), wFirst = lerp(wa, wb, k);
+    const total = wFirst + tw(rest, w, size, o.mono);
+    const x0 = align === 'right' ? -total : 0;
+    ctx.save(); ctx.beginPath(); ctx.rect(x0 - 2, -size, wFirst + 3, size * 1.3); ctx.clip();
+    txt(ctx, a, x0, -size * 1.1 * k, { size, w, color: col, mono: o.mono });
+    txt(ctx, b, x0, size * 1.1 * (1 - k), { size, w, color: col, mono: o.mono });
+    ctx.restore();
+    txt(ctx, rest, x0 + wFirst, 0, { size, w, color: col, mono: o.mono });
+  } else txt(ctx, s, 0, 0, { size, w, color: col, align, mono: o.mono });
+  ctx.restore();
+  return [x, y, z];
+}
+let MORPH_RECT = null;
+function drawTravellers(ctx, t, Lc, probes, rowZ, docked) {
+  if (t < E.travel) return;
+  // targets ride the morphing shape: a column's place is a fraction of the strip's current width, and its line sits
+  // on the strip's current centre line, so every element stays inside the shape while it becomes the row
+  const Rm = MORPH_RECT, rcx = ROWW.x + ROWW.w / 2, rcy = ROWW.y + ROWW.h / 2;
+  const ROWX = (x) => (wx(x) - rcx) / ROWW.w * Rm.w + Rm.cx;
+  const ROWY = (dy) => ROWW.y + dy - rcy + Rm.cy;
+  const zRow = rowZ;
+  const fromPage = (p) => ({ x: pxw(p.x ?? p.xr), y: pyw(p.y), size: p.size, w: p.w, color: PINK, align: p.xr ? 'right' : 'left' });
+  // vendor name
+  let u = travelU(t, 'vendor');
+  probes.push(drawTravelText(ctx, INVOICE.vendor, fromPage(PIECE.vendorName), { x: ROWX(COL.vendor), y: ROWY(RY.l1), size: 14, w: 500, color: C.ink }, u, { zBase: zRow * u, lift: 40 }));
+  // invoice number
+  u = travelU(t, 'number');
+  {
+    const f = fromPage(PIECE.number), toX = ROWX(COL.vendor) + tw(INVOICE.number, 400, 12, true);
+    // right-aligned start, left-aligned end: travel the right edge
+    probes.push(drawTravelText(ctx, INVOICE.number, { ...f, color: PINK }, { x: toX, y: ROWY(RY.l2), size: 12, w: 400, color: C.ink2, align: 'right' }, u, { zBase: zRow * u, mono: true, lift: 30 }));
+  }
+  // due date
+  u = travelU(t, 'due');
+  {
+    const f = fromPage(PIECE.due), toX = ROWX(COL.due) + tw(INVOICE.due, 500, 14);
+    probes.push(drawTravelText(ctx, INVOICE.due, f, { x: toX, y: ROWY(RY.mid), size: 14, w: 500, color: C.ink, align: 'right' }, u, { zBase: zRow * u, lift: 20 }));
+  }
+  // "overdue 16d" from the warning item heads for the date and dissolves (the Inbox shows no overdue line)
+  u = travelU(t, 'overdue');
+  if (u < 0.999) {
+    ctx.save(); ctx.globalAlpha = 1 - smooth(unlerp(0.3, 0.8, u));
+    const ip = itemPosAtRest(2, Lc), pre = CHECKS[2].text.slice(0, CHECKS[2].text.indexOf('overdue'));
+    const from = { x: ip.x + (52 + tw(pre, 500, 16)) * SUI, y: ip.y + 29.5 * SUI, size: 16 * SUI, w: 500, color: C.red };
+    probes.push(drawTravelText(ctx, 'overdue ' + INVOICE.overdueDays + 'd', from, { x: ROWX(COL.due), y: ROWY(RY.l2), size: 12, w: 500, color: C.red }, u, { zBase: zRow * u, lift: -30 }));
+    ctx.restore();
+  }
+  // "No total" from the blank total field
+  u = travelU(t, 'noTotal');
+  probes.push(drawTravelText(ctx, 'No total', fromPage(PIECE.noTotal), { x: ROWX(COL.amtR), y: ROWY(RY.mid), size: 14, w: 400, color: C.ink2, align: 'right' }, u, { zBase: zRow * u, lift: 50 }));
+  // "Total missing" -> "No total" (the Inbox's words): the words cross over, "missing" turns into "No" as it lands
+  u = travelU(t, 'issue');
+  {
+    // "Total" leads and arcs over, "missing" follows underneath: the swap reads as a deliberate crossing
+    const uT = S(t, E.travel + TRAVEL_DELAY.issue - 0.06, 'travelF'), uM = S(t, E.travel + TRAVEL_DELAY.issue + 0.02, 'travelF');
+    const ip = itemPosAtRest(3, Lc);
+    const wT = tw('Total ', 500, 16), wNo = tw('No ', 500, 13);
+    const fromT = { x: ip.x + 52 * SUI, y: ip.y + 29.5 * SUI, size: 16 * SUI, w: 500, color: C.red }, fromM = { x: ip.x + (52 + wT) * SUI, y: ip.y + 29.5 * SUI, size: 16 * SUI, w: 500, color: C.red };
+    probes.push(drawTravelText(ctx, 'Total', fromT, { x: ROWX(COL.issue) + wNo, y: ROWY(RY.issue), size: 13, w: 500, color: C.red }, uT, { zBase: zRow * u, roll: 't', lift: 24, z: 70 }));
+    const toM = { x: ROWX(COL.issue), y: ROWY(RY.issue), size: 13, w: 500, color: C.red }, oM = { zBase: zRow * u, lift: -18, z: 40 };
+    const kNo = smooth(unlerp(0.45, 0.9, uM));
+    ctx.save(); ctx.globalAlpha = 1 - kNo; probes.push(drawTravelText(ctx, 'missing', fromM, toM, uM, oM)); ctx.restore();
+    if (kNo > 0) { ctx.save(); ctx.globalAlpha = kNo; drawTravelText(ctx, 'No', fromM, toM, uM, oM); ctx.restore(); }
+  }
+  const g = verdictGeo(Lc);
+  // pill
+  u = travelU(t, 'pill');
+  {
+    const sc = lerp(VS.pill, 1, u);
+    const x = lerp(g.pill[0], ROWX(COL.pill), u), y = lerp(g.pill[1], ROWY(RY.pill), u), z = arcZ(u, 50) + zRow * u;
+    const W = PILL_W.dont * sc, H = 24 * sc;
+    if (u < 0.999 && zRow * u + arcZ(u, 50) > 1) castShadow(ctx, x, y, z, 0, (c) => rr(c, 0, -H / 2, W, H, 7 * sc), 0.5);
+    place(ctx, x, y, z); decisionPill(ctx, 0, 0, false, sc);
+    probes.push([x, y, z]);
+  }
+  // risk bar + number
+  u = travelU(t, 'bar');
+  {
+    const sc = lerp(VS.bar, 1, u);
+    const x = lerp(g.bar[0], ROWX(COL.barL), u), y = lerp(g.bar[1], ROWY(RY.bar), u), z = arcZ(u, 40) + zRow * u;
+    place(ctx, x, y, z); riskBar(ctx, 0, 0, INVOICE.riskPurple, INVOICE.riskBlue, 1, 1, sc);
+    probes.push(drawTravelText(ctx, String(INVOICE.risk), { x: g.num[0], y: g.num[1], size: 13.5 * VS.bar, w: 600, color: C.riskN, align: 'right' }, { x: ROWX(COL.riskR), y: ROWY(RY.mid), size: 13, w: 600, color: C.riskN, align: 'right' }, u, { zBase: zRow * u, z: 40 }));
+    probes.push([x, y, z]);
+  }
+  // captions -> dashboard header labels (they stay on the desk plane)
+  u = travelU(t, 'caps');
+  probes.push(drawTravelText(ctx, 'Risk', { x: g.capRisk[0], y: g.capRisk[1], size: 16, w: 500, color: C.ink2 }, { x: wx(HEAD.risk), y: wy(HEAD.y), size: 13, w: 500, color: C.ink2 }, u, { z: 30, lift: 46 }));
+  probes.push(drawTravelText(ctx, 'Decision', { x: g.capDec[0], y: g.capDec[1], size: 16, w: 500, color: C.ink2 }, { x: wx(HEAD.decision), y: wy(HEAD.y), size: 13, w: 500, color: C.ink2 }, u, { z: 30, lift: 46 }));
+}
+function itemPosAtRest(i, Lc) { return { x: Lc.check.x, y: Lc.check.y + i * ITEM_P }; }
+
+// ---------------------------------------------------------------- stage label (screen space, never blurred)
+const STAGES = [
+  { n: '1', name: 'READ', desc: 'OCR + fine-tuned Apertus 8B' },
+  { n: '2', name: 'JUDGE', desc: 'Apertus 8B · document + extracted text' },
+];
+function drawLabel(ctx, t, Lc) {
+  if (t < E.label1 - 0.05 || t > E.exit + 0.9) return;
+  const s = CAM.base, P = Lc.label;
+  const inU = S(t, E.label1, 'crit2'), outU = S(t, E.exit, 'exitS');
+  const k2 = S(t, E.label2, 'snapC');
+  const op = S(t, E.onprem, 'snapC') * (1 - k2);
+  const w1 = 52 + tw('READ', 600, 13, false, 1.6) + 26 + tw(STAGES[0].desc, 400, 15) + 22 + op * (tw('On-prem', 500, 13) + 30);
+  const w2 = 52 + tw('JUDGE', 600, 13, false, 1.6) + 26 + tw(STAGES[1].desc, 400, 15) + 22;
+  const W = lerp(w1, w2, k2), H = 40;
+  const xr = P.x < 0 ? CAM.W + P.x - W : P.x, dir = P.x < 0 ? 1 : -1;
+  const x = xr + dir * ((1 - inU) * (W + 120) + outU * (W + 160)), y = P.y;
+  ctx.setTransform(s, 0, 0, s, 0, 0);
+  ctx.save();
+  ctx.shadowColor = 'rgba(40,30,20,0.10)'; ctx.shadowBlur = 18 * s; ctx.shadowOffsetY = 4 * s;
+  fillRR(ctx, x, y, W, H, 10, 'rgba(255,255,255,0.96)');
+  ctx.restore();
+  fillRR(ctx, x, y, W, H, 10, null, C.border, 1);
+  ctx.save(); rr(ctx, x, y, W, H, 10); ctx.clip();
+  fillRR(ctx, x + 8, y + 8, 24, 24, 6, C.ink);
+  odometer(ctx, 1, 2, k2, x + 20, y + 24.5, { size: 13, w: 600, color: '#fff', align: 'center' });
+  // stage name and description roll vertically
+  const rollTxt = (a, b, xx, yb, o) => {
+    ctx.save(); ctx.beginPath(); ctx.rect(xx - 2, y + 2, 400, H - 4); ctx.clip();
+    txt(ctx, a, xx, yb - k2 * 30, o); txt(ctx, b, xx, yb + (1 - k2) * 30, o);
+    ctx.restore();
+  };
+  const nx = x + 44;
+  rollTxt('READ', 'JUDGE', nx, y + 25, { size: 13, w: 600, ls: 1.6 });
+  const dx = nx + lerp(tw('READ', 600, 13, false, 1.6), tw('JUDGE', 600, 13, false, 1.6), k2) + 13;
+  ctx.fillStyle = C.border; ctx.fillRect(dx, y + 11, 1, 18);
+  rollTxt(STAGES[0].desc, STAGES[1].desc, dx + 13, y + 25.5, { size: 15, color: C.ink2 });
+  if (op > 0.001) {
+    const ox = dx + 13 + tw(STAGES[0].desc, 400, 15) + 16;
+    ctx.save(); ctx.beginPath(); ctx.rect(ox - 2, y, 200, H); ctx.clip();
+    const yy = (1 - op) * 26;
+    ctx.fillStyle = C.green; ctx.beginPath(); ctx.arc(ox + 4, y + 20 + yy, 3.5 * (0.6 + 0.4 * op), 0, TAU); ctx.fill();
+    txt(ctx, 'On-prem', ox + 14, y + 25 + yy, { size: 13, w: 500, color: C.ink2 });
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function vignette(ctx, amount = 1) {
+  if (amount <= 0.001) return;
+  const s = CAM.base, W = CAM.W * s, H = CAM.H * s;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(40,30,15,${(0.10 * amount).toFixed(4)})`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+
+// =====================================================================================================
+// seek(t): one frame. Motion blur by averaging sub-frame renders across a 180-degree shutter when anything
+// moves more than ~2 px between neighbouring sub-frames. Text in screen space (the stage label) is never blurred.
+// =====================================================================================================
+const FPS = 60, SHUTTER = 0.5 / FPS;
+let LAYOUT, SUB, SUBCTX;
+function motionPx(t) {
+  const a = sampleProbes(t - SHUTTER / 2), b = sampleProbes(t + SHUTTER / 2);
+  let m = 0;
+  for (let i = 0; i < Math.min(a.length, b.length); i++) m = Math.max(m, Math.hypot(a[i][0] - b[i][0], a[i][1] - b[i][1]));
+  return m;
+}
+function sampleProbes(t) {
+  // run the scene with a throwaway context to collect projected probe points
+  paint(NULLCTX, t);
+  const cam = camAt(t, LAYOUT); CAM = { ...CAM, ...cam };
+  const pts = [proj(CAM.cx - 800, CAM.cy - 450, 0), proj(CAM.cx + 800, CAM.cy + 450, 0), proj(0, 0, 0), proj(-600, 300, 0)];
+  for (const p of Lout.probes) pts.push(proj(p[0], p[1], p[2] || 0));
+  return pts;
+}
+function seek(t) {
+  const m = motionPx(t);
+  const n = m < 2 ? 1 : Math.min(28, Math.ceil(m / 1.6));
+  if (n === 1) { paint(ctx, t); }
+  else {
+    for (let i = 0; i < n; i++) {
+      const ts = t - SHUTTER / 2 + SHUTTER * (i + 0.5) / n;
+      SUBCTX.setTransform(1, 0, 0, 1, 0, 0);
+      paint(SUBCTX, ts);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1 / (i + 1);
+      ctx.drawImage(SUB, 0, 0);
+      ctx.globalAlpha = 1;
+    }
+  }
+  const cam = camAt(t, LAYOUT); CAM = { ...CAM, ...cam };
+  vignette(ctx, 1 - smooth(unlerp(E.dock + 0.3, E.dock + 1.5, t)));
+  drawLabel(ctx, t, LAYOUT);
+  window.PAINTED = true;
+  return n;
+}
+
+// a context that swallows drawing (for probe sampling)
+const NULLCTX = new Proxy({}, {
+  get(target, prop) {
+    if (prop === 'measureText') return (s) => MEAS_CTX.measureText(s);
+    if (prop === 'getTransform') return () => new DOMMatrix();
+    if (prop === 'createLinearGradient' || prop === 'createRadialGradient') return () => ({ addColorStop() {} });
+    if (prop === 'createPattern') return () => ({ setTransform() {} });
+    return target[prop] !== undefined ? target[prop] : () => {};
+  },
+  set(target, prop, v) { target[prop] = v; return true; },
+});
+
+// =====================================================================================================
+// boot + modes
+// =====================================================================================================
+const Q = new URLSearchParams(location.search);
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+MEAS_CTX = document.createElement('canvas').getContext('2d');
+
+function dashSheet() {
+  // 2x device pixels, the screenshot's viewport, for overlay checks against refs/inbox.png
+  const k = 2; canvas.width = WIN.w * k; canvas.height = WIN.h * k;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  const u = Q.has('u') ? +Q.get('u') : 1;
+  drawDashboard(ctx, { u, shift: 1, insertRow: true });
+}
+
+function setup(aspect = '16x9', scale = 1) {
+  const [aw, ah] = aspect.split('x').map(Number);
+  const W = aw > ah ? 1920 : aw === ah ? 1080 : 1080, H = aw > ah ? 1080 : aw === ah ? 1080 : 1920;
+  canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale);
+  SUB = document.createElement('canvas'); SUB.width = canvas.width; SUB.height = canvas.height; SUBCTX = SUB.getContext('2d');
+  CAM = { cx: 0, cy: 0, k: 1, roll: 0, W, H, base: scale };
+  LAYOUT = layout(W, H);
+  DESK_PAT = null;
+}
+
+async function boot() {
+  const fams = [];
+  for (const w of [400, 500, 600]) for (const px of [12, 15, 28]) fams.push(document.fonts.load(F(w, px)));
+  fams.push(document.fonts.load(F(400, 13, true)), document.fonts.load(F(500, 13, true)));
+  await Promise.all(fams); await document.fonts.ready;
+  const load = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('missing ' + src)); i.src = src; });
+  [IMG.main, IMG.tall] = await Promise.all([load('refs/inbox.png'), load('refs/inbox_tall.png')]);
+  if (Q.get('mode') === 'dash') { dashSheet(); window.READY = true; return; }
+  initDesk();
+  setup(Q.get('aspect') || '16x9', +(Q.get('scale') || 1));
+  window.setup = setup;
+  window.seek = seek;
+  window.TL = TL;
+  window.READY = true;
+  if (Q.has('t')) seek(+Q.get('t'));
+}
+boot();
+
+</script>
+</body>
+</html>
