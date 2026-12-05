@@ -199,7 +199,8 @@ could not read. To see each value it could not read, run it with `-v`:
 
 ### Released Adapter & Provenance
 - **Hugging Face LoRA Adapter (`refit_s101_ep2`):** [`RishyanthReddy/apertus-artificialy-invoice-classification`](https://huggingface.co/RishyanthReddy/apertus-artificialy-invoice-classification) (`152.1 MiB`, pinned commit `25162a5fb330d3acced6b72c3cf587ea03517d86`, `adapter_sha256=ac6981b45e5e586c62b5d3263dfdee1d70bfb3f4972f4dc070911d41247c29a6`)
-- **Public Evaluation Suite & Telemetry:** [`RishyanthReddy/artificialy-invoice-classification-eval`](https://huggingface.co/datasets/RishyanthReddy/artificialy-invoice-classification-eval) (`oof_200`, MIT `InvoiceBenchmark`, `test_200_bundle`, and hardware telemetry JSONLs)
+- **Public Evaluation Suite & Telemetry:** [`RishyanthReddy/artificialy-invoice-classification-eval`](https://huggingface.co/datasets/RishyanthReddy/artificialy-invoice-classification-eval) (`oof_200`, MIT `InvoiceBenchmark`, `test_200_bundle`, hardware telemetry JSONLs, plus direct frontend fetch bundles `web_data/*.json` & `web_pages/`)
+- **Sync Prebuilt Frontend Data & Rendered Page Images (`train` 400 + `test` 200 + 1,693 JPGs):** `uv run python scripts/fetch_backend_data.py` (downloads `web_data/` → `web/src/data/generated/` & `web_pages/` → `cache/web-pages/` from HF without running Kaggle download or 30-min OCR)
 - **Engineering Docs:** [Architecture & HF Reference](docs/TECHNICAL_ARCHITECTURE.md) · [Benchmark & Scaling Report](docs/BENCHMARKS.md)
 - **Base Model:** [`swiss-ai/Apertus-v1.5-8B`](https://huggingface.co/swiss-ai/Apertus-v1.5-8B) (pinned revision `1519de0ae7f3d114879291810a58259966f64c99`, `Apache-2.0`)
 - **Pinned OCR Assets (`Apache-2.0`):** `PaddlePaddle/PP-OCRv6_medium_det_onnx`, `PP-OCRv6_medium_rec_onnx`, `PP-LCNet_x1_0_textline_ori_onnx` (auto-fetched & SHA-256 verified by `src/ocr_local.py`)
