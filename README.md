@@ -1,6 +1,14 @@
+<p align="center">
+  <img src="docs/readme/hero.svg" width="100%" alt="ARTIFICIALY: terminal boot sequence that loads Apertus-v1.5-8B, the v3 LoRA, PP-OCRv6, the Swiss QR decoder and ElsinoreDB, then prints the project title">
+</p>
+
 # Hack Apertus Basel — Challenge Partner: Artificialy
 
 `team name`
+
+<p align="center">
+  <img src="docs/readme/pipeline.svg" width="100%" alt="Pipeline overview: invoices are ingested, read by Swiss QR, PP-OCRv6 and VLM crops, extracted by Apertus-8B with a LoRA and a base VAT pass, validated by guards, a 9-checkpoint consensus and 23 ElsinoreDB checks, then decided pay or not_pay">
+</p>
 
 Template repository for [Hack Apertus](https://hackapertus.ch/) submissions.
 Every project keeps the same layout, so organizers and judges find the same
