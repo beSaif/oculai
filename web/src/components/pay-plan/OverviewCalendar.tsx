@@ -4,16 +4,18 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { DocRow } from "@/lib/dataset";
 import { useRows } from "@/lib/dataset-store";
+import { DATE_LOCALE, useLocale, useT, type Locale } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import "./pay-plan.css";
-import { D, MO, TODAY, add, daysBetween, iso, isBiz, money, shortName } from "./model";
+import { D, TODAY, add, daysBetween, iso, isBiz, money, monthShort, shortName } from "./model";
 import { setPayDate, usePayDates } from "./pay-dates";
 
 /** Overview: every invoice of the data set shown in the Inbox, on its due date. */
 export function OverviewScreen() {
+  const t = useT();
   return (
     <main className="pp mx-auto box-border max-w-[1520px] px-8 pt-6 pb-16 max-[720px]:px-4">
-      <h1 className="m-0 mb-5 text-[28px] leading-9 font-medium text-ink">Overview</h1>
+      <h1 className="m-0 mb-5 text-[28px] leading-9 font-medium text-ink">{t("Overview")}</h1>
       <DueCalendar />
     </main>
   );
@@ -24,10 +26,19 @@ const PER_DAY = 3;
 
 const STATUS_LABEL: Record<DocRow["status"], string> = { open: "Open", released: "Released", blocked: "Blocked" };
 
+/** Column heads, Monday first. */
+const WEEKDAYS: Record<Locale, readonly string[]> = {
+  en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  de: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+  fr: ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."],
+};
+
 const firstOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
 const monthKey = (d: Date) => iso(d).slice(0, 7);
 
 function DueCalendar() {
+  const t = useT();
+  const locale = useLocale();
   const rows = useRows();
   const payDates = usePayDates();
   /** The Pay invoice being dragged. */
@@ -71,7 +82,7 @@ function DueCalendar() {
   const gridStart = add(month, -((month.getDay() + 6) % 7));
   const monthEnd = new Date(month.getFullYear(), month.getMonth() + 1, 0);
   const weeks = Math.ceil((daysBetween(gridStart, monthEnd) + 1) / 7);
-  const monthName = month.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const monthName = month.toLocaleDateString(DATE_LOCALE[locale], { month: "long", year: "numeric" });
 
   const cells = [];
   for (let r = 0; r < weeks; r++) {
@@ -112,9 +123,9 @@ function DueCalendar() {
           <div className="pp-day-h">
             <span className="pp-day-n">
               {d.getDate()}
-              {d.getDate() === 1 ? " " + MO[d.getMonth()] : ""}
+              {d.getDate() === 1 ? " " + monthShort(d, locale) : ""}
             </span>
-            {+d === +TODAY && <span className="pp-tag">Today</span>}
+            {+d === +TODAY && <span className="pp-tag">{t("Today")}</span>}
           </div>
           {shown.map((x) => {
             const pay = x.decision === "pay";
@@ -138,20 +149,24 @@ function DueCalendar() {
                   setOver(null);
                 }}
                 className={`pp-chip pp-inv ${pay ? "is-pay" : "is-stop"}${moved ? " is-moved" : ""}${movable ? " is-movable" : ""}${x.status !== "open" ? " is-done" : ""}`}
-                title={`${x.vendor} · ${x.number} · ${money(x.total, x.cur)} · ${pay ? "Pay" : "Don't pay"} · ${STATUS_LABEL[x.status]}${movable ? ". Drag to set the pay day." : ""}`}
+                title={`${x.vendor} · ${x.number} · ${money(x.total, x.cur)} · ${pay ? t("Pay") : t("Don’t pay")} · ${t(STATUS_LABEL[x.status])}${movable ? ". " + t("Drag to set the pay day.") : ""}`}
               >
                 <span className="pp-chip-v">{shortName(x.vendor)}</span>
-                <span className="pp-chip-a num">{x.ds.noTotal ? "No total" : money(x.total, x.cur)}</span>
+                <span className="pp-chip-a num">{x.ds.noTotal ? t("No total") : money(x.total, x.cur)}</span>
                 <span className="pp-chip-a">
-                  {moved && due ? `Pay · due ${due.getDate()} ${MO[due.getMonth()]}` : pay ? "Pay" : "Don’t pay"}
-                  {x.status !== "open" && ` · ${STATUS_LABEL[x.status]}`}
+                  {moved && due
+                    ? t("Pay · due {date}", { date: `${due.getDate()}${locale === "de" ? "." : ""} ${monthShort(due, locale)}` })
+                    : pay
+                      ? t("Pay")
+                      : t("Don’t pay")}
+                  {x.status !== "open" && ` · ${t(STATUS_LABEL[x.status])}`}
                 </span>
               </Link>
             );
           })}
           {here.length > PER_DAY && (
             <button type="button" className="pp-more" onClick={() => setOpenDay(open ? null : k)} aria-expanded={open}>
-              {open ? "Show less" : `+${here.length - PER_DAY} more`}
+              {open ? t("Show less") : t("+{n} more", { n: here.length - PER_DAY })}
             </button>
           )}
         </div>,
@@ -167,15 +182,15 @@ function DueCalendar() {
             <h2 id="pp-c" className="pp-h">
               {monthName}
             </h2>
-            <button type="button" className="pp-btn pp-nav-b" aria-label="Previous month" onClick={() => show(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
+            <button type="button" className="pp-btn pp-nav-b" aria-label={t("Previous month")} onClick={() => show(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>
               ‹
             </button>
-            <button type="button" className="pp-btn pp-nav-b" aria-label="Next month" onClick={() => show(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
+            <button type="button" className="pp-btn pp-nav-b" aria-label={t("Next month")} onClick={() => show(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>
               ›
             </button>
             {+month !== +startMonth && (
               <button type="button" className="pp-btn pp-nav-b" onClick={() => show(startMonth)}>
-                Back to {startMonth.toLocaleDateString("en-GB", { month: "short", year: "numeric" })}
+                {t("Back to {month}", { month: startMonth.toLocaleDateString(DATE_LOCALE[locale], { month: "short", year: "numeric" }) })}
               </button>
             )}
           </div>
@@ -183,15 +198,16 @@ function DueCalendar() {
         <div className="pp-cal-tools">
           <span className="pp-legend-i">
             <i className="pp-chip-k pp-inv is-pay" />
-            Pay
+            {t("Pay")}
           </span>
           <span className="pp-legend-i">
             <i className="pp-chip-k pp-inv is-stop" />
-            Don’t pay
-          </span>        </div>
+            {t("Don’t pay")}
+          </span>
+        </div>
       </div>
       <div className="pp-cal-g" role="grid" aria-label={monthName}>
-        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => (
+        {WEEKDAYS[locale].map((w) => (
           <div key={w} className="pp-cal-hd">
             {w}
           </div>

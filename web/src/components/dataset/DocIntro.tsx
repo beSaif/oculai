@@ -5,6 +5,7 @@ import type { DocField, DocView } from "@/lib/dataset";
 import { fitWidth, pageSrc, qrOf, type DocBoxes } from "@/lib/doc-boxes";
 import { failingFields } from "./DocPages";
 import { StandardSheet } from "./StandardSheet";
+import { useT } from "@/lib/i18n";
 
 export type IntroStage = "photo" | "page" | "standard";
 type P = [number, number];
@@ -90,6 +91,7 @@ export function DocIntro({
   onStage: (s: IntroStage) => void;
   onDone: () => void;
 }) {
+  const tr = useT();
   const id = v.rec.id;
   const shape = boxes.pg[0];
   const photo = shape.photo;
@@ -302,7 +304,7 @@ export function DocIntro({
     : [];
 
   return (
-    <div ref={wrap} className="relative cursor-pointer" title="Click to skip">
+    <div ref={wrap} className="relative cursor-pointer" title={tr("Click to skip")}>
       {/* The sheet sits where it will stay, hidden until the values land on it. */}
       <div ref={sheet} aria-hidden="true" inert className="pointer-events-none absolute inset-x-0 top-0" style={{ opacity: 0 }}>
         <StandardSheet v={v} boxes={boxes} zoom={zoom} sel={null} onPick={() => {}} />

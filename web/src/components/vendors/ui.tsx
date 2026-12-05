@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { reasonOf, showField, type DocView } from "@/lib/dataset";
+import { reasonMsg, say, showField, type DocView } from "@/lib/dataset";
 import { statusOf, type DatasetState } from "@/lib/dataset-store";
 import { fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
+import { useT } from "@/lib/i18n";
 
 export type Tone = "green" | "amber" | "red" | "grey";
 
@@ -84,16 +85,17 @@ export const STATUS = { open: "Open", released: "Released", blocked: "Blocked" }
  * whose IBAN differs from it is flagged.
  */
 export function DocTable({ docs, S, ibanOnFile }: { docs: readonly DocView[]; S: DatasetState; ibanOnFile?: string | null }) {
+  const t = useT();
   return (
     <div className="overflow-x-auto rounded-[8px] border border-[rgba(23,23,23,0.10)]">
       <table className="w-full min-w-[640px] border-collapse text-[14px]">
         <thead>
           <tr className="h-9 bg-hover">
-            <th scope="col" className={TH}>Invoice</th>
-            <th scope="col" className={TH}>Date</th>
-            <th scope="col" className={`${TH} text-right!`}>Total</th>
-            <th scope="col" className={TH}>Decision</th>
-            <th scope="col" className={TH}>Status</th>
+            <th scope="col" className={TH}>{t("Invoice")}</th>
+            <th scope="col" className={TH}>{t("Date")}</th>
+            <th scope="col" className={`${TH} text-right!`}>{t("Total")}</th>
+            <th scope="col" className={TH}>{t("Decision")}</th>
+            <th scope="col" className={TH}>{t("Status")}</th>
           </tr>
         </thead>
         <tbody>
@@ -106,12 +108,12 @@ export function DocTable({ docs, S, ibanOnFile }: { docs: readonly DocView[]; S:
               <tr key={d.rec.id} className="border-t border-[rgba(23,23,23,0.08)] align-top hover:bg-page!">
                 <td className="px-3 py-2.5">
                   <Link href={routes.invoice(d.rec.id)} className="lnk mono text-[13px] text-ink">
-                    {f.number ?? "No number"}
+                    {f.number ?? t("No number")}
                   </Link>
                   {ibanDiff && (
                     <span className="mt-1 block">
                       <Pill tone="red" icon={<IconWarn />}>
-                        IBAN differs: {showField("iban", f.iban)}
+                        {t("IBAN differs: {iban}", { iban: showField("iban", f.iban) })}
                       </Pill>
                     </span>
                   )}
@@ -128,11 +130,11 @@ export function DocTable({ docs, S, ibanOnFile }: { docs: readonly DocView[]; S:
                 </td>
                 <td className="px-3 py-2.5">
                   <Pill tone={pay ? "green" : "red"} icon={pay ? <IconOk /> : <IconNo />}>
-                    {pay ? "Pay" : "Don't pay"}
+                    {pay ? t("Pay") : t("Don’t pay")}
                   </Pill>
-                  {!pay && <span className="mt-1 block text-[13px] text-muted">{reasonOf(d)}</span>}
+                  {!pay && <span className="mt-1 block text-[13px] text-muted">{say(reasonMsg(d), t)}</span>}
                 </td>
-                <td className="px-3 py-2.5 text-body">{STATUS[status]}</td>
+                <td className="px-3 py-2.5 text-body">{t(STATUS[status])}</td>
               </tr>
             );
           })}

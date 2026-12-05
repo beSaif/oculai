@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { ChatEvent, ChatRequest, ToolCall, WireMessage } from "@/lib/assistant/protocol";
 import { missingArgs, TOOL_BY_NAME } from "@/lib/assistant/tool-defs";
+import { getLocale, translate, type Vars } from "@/lib/i18n";
 import { describeScreen } from "./screen";
 import { planWrite, resolveInvoice, runTool, showForProposal, type InvoiceRow, type Proposal, type ToolEnv } from "./tools";
 
@@ -30,6 +31,8 @@ export interface ChatState {
 }
 
 const MAX_STEPS = 6;
+/** Text the user reads, in the interface language at the moment it is shown. */
+const tr = (en: string, vars?: Vars) => translate(getLocale(), en, vars);
 const MAX_RESULT_CHARS = 6000;
 const EMPTY: ChatState = { items: [], busy: false, waiting: null, meta: null };
 
@@ -104,9 +107,9 @@ async function modelTurn(signal: AbortSignal): Promise<{ text: string; calls: To
   };
 
   try {
-    const body: ChatRequest = { messages: wire, screen: describeScreen() };
+    const body: ChatRequest = { messages: wire, screen: describeScreen(), locale: getLocale() };
     const res = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
-    if (!res.ok || !res.body) throw new Error(`The assistant service answered ${res.status}.`);
+    if (!res.ok || !res.body) throw new Error(tr("The assistant service answered {status}.", { status: res.status }));
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let pending = "";
@@ -128,7 +131,7 @@ async function modelTurn(signal: AbortSignal): Promise<{ text: string; calls: To
   } catch (e) {
     if (!signal.aborted) {
       failed = true;
-      add({ kind: "error", text: e instanceof Error ? e.message : "The assistant could not be reached." });
+      add({ kind: "error", text: e instanceof Error ? e.message : tr("The assistant could not be reached.") });
     }
   }
   if (itemId) patch(itemId, { streaming: false, text: text.trim() });
@@ -160,7 +163,7 @@ async function handleCall(call: ToolCall, signal: AbortSignal): Promise<string> 
     });
 
   if (def.cls === "ask") {
-    const question = typeof call.args.question === "string" ? call.args.question : "Can you tell me more?";
+    const question = typeof call.args.question === "string" ? call.args.question : tr("Can you tell me more?");
     const options = Array.isArray(call.args.options) ? call.args.options.filter((o): o is string => typeof o === "string").slice(0, 4) : [];
     const id = add({ kind: "ask", question, options, answer: null });
     set({ waiting: "ask" });
@@ -181,7 +184,7 @@ async function handleCall(call: ToolCall, signal: AbortSignal): Promise<string> 
       });
     const plan = planWrite(call);
     if ("refuse" in plan) {
-      add({ kind: "step", label: "Not possible as asked", ok: false, running: false });
+      add({ kind: "step", label: tr("Not possible as asked"), ok: false, running: false });
       return json({ error: plan.refuse });
     }
     if (plan.show && env) await showForProposal(plan.show, env);
@@ -195,17 +198,17 @@ async function handleCall(call: ToolCall, signal: AbortSignal): Promise<string> 
       return json({
         approved: false,
         note: "The user pressed Cancel on the card. Nothing was changed.",
-        ...(v.said ? { user_said: v.said, next: "Respond to what the user said." } : { tell_user: "Okay, nothing was changed." }),
+        ...(v.said ? { user_said: v.said, next: "Respond to what the user said." } : { tell_user: tr("Okay, nothing was changed.") }),
       });
     }
     const result = plan.apply() as { approved?: boolean; error?: string };
-    patch(id, result.approved === false ? { state: "failed", err: result.error ?? "It could not be applied." } : { state: "approved", err: "" });
+    patch(id, result.approved === false ? { state: "failed", err: result.error ?? tr("It could not be applied.") } : { state: "approved", err: "" });
     return json(result);
   }
 
-  const id = add({ kind: "step", label: "Working…", ok: true, running: true });
+  const id = add({ kind: "step", label: tr("Working…"), ok: true, running: true });
   if (!env) {
-    patch(id, { label: "The app is not ready", ok: false, running: false });
+    patch(id, { label: tr("The app is not ready"), ok: false, running: false });
     return json({ error: "The app is not ready." });
   }
   try {
@@ -214,7 +217,7 @@ async function handleCall(call: ToolCall, signal: AbortSignal): Promise<string> 
     if (out.list?.length) add({ kind: "list", rows: out.list });
     return json(out.result);
   } catch (e) {
-    patch(id, { label: "That did not work", ok: false, running: false });
+    patch(id, { label: tr("That did not work"), ok: false, running: false });
     return json({ error: e instanceof Error ? e.message : "The tool failed." });
   }
 }
@@ -238,7 +241,7 @@ async function run() {
         content: text || (calls.length ? "" : failed ? "(The answer failed.)" : signal.aborted ? "(Stopped by the user.)" : "(No answer.)"),
         ...(calls.length ? { tool_calls: calls.map((c) => ({ id: c.id, type: "function" as const, function: { name: c.name, arguments: JSON.stringify(c.args) } })) } : {}),
       });
-      if (!text && !calls.length && !failed && !signal.aborted) add({ kind: "error", text: "The model gave no answer. Try asking again." });
+      if (!text && !calls.length && !failed && !signal.aborted) add({ kind: "error", text: tr("The model gave no answer. Try asking again.") });
       if (!calls.length) break;
       // One at a time, in order: a later call may depend on what an earlier one showed.
       for (const call of calls) {
@@ -246,7 +249,7 @@ async function run() {
         record({ role: "tool", tool_call_id: call.id, name: call.name, content });
       }
       if (signal.aborted || epoch !== mine) break;
-      if (step === MAX_STEPS - 1) add({ kind: "error", text: "I stopped after several steps without finishing. Tell me how to go on." });
+      if (step === MAX_STEPS - 1) add({ kind: "error", text: tr("I stopped after several steps without finishing. Tell me how to go on.") });
     }
   } finally {
     // Keep the history bounded without cutting a tool call from its result.

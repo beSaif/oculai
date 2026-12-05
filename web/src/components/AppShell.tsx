@@ -8,6 +8,7 @@ import { ASSISTANT_WIDTH, openAssistant, useAssistantOpen } from "@/components/a
 import { OscarAvatar } from "@/components/assistant/OscarAvatar";
 import { CURRENT_USER } from "@/data/settings";
 import { routes } from "@/lib/routes";
+import { LOCALE_NAME, LOCALE_SHORT, LOCALES, setLocale, useHtmlLang, useLocale, useT } from "@/lib/i18n";
 
 const GROUPS = [
   { id: "work", label: "Work" },
@@ -61,7 +62,7 @@ const NAV: NavItem[] = [
   },
   {
     href: routes.inbox,
-    label: "Inbox",
+    label: "Inbox|nav",
     group: "work",
     badge: true,
     match: (p) => p.startsWith("/inbox") || p.startsWith("/invoices"),
@@ -166,6 +167,7 @@ const useOpenCount = () => useRows().filter((x) => x.status === "open").length;
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const chatOpen = useAssistantOpen();
+  useHtmlLang();
   return (
     <div
       style={{ "--rail": `${chatOpen ? ASSISTANT_WIDTH : SIDEBAR_WIDTH}px` } as CSSProperties}
@@ -191,9 +193,10 @@ function PathReader({ render }: { render: (pathname: string | null) => ReactNode
 }
 
 function Sidebar() {
+  const t = useT();
   return (
     <aside
-      aria-label="Sidebar"
+      aria-label={t("Sidebar")}
       className="fixed top-3 bottom-3 left-3 z-30 hidden w-[232px] flex-col overflow-y-auto rounded-2xl border border-line bg-surface p-3 shadow-[0_1px_2px_rgba(23,23,23,0.04),0_12px_32px_-16px_rgba(23,23,23,0.16)] min-[901px]:flex"
     >
       <Link href={routes.inbox} className="flex h-10 items-center gap-2.5 px-1.5 text-[15px] font-medium text-ink no-underline">
@@ -201,7 +204,7 @@ function Sidebar() {
         Oculai
       </Link>
 
-      <nav aria-label="Main" className="mt-5 flex flex-col gap-5">
+      <nav aria-label={t("Main")} className="mt-5 flex flex-col gap-5">
         <WithPath render={(p) => <GroupedNav pathname={p} />} />
       </nav>
 
@@ -214,24 +217,26 @@ function Sidebar() {
         <OscarAvatar pose="hello" size={40} />
         <span className="flex min-w-0 flex-col">
           <span className="flex items-center gap-1.5 text-[14px] leading-5 font-medium text-ink">
-            Ask Oscar
+            {t("Ask Oscar|sidebar")}
             <kbd className="mono rounded border border-line-strong bg-surface px-1 text-[11px] leading-4 font-normal text-muted">⌘K</kbd>
           </span>
-          <span className="text-xs leading-4 text-subtle">About any invoice</span>
+          <span className="text-xs leading-4 text-subtle">{t("About any invoice")}</span>
         </span>
       </button>
+
+      <LanguageSwitch className="mb-2" />
 
       <Link href={routes.settings} className="flex items-center gap-2.5 rounded-xl px-1.5 py-2 no-underline hover:bg-hover">
         <span
           role="img"
-          aria-label={`Signed in as ${CURRENT_USER.name}`}
+          aria-label={t("Signed in as {name}", { name: CURRENT_USER.name })}
           className="flex size-8 flex-none items-center justify-center rounded-full bg-ink text-[12px] font-medium text-white"
         >
           {CURRENT_USER.initials}
         </span>
         <span aria-hidden="true" className="flex min-w-0 flex-col">
           <span className="truncate text-[13px] leading-[18px] font-medium text-ink">{CURRENT_USER.name}</span>
-          <span className="truncate text-xs leading-4 text-subtle">{CURRENT_USER.title}</span>
+          <span className="truncate text-xs leading-4 text-subtle">{t(CURRENT_USER.title)}</span>
         </span>
       </Link>
     </aside>
@@ -240,9 +245,10 @@ function Sidebar() {
 
 function GroupedNav({ pathname }: { pathname: string | null }) {
   const open = useOpenCount();
+  const t = useT();
   return GROUPS.map((g) => (
     <div key={g.id} className="flex flex-col gap-1">
-      <span className="px-3.5 pb-0.5 text-[11px] leading-4 font-medium tracking-[0.06em] text-subtle uppercase">{g.label}</span>
+      <span className="px-3.5 pb-0.5 text-[11px] leading-4 font-medium tracking-[0.06em] text-subtle uppercase">{t(g.label)}</span>
       {NAV.filter((i) => i.group === g.id).map((item) => {
         const active = isActive(item, pathname);
         return (
@@ -255,7 +261,7 @@ function GroupedNav({ pathname }: { pathname: string | null }) {
             }`}
           >
             {item.icon}
-            <span>{item.label}</span>
+            <span>{t(item.label)}</span>
             {item.badge && (
               <span className={`mono ml-auto rounded-full px-1.5 py-px text-xs leading-4 ${active ? "bg-white text-ink" : "bg-hover text-ink"}`}>
                 {open}
@@ -270,6 +276,7 @@ function GroupedNav({ pathname }: { pathname: string | null }) {
 
 /** Narrow screens: logo, the nav as a wrapping row, and who is signed in. */
 function MobileBar() {
+  const t = useT();
   return (
     <header className="border-b border-line bg-surface min-[901px]:hidden">
       <div className="flex flex-wrap items-center gap-0.5 px-3 py-4">
@@ -277,12 +284,13 @@ function MobileBar() {
           {LOGO}
           Oculai
         </Link>
-        <nav aria-label="Main" className="flex flex-wrap gap-0.5">
+        <nav aria-label={t("Main")} className="flex flex-wrap gap-0.5">
           <WithPath render={(p) => <FlatNav pathname={p} />} />
         </nav>
+        <LanguageSwitch className="ml-auto" />
         <span
           role="img"
-          aria-label={`Signed in as ${CURRENT_USER.name}`}
+          aria-label={t("Signed in as {name}", { name: CURRENT_USER.name })}
           className="m-2 flex size-8 flex-none items-center justify-center rounded-lg border border-line bg-hover text-[13px] font-medium text-ink"
         >
           {CURRENT_USER.initials}
@@ -294,6 +302,7 @@ function MobileBar() {
 
 function FlatNav({ pathname }: { pathname: string | null }) {
   const open = useOpenCount();
+  const t = useT();
   return NAV.map((item) => {
     const active = isActive(item, pathname);
     return (
@@ -306,9 +315,35 @@ function FlatNav({ pathname }: { pathname: string | null }) {
         }`}
       >
         {item.icon}
-        <span>{item.label}</span>
+        <span>{t(item.label)}</span>
         {item.badge && <span className="mono ml-auto rounded-md bg-ink px-1.5 py-px text-xs leading-4 text-white">{open}</span>}
       </Link>
     );
   });
+}
+
+/** EN · DE · FR: the interface language, applied at once and remembered in this browser. */
+function LanguageSwitch({ className = "" }: { className?: string }) {
+  const locale = useLocale();
+  const t = useT();
+  return (
+    <div role="group" aria-label={t("Language")} className={`flex gap-0.5 rounded-full bg-hover p-0.5 ${className}`}>
+      {LOCALES.map((l) => (
+        <button
+          key={l}
+          type="button"
+          lang={l}
+          title={LOCALE_NAME[l]}
+          aria-label={LOCALE_NAME[l]}
+          aria-pressed={locale === l}
+          onClick={() => setLocale(l)}
+          className={`mono h-7 flex-1 rounded-full border-0 px-2.5 text-xs ${
+            locale === l ? "bg-surface font-medium text-ink shadow-[0_1px_2px_rgba(23,23,23,0.08)]" : "bg-transparent text-muted hover:text-ink"
+          }`}
+        >
+          {LOCALE_SHORT[l]}
+        </button>
+      ))}
+    </div>
+  );
 }

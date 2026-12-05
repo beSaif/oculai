@@ -6,6 +6,7 @@ import { DOC_FIELDS, hintOf, isMono, parseField, showField, type DocField, type 
 import { datasetActions } from "@/lib/dataset-store";
 import type { DocBoxes } from "@/lib/doc-boxes";
 import { FieldCrop, failingFields, scrollToEl } from "./DocPages";
+import { useT } from "@/lib/i18n";
 
 const LABEL = Object.fromEntries(DOC_FIELDS.map((f) => [f.k, f.label])) as Record<DocField, string>;
 
@@ -15,6 +16,7 @@ const LABEL = Object.fromEntries(DOC_FIELDS.map((f) => [f.k, f.label])) as Recor
  * A value a failing check is about shows in red. While correcting, `boxes` gives a cut-out of where the value is printed.
  */
 export function DocFields({ v, boxes, sel = null, onSelect }: { v: DocView; boxes?: DocBoxes; sel?: DocField | null; onSelect?: (k: DocField) => void }) {
+  const t = useT();
   const [edit, setEdit] = useState<{ k: DocField; text: string; err: string } | null>(null);
   const id = v.rec.id;
   const root = useRef<HTMLDivElement>(null);
@@ -37,10 +39,10 @@ export function DocFields({ v, boxes, sel = null, onSelect }: { v: DocView; boxe
   const form = (k: DocField) => {
     const fid = `df-${k}`;
     return (
-      <form key={k} data-field={k} onSubmit={save} aria-label={`Correct ${LABEL[k]}`} className="col-span-full flex flex-col gap-2 rounded-md bg-page p-2">
+      <form key={k} data-field={k} onSubmit={save} aria-label={t("Correct {field}", { field: t(LABEL[k]) })} className="col-span-full flex flex-col gap-2 rounded-md bg-page p-2">
         <label htmlFor={fid} className="text-[12px] leading-4 text-muted">
-          {LABEL[k]}
-          {hintOf(k) ? ` · ${hintOf(k)}` : ""} · leave empty when it is not on the invoice
+          {t(LABEL[k])}
+          {hintOf(k) ? ` · ${t(hintOf(k)!)}` : ""} · {t("leave empty when it is not on the invoice")}
         </label>
         {crop(k, 260)}
         <input
@@ -56,15 +58,15 @@ export function DocFields({ v, boxes, sel = null, onSelect }: { v: DocView; boxe
         />
         {edit!.err && (
           <div role="alert" className="text-[12px] leading-4 text-[#b42318]">
-            {edit!.err}
+            {t(edit!.err)}
           </div>
         )}
         <div className="flex gap-2">
           <button type="submit" className={`min-h-8 rounded-lg border border-ink bg-ink px-3 text-[12px] font-medium text-white ${BP}`}>
-            Save
+            {t("Save")}
           </button>
           <button type="button" onClick={() => setEdit(null)} className={`min-h-8 rounded-lg border border-line-strong bg-white px-3 text-[12px] font-medium text-body ${BS}`}>
-            Cancel
+            {t("Cancel")}
           </button>
         </div>
       </form>
@@ -74,7 +76,7 @@ export function DocFields({ v, boxes, sel = null, onSelect }: { v: DocView; boxe
   /** One value: the field on the left, what was read on the right. */
   const row = (k: DocField) => {
     if (edit?.k === k) return form(k);
-    const label = LABEL[k];
+    const label = t(LABEL[k]);
     const val = v.flat[k];
     const bad = fail.has(k);
     const on = sel === k;
@@ -84,7 +86,10 @@ export function DocFields({ v, boxes, sel = null, onSelect }: { v: DocView; boxe
           type="button"
           onClick={() => onSelect?.(k)}
           aria-pressed={on}
-          aria-label={`${label}, ${val == null ? "not on the invoice" : showField(k, val)}${bad ? ", a check failed on it" : ""}. Select it`}
+          aria-label={t(bad ? "{field}, {value}, a check failed on it. Select it" : "{field}, {value}. Select it", {
+            field: label,
+            value: val == null ? t("not on the invoice") : showField(k, val),
+          })}
           className="m-0 flex min-h-8 w-full items-baseline gap-4 border-0 bg-transparent py-1.5 pr-9 pl-2 text-left"
         >
           <span className="w-[7.5rem] flex-none text-[12px] leading-5 text-muted">{label}</span>
@@ -100,8 +105,8 @@ export function DocFields({ v, boxes, sel = null, onSelect }: { v: DocView; boxe
             onSelect?.(k);
             setEdit({ k, text: val == null ? "" : showField(k, val), err: "" });
           }}
-          aria-label={`Correct ${label}`}
-          title={`Correct ${label}`}
+          aria-label={t("Correct {field}", { field: label })}
+          title={t("Correct {field}", { field: label })}
           className="absolute top-1/2 right-1 grid size-7 -translate-y-1/2 place-items-center rounded-md border-0 bg-transparent p-0 text-muted opacity-0 group-hover:opacity-100 hover:bg-[rgba(23,23,23,0.08)] hover:text-ink focus-visible:opacity-100"
         >
           <Pencil />

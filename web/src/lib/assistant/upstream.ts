@@ -1,3 +1,4 @@
+import { translate, type Locale } from "@/lib/i18n/core";
 import { promptModeAddendum, SYSTEM_PROMPT } from "./prompt";
 import type { ChatEvent, ToolCall, WireMessage } from "./protocol";
 import { TOOL_BY_NAME, TOOLS } from "./tool-defs";
@@ -224,7 +225,7 @@ interface Delta {
 }
 
 /** Streams one model turn as chat events. Throws nothing: problems become an error event. */
-export async function* streamModel(cfg: LlmConfig, messages: WireMessage[], signal: AbortSignal): AsyncGenerator<ChatEvent> {
+export async function* streamModel(cfg: LlmConfig, messages: WireMessage[], signal: AbortSignal, locale: Locale = "en"): AsyncGenerator<ChatEvent> {
   let res: Response;
   try {
     res = await fetch(cfg.url, {
@@ -235,12 +236,12 @@ export async function* streamModel(cfg: LlmConfig, messages: WireMessage[], sign
     });
   } catch (e) {
     if (signal.aborted) return;
-    yield { type: "error", message: `Can’t reach the model at ${new URL(cfg.url).host} (${e instanceof Error ? e.message : "network error"}).` };
+    yield { type: "error", message: translate(locale, "Can’t reach the model at {host} ({detail}).", { host: new URL(cfg.url).host, detail: e instanceof Error ? e.message : "network error" }) };
     return;
   }
   if (!res.ok || !res.body) {
     const detail = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 240);
-    yield { type: "error", message: `The model endpoint answered ${res.status}${detail ? `: ${detail}` : ""}` };
+    yield { type: "error", message: detail ? translate(locale, "The model endpoint answered {status}: {detail}", { status: res.status, detail }) : translate(locale, "The model endpoint answered {status}", { status: res.status }) };
     return;
   }
 
@@ -286,7 +287,7 @@ export async function* streamModel(cfg: LlmConfig, messages: WireMessage[], sign
     }
   } catch (e) {
     if (signal.aborted) return;
-    yield { type: "error", message: `The answer stopped early (${e instanceof Error ? e.message : "stream error"}).` };
+    yield { type: "error", message: translate(locale, "The answer stopped early ({detail}).", { detail: e instanceof Error ? e.message : "stream error" }) };
     return;
   }
 

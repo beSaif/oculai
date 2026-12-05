@@ -5,6 +5,7 @@ import { findDoc, rowOf, sourceLabel, viewOf, type DocRow } from "@/lib/dataset"
 import { getDataset, rowsOf, statusOf } from "@/lib/dataset-store";
 import { dmy, fmt } from "@/lib/format";
 import { MAX_SCREEN_CHARS } from "@/lib/assistant/protocol";
+import { getLocale, LOCALE_ENGLISH_NAME } from "@/lib/i18n";
 
 /**
  * What the assistant knows about the screen. A screen can register itself with
@@ -150,7 +151,11 @@ function trim(v: unknown): unknown {
 /** Everything the model is told about the screen and the queue, as text. */
 export function describeScreen(): string {
   const path = typeof location === "undefined" ? "/" : location.pathname;
-  const lines = [`Page: ${pageName(path)}`, `Path: ${path}${typeof location === "undefined" ? "" : location.search}`];
+  const lines = [
+    `Interface language: ${LOCALE_ENGLISH_NAME[getLocale()]}.`,
+    `Page: ${pageName(path)}`,
+    `Path: ${path}${typeof location === "undefined" ? "" : location.search}`,
+  ];
   const m = /^\/invoices\/([^/]+)/.exec(path);
   const row = m ? rowById(decodeURIComponent(m[1])) : null;
   if (row) {

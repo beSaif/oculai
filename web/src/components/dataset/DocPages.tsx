@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DOC_FIELDS, showField, type DocField, type DocView, type OcrLowBox } from "@/lib/dataset";
 import { corners, fitWidth, pageSrc, type DocBoxes } from "@/lib/doc-boxes";
+import { useT } from "@/lib/i18n";
 
 const LABEL = Object.fromEntries(DOC_FIELDS.map((f) => [f.k, f.label])) as Record<DocField, string>;
 
@@ -56,6 +57,7 @@ export function DocPages({
   onPick: (k: DocField) => void;
   onMissing: () => void;
 }) {
+  const t = useT();
   const id = v.rec.id;
   const root = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<DocField | null>(null);
@@ -85,12 +87,12 @@ export function DocPages({
             {/* eslint-disable-next-line @next/next/no-img-element -- served by our own route, sized by the box above */}
             <img
               src={pageSrc(id, p, usePhoto)}
-              alt={`Page ${p + 1} of ${boxes.pg.length}${usePhoto ? ", as photographed" : ""}`}
+              alt={t(usePhoto ? "Page {n} of {total}, as photographed" : "Page {n} of {total}", { n: p + 1, total: boxes.pg.length })}
               onError={onMissing}
               className="absolute inset-0 block h-full w-full select-none"
               draggable={false}
             />
-            <svg viewBox={`0 0 1 ${a}`} className="absolute inset-0 h-full w-full overflow-visible" aria-label={`Values read on page ${p + 1}`} role="group">
+            <svg viewBox={`0 0 1 ${a}`} className="absolute inset-0 h-full w-full overflow-visible" aria-label={t("Values read on page {n}", { n: p + 1 })} role="group">
               {lowHere.map((lb, idx) => {
                 const pts = corners([p, lb[1], lb[2], lb[3], lb[4]], shape, usePhoto).map(([x, y]) => `${x},${y * a}`).join(" ");
                 const on = hoverOcr?.p === p && hoverOcr.idx === idx;
@@ -100,7 +102,7 @@ export function DocPages({
                     points={pts}
                     tabIndex={0}
                     role="img"
-                    aria-label={`OCR read this line with ${Math.round(lb[5] * 100)}% confidence: ${lb[6]}`}
+                    aria-label={t("OCR read this line with {pct}% confidence: {text}", { pct: Math.round(lb[5] * 100), text: lb[6] })}
                     onMouseEnter={() => setHoverOcr({ p, idx, box: lb })}
                     onMouseLeave={() => setHoverOcr(null)}
                     onFocus={() => setHoverOcr({ p, idx, box: lb })}
@@ -129,7 +131,7 @@ export function DocPages({
                     role="button"
                     tabIndex={0}
                     aria-pressed={on}
-                    aria-label={`${LABEL[k]}: ${showField(k, v.flat[k])}. Select it`}
+                    aria-label={t("{field}: {value}. Select it", { field: t(LABEL[k]), value: showField(k, v.flat[k]) })}
                     onClick={() => onPick(k)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
@@ -170,17 +172,20 @@ function Tip({ v, k, boxes, usePhoto, bad }: { v: DocView; k: DocField; boxes: D
   const right = left > 0.55;
   const edited = v.edited.includes(k);
   const diff = v.diffs.includes(k);
+  const t = useT();
   return (
     <div
       role="tooltip"
       className="pointer-events-none absolute z-20 w-[240px] rounded-lg border border-[rgba(23,23,23,0.16)] bg-white p-2.5 text-[12px] leading-4 text-body shadow-[0_4px_16px_rgba(23,23,23,0.14)]"
       style={{ top: `calc(${bottom * 100}% + 6px)`, ...(right ? { right: `${(1 - Math.max(...pts.map((q) => q[0]))) * 100}%` } : { left: `${left * 100}%` }) }}
     >
-      <div className="text-muted">{LABEL[k]}</div>
+      <div className="text-muted">{t(LABEL[k])}</div>
       <div className="mt-0.5 font-mono text-[12px] [overflow-wrap:anywhere] text-ink">{showField(k, v.flat[k])}</div>
-      {edited && <div className="mt-1 text-muted">corrected by you, was {showField(k, v.base[k])}</div>}
-      {diff && !edited && <div className="mt-1 text-[#c2410c]">model read {v.model[k] == null ? "nothing" : showField(k, v.model[k])}</div>}
-      {bad && <div className="mt-1 text-[#b42318]">a check failed on this value</div>}
+      {edited && <div className="mt-1 text-muted">{t("corrected by you, was {value}", { value: showField(k, v.base[k]) })}</div>}
+      {diff && !edited && (
+        <div className="mt-1 text-[#c2410c]">{v.model[k] == null ? t("model read nothing") : t("model read {value}", { value: showField(k, v.model[k]) })}</div>
+      )}
+      {bad && <div className="mt-1 text-[#b42318]">{t("a check failed on this value")}</div>}
     </div>
   );
 }
@@ -192,15 +197,16 @@ function OcrTip({ box, shape, usePhoto }: { box: OcrLowBox; shape: DocBoxes["pg"
   const left = Math.min(...pts.map((q) => q[0]));
   const right = Math.max(...pts.map((q) => q[0]));
   const bottom = Math.max(...pts.map((q) => q[1]));
+  const t = useT();
   return (
     <div
       role="tooltip"
       className="pointer-events-none absolute z-20 w-[250px] rounded-lg border border-[#ddd6fe] bg-white p-2.5 text-[12px] leading-4 text-body shadow-[0_4px_16px_rgba(23,23,23,0.14)]"
       style={{ top: `calc(${bottom * 100}% + 6px)`, ...(left > 0.55 ? { right: `${(1 - right) * 100}%` } : { left: `${left * 100}%` }) }}
     >
-      <div className="font-medium text-[#6d28d9]">OCR {Math.round(conf * 100)}% sure of this line</div>
+      <div className="font-medium text-[#6d28d9]">{t("OCR {pct}% sure of this line", { pct: Math.round(conf * 100) })}</div>
       <div className="mt-0.5 font-mono text-[11px] [overflow-wrap:anywhere] text-ink">“{text}”</div>
-      <div className="mt-1 text-[11px] text-muted">One of the least certain lines on the scan. Check values read from it.</div>
+      <div className="mt-1 text-[11px] text-muted">{t("One of the least certain lines on the scan. Check values read from it.")}</div>
     </div>
   );
 }
@@ -211,6 +217,7 @@ function OcrTip({ box, shape, usePhoto }: { box: OcrLowBox; shape: DocBoxes["pg"
  */
 export function FieldCrop({ id, boxes, k, maxW = 280, h = 34 }: { id: string; boxes: DocBoxes; k: DocField; maxW?: number; h?: number }) {
   const b = boxes.f[k];
+  const t = useT();
   const [broken, setBroken] = useState(false);
   if (!b || broken) return null;
   const [p, x1, y1, x2, y2] = b;
@@ -230,12 +237,12 @@ export function FieldCrop({ id, boxes, k, maxW = 280, h = 34 }: { id: string; bo
     <span
       className="relative block overflow-hidden rounded-[4px] border border-[rgba(23,23,23,0.12)] bg-white"
       style={{ width, height }}
-      title={`As printed on page ${p + 1}`}
+      title={t("As printed on page {n}", { n: p + 1 })}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- a window onto the page image, positioned by hand */}
       <img
         src={pageSrc(id, p)}
-        alt={`${LABEL[k]} as printed on page ${p + 1}`}
+        alt={t("{field} as printed on page {n}", { field: t(LABEL[k]), n: p + 1 })}
         onError={() => setBroken(true)}
         draggable={false}
         className="absolute block max-w-none select-none"

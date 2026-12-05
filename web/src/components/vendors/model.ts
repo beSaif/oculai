@@ -21,6 +21,10 @@ PAID_BY_KEY.forEach((list) => list.sort((a, b) => (a.paid_on < b.paid_on ? 1 : a
 /** Past payments of a vendor, newest first. */
 export const paidOf = (v: Vendor): readonly Paid[] => PAID_BY_KEY.get(v.vendor_key) ?? [];
 
+/** Fallback names; English keys, translated where shown. */
+export const NO_NAME_ON_FILE = "No name on file";
+export const NO_NAME_ON_INVOICE = "No name on the invoice";
+
 export interface VendorEntry {
   v: Vendor;
   id: string;
@@ -33,7 +37,7 @@ export interface VendorEntry {
 export const VENDOR_ENTRIES: readonly VendorEntry[] = COMPANY_DB.vendors
   .map((v) => {
     const id = vendorId(v.vendor_key);
-    const name = v.name ?? "No name on file";
+    const name = v.name ?? NO_NAME_ON_FILE;
     return { v, id, name, bl: blacklistOf(v), hay: `${name} ${id} ${v.uid}`.toLowerCase() };
   })
   .sort((a, b) => (a.v.name == null ? 1 : 0) - (b.v.name == null ? 1 : 0) || a.name.localeCompare(b.name));
@@ -76,7 +80,7 @@ export function indexDocs(S: Pick<DatasetState, "source" | "edits">): DocIndex {
       else byVendor.set(d.vendor.vendor_key, [d]);
       continue;
     }
-    const name = d.flat.name?.trim() || "No name on the invoice";
+    const name = d.flat.name?.trim() || NO_NAME_ON_INVOICE;
     let g = groups.get(name);
     if (!g) groups.set(name, (g = { name, uids: [], docs: [] }));
     g.docs.push(d);
@@ -104,5 +108,5 @@ export const blacklistOfGroup = (g: UnknownGroup): Blacklisted | undefined => {
 /** How many of these invoices are not to be paid. */
 export const notPayCount = (docs: readonly DocView[] | undefined) => (docs ? docs.filter((d) => d.decision !== "pay").length : 0);
 
-export const plainReason =(r: string) => r.replace(/_/g, " ");
+export const plainReason = (r: string) => r.replace(/_/g, " ");
 export const groupIban = (s: string) => s.replace(/(.{4})(?=.)/g, "$1 ");

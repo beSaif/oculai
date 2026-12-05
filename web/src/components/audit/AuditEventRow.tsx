@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Fragment, type ReactNode } from "react";
 import type { LogEvent } from "@/lib/dataset-store";
 import { DOC_FIELDS, isMono, showField, type DocField } from "@/lib/dataset";
 import { routes } from "@/lib/routes";
+import { useLocale, useT, type Locale, type T } from "@/lib/i18n";
 import { ChevronRight, KindIcon } from "./icons";
 import { kindOf, type AuditKind } from "./model";
 
@@ -13,11 +15,19 @@ const ICON_COLOR: Record<AuditKind, string> = {
 };
 
 const LABEL = Object.fromEntries(DOC_FIELDS.map((f) => [f.k, f.label])) as Record<DocField, string>;
-/** "Invoice date" reads "invoice date" mid-sentence; IBAN, UID and ZIP stay as they are. */
-const fieldWord = (k: DocField) => {
-  const l = LABEL[k];
-  return l === l.toUpperCase() ? l : l[0].toLowerCase() + l.slice(1);
+/** "Invoice date" reads "invoice date" mid-sentence; IBAN, UID and ZIP stay as they are, and so do German nouns. */
+const fieldWord = (k: DocField, t: T, locale: Locale) => {
+  const l = t(LABEL[k]);
+  return locale === "de" || l === l.toUpperCase() ? l : l[0].toLowerCase() + l.slice(1);
 };
+
+/** A translated sentence with React nodes in its `{name}` slots, so word order can follow the language. */
+function rich(template: string, parts: Record<string, ReactNode>): ReactNode {
+  return template.split(/(\{\w+\})/).map((seg, i) => {
+    const m = /^\{(\w+)\}$/.exec(seg);
+    return <Fragment key={i}>{m && m[1] in parts ? parts[m[1]] : seg}</Fragment>;
+  });
+}
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const timeOf = (t: string) => {
@@ -39,33 +49,29 @@ function Value({ k, v }: { k: DocField; v: string | null }) {
 
 /** What happened, in plain words. */
 function What({ e }: { e: LogEvent }) {
-  if (e.kind === "reopen") return <>Reopened</>;
+  const t = useT();
+  const locale = useLocale();
+  if (e.kind === "reopen") return <>{t("Reopened")}</>;
   if (e.kind === "decide") {
-    const word = e.dec === "released" ? "Released" : "Blocked";
+    const word = t(e.dec === "released" ? "Released" : "Blocked");
     return e.against ? (
       <>
-        {word}, <span className="text-review">against the recommendation</span>
+        {word}, <span className="text-review">{t("against the recommendation")}</span>
       </>
     ) : (
       <>{word}</>
     );
   }
-  const w = fieldWord(e.k);
-  if (e.from == null)
-    return (
-      <>
-        Added {w} <Value k={e.k} v={e.to} />
-      </>
-    );
-  if (e.to == null)
-    return (
-      <>
-        Removed {w} <Value k={e.k} v={e.from} />
-      </>
-    );
+  const field = fieldWord(e.k, t, locale);
+  if (e.from == null) return <>{rich(t("Added {field} {value}"), { field, value: <Value k={e.k} v={e.to} /> })}</>;
+  if (e.to == null) return <>{rich(t("Removed {field} {value}"), { field, value: <Value k={e.k} v={e.from} /> })}</>;
   return (
     <>
-      Corrected {w} from <Value k={e.k} v={e.from} /> to <Value k={e.k} v={e.to} />
+      {rich(t("Corrected {field} from {from} to {to}"), {
+        field,
+        from: <Value k={e.k} v={e.from} />,
+        to: <Value k={e.k} v={e.to} />,
+      })}
     </>
   );
 }
@@ -74,6 +80,7 @@ type Props = { e: LogEvent; invoice: { label: string; note: string | null } };
 
 /** One thing a person did in this session: who did it, and the invoice it was done on. */
 export function AuditEventRow({ e, invoice }: Props) {
+  const t = useT();
   const kind = kindOf(e);
   return (
     <li className="border-t border-[rgba(23,23,23,0.06)]">
@@ -98,7 +105,7 @@ export function AuditEventRow({ e, invoice }: Props) {
             {initialsOf(e.by)}
           </span>
           <span className="min-w-0 truncate">
-            <span className="sr-only">By </span>
+            <span className="sr-only">{t("By")} </span>
             {e.by}
           </span>
         </span>

@@ -309,16 +309,50 @@ export function qrRefValid(ref: string): boolean {
 
 export const vendorId = (key: number) => `V-${String(key).padStart(4, "0")}`;
 const shortIban = (s: string) => (s.length > 10 ? `${s.slice(0, 4)} …${s.slice(-4)}` : s);
-const plain = (reason: string) => reason.replace(/_/g, " ");
+/** A blacklist reason code as words ("fake_invoice_campaign" → "fake invoice campaign"), translatable. */
+const plain = (reason: string): Msg => msg(reason.replace(/_/g, " "));
+
+/* ---------- display text that a screen can translate ---------- */
+
+export type MsgVar = string | number | Msg;
+/**
+ * Display text as an English template and its values, so a screen can show it in the reader's
+ * language: `say(m, t)`. The English template is the key of the translation tables
+ * (`src/lib/i18n/messages/invoice.ts`); a value can itself be a Msg, translated the same way.
+ * `raw` templates hold no words (only placeholders and punctuation) and are filled as they are.
+ */
+export interface Msg {
+  en: string;
+  vars?: Record<string, MsgVar>;
+  raw?: true;
+}
+const msg = (en: string, vars?: Record<string, MsgVar>): Msg => (vars ? { en, vars } : { en });
+/** Several pieces joined by `sep`, each translated on its own. */
+const joinMsg = (parts: ReadonlyArray<MsgVar>, sep: string): Msg => ({
+  en: parts.map((_, i) => `{${i}}`).join(sep),
+  vars: Object.fromEntries(parts.map((p, i) => [String(i), p])),
+  raw: true,
+});
+const fillVars = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+/** A Msg as text: in English without `t`, in the reader's language with the `t` of `useT()`. */
+export function say(m: Msg, t?: (en: string, vars?: Record<string, string | number>) => string): string {
+  const vars: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(m.vars ?? {})) vars[k] = typeof v === "object" ? say(v, t) : v;
+  return m.raw || !t ? fillVars(m.en, vars) : t(m.en, vars);
+}
 
 export type DocCheckKey = "vendor" | "blacklist" | "iban" | "reference" | "duplicate" | "complete" | "dates" | "amounts";
 export interface DocCheck {
   key: DocCheckKey;
+  /** Fixed English text, also the translation key: `t(c.label)`. */
   label: string;
   st: "pass" | "fail" | "skip";
+  /** In English; `detailMsg` is the same text, translatable. */
   detail: string;
-  /** One line for the inbox when this check fails. */
+  /** One line for the inbox when this check fails, in English; `shortMsg` is the same text, translatable. */
   short: string;
+  detailMsg: Msg;
+  shortMsg: Msg;
 }
 
 /** VAT in this data is 8.1% at most; anything clearly above means the total does not follow from the subtotal. */
@@ -338,91 +372,130 @@ const pctText = (r: number) => `${(r * 100).toFixed(1)}%`;
 export function runChecks(f: Flat, diag?: DocDiag): DocCheck[] {
   const v = f.uid ? VENDOR_BY_UID.get(f.uid) : undefined;
   const out: DocCheck[] = [];
-  const add = (key: DocCheckKey, label: string, st: DocCheck["st"], detail: string, short = "") => out.push({ key, label, st, detail, short });
+  const add = (key: DocCheckKey, label: string, st: DocCheck["st"], detailMsg: Msg, shortMsg: Msg = msg("")) =>
+    out.push({ key, label, st, detail: say(detailMsg), short: say(shortMsg), detailMsg, shortMsg });
 
-  if (!f.uid) add("vendor", "Vendor not found", "fail", "The invoice has no company number (UID), so we can't tell which vendor sent it.", "No UID on the invoice");
-  else if (!v) add("vendor", "Vendor not found", "fail", `No vendor in the database has the UID ${f.uid}.`, "Unknown vendor");
-  else add("vendor", "Vendor is on file", "pass", `${vendorId(v.vendor_key)}, matched by UID ${f.uid}.`);
+  if (!f.uid) add("vendor", "Vendor not found", "fail", msg("The invoice has no company number (UID), so we can't tell which vendor sent it."), msg("No UID on the invoice"));
+  else if (!v) add("vendor", "Vendor not found", "fail", msg("No vendor in the database has the UID {uid}.", { uid: f.uid }), msg("Unknown vendor"));
+  else add("vendor", "Vendor is on file", "pass", msg("{id}, matched by UID {uid}.", { id: vendorId(v.vendor_key), uid: f.uid }));
 
   const bl = (f.uid && BL_UID.get(f.uid)) || (f.iban && BL_IBAN.get(f.iban)) || null;
   const blName = !bl && f.name ? BL_NAME.get(nameKey(f.name)) : undefined;
-  if (bl) add("blacklist", "On the blacklist", "fail", `${bl.name} is listed: ${plain(bl.reason)}.`, `Blacklisted: ${plain(bl.reason)}`);
+  if (bl) add("blacklist", "On the blacklist", "fail", msg("{name} is listed: {reason}.", { name: bl.name, reason: plain(bl.reason) }), msg("Blacklisted: {reason}", { reason: plain(bl.reason) }));
   else if (blName)
     add(
       "blacklist",
       "Name is on the blacklist",
       "fail",
-      `The name matches blacklisted ${blName.name} (${blName.uid}): ${plain(blName.reason)}. The UID and IBAN on this invoice are different, which is how a fake-invoice campaign looks.`,
-      `Name on the blacklist: ${plain(blName.reason)}`,
+      msg(
+        "The name matches blacklisted {name} ({uid}): {reason}. The UID and IBAN on this invoice are different, which is how a fake-invoice campaign looks.",
+        { name: blName.name, uid: blName.uid, reason: plain(blName.reason) },
+      ),
+      msg("Name on the blacklist: {reason}", { reason: plain(blName.reason) }),
     );
-  else add("blacklist", "Not on the blacklist", "pass", "Neither the name, the UID nor the IBAN is listed.");
+  else add("blacklist", "Not on the blacklist", "pass", msg("Neither the name, the UID nor the IBAN is listed."));
 
-  if (!f.iban) add("iban", "IBAN missing", "fail", "No IBAN on the invoice.", "No IBAN on the invoice");
-  else if (!ibanValid(f.iban)) add("iban", "IBAN is invalid", "fail", `${shortIban(f.iban)} fails the IBAN length or checksum: a digit is wrong, missing or was misread.`, "IBAN fails its checksum");
+  if (!f.iban) add("iban", "IBAN missing", "fail", msg("No IBAN on the invoice."), msg("No IBAN on the invoice"));
+  else if (!ibanValid(f.iban))
+    add("iban", "IBAN is invalid", "fail", msg("{iban} fails the IBAN length or checksum: a digit is wrong, missing or was misread.", { iban: shortIban(f.iban) }), msg("IBAN fails its checksum"));
   else if (v?.iban && v.iban !== f.iban)
-    add("iban", "IBAN differs from the one on file", "fail", `Invoice ${shortIban(f.iban)}, on file ${shortIban(v.iban)}.`, "IBAN differs from the one on file");
-  else add("iban", "IBAN is valid and on file", "pass", v?.iban ? "Checksum correct, same IBAN as on file." : "Checksum correct. No IBAN on file for this vendor to compare with.");
+    add("iban", "IBAN differs from the one on file", "fail", msg("Invoice {iban}, on file {onFile}.", { iban: shortIban(f.iban), onFile: shortIban(v.iban) }), msg("IBAN differs from the one on file"));
+  else add("iban", "IBAN is valid and on file", "pass", v?.iban ? msg("Checksum correct, same IBAN as on file.") : msg("Checksum correct. No IBAN on file for this vendor to compare with."));
 
   const ref = f.reference ? f.reference.replace(/\s/g, "").toUpperCase() : "";
   const qrIban = !!f.iban && isQrIban(f.iban);
   const isQrr = /^\d{27}$/.test(ref);
   if (ref && !qrRefValid(ref))
-    add("reference", "Payment reference is invalid", "fail", `Reference ${ref} fails its checksum (RF mod-97 or 27-digit QR mod-10): a digit is wrong or was misread.`, "Payment reference fails its checksum");
+    add(
+      "reference",
+      "Payment reference is invalid",
+      "fail",
+      msg("Reference {ref} fails its checksum (RF mod-97 or 27-digit QR mod-10): a digit is wrong or was misread.", { ref }),
+      msg("Payment reference fails its checksum"),
+    );
   else if (qrIban && !isQrr)
-    add("reference", "QR reference missing", "fail", "The IBAN is a Swiss QR-IBAN, which only takes a 27-digit QR reference. The bank would reject this payment.", "QR-IBAN without a QR reference");
+    add("reference", "QR reference missing", "fail", msg("The IBAN is a Swiss QR-IBAN, which only takes a 27-digit QR reference. The bank would reject this payment."), msg("QR-IBAN without a QR reference"));
   else if (isQrr && f.iban && !qrIban)
-    add("reference", "Reference doesn't fit the IBAN", "fail", "A 27-digit QR reference only works with a QR-IBAN, and this IBAN is not one. The bank would reject this payment.", "QR reference with a plain IBAN");
-  else add("reference", "Payment reference fits the IBAN", "pass", ref ? `${isQrr ? "27-digit QR" : "RF creditor"} reference, checksum correct.` : "No reference, plain IBAN payment.");
+    add("reference", "Reference doesn't fit the IBAN", "fail", msg("A 27-digit QR reference only works with a QR-IBAN, and this IBAN is not one. The bank would reject this payment."), msg("QR reference with a plain IBAN"));
+  else
+    add(
+      "reference",
+      "Payment reference fits the IBAN",
+      "pass",
+      msg(!ref ? "No reference, plain IBAN payment." : isQrr ? "27-digit QR reference, checksum correct." : "RF creditor reference, checksum correct."),
+    );
 
   const dup = v && f.number ? PAID.get(`${v.vendor_key}|${f.number}`) : undefined;
-  if (!v) add("duplicate", "Earlier payments not checked", "skip", "Not run: no vendor record to look up payments for.");
+  if (!v) add("duplicate", "Earlier payments not checked", "skip", msg("Not run: no vendor record to look up payments for."));
   else if (dup)
-    add("duplicate", "Already paid", "fail", `Invoice ${dup.invoice_number} was paid on ${dmy(dup.paid_on)}, ${dup.currency} ${fmt(dup.total)}.`, `Already paid on ${dmy(dup.paid_on)}`);
-  else add("duplicate", "Not paid before", "pass", "No earlier payment with this invoice number.");
+    add(
+      "duplicate",
+      "Already paid",
+      "fail",
+      msg("Invoice {number} was paid on {date}, {amount}.", { number: dup.invoice_number, date: dmy(dup.paid_on), amount: `${dup.currency} ${fmt(dup.total)}` }),
+      msg("Already paid on {date}", { date: dmy(dup.paid_on) }),
+    );
+  else add("duplicate", "Not paid before", "pass", msg("No earlier payment with this invoice number."));
 
-  const missing = [!f.number && "invoice number", !f.total && "total"].filter(Boolean) as string[];
-  const missingTitle = missing.length > 1 ? "Number and total missing" : missing[0] === "total" ? "Total missing" : "Invoice number missing";
-  if (missing.length) add("complete", missingTitle, "fail", `Missing on the invoice: ${missing.join(" and ")}.`, `No ${missing.join(" or ")}`);
-  else add("complete", "Number and total are there", "pass", "Both were read.");
+  if (!f.number && !f.total) add("complete", "Number and total missing", "fail", msg("Missing on the invoice: invoice number and total."), msg("No invoice number or total"));
+  else if (!f.total) add("complete", "Total missing", "fail", msg("Missing on the invoice: total."), msg("No total"));
+  else if (!f.number) add("complete", "Invoice number missing", "fail", msg("Missing on the invoice: invoice number."), msg("No invoice number"));
+  else add("complete", "Number and total are there", "pass", msg("Both were read."));
 
-  if (!f.issued_on || !f.due_on) add("dates", "Dates not checked", "skip", "Not run: issue or due date missing.");
-  else if (f.due_on < f.issued_on) add("dates", "Due before it was issued", "fail", `Due ${dmy(f.due_on)}, before the issue date ${dmy(f.issued_on)}.`, "Due before it was issued");
-  else add("dates", "Due date after the issue date", "pass", `Issued ${dmy(f.issued_on)}, due ${dmy(f.due_on)}.`);
+  if (!f.issued_on || !f.due_on) add("dates", "Dates not checked", "skip", msg("Not run: issue or due date missing."));
+  else if (f.due_on < f.issued_on)
+    add("dates", "Due before it was issued", "fail", msg("Due {due}, before the issue date {issued}.", { due: dmy(f.due_on), issued: dmy(f.issued_on) }), msg("Due before it was issued"));
+  else add("dates", "Due date after the issue date", "pass", msg("Issued {issued}, due {due}.", { issued: dmy(f.issued_on), due: dmy(f.due_on) }));
 
   const sub = f.subtotal == null ? null : Number(f.subtotal);
   const tot = f.total == null ? null : Number(f.total);
-  if (sub == null || tot == null || sub <= 0) add("amounts", "Total not checked", "skip", "Not run: subtotal or total missing.");
+  if (sub == null || tot == null || sub <= 0) add("amounts", "Total not checked", "skip", msg("Not run: subtotal or total missing."));
   else if (tot < sub - CENT) {
     // VAT is never negative, so a total below the subtotal is a misread or an altered amount.
     add(
       "amounts",
       "Total is below the subtotal",
       "fail",
-      `Total ${fmt(tot)} is ${fmt(sub - tot)} below the subtotal ${fmt(sub)}. With VAT the total can only be higher.`,
-      "Total below the subtotal",
+      msg("Total {total} is {gap} below the subtotal {subtotal}. With VAT the total can only be higher.", { total: fmt(tot), gap: fmt(sub - tot), subtotal: fmt(sub) }),
+      msg("Total below the subtotal"),
     );
   } else if (tot > sub * (1 + MAX_VAT)) {
     const pct = Math.round((tot / sub - 1) * 100);
-    add("amounts", "Total is too high for the subtotal", "fail", `Total ${fmt(tot)} is ${pct}% above the subtotal ${fmt(sub)}. VAT is 8.1% at most.`, `Total ${pct}% above the subtotal`);
+    add(
+      "amounts",
+      "Total is too high for the subtotal",
+      "fail",
+      msg("Total {total} is {pct}% above the subtotal {subtotal}. VAT is 8.1% at most.", { total: fmt(tot), pct, subtotal: fmt(sub) }),
+      msg("Total {pct}% above the subtotal", { pct }),
+    );
   } else if (diag?.vatSum != null && Math.abs(sub + diag.vatSum - tot) > VAT_SUM_SLACK) {
     const gap = tot - sub - diag.vatSum;
     add(
       "amounts",
       "Total doesn't match the printed VAT",
       "fail",
-      `Subtotal ${fmt(sub)} + printed VAT ${fmt(diag.vatSum)} = ${fmt(sub + diag.vatSum)}, but the total is ${fmt(tot)} (${gap > 0 ? "+" : ""}${fmt(gap)}).`,
-      "Total ≠ subtotal + printed VAT",
+      msg("Subtotal {subtotal} + printed VAT {vat} = {sum}, but the total is {total} ({gap}).", {
+        subtotal: fmt(sub),
+        vat: fmt(diag.vatSum),
+        sum: fmt(sub + diag.vatSum),
+        total: fmt(tot),
+        gap: `${gap > 0 ? "+" : ""}${fmt(gap)}`,
+      }),
+      msg("Total ≠ subtotal + printed VAT"),
     );
   } else if (diag?.vatSum != null) {
-    add("amounts", "Total follows from the subtotal", "pass", `${fmt(sub)} + printed VAT ${fmt(diag.vatSum)} = ${fmt(tot)}.`);
+    add("amounts", "Total follows from the subtotal", "pass", msg("{subtotal} + printed VAT {vat} = {total}.", { subtotal: fmt(sub), vat: fmt(diag.vatSum), total: fmt(tot) }));
   } else {
     const rate = VAT_RATES.find((r) => Math.abs(Math.round(sub * (1 + r) * 100) / 100 - tot) <= CENT);
     const detail =
       rate == null
-        ? `Subtotal ${fmt(sub)}, total ${fmt(tot)} (+${pctText(tot / sub - 1)}). No single VAT rate gives this total, so the invoice mixes rates (2.6% and 8.1%). The VAT lines on the page are not read, so the exact sum is not checked.`
+        ? msg(
+            "Subtotal {subtotal}, total {total} (+{pct}). No single VAT rate gives this total, so the invoice mixes rates (2.6% and 8.1%). The VAT lines on the page are not read, so the exact sum is not checked.",
+            { subtotal: fmt(sub), total: fmt(tot), pct: pctText(tot / sub - 1) },
+          )
         : rate === 0
-          ? `Subtotal ${fmt(sub)} = total ${fmt(tot)}, no VAT.`
-          : `${fmt(sub)} + ${pctText(rate)} VAT ${fmt(tot - sub)} = ${fmt(tot)}.`;
+          ? msg("Subtotal {subtotal} = total {total}, no VAT.", { subtotal: fmt(sub), total: fmt(tot) })
+          : msg("{subtotal} + {rate} VAT {vat} = {total}.", { subtotal: fmt(sub), rate: pctText(rate), vat: fmt(tot - sub), total: fmt(tot) });
     add("amounts", "Total follows from the subtotal", "pass", detail);
   }
 
@@ -487,19 +560,24 @@ export function viewOf(rec: DocRecord, split: Split, edits: FlatEdits = {}): Doc
 /** The failure to lead with: a blacklist hit outranks everything, since it means suspected fraud. */
 export const topFailure = (failing: DocCheck[]): DocCheck | undefined => failing.find((c) => c.key === "blacklist") ?? failing[0];
 
-/** The one line that explains the decision. */
-export function reasonOf(v: DocView): string {
+/** The one line that explains the decision, translatable: `say(reasonMsg(v), t)`. */
+export function reasonMsg(v: DocView): Msg {
   const top = topFailure(v.failing);
-  if (top) return top.short;
-  if (v.decision === "pay") return "All checks pass";
-  return v.split === "train" ? "Refused, but no database check explains it" : "Model says don’t pay, all database checks pass";
+  if (top) return top.shortMsg;
+  if (v.decision === "pay") return msg("All checks pass");
+  return msg(v.split === "train" ? "Refused, but no database check explains it" : "Model says don’t pay, all database checks pass");
 }
+
+/** The one line that explains the decision, in English. */
+export const reasonOf = (v: DocView): string => say(reasonMsg(v));
 
 /* ---------- as rows of the inbox ---------- */
 
 /** What the inbox shows beyond the basics. */
 export interface DocRowInfo {
   issue: string;
+  /** `issue`, translatable. */
+  issueMsg: Msg;
   /** Train only: what the model decided, when that is not the right answer. */
   modelSaid: Disposition | null;
   noTotal: boolean;
@@ -561,9 +639,21 @@ export interface DocRisks {
   sizeNote: string;
   /** What to do about it, when there is something to do. */
   actionNote: string | null;
+  /** The five notes above, translatable: `say(notes.ocr, t)`. `failedCheck` is a check label: `t(failedCheck)`. */
+  notes: { ocr: Msg; llm: Msg; due: Msg; size: Msg; action: Msg | null };
 }
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
+/** Field names in the pipeline telemetry (`qrDiff`, `guard`), as words. */
+const PIPELINE_FIELD: Record<string, MsgVar> = {
+  uid: "UID",
+  iban: "IBAN",
+  reference: msg("reference"),
+  currency: msg("currency"),
+  subtotal: msg("subtotal"),
+  total: msg("total"),
+  number: msg("number"),
+};
 
 export function risksOf(v: DocView, dueDays: number, chf: number, total: number, cur: Currency): DocRisks {
   const d = v.rec.diag;
@@ -582,11 +672,11 @@ export function risksOf(v: DocView, dueDays: number, chf: number, total: number,
     mOcrFrac = clamp(base + low + rot + miss, 0.02, 0.98);
   }
   const ocrReasons = [
-    ocrLowMin && d?.ocrMin != null ? `lowest line confidence ${d.ocrMin.toFixed(2)}` : null,
-    d && d.ocrLow > 0 ? `${d.ocrLow} low-confidence line${d.ocrLow === 1 ? "" : "s"}` : null,
-    d?.ocrRot ? "a line read upside down" : null,
-    missingKeys > 0 ? `${missingKeys} key field${missingKeys === 1 ? "" : "s"} missing` : null,
-  ].filter(Boolean) as string[];
+    ocrLowMin && d?.ocrMin != null ? msg("lowest line confidence {c}", { c: d.ocrMin.toFixed(2) }) : null,
+    d && d.ocrLow > 0 ? (d.ocrLow === 1 ? msg("1 low-confidence line") : msg("{n} low-confidence lines", { n: d.ocrLow })) : null,
+    d?.ocrRot ? msg("a line read upside down") : null,
+    missingKeys > 0 ? (missingKeys === 1 ? msg("1 key field missing") : msg("{n} key fields missing", { n: missingKeys })) : null,
+  ].filter(Boolean) as Msg[];
 
   // M, LLM half: signs the model's answer is off.
   const conflict = (v.failing.length > 0 && v.rec.modelDisp === "pay") || (v.failing.length === 0 && v.rec.modelDisp === "not_pay");
@@ -597,35 +687,37 @@ export function risksOf(v: DocView, dueDays: number, chf: number, total: number,
   if (d && d.guard.length > 0) mLlmFrac += Math.min(0.28 + 0.08 * (d.guard.length - 1), 0.55);
   if (conflict) mLlmFrac += 0.28;
   mLlmFrac = clamp(mLlmFrac, 0.02, 0.98);
+  const fieldList = (keys: readonly string[]) => joinMsg(keys.map((k) => PIPELINE_FIELD[k] ?? k), ", ");
   const llmReasons = [
-    d?.vatOk === false ? "subtotal + printed VAT ≠ total" : null,
-    d && d.qrDiff.length > 0 ? `QR code disagrees on ${d.qrDiff.join(", ")}` : null,
-    d && d.guard.length > 0 ? `guard repaired ${d.guard.join(", ")}` : null,
-    d && !d.parseOk ? "JSON needed a retry" : null,
-    conflict ? `model said “${v.rec.modelDisp === "pay" ? "Pay" : "Don’t pay"}”, the checks disagree` : null,
-  ].filter(Boolean) as string[];
+    d?.vatOk === false ? msg("subtotal + printed VAT ≠ total") : null,
+    d && d.qrDiff.length > 0 ? msg("QR code disagrees on {fields}", { fields: fieldList(d.qrDiff) }) : null,
+    d && d.guard.length > 0 ? msg("guard repaired {fields}", { fields: fieldList(d.guard) }) : null,
+    d && !d.parseOk ? msg("JSON needed a retry") : null,
+    conflict ? msg("model said “{decision}”, the checks disagree", { decision: msg(v.rec.modelDisp === "pay" ? "Pay" : "Don’t pay") }) : null,
+  ].filter(Boolean) as Msg[];
 
   const modelFrac = 1 - (1 - mOcrFrac) * (1 - mLlmFrac);
 
   // P: how late, and how much.
   let pDueFrac: number;
-  let dueNote: string;
+  let dueMsg: Msg;
+  const dueIn = (n: number) => (n === 1 ? msg("Due tomorrow") : msg("Due in {n} days", { n }));
   if (!f.due_on) {
     pDueFrac = 0.15;
-    dueNote = "No due date";
+    dueMsg = msg("No due date");
   } else if (dueDays > 30) {
     pDueFrac = clamp(0.1 - (dueDays - 30) * 0.002, 0.02, 0.1);
-    dueNote = `Due in ${dueDays} days · ${dmy(f.due_on)}`;
+    dueMsg = joinMsg([dueIn(dueDays), dmy(f.due_on)], " · ");
   } else if (dueDays > 0) {
     pDueFrac = clamp(0.28 - (dueDays / 30) * 0.18, 0.1, 0.28);
-    dueNote = `Due in ${dueDays} days · ${dmy(f.due_on)}`;
+    dueMsg = joinMsg([dueIn(dueDays), dmy(f.due_on)], " · ");
   } else if (dueDays === 0) {
     pDueFrac = 0.34;
-    dueNote = `Due today · ${dmy(f.due_on)}`;
+    dueMsg = joinMsg([msg("Due today"), dmy(f.due_on)], " · ");
   } else {
     const late = -dueDays;
     pDueFrac = clamp(0.34 + 0.62 * (late / 730) ** 0.75, 0.34, 0.96);
-    dueNote = `${late} days overdue · due ${dmy(f.due_on)}`;
+    dueMsg = joinMsg([late === 1 ? msg("1 day overdue") : msg("{n} days overdue", { n: late }), msg("due {date}", { date: dmy(f.due_on) })], " · ");
   }
   const pSizeFrac = clamp((Math.log10(Math.max(chf, 250) / 250) / Math.log10(600000 / 250)) ** 1.45, 0.02, 1);
   const paymentFrac = 0.55 * pDueFrac + 0.45 * pSizeFrac;
@@ -638,13 +730,16 @@ export function risksOf(v: DocView, dueDays: number, chf: number, total: number,
   const mOcr = pct(mOcrFrac);
   const mLlm = pct(mLlmFrac);
 
-  const ocrNote = ocrReasons.length ? ocrReasons.join(" · ") : !d ? "No OCR telemetry" : !d.scan ? "Digital PDF, read from its text layer" : "Scan read cleanly";
-  const llmNote = llmReasons.length ? llmReasons.join(" · ") : !d ? "No pipeline telemetry" : d.vatOk === true ? "Printed VAT adds up, QR code agrees" : "No disagreement found";
-  const sizeNote = f.total == null ? "No total" : cur === "EUR" ? `EUR ${fmt(total)} (≈ CHF ${fmt(chf)})` : `CHF ${fmt(total)}`;
+  const ocrMsg = ocrReasons.length ? joinMsg(ocrReasons, " · ") : msg(!d ? "No OCR telemetry" : !d.scan ? "Digital PDF, read from its text layer" : "Scan read cleanly");
+  const llmMsg = llmReasons.length ? joinMsg(llmReasons, " · ") : msg(!d ? "No pipeline telemetry" : d.vatOk === true ? "Printed VAT adds up, QR code agrees" : "No disagreement found");
+  const sizeMsg = f.total == null ? msg("No total") : joinMsg([cur === "EUR" ? `EUR ${fmt(total)} (≈ CHF ${fmt(chf)})` : `CHF ${fmt(total)}`], "");
 
-  let actionNote: string | null = null;
-  if (top) actionNote = `Resolve “${top.label.toLowerCase()}” with ${f.name ?? "the vendor"} before paying, or keep it blocked.`;
-  else if (mOcr >= 25 || mLlm >= 25) actionNote = `Check the fields against the page before approving: ${mOcr >= mLlm ? ocrNote : llmNote}.`;
+  let actionMsg: Msg | null = null;
+  if (top)
+    actionMsg = f.name
+      ? msg("Resolve “{check}” with {vendor} before paying, or keep it blocked.", { check: msg(top.label), vendor: f.name })
+      : msg("Resolve “{check}” with the vendor before paying, or keep it blocked.", { check: msg(top.label) });
+  else if (mOcr >= 25 || mLlm >= 25) actionMsg = msg("Check the fields against the page before approving: {note}.", { note: mOcr >= mLlm ? ocrMsg : llmMsg });
 
   return {
     score,
@@ -657,13 +752,19 @@ export function risksOf(v: DocView, dueDays: number, chf: number, total: number,
     payment: pct(paymentFrac),
     pDue: pct(pDueFrac),
     pSize: pct(pSizeFrac),
-    ocrNote,
-    llmNote,
-    dueNote,
-    sizeNote,
-    actionNote,
+    ocrNote: say(ocrMsg),
+    llmNote: say(llmMsg),
+    dueNote: say(dueMsg),
+    sizeNote: say(sizeMsg),
+    actionNote: actionMsg && say(actionMsg),
+    notes: { ocr: ocrMsg, llm: llmMsg, due: dueMsg, size: sizeMsg, action: actionMsg },
   };
 }
+
+/** Stands in for a vendor name the invoice does not give. */
+export const NO_VENDOR_NAME = "No vendor name";
+/** A row's vendor as shown: the stand-in for a missing name is translated, a real name never is. */
+export const vendorName = (t: (en: string) => string, vendor: string) => (vendor === NO_VENDOR_NAME ? t(vendor) : vendor);
 
 export function rowOf(v: DocView, status: DocRow["status"] = "open"): DocRow {
   const f = v.flat;
@@ -673,7 +774,7 @@ export function rowOf(v: DocView, status: DocRow["status"] = "open"): DocRow {
   const chf = cur === "EUR" ? total * FX_EUR_CHF : total;
   return {
     id: v.rec.id,
-    vendor: f.name ?? "No vendor name",
+    vendor: f.name ?? NO_VENDOR_NAME,
     vid: v.vendor ? vendorId(v.vendor.vendor_key) : null,
     number: f.number ?? "—",
     cur,
@@ -686,6 +787,7 @@ export function rowOf(v: DocView, status: DocRow["status"] = "open"): DocRow {
     risks: risksOf(v, dueDays, chf, total, cur),
     ds: {
       issue: reasonOf(v),
+      issueMsg: reasonMsg(v),
       modelSaid: v.modelWrong ? v.rec.modelDisp : null,
       noTotal: f.total == null,
       due: f.due_on,

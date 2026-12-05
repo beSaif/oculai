@@ -1,0 +1,163 @@
+import type { Messages } from "./types";
+
+/** The accuracy screen (`src/components/accuracy/*`), plus the failing check names it lists. */
+const accuracy: Messages = {
+  de: {
+    "How good is the machine?": "Wie gut ist die Maschine?",
+    "Measured on the {count}, where the right answer is known. 82 of them were kept out of fine-tuning; their numbers are the honest estimate for new invoices.":
+      "Gemessen an den {count}, bei denen die richtige Antwort bekannt ist. 82 davon wurden vom Fine-Tuning ausgenommen; ihre Werte sind die ehrliche Schätzung für neue Rechnungen.",
+    "400 train invoices": "400 Trainingsrechnungen",
+    "Kaggle leaderboard score": "Kaggle-Leaderboard-Punktzahl",
+    "Public leaderboard, 200 test invoices": "Öffentliches Leaderboard, 200 Testrechnungen",
+    "Loading evaluation results": "Auswertung wird geladen",
+    // headline
+    "Decision accuracy, held-out invoices": "Genauigkeit der Entscheide, zurückgehaltene Rechnungen",
+    "{c} of {n} never seen in fine-tuning. On all {all} train invoices: {allC} of {all} ({pct}).":
+      "{c} von {n}, nie im Fine-Tuning gesehen. Auf allen {all} Trainingsrechnungen: {allC} von {all} ({pct}).",
+    "False pays, the costly error": "Falsche Zahlungen, der teure Fehler",
+    "of {n} invoices that should not be paid ({pct}). Held-out: {h} of {hn}.":
+      "von {n} Rechnungen, die nicht bezahlt werden sollten ({pct}). Zurückgehalten: {h} von {hn}.",
+    "False blocks, the cheap error": "Falsche Sperren, der günstige Fehler",
+    "of {n} good invoices held back ({pct}). Held-out: {h} of {hn}.": "von {n} korrekten Rechnungen zurückgehalten ({pct}). Zurückgehalten: {h} von {hn}.",
+    // matrix
+    "Where it is right and wrong": "Wo sie richtig und falsch liegt",
+    "All {n} train invoices": "Alle {n} Trainingsrechnungen",
+    "Confusion matrix of the known answer against the model’s decision": "Konfusionsmatrix der bekannten Antwort gegen den Entscheid des Modells",
+    "Model said Pay": "Modell sagte Zahlen",
+    "Model said Don’t pay": "Modell sagte Nicht zahlen",
+    "Truth: Pay": "Wahrheit: Zahlen",
+    "Truth: Don’t pay": "Wahrheit: Nicht zahlen",
+    "Correctly paid": "Korrekt bezahlt",
+    "False block, {pct}": "Falsche Sperre, {pct}",
+    "False pay, {pct}": "Falsche Zahlung, {pct}",
+    "Correctly stopped": "Korrekt gestoppt",
+    "Every wrong decision": "Jeder falsche Entscheid",
+    "Model said {model}, truth is {truth}": "Modell sagte {model}, richtig ist {truth}",
+    "held-out": "zurückgehalten",
+    "seen in fine-tuning": "im Fine-Tuning gesehen",
+    "None.": "Keine.",
+    // checks
+    "What the database checks catch on their own": "Was die Datenbankprüfungen allein erkennen",
+    "The deterministic checks, run on the values the model read, without the model’s decision. They are the part a person can verify line by line.":
+      "Die deterministischen Prüfungen, angewandt auf die vom Modell gelesenen Werte, ohne dessen Entscheid. Diesen Teil kann ein Mensch Zeile für Zeile nachprüfen.",
+    "of {n} refused invoices stopped by a check": "von {n} abgelehnten Rechnungen durch eine Prüfung gestoppt",
+    "refused, but pass every check: only the model stops them": "abgelehnt, bestehen aber jede Prüfung: nur das Modell stoppt sie",
+    "of {n} good invoices a check would block": "von {n} korrekten Rechnungen würde eine Prüfung sperren",
+    "Refused invoices, by the main reason": "Abgelehnte Rechnungen nach Hauptgrund",
+    // per field
+    "Field extraction, exact match": "Feldextraktion, exakte Übereinstimmung",
+    "below 95%, worth a closer look": "unter 95 %, genauer ansehen",
+    "Exact-match rate per extracted field, held-out and all train invoices":
+      "Rate exakter Übereinstimmung pro extrahiertem Feld, zurückgehaltene und alle Trainingsrechnungen",
+    Field: "Feld",
+    "Held-out ({n})": "Zurückgehalten ({n})",
+    "All train ({n})": "Alle Trainingsdaten ({n})",
+    "Every field right": "Alle Felder richtig",
+    "Exact match after normalising: dates to ISO, amounts to two decimals, IBAN without spaces. A field the invoice does not have counts as right when the model also leaves it empty.":
+      "Exakte Übereinstimmung nach Normalisierung: Datum als ISO, Beträge mit zwei Dezimalstellen, IBAN ohne Leerzeichen. Ein Feld, das die Rechnung nicht hat, gilt als richtig, wenn das Modell es ebenfalls leer lässt.",
+    // submission
+    "Test set submission": "Einreichung Testdaten",
+    "The same pipeline answered the {n} test invoices: {pay}, {notPay}. Those answers are what the Inbox shows on the test set and what was submitted ({file}).":
+      "Dieselbe Pipeline beantwortete die {n} Testrechnungen: {pay}, {notPay}. Diese Antworten zeigt der Eingang für die Testdaten, und sie wurden eingereicht ({file}).",
+    "{n} Pay": "{n} Zahlen",
+    "{n} Don’t pay": "{n} Nicht zahlen",
+    "Computed in the browser from {train} (truth and model answer per invoice) and the 82 held-out ids in {csv}. 318 of the 400 train invoices were used to fine-tune the model, so read the held-out column first.":
+      "Im Browser berechnet aus {train} (Wahrheit und Modellantwort pro Rechnung) und den 82 zurückgehaltenen IDs in {csv}. 318 der 400 Trainingsrechnungen dienten dem Fine-Tuning, lesen Sie also zuerst die Spalte «Zurückgehalten».",
+    "Open the train inbox": "Eingang mit Trainingsdaten öffnen",
+    // failing checks (runChecks labels), as listed under "Refused invoices, by the main reason"
+    "Vendor not found": "Lieferant nicht gefunden",
+    "On the blacklist": "Auf der schwarzen Liste",
+    "Name is on the blacklist": "Name auf der schwarzen Liste",
+    "IBAN missing": "IBAN fehlt",
+    "IBAN is invalid": "IBAN ungültig",
+    "IBAN differs from the one on file": "IBAN weicht von der hinterlegten ab",
+    "Payment reference is invalid": "Zahlungsreferenz ungültig",
+    "QR reference missing": "QR-Referenz fehlt",
+    "Reference doesn't fit the IBAN": "Referenz passt nicht zur IBAN",
+    "Already paid": "Bereits bezahlt",
+    "Number and total missing": "Nummer und Total fehlen",
+    "Total missing": "Total fehlt",
+    "Invoice number missing": "Rechnungsnummer fehlt",
+    "Due before it was issued": "Fällig vor dem Ausstellungsdatum",
+    "Total is below the subtotal": "Total unter der Zwischensumme",
+    "Total is too high for the subtotal": "Total zu hoch für die Zwischensumme",
+    "Total doesn't match the printed VAT": "Total passt nicht zur ausgewiesenen MWST",
+  },
+  fr: {
+    "How good is the machine?": "Quelle est la qualité de la machine ?",
+    "Measured on the {count}, where the right answer is known. 82 of them were kept out of fine-tuning; their numbers are the honest estimate for new invoices.":
+      "Mesuré sur les {count}, dont la bonne réponse est connue. 82 d’entre elles ont été exclues du fine-tuning ; leurs chiffres sont l’estimation honnête pour de nouvelles factures.",
+    "400 train invoices": "400 factures d’entraînement",
+    "Kaggle leaderboard score": "Score au classement Kaggle",
+    "Public leaderboard, 200 test invoices": "Classement public, 200 factures de test",
+    "Loading evaluation results": "Chargement des résultats d’évaluation",
+    "Decision accuracy, held-out invoices": "Précision des décisions, factures réservées",
+    "{c} of {n} never seen in fine-tuning. On all {all} train invoices: {allC} of {all} ({pct}).":
+      "{c} sur {n}, jamais vues pendant le fine-tuning. Sur les {all} factures d’entraînement : {allC} sur {all} ({pct}).",
+    "False pays, the costly error": "Faux paiements, l’erreur coûteuse",
+    "of {n} invoices that should not be paid ({pct}). Held-out: {h} of {hn}.":
+      "sur {n} factures à ne pas payer ({pct}). Réservées : {h} sur {hn}.",
+    "False blocks, the cheap error": "Faux blocages, l’erreur bon marché",
+    "of {n} good invoices held back ({pct}). Held-out: {h} of {hn}.": "sur {n} factures correctes retenues ({pct}). Réservées : {h} sur {hn}.",
+    "Where it is right and wrong": "Où elle a raison et où elle se trompe",
+    "All {n} train invoices": "Les {n} factures d’entraînement",
+    "Confusion matrix of the known answer against the model’s decision": "Matrice de confusion de la réponse connue face à la décision du modèle",
+    "Model said Pay": "Modèle : Payer",
+    "Model said Don’t pay": "Modèle : Ne pas payer",
+    "Truth: Pay": "Vérité : Payer",
+    "Truth: Don’t pay": "Vérité : Ne pas payer",
+    "Correctly paid": "Payées à raison",
+    "False block, {pct}": "Faux blocage, {pct}",
+    "False pay, {pct}": "Faux paiement, {pct}",
+    "Correctly stopped": "Arrêtées à raison",
+    "Every wrong decision": "Toutes les décisions erronées",
+    "Model said {model}, truth is {truth}": "Le modèle a dit {model}, la vérité est {truth}",
+    "held-out": "réservée",
+    "seen in fine-tuning": "vue pendant le fine-tuning",
+    "None.": "Aucune.",
+    "What the database checks catch on their own": "Ce que les contrôles de la base détectent seuls",
+    "The deterministic checks, run on the values the model read, without the model’s decision. They are the part a person can verify line by line.":
+      "Les contrôles déterministes, appliqués aux valeurs lues par le modèle, sans sa décision. C’est la partie qu’une personne peut vérifier ligne par ligne.",
+    "of {n} refused invoices stopped by a check": "sur {n} factures refusées arrêtées par un contrôle",
+    "refused, but pass every check: only the model stops them": "refusées, mais passent tous les contrôles : seul le modèle les arrête",
+    "of {n} good invoices a check would block": "sur {n} factures correctes qu’un contrôle bloquerait",
+    "Refused invoices, by the main reason": "Factures refusées, par motif principal",
+    "Field extraction, exact match": "Extraction des champs, correspondance exacte",
+    "below 95%, worth a closer look": "sous 95 %, à examiner de plus près",
+    "Exact-match rate per extracted field, held-out and all train invoices":
+      "Taux de correspondance exacte par champ extrait, factures réservées et toutes les factures d’entraînement",
+    Field: "Champ",
+    "Held-out ({n})": "Réservées ({n})",
+    "All train ({n})": "Tout l’entraînement ({n})",
+    "Every field right": "Tous les champs justes",
+    "Exact match after normalising: dates to ISO, amounts to two decimals, IBAN without spaces. A field the invoice does not have counts as right when the model also leaves it empty.":
+      "Correspondance exacte après normalisation : dates en ISO, montants à deux décimales, IBAN sans espaces. Un champ absent de la facture compte comme juste si le modèle le laisse aussi vide.",
+    "Test set submission": "Soumission des données de test",
+    "The same pipeline answered the {n} test invoices: {pay}, {notPay}. Those answers are what the Inbox shows on the test set and what was submitted ({file}).":
+      "Le même pipeline a répondu aux {n} factures de test : {pay}, {notPay}. Ce sont ces réponses que la boîte de réception affiche pour les données de test et qui ont été soumises ({file}).",
+    "{n} Pay": "{n} Payer",
+    "{n} Don’t pay": "{n} Ne pas payer",
+    "Computed in the browser from {train} (truth and model answer per invoice) and the 82 held-out ids in {csv}. 318 of the 400 train invoices were used to fine-tune the model, so read the held-out column first.":
+      "Calculé dans le navigateur à partir de {train} (vérité et réponse du modèle par facture) et des 82 identifiants réservés dans {csv}. 318 des 400 factures d’entraînement ont servi au fine-tuning : lisez d’abord la colonne « Réservées ».",
+    "Open the train inbox": "Ouvrir la boîte de réception d’entraînement",
+    "Vendor not found": "Fournisseur introuvable",
+    "On the blacklist": "Sur liste noire",
+    "Name is on the blacklist": "Nom sur liste noire",
+    "IBAN missing": "IBAN manquant",
+    "IBAN is invalid": "IBAN invalide",
+    "IBAN differs from the one on file": "IBAN différent de celui enregistré",
+    "Payment reference is invalid": "Référence de paiement invalide",
+    "QR reference missing": "Référence QR manquante",
+    "Reference doesn't fit the IBAN": "Référence incompatible avec l’IBAN",
+    "Already paid": "Déjà payée",
+    "Number and total missing": "Numéro et total manquants",
+    "Total missing": "Total manquant",
+    "Invoice number missing": "Numéro de facture manquant",
+    "Due before it was issued": "Échéance avant l’émission",
+    "Total is below the subtotal": "Total inférieur au sous-total",
+    "Total is too high for the subtotal": "Total trop élevé pour le sous-total",
+    "Total doesn't match the printed VAT": "Total incohérent avec la TVA imprimée",
+  },
+};
+
+export default accuracy;

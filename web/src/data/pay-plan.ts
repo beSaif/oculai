@@ -1,4 +1,4 @@
-import { docsOf, reasonOf, viewOf, type DocView } from "@/lib/dataset";
+import { docsOf, reasonMsg, reasonOf, viewOf, type DocView, type Msg } from "@/lib/dataset";
 import type { Currency } from "@/lib/types";
 
 /**
@@ -22,6 +22,8 @@ export interface PlanInvoice {
   /** What the checks said. */
   d: "pay" | "stop";
   why: string;
+  /** `why` as a template, to show in the reader's language with `say(whyMsg, t)`. */
+  whyMsg: Msg;
 }
 
 /** December due dates, with the amount and decision each slot looks for. */
@@ -57,7 +59,7 @@ function pickInvoices(): PlanInvoice[] {
     if (!best) continue;
     used.add(best.rec.id);
     const f = best.flat;
-    out.push({ id: best.rec.id, v: f.name!, no: f.number!, due: s.due, cur: f.currency as Currency, amt: Number(f.total), d: s.d, why: reasonOf(best) });
+    out.push({ id: best.rec.id, v: f.name!, no: f.number!, due: s.due, cur: f.currency as Currency, amt: Number(f.total), d: s.d, why: reasonOf(best), whyMsg: reasonMsg(best) });
   }
   return out;
 }

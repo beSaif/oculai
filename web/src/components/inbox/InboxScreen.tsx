@@ -13,6 +13,7 @@ import { RISE, ReleaseDialog, Toast, type ToastState } from "./InboxOverlays";
 import { setInboxOrder } from "@/lib/inbox-order";
 import { RiskLegend } from "@/components/risk/RiskVisuals";
 import { groupByVendor, InvoiceTable, type InboxRow, type Sort, type SortKey } from "./InvoiceTable";
+import { useT, type T } from "@/lib/i18n";
 
 type View = "normal" | "empty" | "loading" | "error";
 const VIEWS: View[] = ["normal", "empty", "loading", "error"];
@@ -28,11 +29,13 @@ const BTN_S_SM =
   "btn-s inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#d4d4d4] bg-surface px-3.5 text-sm font-medium text-body";
 const LINK_BTN =
   "min-h-9 border-0 bg-transparent px-1 text-sm font-medium text-ink hover:text-black hover:underline";
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const payments = (t: T, n: number) => (n === 1 ? t("1 payment") : t("{n} payments", { n }));
+const rowsText = (t: T, n: number) => (n === 1 ? t("1 row") : t("{n} rows", { n }));
 const desc = (a: string, b: string) => (a < b ? 1 : a > b ? -1 : 0);
 
 /** The invoice inbox (Queue.dc.html). */
 export function InboxScreen() {
+  const t = useT();
   const params = useSearchParams();
   const raw = params.get("view") as View | null;
   const propView: View = raw && VIEWS.includes(raw) ? raw : "normal";
@@ -112,10 +115,15 @@ export function InboxScreen() {
   const releasable = selected.filter((x) => x.status === "open" && x.decision === "pay" && !x.failed);
   const canRelease = selCount > 0 && releasable.length === selCount;
   const why: string[] = [];
-  if (needDecision) why.push(`${needDecision} selected ${needDecision === 1 ? "needs" : "need"} a decision first`);
+  if (needDecision)
+    why.push(needDecision === 1 ? t("1 selected needs a decision first") : t("{n} selected need a decision first", { n: needDecision }));
   if (failedPay)
-    why.push(`${failedPay} selected ${failedPay === 1 ? "has" : "have"} a failed check, release from the invoice page`);
-  if (alreadyReleased) why.push(`${alreadyReleased} already released`);
+    why.push(
+      failedPay === 1
+        ? t("1 selected has a failed check, release from the invoice page")
+        : t("{n} selected have a failed check, release from the invoice page", { n: failedPay }),
+    );
+  if (alreadyReleased) why.push(t("{n} already released", { n: alreadyReleased }));
   const relTotal = releasable.reduce((s, x) => s + x.chf, 0);
 
   const doRelease = () => {
@@ -125,7 +133,7 @@ export function InboxScreen() {
     setSel({});
     setConfirm(false);
     const at = new Date().toTimeString().slice(0, 5);
-    showToast(`Released ${plural(n, "payment", "payments")} · CHF ${fmt(relTotal)} · ${at}`, () => {
+    showToast(t("Released {payments} · CHF {amount} · {time}", { payments: payments(t, n), amount: fmt(relTotal), time: at }), () => {
       ids.forEach((id) => datasetActions.decide(id, null));
       setToast(null);
     });
@@ -148,14 +156,14 @@ export function InboxScreen() {
     } catch {
       // Download blocked: the toast still confirms the export.
     }
-    showToast(`Exported ${plural(selCount, "row", "rows")} to ${CSV_FILE}`);
+    showToast(t("Exported {rows} to {file}", { rows: rowsText(t, selCount), file: CSV_FILE }));
   };
 
 
   // What the assistant sees of this screen, and what it may change on it.
   useAssistantScreen({
     id: "inbox",
-    label: `Inbox · ${tabs.find(([k]) => k === tabNow)?.[1] ?? "All"}${query ? ` · “${q.trim()}”` : ""} · ${plural(list.length, "row", "rows")}`,
+    label: `${t("Inbox")} · ${t(tabs.find(([k]) => k === tabNow)?.[1] ?? "All")}${query ? ` · “${q.trim()}”` : ""} · ${rowsText(t, list.length)}`,
     snapshot: () => ({
       view,
       data_set: source,
@@ -191,13 +199,13 @@ export function InboxScreen() {
       <main className="mx-auto box-border flex max-w-[1520px] flex-col gap-4 px-8 pt-6 pb-12 max-[720px]:p-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">Inbox</h1>
+            <h1 className="m-0 text-[28px] leading-9 font-medium text-ink">{t("Inbox")}</h1>
           </div>
         </div>
 
-        <section aria-label="Invoices" className="rounded-lg border border-[rgba(23,23,23,0.10)] bg-surface">
+        <section aria-label={t("Invoices")} className="rounded-lg border border-[rgba(23,23,23,0.10)] bg-surface">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[rgba(23,23,23,0.10)] px-3 max-[720px]:pb-3">
-          <div role="group" aria-label="Saved views" className="flex flex-wrap gap-x-1">
+          <div role="group" aria-label={t("Saved views")} className="flex flex-wrap gap-x-1">
             {tabs.map(([key, label]) => {
               const on = tabNow === key;
               return (
@@ -213,7 +221,7 @@ export function InboxScreen() {
                     on ? "text-ink shadow-[inset_0_-2px_0_#171717]" : "text-muted"
                   }`}
                 >
-                  {label}
+                  {t(label)}
                   <span
                     className={`num box-border inline-flex h-5 min-w-5 items-center justify-center rounded-lg px-1.5 text-xs font-medium ${
                       on ? "bg-ink text-white" : "bg-hover text-body"
@@ -233,11 +241,11 @@ export function InboxScreen() {
                 grouped ? "border-ink bg-ink text-white" : "btn-s border-[#d4d4d4] bg-surface text-body"
               }`}
             >
-              Group by vendor
+              {t("Group by vendor")}
             </button>
             <div className="relative w-[300px] max-w-full">
               <label htmlFor="q" className="absolute size-px overflow-hidden [clip:rect(0_0_0_0)]">
-                Search
+                {t("Search")}
               </label>
               <Search stroke="#525252" className="absolute top-2.5 left-3" />
               <input
@@ -245,7 +253,7 @@ export function InboxScreen() {
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search vendor, number or amount"
+                placeholder={t("Search vendor, number or amount")}
                 autoComplete="off"
                 className="box-border h-9 w-full rounded-lg border border-[#d4d4d4] bg-surface pr-3 pl-9 text-sm text-ink"
               />
@@ -255,10 +263,10 @@ export function InboxScreen() {
           {anySelected && (
             <div
               role="region"
-              aria-label="Bulk actions"
+              aria-label={t("Bulk actions")}
               className={`${RISE} starting:translate-y-2 mx-4 mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover py-2.5 pr-3 pl-4`}
             >
-              <span className="num text-sm font-medium text-ink">{selCount} selected</span>
+              <span className="num text-sm font-medium text-ink">{t("{n} selected", { n: selCount })}</span>
               <span aria-hidden="true" className="h-5 w-px bg-[rgba(23,23,23,0.16)]" />
               <button
                 type="button"
@@ -272,17 +280,17 @@ export function InboxScreen() {
                 }`}
               >
                 <Check />
-                Release {plural(selCount, "payment", "payments")}
+                {selCount === 1 ? t("Release 1 payment") : t("Release {n} payments", { n: selCount })}
               </button>
               <button type="button" onClick={exportCsv} className={BTN_S_SM}>
                 <Download />
-                Export CSV
+                {t("Export CSV")}
               </button>
               <span id="rel-why" className="text-[13px] leading-5 text-review">
                 {canRelease ? "" : why.join(" · ")}
               </span>
               <button type="button" onClick={() => setSel({})} className={`${LINK_BTN} ml-auto`}>
-                Clear selection
+                {t("Clear selection")}
               </button>
             </div>
           )}
@@ -291,13 +299,14 @@ export function InboxScreen() {
             <div role="alert" className="m-4 flex flex-wrap items-start gap-4 border border-stop-line bg-stop-bg p-6">
               <DbOff size={20} stroke="#b42318" className="mt-0.5 flex-none" />
               <div className="min-w-0 flex-[1_1_420px]">
-                <h2 className="m-0 text-base leading-6 font-medium text-ink">Can’t reach the company database</h2>
+                <h2 className="m-0 text-base leading-6 font-medium text-ink">{t("Can’t reach the company database")}</h2>
                 <p className="m-0 mt-1 max-w-[680px] text-sm leading-[22px] text-body">
-                  Invoices are still being read, but the checks against vendor master, bank details, past payments and
-                  purchase orders can’t run. Decisions are paused, so nothing is released on a partial check.
+                  {t(
+                    "Invoices are still being read, but the checks against vendor master, bank details, past payments and purchase orders can’t run. Decisions are paused, so nothing is released on a partial check.",
+                  )}
                 </p>
                 <p className="mono m-0 mt-2 text-xs leading-[18px] text-muted">
-                  erp-db-01.internal:5432 · connection refused · last good sync 09:31:12
+                  erp-db-01.internal:5432 · {t("connection refused")} · {t("last good sync {time}", { time: "09:31:12" })}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   <button
@@ -309,14 +318,14 @@ export function InboxScreen() {
                     className="btn-p inline-flex min-h-11 items-center gap-2 rounded-lg border-0 bg-ink px-5 text-sm font-medium text-white"
                   >
                     <Retry />
-                    Retry
+                    {t("Retry")}
                   </button>
                   <button
                     type="button"
-                    onClick={() => showToast("IT on-call notified · ticket OPS-4412")}
+                    onClick={() => showToast(t("IT on-call notified · ticket {ticket}", { ticket: "OPS-4412" }))}
                     className="btn-s min-h-11 rounded-lg border border-[#d4d4d4] bg-surface px-5 text-sm font-medium text-body"
                   >
-                    Tell IT
+                    {t("Tell IT")}
                   </button>
                 </div>
               </div>
@@ -326,16 +335,16 @@ export function InboxScreen() {
           {view === "empty" && (
             <div className="flex flex-col items-center gap-2 px-6 pt-16 pb-[72px] text-center">
               <InboxTray size={40} stroke="#166534" />
-              <h2 className="m-0 mt-2 text-xl leading-7 font-medium text-ink">Inbox zero</h2>
+              <h2 className="m-0 mt-2 text-xl leading-7 font-medium text-ink">{t("Inbox zero")}</h2>
               <p className="m-0 max-w-[460px] text-sm leading-[22px] text-muted">
-                Every invoice has a decision.
+                {t("Every invoice has a decision.")}
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-3">
                 <Link
                   href={routes.audit}
                   className="btn-s box-border inline-flex min-h-11 items-center rounded-lg border border-[#d4d4d4] bg-surface px-5 text-sm font-medium text-body no-underline"
                 >
-                  See today’s audit log
+                  {t("See today’s audit log")}
                 </Link>
               </div>
             </div>
@@ -353,10 +362,10 @@ export function InboxScreen() {
               {view === "normal" && rows.length === 0 && (
                 <div role="status" className="border-t border-[rgba(23,23,23,0.06)] px-6 py-12 text-center">
                   <p className="m-0 text-base leading-6 font-medium text-ink">
-                    {filtersActive ? "No invoices match." : TAB_EMPTY[tabNow]}
+                    {filtersActive ? t("No invoices match.") : t(TAB_EMPTY[tabNow])}
                   </p>
                   <p className="m-0 mt-1 text-sm leading-5 text-muted">
-                    {filtersActive ? "Try a shorter search." : "Switch views, or change the data set in Settings."}
+                    {filtersActive ? t("Try a shorter search.") : t("Switch views, or change the data set in Settings.")}
                   </p>
                   {filtersActive && (
                     <button
@@ -364,7 +373,7 @@ export function InboxScreen() {
                       onClick={() => setQ("")}
                       className="btn-s mt-4 min-h-9 rounded-lg border border-[#d4d4d4] bg-surface px-4 text-sm font-medium text-body"
                     >
-                      Clear search
+                      {t("Clear search")}
                     </button>
                   )}
                 </div>

@@ -1,16 +1,19 @@
 "use client";
 
-import { DOC_FIELDS, findDoc, parseField, reasonOf, showField, sourceLabel, vendorId, viewOf, type DocCheckKey, type DocField, type DocRow, type DocView } from "@/lib/dataset";
+import { DOC_FIELDS, findDoc, parseField, reasonMsg, say, showField, sourceLabel, vendorId, viewOf, type DocCheckKey, type DocField, type DocRow, type DocView } from "@/lib/dataset";
 import { datasetActions, getDataset, rowsOf, statusOf, type DocDecision, type LogEvent } from "@/lib/dataset-store";
 import { FIELD_KEYS, PAGES, type PageName } from "@/lib/assistant/tool-defs";
 import type { ToolCall } from "@/lib/assistant/protocol";
 import { dmy, fmt } from "@/lib/format";
+import { getLocale, translate, type Vars } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { currentScreen, pageName, rowById, whenScreen } from "./screen";
 
 /* Everything here runs in the browser, on the same state the screens use. The model
  * only chooses a tool and its arguments: which invoices exist, what the recommendation
- * is, whether something goes against it and what the rules allow is decided here. */
+ * is, whether something goes against it and what the rules allow is decided here.
+ * Text the user reads (step labels, cards, tell_user, labels and details in results) is written
+ * in the interface language; instructions meant only for the model stay in English. */
 
 export interface ToolEnv {
   push: (href: string) => void;
@@ -46,6 +49,17 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const fail = (message: string, label = message): ToolOutput => ({ ok: false, label, result: { error: message } });
 const FIELD_LABEL = Object.fromEntries(DOC_FIELDS.map((f) => [f.k, f.label])) as Record<DocField, string>;
+/** English → the interface language, at the moment the text is produced. */
+const tr = (en: string, vars?: Vars) => translate(getLocale(), en, vars);
+/** The data set's name in the interface language ("Train set"). */
+const setName = (s: Parameters<typeof sourceLabel>[0]) => tr(sourceLabel(s));
+/** A field's name inside a sentence: lower case in English and French (keeping IBAN, UID), as is in German. */
+function fieldWord(k: DocField): string {
+  const label = tr(FIELD_LABEL[k]);
+  const locale = getLocale();
+  if (locale === "de" || /^[A-Z]{2,}$/.test(label)) return label;
+  return locale === "en" ? label.toLowerCase() : label.charAt(0).toLowerCase() + label.slice(1);
+}
 const isField = (k: string): k is DocField => (FIELD_KEYS as readonly string[]).includes(k);
 
 /* ---------- finding an invoice ---------- */
@@ -94,9 +108,9 @@ function viewById(id: string): DocView | null {
 }
 
 const nameOf = (x: DocRow) => `${x.vendor} · ${x.number}`;
-const amountOf = (x: DocRow) => (x.ds.noTotal ? "no total" : `${x.cur} ${fmt(x.total)}`);
+const amountOf = (x: DocRow) => (x.ds.noTotal ? tr("no total") : `${x.cur} ${fmt(x.total)}`);
 const unknownInvoice = (ref: unknown) =>
-  fail(`No invoice matches "${str(ref) || "(none given)"}" in the ${sourceLabel(getDataset().source).toLowerCase()}. Use find_invoices to look it up, or ask_user which invoice they mean. Never guess an id.`, "Couldn’t find that invoice");
+  fail(`No invoice matches "${str(ref) || "(none given)"}" in the ${sourceLabel(getDataset().source).toLowerCase()}. Use find_invoices to look it up, or ask_user which invoice they mean. Never guess an id.`, tr("Couldn’t find that invoice"));
 
 /* ---------- read ---------- */
 
@@ -106,7 +120,7 @@ function invoiceFacts(row: DocRow, v: DocView) {
   const others = matches(row.vendor).filter((x) => x.id !== row.id);
   return {
     invoice_id: row.id,
-    data_set: sourceLabel(v.split),
+    data_set: setName(v.split),
     vendor: row.vendor,
     vendor_id: v.vendor ? vendorId(v.vendor.vendor_key) : "not in the company database",
     number: row.number,
@@ -115,15 +129,13 @@ function invoiceFacts(row: DocRow, v: DocView) {
     due_date: v.flat.due_on ? dmy(v.flat.due_on) : null,
     pages: v.rec.pages,
     recommendation: v.decision,
-    recommendation_reason: reasonOf(v),
-    recommendation_source: v.rechecked
-      ? "the checks, re-run after a correction"
-      : train
-        ? "the known right answer (train set)"
-        : "the model's answer (test set, no known answer)",
+    recommendation_reason: say(reasonMsg(v), tr),
+    recommendation_source: tr(
+      v.rechecked ? "the checks, re-run after a correction" : train ? "the known right answer (train set)" : "the model's answer (test set, no known answer)",
+    ),
     ...(train ? { model_said: v.rec.modelDisp, model_wrong: v.modelWrong } : {}),
     status: statusOf(S, row.id),
-    checks: v.checks.map((c) => ({ check: c.key, label: c.label, result: c.st, detail: c.detail })),
+    checks: v.checks.map((c) => ({ check: c.key, label: tr(c.label), result: c.st, detail: say(c.detailMsg, tr) })),
     risk: {
       score: row.risks.score,
       band: row.risks.band,
@@ -147,9 +159,13 @@ function invoiceFacts(row: DocRow, v: DocView) {
 }
 
 function describe(e: LogEvent): string {
-  if (e.kind === "edit") return `corrected ${FIELD_LABEL[e.k].toLowerCase()} from ${showField(e.k, e.from)} to ${showField(e.k, e.to)}`;
-  if (e.kind === "decide") return `${e.dec}${e.against ? " against the recommendation" : ""}`;
-  return "reopened";
+  if (e.kind === "edit") return tr("corrected {field} from {from} to {to}", { field: fieldWord(e.k), from: showField(e.k, e.from), to: showField(e.k, e.to) });
+  if (e.kind === "decide") {
+    const blocked = e.dec === "blocked";
+    if (e.against) return tr(blocked ? "blocked against the recommendation" : "released against the recommendation");
+    return tr(blocked ? "blocked" : "released");
+  }
+  return tr("reopened");
 }
 
 function findInvoices(a: Record<string, unknown>): ToolOutput {
@@ -171,19 +187,22 @@ function findInvoices(a: Record<string, unknown>): ToolOutput {
     vendor: x.vendor,
     number: x.number,
     amount: amountOf(x),
-    due: x.ds.due ? dmy(x.ds.due) : "no due date",
+    due: x.ds.due ? dmy(x.ds.due) : tr("no due date"),
     recommendation: x.decision,
     status: x.status,
-    issue: x.ds.issue,
+    issue: say(x.ds.issueMsg, tr),
     ...(x.ds.modelSaid ? { model_said: x.ds.modelSaid } : {}),
   }));
   const count = (d: string) => rows.filter((x) => x.decision === d).length;
   return {
     ok: true,
-    label: `Looked through the ${sourceLabel(S.source).toLowerCase()} · ${rows.length} ${rows.length === 1 ? "match" : "matches"}`,
+    label:
+      rows.length === 1
+        ? tr(S.source === "train" ? "Looked through the train set · 1 match" : "Looked through the test set · 1 match")
+        : tr(S.source === "train" ? "Looked through the train set · {n} matches" : "Looked through the test set · {n} matches", { n: rows.length }),
     list: shown.map((r) => ({ id: r.invoice_id, vendor: r.vendor, number: r.number, amount: r.amount, due: r.due, rec: r.recommendation === "pay" ? "pay" : "not_pay", status: r.status, issue: r.issue })),
     result: {
-      data_set: sourceLabel(S.source),
+      data_set: setName(S.source),
       count: rows.length,
       pay: count("pay"),
       not_pay: count("not_pay"),
@@ -208,7 +227,7 @@ function searchAudit(a: Record<string, unknown>): ToolOutput {
     .reverse();
   return {
     ok: true,
-    label: `Searched this session’s log · ${all.length} ${all.length === 1 ? "entry" : "entries"}`,
+    label: all.length === 1 ? tr("Searched this session’s log · 1 entry") : tr("Searched this session’s log · {n} entries", { n: all.length }),
     result: { count: all.length, note: "Only what was done in this session is logged.", newest_first: all.slice(0, 12) },
   };
 }
@@ -246,24 +265,24 @@ function pointAt(field: DocField) {
 
 async function navigate(a: Record<string, unknown>, env: ToolEnv): Promise<ToolOutput> {
   const page = str(a.page) as PageName;
-  if (!PAGES.includes(page)) return fail(`Unknown page "${page}". Pages: ${PAGES.join(", ")}.`, "Couldn’t open that page");
+  if (!PAGES.includes(page)) return fail(`Unknown page "${page}". Pages: ${PAGES.join(", ")}.`, tr("Couldn’t open that page"));
 
   const set = str(a.data_set);
   let switched = "";
   if ((set === "train" || set === "test") && set !== getDataset().source) {
     datasetActions.setSource(set);
-    switched = ` · ${sourceLabel(set)}`;
+    switched = ` · ${setName(set)}`;
   }
 
   if (page === "invoice") {
     const inv = resolveInvoice(a.invoice_id);
     if (!inv) return unknownInvoice(a.invoice_id);
-    if (!(await openInvoice(env, inv))) return fail("The page did not open in time.", "Couldn’t open the page");
-    return { ok: true, label: `Opened ${nameOf(inv)}`, result: { ok: true, now_showing: nameOf(inv), invoice_id: inv.id } };
+    if (!(await openInvoice(env, inv))) return fail("The page did not open in time.", tr("Couldn’t open the page"));
+    return { ok: true, label: tr("Opened {name}", { name: nameOf(inv) }), result: { ok: true, now_showing: nameOf(inv), invoice_id: inv.id } };
   }
 
   const href = STATIC_ROUTES[page];
-  if (!(await go(env, href))) return fail("The page did not open in time.", "Couldn’t open the page");
+  if (!(await go(env, href))) return fail("The page did not open in time.", tr("Couldn’t open the page"));
 
   if (page === "inbox") {
     const reg = await whenScreen("inbox");
@@ -276,39 +295,45 @@ async function navigate(a: Record<string, unknown>, env: ToolEnv): Promise<ToolO
       await sleep(120);
     }
     const now = currentScreen();
-    const label = now?.id === "inbox" ? `Showing ${now.label}` : `Opened Inbox${switched}`;
-    return { ok: true, label, result: { ok: true, data_set: sourceLabel(getDataset().source), now_showing: now?.label ?? "Inbox", state: now?.snapshot() } };
+    const label = now?.id === "inbox" ? tr("Showing {view}", { view: tr(now.label) }) : tr("Opened {page}", { page: tr("Inbox") }) + switched;
+    return { ok: true, label, result: { ok: true, data_set: setName(getDataset().source), now_showing: now?.id === "inbox" ? tr(now.label) : tr("Inbox"), state: now?.snapshot() } };
   }
-  return { ok: true, label: `Opened ${pageName(href)}${switched}`, result: { ok: true, data_set: sourceLabel(getDataset().source), now_showing: pageName(href) } };
+  const shown = tr(pageName(href));
+  return { ok: true, label: tr("Opened {page}", { page: shown }) + switched, result: { ok: true, data_set: setName(getDataset().source), now_showing: shown } };
 }
 
 async function showOnInvoice(a: Record<string, unknown>, env: ToolEnv): Promise<ToolOutput> {
   const inv = resolveInvoice(a.invoice_id);
-  if (!inv) return a.invoice_id ? unknownInvoice(a.invoice_id) : fail("No invoice is open. Pass invoice_id.", "No invoice is open");
-  if (!(await openInvoice(env, inv))) return fail("The invoice page did not open in time.", "Couldn’t open the invoice");
+  if (!inv) return a.invoice_id ? unknownInvoice(a.invoice_id) : fail("No invoice is open. Pass invoice_id.", tr("No invoice is open"));
+  if (!(await openInvoice(env, inv))) return fail("The invoice page did not open in time.", tr("Couldn’t open the invoice"));
 
   const done: string[] = [];
+  /** `done` as the user reads it. */
+  const shown: string[] = [];
   const cmd: Record<string, unknown> = {};
   const panel = str(a.panel);
   if (panel === "checks" || panel === "fields") {
     cmd.panel = panel;
     done.push(panel === "checks" ? "checks" : "extracted fields");
+    shown.push(tr(panel === "checks" ? "checks" : "extracted fields"));
   }
   const look = str(a.document_view);
   if (look === "page" || look === "photo" || look === "standard") {
     cmd.document_view = look;
     done.push(look === "standard" ? "standardized view" : look === "photo" ? "photo" : "page as read");
+    shown.push(tr(look === "standard" ? "standardized view" : look === "photo" ? "photo" : "page as read"));
   }
   const packed = str(a.invoice_id).toLowerCase();
   const field = str(a.field) || FIELD_KEYS.find((k) => new RegExp(`\\b${k}\\b`).test(packed)) || "";
   if (field) {
-    if (!isField(field)) return fail(`Unknown field "${field}". Fields: ${FIELD_KEYS.join(", ")}.`, "Couldn’t find that field");
+    if (!isField(field)) return fail(`Unknown field "${field}". Fields: ${FIELD_KEYS.join(", ")}.`, tr("Couldn’t find that field"));
     cmd.field = field;
     done.unshift(`${FIELD_LABEL[field]} selected`);
+    shown.unshift(tr("{field} selected", { field: tr(FIELD_LABEL[field]) }));
   }
-  if (!done.length) return { ok: true, label: `Opened ${nameOf(inv)}`, result: { ok: true, now_showing: nameOf(inv) } };
+  if (!done.length) return { ok: true, label: tr("Opened {name}", { name: nameOf(inv) }), result: { ok: true, now_showing: nameOf(inv) } };
   currentScreen()?.handle?.(cmd);
-  const text = done.join(", ");
+  const text = shown.join(", ");
   return { ok: true, label: text.charAt(0).toUpperCase() + text.slice(1) + ` · ${inv.vendor}`, result: { ok: true, showing: done } };
 }
 
@@ -320,7 +345,7 @@ export async function runTool(call: ToolCall, env: ToolEnv): Promise<ToolOutput>
       const inv = resolveInvoice(a.invoice_id);
       const v = inv && viewById(inv.id);
       if (!inv || !v) return unknownInvoice(a.invoice_id);
-      return { ok: true, label: `Read ${nameOf(inv)}`, result: invoiceFacts(inv, v) };
+      return { ok: true, label: tr("Read {name}", { name: nameOf(inv) }), result: invoiceFacts(inv, v) };
     }
     case "find_invoices":
       return findInvoices(a);
@@ -331,7 +356,7 @@ export async function runTool(call: ToolCall, env: ToolEnv): Promise<ToolOutput>
     case "show_on_invoice":
       return showOnInvoice(a, env);
     default:
-      return fail(`There is no tool called "${call.name}".`, "Unknown tool");
+      return fail(`There is no tool called "${call.name}".`, tr("Unknown tool"));
   }
 }
 
@@ -372,7 +397,7 @@ const recommended = (x: DocRow): DocDecision => (x.decision === "pay" ? "release
 
 const openLeft = () => {
   const n = rowsOf(getDataset()).filter((x) => x.status === "open").length;
-  return `${n} ${n === 1 ? "invoice is" : "invoices are"} still open.`;
+  return n === 1 ? tr("1 invoice is still open.") : tr("{n} invoices are still open.", { n });
 };
 
 function planDecision(a: Record<string, unknown>): Plan {
@@ -397,16 +422,16 @@ function planDecision(a: Record<string, unknown>): Plan {
     if (open.length) return refuse(`${open.map((x) => x.id).join(", ")} ${open.length === 1 ? "is" : "are"} already open.`);
     return {
       proposal: {
-        title: invs.length === 1 ? `Reopen ${invs[0].vendor}` : `Reopen ${invs.length} invoices`,
-        rows: invs.map((x) => ({ k: nameOf(x), v: x.status === "released" ? "Released" : "Blocked" })),
-        notes: ["The decision is taken back and the invoice is open again. The reopen is logged."],
-        cta: invs.length === 1 ? "Reopen" : `Reopen ${invs.length} invoices`,
+        title: invs.length === 1 ? tr("Reopen {vendor}", { vendor: invs[0].vendor }) : tr("Reopen {n} invoices", { n: invs.length }),
+        rows: invs.map((x) => ({ k: nameOf(x), v: tr(x.status === "released" ? "Released" : "Blocked") })),
+        notes: [tr("The decision is taken back and the invoice is open again. The reopen is logged.")],
+        cta: invs.length === 1 ? tr("Reopen") : tr("Reopen {n} invoices", { n: invs.length }),
         danger: false,
       },
       show: invs.length === 1 ? { invoice: invs[0] } : undefined,
       apply: () => {
         invs.forEach((x) => datasetActions.decide(x.id, null));
-        return { approved: true, done: invs.map((x) => ({ invoice_id: x.id, outcome: "reopened" })), tell_user: `Reopened ${invs.length === 1 ? nameOf(invs[0]) : `${invs.length} invoices`}. ${openLeft()}` };
+        return { approved: true, done: invs.map((x) => ({ invoice_id: x.id, outcome: "reopened" })), tell_user: `${invs.length === 1 ? tr("Reopened {name}.", { name: nameOf(invs[0]) }) : tr("Reopened {n} invoices.", { n: invs.length })} ${openLeft()}` };
       },
     };
   }
@@ -420,22 +445,22 @@ function planDecision(a: Record<string, unknown>): Plan {
   if (against.length && invs.length > 1)
     return refuse(`${against.map((x) => `${x.id} is recommended "${x.decision}"`).join("; ")}. Going against a recommendation is done one invoice at a time.`);
 
-  const verb = action === "release" ? "Release" : "Block";
   const tone = action === "release" ? "pay" : "stop";
 
   if (invs.length > 1) {
     const total = invs.reduce((s, x) => s + x.chf, 0);
     const SHOW = 6;
+    const bulkVerb = tr(action === "release" ? "Release {n} invoices" : "Block {n} invoices", { n: invs.length });
     return {
       proposal: {
-        title: `${verb} ${invs.length} invoices`,
+        title: bulkVerb,
         rows: [
           ...invs.slice(0, SHOW).map((x) => ({ k: nameOf(x), v: amountOf(x) })),
-          ...(invs.length > SHOW ? [{ k: `and ${invs.length - SHOW} more`, v: "" }] : []),
-          { k: "Total", v: `CHF ${fmt(total)}`, tone },
+          ...(invs.length > SHOW ? [{ k: tr("and {n} more", { n: invs.length - SHOW }), v: "" }] : []),
+          { k: tr("Total"), v: `CHF ${fmt(total)}`, tone },
         ],
-        notes: [action === "release" ? "All of them are recommended Pay." : "All of them are recommended Don’t pay."],
-        cta: `${verb} ${invs.length} invoices`,
+        notes: [tr(action === "release" ? "All of them are recommended Pay." : "All of them are recommended Don’t pay.")],
+        cta: bulkVerb,
         danger: action === "block",
       },
       apply: () => {
@@ -445,7 +470,7 @@ function planDecision(a: Record<string, unknown>): Plan {
         return {
           approved: true,
           done: open.map((x) => ({ invoice_id: x.id, outcome: dec })),
-          tell_user: `${action === "release" ? "Released" : "Blocked"} ${open.length} invoices. ${openLeft()}`,
+          tell_user: `${tr(action === "release" ? "Released {n} invoices." : "Blocked {n} invoices.", { n: open.length })} ${openLeft()}`,
         };
       },
     };
@@ -455,34 +480,44 @@ function planDecision(a: Record<string, unknown>): Plan {
   const v = viewById(inv.id);
   const override = against.length > 0;
   const notes: string[] = [];
-  if (override) notes.push(`This goes against the recommendation (${REC_WORD[recOf(inv)]}). It is logged as such.`);
-  else if (action === "release" && v?.failing.length) notes.push(`Follows the recommendation, but ${v.failing.length} ${v.failing.length === 1 ? "check fails" : "checks fail"}.`);
-  else notes.push(action === "release" ? "Follows the recommendation: every check passes." : "Follows the recommendation.");
-  if (v?.split === "test" && !v.rechecked) notes.push("Test set: the recommendation is the model’s answer, not a known one.");
+  if (override) notes.push(tr("This goes against the recommendation ({rec}). It is logged as such.", { rec: tr(REC_WORD[recOf(inv)]) }));
+  else if (action === "release" && v?.failing.length)
+    notes.push(v.failing.length === 1 ? tr("Follows the recommendation, but 1 check fails.") : tr("Follows the recommendation, but {n} checks fail.", { n: v.failing.length }));
+  else notes.push(tr(action === "release" ? "Follows the recommendation: every check passes." : "Follows the recommendation."));
+  if (v?.split === "test" && !v.rechecked) notes.push(tr("Test set: the recommendation is the model’s answer, not a known one."));
 
   return {
     proposal: {
-      title: `${verb} ${inv.vendor}`,
+      title: tr(action === "release" ? "Release {vendor}" : "Block {vendor}", { vendor: inv.vendor }),
       rows: [
-        { k: "Invoice", v: inv.number },
-        { k: "Amount", v: amountOf(inv) },
-        { k: "Recommendation", v: REC_WORD[recOf(inv)], tone: inv.decision === "pay" ? "pay" : "stop" },
-        ...(v?.failing ?? []).map((c) => ({ k: "Failed check", v: `${c.label}: ${c.detail}`, tone: "stop" as const })),
+        { k: tr("Invoice"), v: inv.number },
+        { k: tr("Amount"), v: amountOf(inv) },
+        { k: tr("Recommendation"), v: tr(REC_WORD[recOf(inv)]), tone: inv.decision === "pay" ? "pay" : "stop" },
+        ...(v?.failing ?? []).map((c) => ({ k: tr("Failed check"), v: `${tr(c.label)}: ${say(c.detailMsg, tr)}`, tone: "stop" as const })),
       ],
       notes,
-      cta: action === "release" ? (override ? "Release anyway" : "Release payment") : override ? "Block anyway" : "Block & flag",
+      cta: tr(action === "release" ? (override ? "Release anyway" : "Release payment") : override ? "Block anyway" : "Block & flag"),
       danger: action === "block" || override,
     },
     show: { invoice: inv },
     apply: () => {
       const now = rowById(inv.id);
-      if (!now || now.status !== "open") return { approved: false, error: `${inv.id} was decided in the meantime.` };
+      if (!now || now.status !== "open") return { approved: false, error: tr("{id} was decided in the meantime.", { id: inv.id }) };
       const rec = recommended(now);
       datasetActions.decide(inv.id, dec, rec);
       return {
         approved: true,
         done: [{ invoice_id: inv.id, outcome: dec }],
-        tell_user: `${action === "release" ? "Released" : "Blocked"} ${nameOf(inv)}${rec !== dec ? ", against the recommendation" : ""}. ${openLeft()}`,
+        tell_user: `${tr(
+          action === "release"
+            ? rec !== dec
+              ? "Released {name}, against the recommendation."
+              : "Released {name}."
+            : rec !== dec
+              ? "Blocked {name}, against the recommendation."
+              : "Blocked {name}.",
+          { name: nameOf(inv) },
+        )} ${openLeft()}`,
       };
     },
   };
@@ -499,35 +534,47 @@ function planCorrection(a: Record<string, unknown>): Plan {
   const res = parseField(key, str(a.value));
   if ("err" in res) return refuse(res.err);
   const label = FIELD_LABEL[key];
+  const word = fieldWord(key);
   if (res.v === v.flat[key]) return refuse(`${label} already reads ${showField(key, res.v)}. Nothing to change.`);
 
   return {
     proposal: {
-      title: `Correct ${label.toLowerCase()} on ${inv.vendor}`,
+      title: tr("Correct {field} on {vendor}", { field: word, vendor: inv.vendor }),
       rows: [
-        { k: "Invoice", v: inv.number },
-        { k: "Now", v: showField(key, v.flat[key]) },
-        { k: "Change to", v: res.v == null ? "Not on the invoice" : showField(key, res.v), tone: "review" },
-        ...(v.diffs.includes(key) ? [{ k: "The model read", v: showField(key, v.model[key]) }] : []),
+        { k: tr("Invoice"), v: inv.number },
+        { k: tr("Current value"), v: showField(key, v.flat[key]) },
+        { k: tr("Change to"), v: res.v == null ? tr("Not on the invoice") : showField(key, res.v), tone: "review" },
+        ...(v.diffs.includes(key) ? [{ k: tr("The model read"), v: showField(key, v.model[key]) }] : []),
       ],
-      notes: ["The checks run again with the new value and the recommendation follows them. The change is logged."],
-      cta: "Apply correction",
+      notes: [tr("The checks run again with the new value and the recommendation follows them. The change is logged.")],
+      cta: tr("Apply correction"),
       danger: false,
     },
     show: { invoice: inv, field: key },
     apply: () => {
       const now = viewById(inv.id);
-      if (!now) return { approved: false, error: "Invoice not found." };
+      if (!now) return { approved: false, error: tr("Invoice not found.") };
       datasetActions.setField(inv.id, key, res.v, now.base[key]);
       const after = viewById(inv.id)!;
-      const bad = after.failing.map((c) => c.label);
+      const bad = after.failing.map((c) => tr(c.label));
       return {
         approved: true,
         field: key,
         value: showField(key, res.v),
         recommendation_now: after.decision,
         failed_checks_now: bad,
-        tell_user: `Corrected the ${label.toLowerCase()} to ${showField(key, res.v)}. The checks ran again: ${bad.length ? `still failing: ${bad.join(", ")}` : "all pass"}. The recommendation is ${REC_WORD[after.decision]}.`,
+        tell_user: bad.length
+          ? tr("Corrected the {field} to {value}. The checks ran again: still failing: {failing}. The recommendation is {rec}.", {
+              field: word,
+              value: showField(key, res.v),
+              failing: bad.join(", "),
+              rec: tr(REC_WORD[after.decision === "pay" ? "pay" : "not_pay"]),
+            })
+          : tr("Corrected the {field} to {value}. The checks ran again: all pass. The recommendation is {rec}.", {
+              field: word,
+              value: showField(key, res.v),
+              rec: tr(REC_WORD[after.decision === "pay" ? "pay" : "not_pay"]),
+            }),
       };
     },
   };

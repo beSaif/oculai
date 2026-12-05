@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { whenScreen } from "@/components/assistant/screen";
 import { datasetActions, getDataset } from "@/lib/dataset-store";
 import { START_EVENT, useDemoMode } from "@/lib/demo-mode";
+import { getLocale, translate, useT, type Vars } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 
 /**
@@ -38,8 +39,23 @@ interface Step {
 const $ = (s: string) => document.querySelector(s);
 const $$ = (s: string) => [...document.querySelectorAll(s)];
 const txt = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
-const byText = (sel: string, re: RegExp) => () => $$(sel).find((b) => re.test(txt(b)));
+/** English → the interface language, when a beat runs. */
+const L = (en: string, vars?: Vars) => translate(getLocale(), en, vars);
+/** Matches an aria-label in English or in the interface language, whichever the screen renders. */
+const aria = (en: string) => `:is([aria-label="${en}"],[aria-label="${L(en)}"])`;
+/** The first element whose text is (or, with `prefix`, starts with) one of the labels, in English or translated. */
+const byText =
+  (sel: string, labels: string[], prefix = false) =>
+  () => {
+    const want = labels.flatMap((en) => [en, L(en)]);
+    return $$(sel).find((b) => want.some((w) => (prefix ? txt(b).startsWith(w) : txt(b) === w)));
+  };
 /** Sets the open demo invoice's views once its screen is on. */
+/** A "Show the document as" button by its label, else by its place (Photo, Straightened, Standardized on a photo invoice). */
+const docView = (en: string, i: number) => () => {
+  const sel = `main ${aria("Show the document as")} button`;
+  return byText(sel, [en])() ?? $$(sel)[i];
+};
 const onInvoice = async (cmd: Record<string, unknown>) => (await whenScreen(`invoice:${DEMO_ID}`))?.handle?.(cmd);
 
 const STEPS: Step[] = [
@@ -48,12 +64,12 @@ const STEPS: Step[] = [
     title: "Every invoice",
     async run(T) {
       await T.go(routes.inbox);
-      await T.spot(() => $("main section[aria-label=Invoices]"));
-      T.say(`One <mark>inbox</mark> for all ${getDataset().source === "train" ? "400" : "200"} invoices, with views for <mark>Pay</mark> and <mark>Don’t pay</mark>.`);
+      await T.spot(() => $(`main section${aria("Invoices")}`));
+      T.say(L("One <mark>inbox</mark> for all {n} invoices, with views for <mark>Pay</mark> and <mark>Don’t pay</mark>.", { n: getDataset().source === "train" ? 400 : 200 }));
       await T.wait(1400);
-      await T.click(() => $$("main [aria-label='Saved views'] button")[2]);
+      await T.click(() => $$(`main ${aria("Saved views")} button`)[2]);
       await T.wait(1300);
-      await T.click(() => $$("main [aria-label='Saved views'] button")[0]);
+      await T.click(() => $$(`main ${aria("Saved views")} button`)[0]);
     },
   },
   {
@@ -61,9 +77,9 @@ const STEPS: Step[] = [
     title: "The original",
     async run(T) {
       await T.go(routes.inbox);
-      const search = () => $("main section[aria-label=Invoices] input");
+      const search = () => $(`main section${aria("Invoices")} input`);
       await T.spot(search);
-      T.say(`Open one the checks stopped: <mark>Auttomatisme Perret SA</mark>.`);
+      T.say(L("Open one the checks stopped: <mark>Auttomatisme Perret SA</mark>."));
       await T.type(search, DEMO_SEARCH);
       await T.wait(500);
       const link = () => $(`main a[href='/invoices/${DEMO_ID}']`);
@@ -72,13 +88,13 @@ const STEPS: Step[] = [
       await T.click(link);
       await T.go(routes.invoice(DEMO_ID));
       await onInvoice({ document_view: "page", panel: "fields" });
-      await T.spot(() => $("main section[aria-label=Document]"));
-      T.say(`It came in as a <mark>phone photo</mark>. Here it is straightened, every value that was read <mark>outlined</mark>.`);
+      await T.spot(() => $(`main section${aria("Document")}`));
+      T.say(L("It came in as a <mark>phone photo</mark>. Here it is straightened, every value that was read <mark>outlined</mark>."));
       await T.wait(2000);
-      await T.click(byText("main [aria-label='Show the document as'] button", /^Photo$/));
-      T.say(`The photo as it was taken, for comparison.`);
+      await T.click(docView("Photo", 0));
+      T.say(L("The photo as it was taken, for comparison."));
       await T.wait(1600);
-      await T.click(byText("main [aria-label='Show the document as'] button", /^Straightened$/));
+      await T.click(docView("Straightened", 1));
     },
   },
   {
@@ -87,9 +103,9 @@ const STEPS: Step[] = [
     async run(T) {
       await T.go(routes.invoice(DEMO_ID));
       await onInvoice({ document_view: "page", panel: "fields" });
-      await T.click(byText("main [aria-label='Show the document as'] button", /^Standardized$/));
-      await T.spot(() => $("main article[aria-label='Standardized invoice']"));
-      T.say(`Any layout, any language, redrawn as the <mark>same sheet</mark>. A gap or a <span class="t-red">failed check</span> stands out at once.`);
+      await T.click(docView("Standardized", 2));
+      await T.spot(() => $(`main article${aria("Standardized invoice")}`));
+      T.say(L('Any layout, any language, redrawn as the <mark>same sheet</mark>. A gap or a <span class="t-red">failed check</span> stands out at once.'));
       await T.wait(2600);
     },
   },
@@ -100,11 +116,11 @@ const STEPS: Step[] = [
       await T.go(routes.invoice(DEMO_ID));
       await onInvoice({ document_view: "standard", panel: "fields" });
       await T.spot(() => $("main [role=tabpanel]"));
-      T.say(`The extracted fields, laid out the same way for <mark>every invoice</mark>.`);
+      T.say(L("The extracted fields, laid out the same way for <mark>every invoice</mark>."));
       await T.wait(1600);
       await T.click(() => $("main [role=tabpanel] [data-field='uid'] button"));
       await T.spot(() => [$("main [data-sheet='uid']"), $("main [role=tabpanel] [data-field='uid']")]);
-      T.say(`Each field shows <mark>where it is printed</mark>. This <span class="t-red">UID</span> is the one a check failed on.`);
+      T.say(L('Each field shows <mark>where it is printed</mark>. This <span class="t-red">UID</span> is the one a check failed on.'));
       await T.wait(2200);
     },
   },
@@ -115,17 +131,17 @@ const STEPS: Step[] = [
       datasetActions.decide(DEMO_ID, null);
       await T.go(routes.invoice(DEMO_ID));
       await onInvoice({ document_view: "standard", panel: "fields" });
-      await T.click(byText("main [role=tab]", /^Checks/));
+      await T.click(() => byText("main [role=tab]", ["Checks"], true)() ?? $$("main [role=tab]")[1]);
       await T.spot(() => $("main [role=tabpanel]"));
-      T.say(`Six checks against the <mark>company database</mark>. One fails: <span class="t-red">no vendor has this UID</span>.`);
+      T.say(L('Six checks against the <mark>company database</mark>. One fails: <span class="t-red">no vendor has this UID</span>.'));
       await T.wait(2400);
       const decision = () => $("main section[aria-labelledby=ddec-h]");
       await T.spot(decision);
-      T.say(`So the answer is <span class="t-red">Don’t pay</span>, with the reason a person can check.`);
+      T.say(L('So the answer is <span class="t-red">Don’t pay</span>, with the reason a person can check.'));
       await T.wait(1600);
-      await T.click(byText("main section[aria-labelledby=ddec-h] button", /^Block/));
+      await T.click(byText("main section[aria-labelledby=ddec-h] button", ["Block & flag", "Block anyway", "Block"], true));
       await T.spot(decision, { scroll: false });
-      T.say(`<span class="t-red">Blocked</span>, flagged and logged.`);
+      T.say(L('<span class="t-red">Blocked</span>, flagged and logged.'));
     },
   },
   {
@@ -134,7 +150,7 @@ const STEPS: Step[] = [
     async run(T) {
       await T.go(routes.vendors);
       await T.spot(() => $("main section[aria-labelledby=vl-title]"));
-      T.say(`The <mark>vendor master</mark>: every supplier with its UID and IBAN, the record each invoice is checked against.`);
+      T.say(L("The <mark>vendor master</mark>: every supplier with its UID and IBAN, the record each invoice is checked against."));
       await T.wait(2000);
     },
   },
@@ -144,7 +160,7 @@ const STEPS: Step[] = [
     async run(T) {
       await T.go(routes.accuracy);
       await T.spot(() => $("main section[aria-labelledby=cm-h]") ?? $("main"));
-      T.say(`On the train set the right answer is known, so every decision is <mark>scored</mark>.`);
+      T.say(L("On the train set the right answer is known, so every decision is <mark>scored</mark>."));
       await T.wait(2000);
     },
   },
@@ -153,8 +169,8 @@ const STEPS: Step[] = [
     title: "Audit log",
     async run(T) {
       await T.go(routes.audit);
-      await T.spot(() => $("main section[aria-label=Entries]"));
-      T.say(`Every correction and every decision lands in the <mark>audit log</mark>, with who and when.`);
+      await T.spot(() => $(`main section${aria("Entries")}`));
+      T.say(L("Every correction and every decision lands in the <mark>audit log</mark>, with who and when."));
     },
   },
 ];
@@ -201,6 +217,7 @@ function setInput(el: HTMLInputElement, value: string) {
 }
 
 export function Tour() {
+  const t = useT();
   const enabled = useDemoMode();
   const router = useRouter();
   const pathname = usePathname();
@@ -431,7 +448,7 @@ export function Tour() {
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
             <path d="M8 5.5v13l10.5-6.5z" />
           </svg>
-          Guided demo <kbd>D</kbd>
+          {t("Guided demo")} <kbd>D</kbd>
         </button>
       )}
       <div id="tour" ref={rootRef} hidden={!active}>
@@ -448,8 +465,8 @@ export function Tour() {
         <div ref={capRef} className="t-cap" role="status" aria-live="polite">
           <div className="t-eyebrow">
             <b>{s.ch + 1}</b>
-            <span>{CH[s.ch]}</span>
-            {CH[s.ch] !== s.title ? ` · ${s.title}` : ""}
+            <span>{t(CH[s.ch])}</span>
+            {CH[s.ch] !== s.title ? ` · ${t(s.title)}` : ""}
           </div>
           <p key={swap} className="t-text t-swap" dangerouslySetInnerHTML={{ __html: html }} />
         </div>
@@ -458,17 +475,17 @@ export function Tour() {
             <path d="M4 2.5v18.2l5-4.6 3.4 7.6 3.3-1.5-3.3-7.4 6.9-.4z" fill="#171717" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
           </svg>
         </div>
-        <nav className="t-ctrl" aria-label="Guided demo">
+        <nav className="t-ctrl" aria-label={t("Guided demo")}>
           <div className="t-chs">
             {CH.map((c, i) => (
               <button key={c} type="button" aria-current={s.ch === i ? "step" : undefined} onClick={() => void goStep(STEPS.findIndex((x) => x.ch === i))}>
                 <i>{i + 1}</i>
-                <span>{c}</span>
+                <span>{t(c)}</span>
               </button>
             ))}
           </div>
           <span className="t-sep" />
-          <button type="button" className="t-ib" aria-label="Previous step" disabled={idx === 0} onClick={() => void goStep(idx - 1)}>
+          <button type="button" className="t-ib" aria-label={t("Previous step")} disabled={idx === 0} onClick={() => void goStep(idx - 1)}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="m15 6-6 6 6 6" />
             </svg>
@@ -476,12 +493,12 @@ export function Tour() {
           <span className="t-n">
             {idx + 1}/{STEPS.length}
           </span>
-          <button type="button" className="t-ib t-next" aria-label="Next step" onClick={() => void goStep(idx + 1)}>
+          <button type="button" className="t-ib t-next" aria-label={t("Next step")} onClick={() => void goStep(idx + 1)}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="m9 6 6 6-6 6" />
             </svg>
           </button>
-          <button type="button" className="t-ib" aria-label="End the demo" onClick={stop}>
+          <button type="button" className="t-ib" aria-label={t("End the demo")} onClick={stop}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M6 6l12 12M18 6 6 18" />
             </svg>

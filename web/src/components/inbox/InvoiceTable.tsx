@@ -9,6 +9,8 @@ import { dmy, fmt } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { DivergingRiskBar, RiskBreakdownPopover, riskColor } from "@/components/risk/RiskVisuals";
 import { ArrowDown, Ban, Check } from "./icons";
+import { say, vendorName } from "@/lib/dataset";
+import { useT } from "@/lib/i18n";
 
 /** A train or test invoice as a row: `ds` has its issue text, dates and, on train, the model's wrong call. */
 export type InboxRow = DocRow;
@@ -30,6 +32,7 @@ type Props = {
 
 /** The invoice table of the inbox (Queue.dc.html), with sortable Due, Amount and Risk. */
 export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = false }: Props) {
+  const t = useT();
   const body = useRef<HTMLTableSectionElement>(null);
   // The risk breakdown, fixed to the viewport so the table's horizontal scroll does not clip it.
   const [tip, setTip] = useState<{ row: InboxRow; top: number; left: number; above: boolean } | null>(null);
@@ -79,33 +82,33 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = 
           <col className="w-[15%]" />
           <col className="w-[11%]" />
         </colgroup>
-        <caption className="absolute size-px overflow-hidden [clip:rect(0_0_0_0)]">Invoices in the selected view</caption>
+        <caption className="absolute size-px overflow-hidden [clip:rect(0_0_0_0)]">{t("Invoices in the selected view")}</caption>
         <thead>
           <tr className="bg-page text-left">
             <th scope="col" className={`${TH} pr-3 pl-4`}>
-              {grouped ? "Invoice" : "Vendor"}
+              {grouped ? t("Invoice") : t("Vendor")}
             </th>
             <th scope="col" aria-sort={sortAria("due")} className={`${TH} px-3`}>
               <button type="button" onClick={() => onSort("due")} className={headBtn("due")}>
-                Due date
+                {t("Due date")}
                 <ArrowDown size={14} style={arrowStyle("due")} className="motion-reduce:transition-none" />
               </button>
             </th>
             <th scope="col" aria-sort={sortAria("amount")} className={`${TH} px-3 pr-8 text-right`}>
               <button type="button" onClick={() => onSort("amount")} className={headBtn("amount")}>
-                Amount
+                {t("Amount")}
                 <ArrowDown size={14} style={arrowStyle("amount")} />
               </button>
             </th>
             <th scope="col" className={`${TH} px-3`}>
-              Issue
+              {t("Issue")}
             </th>
             <th scope="col" className={`${TH} px-3`}>
-              Decision
+              {t("Decision")}
             </th>
             <th scope="col" aria-sort={sortAria("risk")} className={`${TH} px-3 pr-4 text-right`}>
               <button type="button" onClick={() => onSort("risk")} className={headBtn("risk")}>
-                Risk
+                {t("Risk")}
                 <ArrowDown size={14} style={arrowStyle("risk")} className="motion-reduce:transition-none" />
               </button>
             </th>
@@ -145,9 +148,9 @@ export function InvoiceTable({ rows, loading, sort, onSort, selected, grouped = 
                   <th scope="colgroup" colSpan={6} className="pr-4 pl-4 text-left text-[13px] font-medium text-ink">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="truncate">
-                        {g.vendor}
+                        {vendorName(t, g.vendor)}
                         <span className="num ml-2 font-normal text-muted">
-                          {g.rows.length} {g.rows.length === 1 ? "invoice" : "invoices"}
+                          {g.rows.length === 1 ? t("1 invoice") : t("{n} invoices", { n: g.rows.length })}
                         </span>
                       </span>
                       <span className="num whitespace-nowrap">
@@ -213,6 +216,8 @@ function Row({
   const issueCls = x.decision === "not_pay" ? "font-medium text-stop" : "text-muted";
   const [label, color, bg, border] = DECISION_STYLE[x.decision];
   const router = useRouter();
+  const t = useT();
+  const vendor = vendorName(t, x.vendor);
 
   return (
     // The whole row opens the invoice. No stretched-link overlay: `position: relative`
@@ -231,10 +236,10 @@ function Row({
         <Link
           href={routes.invoice(x.id)}
           data-row=""
-          aria-label={`Open invoice ${x.number} from ${x.vendor}`}
+          aria-label={t("Open invoice {number} from {vendor}", { number: x.number, vendor })}
           className={`font-medium text-ink no-underline underline-offset-[3px] group-hover:underline ${grouped ? "mono" : ""}`}
         >
-          {grouped ? x.number : x.vendor}
+          {grouped ? x.number : vendor}
         </Link>
         {!grouped && <div className="mono text-xs leading-4 text-muted">{x.number}</div>}
       </td>
@@ -243,7 +248,7 @@ function Row({
       </td>
       <td className="num px-3 pr-8 text-right font-medium whitespace-nowrap text-ink">
         {ds.noTotal ? (
-          <span className="font-normal text-muted">No total</span>
+          <span className="font-normal text-muted">{t("No total")}</span>
         ) : (
           <>
             <span className="font-normal text-muted">{x.cur}</span> {fmt(x.total)}
@@ -251,7 +256,7 @@ function Row({
         )}
       </td>
       <td className="px-3">
-        <span className={`text-[13px] leading-[18px] ${issueCls}`}>{ds.issue}</span>
+        <span className={`text-[13px] leading-[18px] ${issueCls}`}>{say(ds.issueMsg, t)}</span>
       </td>
       <td className="px-3 whitespace-nowrap">
         <span
@@ -260,17 +265,22 @@ function Row({
         >
           {x.decision === "pay" && <Check size={14} width={2} />}
           {x.decision === "not_pay" && <Ban size={14} width={2} />}
-          {label}
+          {t(label)}
         </span>
         {ds.modelSaid && (
-          <span className="ml-2 text-xs font-medium text-stop">model said {DECISION_STYLE[ds.modelSaid][0]}</span>
+          <span className="ml-2 text-xs font-medium text-stop">{t("model said {decision}", { decision: t(DECISION_STYLE[ds.modelSaid][0]) })}</span>
         )}
-        {x.status !== "open" && <span className="ml-2 text-xs text-muted">{x.status === "released" ? "released" : "blocked"}</span>}
+        {x.status !== "open" && <span className="ml-2 text-xs text-muted">{x.status === "released" ? t("released") : t("blocked")}</span>}
       </td>
       <td className="px-3 pr-4 whitespace-nowrap" onMouseEnter={(e) => onTip(x, e.currentTarget)} onMouseLeave={offTip}>
         <div
           tabIndex={0}
-          aria-label={`Risk ${x.risks.score}, ${x.risks.band}: model uncertainty ${x.risks.model}, payment exposure ${x.risks.payment}`}
+          aria-label={t("Risk {score}, {band}: model uncertainty {model}, payment exposure {payment}", {
+            score: x.risks.score,
+            band: t(x.risks.band),
+            model: x.risks.model,
+            payment: x.risks.payment,
+          })}
           onFocus={(e) => onTip(x, e.currentTarget)}
           onBlur={offTip}
           className="flex items-center justify-end gap-2 rounded py-1 outline-none focus-visible:ring-2 focus-visible:ring-ink/40"

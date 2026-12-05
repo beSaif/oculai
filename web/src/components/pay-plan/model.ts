@@ -1,6 +1,8 @@
 import { PLAN_HOLIDAYS, PLAN_INVOICES, PLAN_WEEKS, type PlanInvoice } from "@/data/pay-plan";
+import { say } from "@/lib/dataset";
 import { FX_EUR_CHF, TODAY as TODAY_ISO } from "@/lib/constants";
 import { fmt } from "@/lib/format";
+import { DATE_LOCALE, translate, type Locale, type T } from "@/lib/i18n";
 
 /**
  * Pay plan: a budget-aware priority queue. Takes the invoices the checks cleared, scores
@@ -29,26 +31,42 @@ export const prevBiz = (d: Date, n = 1) => {
 export const TODAY = D(TODAY_ISO);
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export const MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** Fri 4 Dec */
-export const fd = (d: Date) => `${WD[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`;
+/** English `t`, the default for the helpers below. */
+const EN: T = (en, vars) => translate("en", en, vars);
+/** Fri 4 Dec (de: Fr., 4. Dez. · fr: ven. 4 déc.) */
+export const fd = (d: Date, locale: Locale = "en") =>
+  locale === "en"
+    ? `${WD[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`
+    : d.toLocaleDateString(DATE_LOCALE[locale], { weekday: "short", day: "numeric", month: "short" });
+/** Dec (de: Dez. · fr: déc.) */
+export const monthShort = (d: Date, locale: Locale = "en") =>
+  locale === "en" ? MO[d.getMonth()] : d.toLocaleDateString(DATE_LOCALE[locale], { month: "short" });
 /** 04.12.2026 */
 export const fdd = (d: Date) =>
   `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
 export const money = (n: number, cur = "CHF") => `${cur} ${fmt(n)}`;
-const rel = (d: Date) => {
+/** "in 3 days", "in 1 week" … */
+export const inDays = (n: number, t: T = EN) => (n === 1 ? t("in 1 day") : t("in {n} days", { n }));
+const weeksText = (w: number, t: T) => (w === 1 ? t("in 1 week") : t("in {n} weeks", { n: w }));
+const rel = (d: Date, t: T) => {
   const n = daysBetween(TODAY, d);
-  if (n <= 0) return "today";
-  if (n === 1) return "tomorrow";
-  if (n < 7) return `in ${n} days`;
+  if (n <= 0) return t("today");
+  if (n === 1) return t("tomorrow");
+  if (n < 7) return inDays(n, t);
   const w = n / 7;
-  if (Number.isInteger(w)) return `in ${w} week${w > 1 ? "s" : ""}`;
-  return `in ${n} days`;
+  if (Number.isInteger(w)) return weeksText(w, t);
+  return inDays(n, t);
 };
-export const inWeeks = (d: Date) => {
+export const inWeeks = (d: Date, t: T = EN) => {
   const n = daysBetween(TODAY, d);
-  if (n < 7) return rel(d);
-  const w = Math.round(n / 7);
-  return `in ${w} week${w > 1 ? "s" : ""}`;
+  if (n < 7) return rel(d, t);
+  return weeksText(Math.round(n / 7), t);
+};
+/** The week's dates, "7–11 Dec" (de: 7.–11. Dez. · fr: 7–11 déc.). */
+export const weekLabel = (W: Week, locale: Locale = "en") => {
+  if (locale === "en") return W.label;
+  const last = W.bizDays[W.bizDays.length - 1] ?? add(W.s, 4);
+  return new Intl.DateTimeFormat(DATE_LOCALE[locale], { day: "numeric", month: "short" }).formatRange(W.s, last);
 };
 /** Vendor name without its legal form, for the calendar chips. */
 export const shortName = (v: string) => v.replace(/ (AG|SA|GmbH|Sagl|Ltd)$/, "").replace(/ \(Schweiz\)/, "");
@@ -103,6 +121,7 @@ export interface Planned extends PlanInvoice {
   winFrom?: Date;
 }
 export interface Left extends PlanInvoice {
+  /** Why the checks stopped it, in English, first word lower-cased: shown after "Don’t pay: ". */
   reason: string;
 }
 export interface Plan {
@@ -117,7 +136,7 @@ export interface Plan {
 function verdict(inv: PlanInvoice): { ok: boolean; why: string } {
   if (inv.d === "pay") return { ok: true, why: inv.why };
   // Lower-case the first word, but not an acronym (IBAN, UID).
-  return { ok: false, why: "Don’t pay: " + (/^[A-Z]{2}/.test(inv.why) ? inv.why : inv.why.charAt(0).toLowerCase() + inv.why.slice(1)) };
+  return { ok: false, why: /^[A-Z]{2}/.test(inv.why) ? inv.why : inv.why.charAt(0).toLowerCase() + inv.why.slice(1) };
 }
 
 const EPS = 0.005;
@@ -198,67 +217,122 @@ export type Step =
   | { h: string; kind: "text"; parts: ReadonlyArray<string | { b: string; red?: boolean }> }
   | { h: string; kind: "trace"; intro: string; rows: TraceRow[] };
 
-export function reasoning(x: Planned, R: Plan, p: PlanState): Step[] {
+/** Splits a translated template at `{b}` into text and one bold part. */
+function rich(s: string, b: string, red?: boolean): Array<string | { b: string; red?: boolean }> {
+  const [a, z = ""] = s.split("{b}");
+  return [a, { b, red }, z].filter((p) => p !== "");
+}
+
+export function reasoning(x: Planned, R: Plan, p: PlanState, t: T = EN, locale: Locale = "en"): Step[] {
   const w = p.wDue;
   const steps: Step[] = [];
-  const t = (h: string, ...parts: Array<string | { b: string; red?: boolean }>): Step => ({ h, kind: "text", parts });
-  steps.push(t("Acceptable?", `Yes. ${x.ok}, so it can be planned. Invoices the checks stopped are left out.`));
+  const f = (d: Date) => fd(d, locale);
+  const wl = (W: Week) => weekLabel(W, locale);
+  const step = (h: string, parts: Array<string | { b: string; red?: boolean }>): Step => ({ h, kind: "text", parts });
+  steps.push(step(t("Acceptable?"), [t("Yes. {reason}, so it can be planned. Invoices the checks stopped are left out.", { reason: say(x.whyMsg, t) })]));
   steps.push(
-    t(
-      "Deadline",
-      `Due ${fd(x.dueD)}, ${x.left} days from today. A transfer takes one business day, so the latest safe pay day is `,
-      { b: fd(x.latest) },
-      ".",
+    step(
+      t("Deadline"),
+      rich(
+        t("Due {due}, {n} days from today. A transfer takes one business day, so the latest safe pay day is {b}.", { due: f(x.dueD), n: x.left }),
+        f(x.latest),
+      ),
     ),
   );
   const higher = R.acc.filter((y) => y.rank < x.rank).map((y) => y.v);
+  const names =
+    higher.length > 2
+      ? t("{first} and {n} more", { first: higher.slice(0, 2).join(", "), n: higher.length - 2 })
+      : higher.length === 2
+        ? t("{x} and {y}", { x: higher[0], y: higher[1] })
+        : higher.join("");
+  const rankText =
+    x.rank === 1
+      ? t("Rank 1 of {total}: it picks its week first.", { total: R.acc.length })
+      : t("Rank {rank} of {total}: it picks after {names}.", { rank: x.rank, total: R.acc.length, names });
   steps.push(
-    t(
-      "Priority",
-      `Urgency ${x.urg.toFixed(2)} (${x.left} days left of a 30-day horizon) × ${w}% + size ${x.size.toFixed(2)} (${money(x.chf)} of the largest, ${money(R.maxChf)}) × ${100 - w}% = `,
-      { b: String(x.score) },
-      ". " +
-        (x.rank === 1
-          ? "Rank 1 of " + R.acc.length + ": it picks its week first."
-          : `Rank ${x.rank} of ${R.acc.length}: it picks after ${
-              higher.length > 2 ? higher.slice(0, 2).join(", ") + " and " + (higher.length - 2) + " more" : higher.join(" and ")
-            }.`),
+    step(
+      t("Priority"),
+      rich(
+        t("Urgency {urg} ({n} days left of a 30-day horizon) × {w}% + size {size} ({chf} of the largest, {max}) × {rest}% = {b}.", {
+          urg: x.urg.toFixed(2),
+          n: x.left,
+          w,
+          size: x.size.toFixed(2),
+          chf: money(x.chf),
+          max: money(R.maxChf),
+          rest: 100 - w,
+        }) +
+          " " +
+          rankText,
+        String(x.score),
+      ),
     ),
   );
   if (x.how === "scheduled" && x.day && x.week) {
-    steps.push(t("Budget", `You scheduled it for ${fd(x.day)}. It keeps that day and uses ${money(x.chf)} of the week of ${x.week.label} before anything else is planned.`));
     steps.push(
-      t("Conclusion", { b: `Pay ${fd(x.day)}` }, `, as scheduled. A reminder goes out ${p.lead} business day${p.lead > 1 ? "s" : ""} before, in time to cancel.`),
+      step(t("Budget"), [
+        t("You scheduled it for {day}. It keeps that day and uses {chf} of the week of {week} before anything else is planned.", {
+          day: f(x.day),
+          chf: money(x.chf),
+          week: wl(x.week),
+        }),
+      ]),
+    );
+    steps.push(
+      step(
+        t("Conclusion"),
+        rich(
+          p.lead === 1
+            ? t("{b}, as scheduled. A reminder goes out 1 business day before, in time to cancel.")
+            : t("{b}, as scheduled. A reminder goes out {n} business days before, in time to cancel.", { n: p.lead }),
+          t("Pay {day}", { day: f(x.day) }),
+        ),
+      ),
     );
     return steps;
   }
   const trace = x.trace ?? [];
   const rows: TraceRow[] = trace.map((tr) => {
-    const taken = tr.before.length ? ` after ${tr.before.map((y) => y.v.split(" ")[0]).join(", ")}` : "";
-    const label = `Week of ${tr.W.label}`;
-    if (!tr.day) return { label, text: "after the due date", cls: "late" };
-    if (tr.free < x.chf - EPS) return { label, text: `${money(Math.max(0, tr.free))} free${taken}: too little`, cls: "no" };
-    if (tr.mfree < x.chf - EPS) return { label, text: `month has only ${money(Math.max(0, tr.mfree))} left: too little`, cls: "no" };
-    if (x.pick && tr.W === x.pick.W) return { label, text: `${money(tr.free)} free${taken}: fits`, cls: "yes" };
-    return { label, text: `${money(tr.free)} free${taken}: fits, but earlier than needed`, cls: "early" };
+    const after = tr.before.map((y) => y.v.split(" ")[0]).join(", ");
+    const label = t("Week of {week}", { week: wl(tr.W) });
+    if (!tr.day) return { label, text: t("after the due date"), cls: "late" };
+    const free = money(Math.max(0, tr.free));
+    if (tr.free < x.chf - EPS)
+      return { label, text: after ? t("{free} free after {names}: too little", { free, names: after }) : t("{free} free: too little", { free }), cls: "no" };
+    if (tr.mfree < x.chf - EPS) return { label, text: t("month has only {left} left: too little", { left: money(Math.max(0, tr.mfree)) }), cls: "no" };
+    if (x.pick && tr.W === x.pick.W)
+      return { label, text: after ? t("{free} free after {names}: fits", { free, names: after }) : t("{free} free: fits", { free }), cls: "yes" };
+    return {
+      label,
+      text: after
+        ? t("{free} free after {names}: fits, but earlier than needed", { free, names: after })
+        : t("{free} free: fits, but earlier than needed", { free }),
+      cls: "early",
+    };
   });
   steps.push({
-    h: "Budget, week by week",
+    h: t("Budget, week by week"),
     kind: "trace",
-    intro: `Checking each week up to ${fd(x.latest)} for ${money(x.chf)}${x.cur === "EUR" ? ` (${money(x.amt, "EUR")} at ${FX_EUR_CHF})` : ""}:`,
+    intro:
+      x.cur === "EUR"
+        ? t("Checking each week up to {day} for {chf} ({eur} at {rate}):", { day: f(x.latest), chf: money(x.chf), eur: money(x.amt, "EUR"), rate: FX_EUR_CHF })
+        : t("Checking each week up to {day} for {chf}:", { day: f(x.latest), chf: money(x.chf) }),
     rows,
   });
   if (x.how === "short") {
     const b = x.best;
     steps.push(
-      t(
-        "Conclusion",
-        { b: "No week before the due date has room.", red: true },
+      step(t("Conclusion"), [
+        { b: t("No week before the due date has room."), red: true },
         " " +
           (b
-            ? `The closest is the week of ${b.W.label}, short by ${money(x.short ?? 0)}. Raise that week’s budget by at least that much, or the invoice will be paid late.`
-            : "Raise a budget, or it will be paid late."),
-      ),
+            ? t("The closest is the week of {week}, short by {short}. Raise that week’s budget by at least that much, or the invoice will be paid late.", {
+                week: wl(b.W),
+                short: money(x.short ?? 0),
+              })
+            : t("Raise a budget, or it will be paid late.")),
+      ]),
     );
     return steps;
   }
@@ -268,19 +342,33 @@ export function reasoning(x: Planned, R: Plan, p: PlanState): Step[] {
   const blockedEarlier = trace.filter((tr) => tr.day && tr.W.i < week.i && tr.free < x.chf - EPS);
   let why: string;
   if (blockedEarlier.length && firstFit === x.pick)
-    why = `The budget isn’t there before the week of ${week.label}, so paying now isn’t possible. Within that week, ${fd(day)} is ${
-      +day === +x.latest ? "the last day that is still on time" : "the last business day"
-    }, so the money stays in the account as long as possible.`;
+    why =
+      +day === +x.latest
+        ? t(
+            "The budget isn’t there before the week of {week}, so paying now isn’t possible. Within that week, {day} is the last day that is still on time, so the money stays in the account as long as possible.",
+            { week: wl(week), day: f(day) },
+          )
+        : t(
+            "The budget isn’t there before the week of {week}, so paying now isn’t possible. Within that week, {day} is the last business day, so the money stays in the account as long as possible.",
+            { week: wl(week), day: f(day) },
+          );
   else
-    why = `${fd(day)} is the latest day that is still on time and within budget, so ${money(x.chf)} stays in the account ${daysBetween(TODAY, day)} days longer. Paying earlier gains nothing: this invoice has no early-payment discount.`;
-  if (x.latest > day && week.i < PLAN_WEEKS.length - 1) why += ` Later weeks don’t have room for it once higher-priority invoices are placed.`;
-  steps.push(t("Why this day", why));
+    why = t(
+      "{day} is the latest day that is still on time and within budget, so {chf} stays in the account {n} days longer. Paying earlier gains nothing: this invoice has no early-payment discount.",
+      { day: f(day), chf: money(x.chf), n: daysBetween(TODAY, day) },
+    );
+  if (x.latest > day && week.i < PLAN_WEEKS.length - 1) why += " " + t("Later weeks don’t have room for it once higher-priority invoices are placed.");
+  steps.push(step(t("Why this day"), [why]));
   const winFrom = x.winFrom as Date;
   steps.push(
-    t(
-      "Conclusion",
-      { b: `Pay ${fd(day)}` },
-      ` (${inWeeks(day)})${+winFrom === +day ? ", the only day that works" : `, window ${fd(winFrom)} to ${fd(day)}`}.`,
+    step(
+      t("Conclusion"),
+      rich(
+        +winFrom === +day
+          ? t("{b} ({when}), the only day that works.", { when: inWeeks(day, t) })
+          : t("{b} ({when}), window {from} to {to}.", { when: inWeeks(day, t), from: f(winFrom), to: f(day) }),
+        t("Pay {day}", { day: f(day) }),
+      ),
     ),
   );
   return steps;

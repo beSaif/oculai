@@ -1,6 +1,7 @@
 "use client";
 
-import type { DocRisks, DocRow, RiskBand } from "@/lib/dataset";
+import { say, vendorName, type DocRisks, type DocRow, type RiskBand } from "@/lib/dataset";
+import { useT } from "@/lib/i18n";
 
 export function riskColor(band: RiskBand): string {
   if (band === "High") return "text-[#b42318]";
@@ -52,10 +53,11 @@ export function DivergingRiskBar({
 }
 
 export function RiskBreakdownPopover({ row }: { row: DocRow }) {
+  const t = useT();
   const r: DocRisks = row.risks;
   const modelLine = [
-    r.mOcr >= r.mLlm ? r.ocrNote : r.llmNote,
-    r.mLlm >= 20 && r.mOcr >= 20 ? r.llmNote : null,
+    r.mOcr >= r.mLlm ? say(r.notes.ocr, t) : say(r.notes.llm, t),
+    r.mLlm >= 20 && r.mOcr >= 20 ? say(r.notes.llm, t) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -67,22 +69,22 @@ export function RiskBreakdownPopover({ row }: { row: DocRow }) {
     >
       <div className="flex items-baseline justify-between gap-2">
         <span className={`num text-[14px] font-semibold ${riskColor(r.band)}`}>
-          Risk {r.score} · {r.band}
+          {t("Risk {score} · {band}", { score: r.score, band: t(r.band) })}
         </span>
         <span className="truncate text-[11px] text-muted">
-          {row.vendor} · {row.number}
+          {vendorName(t, row.vendor)} · {row.number}
         </span>
       </div>
 
       {r.failedCheck && (
-        <div className="mt-1.5 text-[11px] leading-4 font-medium text-[#b42318]">High because a check failed: {r.failedCheck}</div>
+        <div className="mt-1.5 text-[11px] leading-4 font-medium text-[#b42318]">{t("High because a check failed: {check}", { check: t(r.failedCheck) })}</div>
       )}
 
       <div className="mt-2.5 border-t border-line pt-2">
         <div className="flex items-baseline justify-between gap-2 text-[12px]">
           <span className="flex items-center gap-1.5 font-medium text-[#6d28d9]">
             <span className="inline-block size-2 rounded-[2px] bg-[#7c3aed]" />
-            Model {r.model}
+            {t("Model {n}", { n: r.model })}
           </span>
           <span className="num text-[11px] text-muted">
             OCR {r.mOcr} · LLM {r.mLlm}
@@ -95,14 +97,14 @@ export function RiskBreakdownPopover({ row }: { row: DocRow }) {
         <div className="flex items-baseline justify-between gap-2 text-[12px]">
           <span className="flex items-center gap-1.5 font-medium text-[#0369a1]">
             <span className="inline-block size-2 rounded-[2px] bg-[#0369a1]" />
-            Payment {r.payment}
+            {t("Payment {n}", { n: r.payment })}
           </span>
           <span className="num text-[11px] text-muted">
-            due {r.pDue} · size {r.pSize}
+            {t("due {n}", { n: r.pDue })} · {t("size {n}", { n: r.pSize })}
           </span>
         </div>
         <div className="mt-0.5 text-[11px] leading-4 text-body">
-          {r.dueNote} · {r.sizeNote}
+          {say(r.notes.due, t)} · {say(r.notes.size, t)}
         </div>
       </div>
     </div>
@@ -110,22 +112,23 @@ export function RiskBreakdownPopover({ row }: { row: DocRow }) {
 }
 
 export function RiskLegend() {
+  const t = useT();
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-1 pt-2.5 text-[11px] leading-4 text-muted">
       <div className="flex flex-wrap items-center gap-4">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-[2px] bg-[#7c3aed]" />
-          <span>Model uncertainty · grows left</span>
+          <span>{t("Model uncertainty · grows left")}</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-[2px] bg-[#0369a1]" />
-          <span>Payment exposure · grows right</span>
+          <span>{t("Payment exposure · grows right")}</span>
         </span>
       </div>
       <div className="num">
-        Score: <span className="font-medium text-[#b42318]">70+ High</span> ·{" "}
-        <span className="font-medium text-[#9a3412]">40–69 Medium</span> ·{" "}
-        <span className="font-medium text-[#166534]">0–39 Low</span>
+        {t("Score:")} <span className="font-medium text-[#b42318]">70+ {t("High")}</span> ·{" "}
+        <span className="font-medium text-[#9a3412]">40–69 {t("Medium")}</span> ·{" "}
+        <span className="font-medium text-[#166534]">0–39 {t("Low")}</span>
       </div>
     </div>
   );

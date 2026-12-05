@@ -24,6 +24,8 @@ export interface ChatRequest {
   messages: WireMessage[];
   /** What the user is looking at, as text (built in the browser). */
   screen: string;
+  /** The interface language, for replies written without a model (offline) and error lines. */
+  locale?: "en" | "de" | "fr";
 }
 
 /** One line of the response stream (newline-delimited JSON). */

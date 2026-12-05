@@ -1,8 +1,11 @@
+import { useT } from "@/lib/i18n";
+
 const CARD = "rounded-lg border border-[rgba(23,23,23,0.10)] bg-white p-5 flex flex-col";
 
 export function AccuracyLoading() {
+  const t = useT();
   return (
-    <div role="status" aria-label="Loading evaluation results" className="flex flex-col gap-6">
+    <div role="status" aria-label={t("Loading evaluation results")} className="flex flex-col gap-6">
       <div className="grid grid-cols-3 gap-4 max-[960px]:grid-cols-1">
         {[0, 1, 2].map((i) => (
           <div key={i} className={`${CARD} gap-3`}>
@@ -35,7 +38,7 @@ export function AccuracyLoading() {
           <div key={i} className="sk h-5" />
         ))}
       </div>
-      <span className="absolute h-px w-px overflow-hidden [clip:rect(0_0_0_0)]">Loading evaluation results</span>
+      <span className="absolute h-px w-px overflow-hidden [clip:rect(0_0_0_0)]">{t("Loading evaluation results")}</span>
     </div>
   );
 }

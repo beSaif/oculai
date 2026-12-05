@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Fragment, useMemo, useState, useSyncExternalStore } from "react";
 import { useAssistantScreen } from "@/components/assistant/screen";
 import { ArrowRight, Ban, BD, BP, Check, ChevLeft, ChevRight, Svg } from "@/components/ui";
-import { DOC_FIELDS, findDoc, reasonOf, reviewOrder, rowOf, vendorId, viewOf, type DocCheck, type DocField } from "@/lib/dataset";
+import { DOC_FIELDS, findDoc, reasonMsg, reviewOrder, rowOf, say, vendorId, viewOf, type DocCheck, type DocField } from "@/lib/dataset";
 import { boxesOf, hasPhoto } from "@/lib/doc-boxes";
 import { useReviewOrder } from "@/lib/inbox-order";
 import { datasetActions, useDataset } from "@/lib/dataset-store";
@@ -17,6 +17,7 @@ import { DocFields } from "./DocFields";
 import { DocIntro, type IntroStage } from "./DocIntro";
 import { DocPages } from "./DocPages";
 import { StandardSheet } from "./StandardSheet";
+import { useT } from "@/lib/i18n";
 
 const CARD = "rounded-lg border border-[rgba(23,23,23,0.10)] bg-white px-5 py-4";
 const H2 = "m-0 text-[15px] leading-6 font-medium text-ink";
@@ -42,6 +43,7 @@ const WORD = {
 export function DatasetDetail({ id }: { id: string }) {
   const S = useDataset();
   const router = useRouter();
+  const t = useT();
   const [tab, setTab] = useState<"checks" | "fields">("fields");
   // How the document shows: the page as read (straightened when it was a photo), the photo, or the standard sheet.
   const [look, setLook] = useState<IntroStage>("standard");
@@ -73,7 +75,7 @@ export function DatasetDetail({ id }: { id: string }) {
   // The assistant sees which invoice is open and can select a field or switch the views.
   useAssistantScreen({
     id: `invoice:${id}`,
-    label: `Invoice · ${doc ? (S.edits[id]?.name ?? (doc.rec.truth ?? doc.rec.model).issuer.name ?? id) : id}`,
+    label: `${t("Invoice")} · ${doc ? (S.edits[id]?.name ?? (doc.rec.truth ?? doc.rec.model).issuer.name ?? id) : id}`,
     snapshot: () => ({
       invoice_id: id,
       panel: tab,
@@ -111,50 +113,50 @@ export function DatasetDetail({ id }: { id: string }) {
   const cur = f.currency ?? "";
   const [word, ink] = WORD[v.decision];
   const rec = v.decision === "pay" ? "released" : "blocked";
+  const vendor = f.name ?? t("No vendor name");
+  const number = f.number ?? t("no number");
 
 
   return (
     <main className="mx-auto box-border max-w-[1520px] px-8 pt-6 pb-12 text-[14px] leading-5 text-body max-[640px]:p-4">
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[13px] leading-5 text-muted">
+      <nav aria-label={t("Breadcrumb")} className="flex flex-wrap items-center gap-1.5 text-[13px] leading-5 text-muted">
         <Link className="lnk" href={routes.inbox}>
-          Inbox
+          {t("Inbox")}
         </Link>
         <span aria-hidden="true">/</span>
         <span aria-current="page" className="text-body">
-          {f.name ?? "No vendor name"} · {f.number ?? "no number"}
+          {vendor} · {number}
         </span>
       </nav>
 
       <div className="mt-2 mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <h1 className="m-0 text-[24px] leading-8 font-medium text-ink">
-            {f.name ?? "No vendor name"} <span className="font-normal text-muted">· {f.number ?? "no number"}</span>
+            {vendor} <span className="font-normal text-muted">· {number}</span>
           </h1>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
             <span className="font-mono text-[12px]">{id}.pdf</span>
-            <span>{v.vendor ? `Vendor ${vendorId(v.vendor.vendor_key)}` : "Not in the company database"}</span>
+            <span>{v.vendor ? t("Vendor {id}", { id: vendorId(v.vendor.vendor_key) }) : t("Not in the company database")}</span>
           </div>
         </div>
         <div className="flex items-center gap-2.5 text-[13px] text-muted">
           <span className={`num rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${riskPillClasses(risks.band)}`}>
-            {risks.score} {risks.band} risk
+            {t(`{n} ${risks.band} risk`, { n: risks.score })}
           </span>
-          <span>
-            {pos + 1} of {order.length}
-          </span>
+          <span>{t("{n} of {total}", { n: pos + 1, total: order.length })}</span>
         </div>
       </div>
 
       <div className="grid items-start gap-6 [grid-template-columns:minmax(0,3fr)_minmax(0,2fr)] max-[960px]:[grid-template-columns:minmax(0,1fr)]">
-        <section aria-label="Document" className="@container flex min-w-0 flex-col gap-3">
-          <div role="toolbar" aria-label="Document" className="flex items-center gap-2 overflow-x-auto rounded-lg border border-[rgba(23,23,23,0.10)] bg-white px-1.5 py-1.5">
-            <div role="group" aria-label="Invoices" className={`${SEG} flex-none`}>
+        <section aria-label={t("Document")} className="@container flex min-w-0 flex-col gap-3">
+          <div role="toolbar" aria-label={t("Document")} className="flex items-center gap-2 overflow-x-auto rounded-lg border border-[rgba(23,23,23,0.10)] bg-white px-1.5 py-1.5">
+            <div role="group" aria-label={t("Invoices")} className={`${SEG} flex-none`}>
               <button
                 className={`${seg(false)} flex w-7 items-center justify-center px-0 hover:bg-hover disabled:cursor-not-allowed disabled:text-[#d4d4d4] disabled:hover:bg-transparent`}
                 onClick={() => prevId && go(prevId)}
                 disabled={!prevId}
-                aria-label="Previous invoice"
-                title="Previous invoice"
+                aria-label={t("Previous invoice")}
+                title={t("Previous invoice")}
               >
                 <ChevLeft />
               </button>
@@ -162,13 +164,13 @@ export function DatasetDetail({ id }: { id: string }) {
                 className={`${seg(false)} flex w-7 items-center justify-center px-0 hover:bg-hover disabled:cursor-not-allowed disabled:text-[#d4d4d4] disabled:hover:bg-transparent`}
                 onClick={() => nextId && go(nextId)}
                 disabled={!nextId}
-                aria-label="Next invoice"
-                title="Next invoice"
+                aria-label={t("Next invoice")}
+                title={t("Next invoice")}
               >
                 <ChevRight />
               </button>
             </div>
-            <div role="group" aria-label="Show the document as" className={`${SEG} ml-auto flex-none items-center`}>
+            <div role="group" aria-label={t("Show the document as")} className={`${SEG} ml-auto flex-none items-center`}>
               {([...(photoOk ? ([["photo", "Photo"]] as const) : []), ["page", photoOk ? "Straightened" : "Original"], ["standard", "Standardized"]] as const).map(([k, label], i) => (
                 <Fragment key={k}>
                   {i > 0 && (
@@ -179,7 +181,7 @@ export function DatasetDetail({ id }: { id: string }) {
                     </span>
                   )}
                   <button onClick={() => show(k)} aria-pressed={shown === k} className={`whitespace-nowrap ${seg(shown === k)} px-2`}>
-                    {label}
+                    {t(label)}
                   </button>
                 </Fragment>
               ))}
@@ -209,28 +211,29 @@ export function DatasetDetail({ id }: { id: string }) {
               </div>
             ) : pagesOk && boxes ? (
               <>
-                <div aria-label="Legend" className="flex flex-wrap gap-x-5 gap-y-2 px-1 text-[12px] leading-4 text-muted">
+                <div aria-label={t("Legend")} className="flex flex-wrap gap-x-5 gap-y-2 px-1 text-[12px] leading-4 text-muted">
                   <span className="flex items-center gap-2">
                     <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border border-[#b45309] bg-[#fde68a]" />
-                    Where a value was read
+                    {t("Where a value was read")}
                   </span>
                   <span className="flex items-center gap-2">
-                    <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border-2 border-[#b42318]" />A check failed on it
+                    <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border-2 border-[#b42318]" />
+                    {t("A check failed on it")}
                   </span>
                   {train && (
                     <span className="flex items-center gap-2">
                       <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border-[1.5px] border-dashed border-[#c2410c] bg-[#fde68a]" />
-                      The model read it differently
+                      {t("The model read it differently")}
                     </span>
                   )}
                   {(v.rec.diag?.ocrLowBoxes?.length ?? 0) > 0 && (
                     <span className="flex items-center gap-2">
                       <span aria-hidden="true" className="box-border h-2.5 w-[18px] rounded-[2px] border-[1.5px] border-dashed border-[#7c3aed] bg-[#f3e8ff]" />
-                      OCR was unsure here
+                      {t("OCR was unsure here")}
                     </span>
                   )}
                   <a className="lnk ml-auto" href={`/api/docs/${id}`} target="_blank" rel="noreferrer">
-                    Open the PDF
+                    {t("Open the PDF")}
                   </a>
                 </div>
                 <div className="box-border h-[calc(100vh-240px)] min-h-[560px] [container-type:size] overflow-auto rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover px-5 py-6">
@@ -240,13 +243,13 @@ export function DatasetDetail({ id }: { id: string }) {
             ) : (
               <iframe
                 key={id}
-                title={`Original invoice ${id}.pdf`}
+                title={t("Original invoice {file}", { file: `${id}.pdf` })}
                 src={`/api/docs/${id}#view=FitH&navpanes=0`}
                 className="box-border block h-[calc(100vh-220px)] min-h-[560px] w-full rounded-lg border border-[rgba(23,23,23,0.10)] bg-hover"
               />
             )}
             {(pagesOk || look === "standard") && (
-              <div role="group" aria-label="Zoom" className={`${SEG} absolute right-3 bottom-3 z-10 items-center bg-white/95 shadow-[0_2px_8px_rgba(23,23,23,0.12)] backdrop-blur-sm`}>
+              <div role="group" aria-label={t("Zoom")} className={`${SEG} absolute right-3 bottom-3 z-10 items-center bg-white/95 shadow-[0_2px_8px_rgba(23,23,23,0.12)] backdrop-blur-sm`}>
                 {(
                   [
                     [-1, "Zoom out", "M5 12h14"],
@@ -259,8 +262,8 @@ export function DatasetDetail({ id }: { id: string }) {
                       key={label}
                       onClick={() => to && (playing && show("standard"), setZoom(to))}
                       disabled={!to}
-                      aria-label={label}
-                      title={label}
+                      aria-label={t(label)}
+                      title={t(label)}
                       className={`${seg(false)} flex w-7 items-center justify-center px-0 hover:bg-hover disabled:cursor-not-allowed disabled:text-[#d4d4d4] disabled:hover:bg-transparent`}
                     >
                       <Svg size={14}>
@@ -286,11 +289,11 @@ export function DatasetDetail({ id }: { id: string }) {
 
         <div className="@container sticky top-6 flex min-w-0 flex-col gap-4 max-[960px]:static">
           <DetailRiskCard risks={risks} />
-          <div role="tablist" aria-label="Invoice details" className="flex gap-1 rounded-[10px] bg-hover p-1">
+          <div role="tablist" aria-label={t("Invoice details")} className="flex gap-1 rounded-[10px] bg-hover p-1">
             {(
               [
-                ["fields", "Extracted fields"],
-                ["checks", `Checks ${v.checks.filter((c) => c.st === "pass").length}/${v.checks.length}`],
+                ["fields", t("Extracted fields")],
+                ["checks", t("Checks {n}/{total}", { n: v.checks.filter((c) => c.st === "pass").length, total: v.checks.length })],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -309,7 +312,7 @@ export function DatasetDetail({ id }: { id: string }) {
             {tab === "checks" ? (
               <section aria-labelledby="dchk-h" className={CARD}>
                 <h2 id="dchk-h" className={H2}>
-                  Checks against the company database
+                  {t("Checks against the company database")}
                 </h2>
                 <ul className="m-0 mt-2 list-none p-0">
                   {v.checks.map((c) => (
@@ -320,7 +323,7 @@ export function DatasetDetail({ id }: { id: string }) {
             ) : (
               <section aria-labelledby="dfld-h" className={CARD}>
                 <h2 id="dfld-h" className={H2}>
-                  Extracted fields
+                  {t("Extracted fields")}
                 </h2>
                 <DocFields v={v} boxes={pagesOk ? boxes : undefined} sel={sel} onSelect={select} />
               </section>
@@ -329,26 +332,26 @@ export function DatasetDetail({ id }: { id: string }) {
 
           <section aria-labelledby="ddec-h" className={CARD}>
             <h2 id="ddec-h" className={H2}>
-              {dec ? "Decision" : v.rechecked ? "Re-checked after your correction" : train ? "Answer" : "Model recommendation"}
+              {dec ? t("Decision") : v.rechecked ? t("Re-checked after your correction") : train ? t("Answer") : t("Model recommendation")}
             </h2>
             {dec ? (
               <div role="status" className="mt-2">
                 <div className="text-[22px] leading-8 font-medium" style={{ color: dec === "released" ? "#166534" : "#b42318" }}>
-                  {dec === "released" ? "Released" : "Blocked"}
+                  {dec === "released" ? t("Released") : t("Blocked")}
                 </div>
                 <div className="text-[13px] leading-5 text-muted">
-                  by you
-                  {dec !== (v.decision === "pay" ? "released" : "blocked") ? " · against the recommendation" : ""}
+                  {t("by you")}
+                  {dec !== (v.decision === "pay" ? "released" : "blocked") ? ` · ${t("against the recommendation")}` : ""}
                 </div>
                 {nextId && (
                   <button className={`${MAIN} mt-4 border border-ink bg-ink text-white ${BP}`} onClick={() => go(nextId)}>
-                    Next invoice
+                    {t("Next invoice")}
                     <ArrowRight size={16} />
                   </button>
                 )}
                 <div className="mt-2 flex justify-center">
                   <button className={QUIET} onClick={() => datasetActions.decide(id, null)}>
-                    Reopen
+                    {t("Reopen")}
                   </button>
                 </div>
               </div>
@@ -357,34 +360,36 @@ export function DatasetDetail({ id }: { id: string }) {
                 <div className="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                   <div className="min-w-0">
                     <div className="text-[22px] leading-8 font-medium" style={{ color: ink }}>
-                      {word}
+                      {t(word)}
                     </div>
-                    <div className={`text-[13px] leading-5 ${v.decision === "not_pay" ? "text-[#b42318]" : "text-muted"}`}>{reasonOf(v)}</div>
+                    <div className={`text-[13px] leading-5 ${v.decision === "not_pay" ? "text-[#b42318]" : "text-muted"}`}>{say(reasonMsg(v), t)}</div>
                   </div>
                   <div className="text-right">
-                    <div className="num text-[17px] leading-6 font-medium whitespace-nowrap text-ink">{f.total == null ? "No total" : `${cur} ${fmt(Number(f.total))}`}</div>
-                    <div className="num text-[13px] leading-5 whitespace-nowrap text-muted">{f.due_on ? `due ${dmy(f.due_on)}` : "no due date"}</div>
+                    <div className="num text-[17px] leading-6 font-medium whitespace-nowrap text-ink">{f.total == null ? t("No total") : `${cur} ${fmt(Number(f.total))}`}</div>
+                    <div className="num text-[13px] leading-5 whitespace-nowrap text-muted">{f.due_on ? t("due {date}", { date: dmy(f.due_on) }) : t("no due date")}</div>
                   </div>
                 </div>
                 {train && !v.rechecked && (
                   <p className={`m-0 mt-2 text-[13px] leading-5 ${v.modelWrong ? "font-medium text-[#b42318]" : "text-muted"}`}>
-                    {v.modelWrong ? `The model said ${WORD[v.rec.modelDisp][0]}. That is wrong.` : `The model also said ${WORD[v.rec.modelDisp][0]}.`}
+                    {v.modelWrong
+                      ? t("The model said {decision}. That is wrong.", { decision: t(WORD[v.rec.modelDisp][0]) })
+                      : t("The model also said {decision}.", { decision: t(WORD[v.rec.modelDisp][0]) })}
                   </p>
                 )}
                 {v.decision === "pay" ? (
                   <button className={`${MAIN} mt-4 border border-ink bg-ink text-white ${BP}`} onClick={() => datasetActions.decide(id, "released", rec)}>
                     <ArrowRight size={16} />
-                    Release payment
+                    {t("Release payment")}
                   </button>
                 ) : (
                   <button className={`${MAIN} mt-4 border border-[#b42318] bg-[#b42318] text-white ${BD}`} onClick={() => datasetActions.decide(id, "blocked", rec)}>
                     <Ban size={16} />
-                    Block &amp; flag
+                    {t("Block & flag")}
                   </button>
                 )}
                 <div className="mt-2 flex justify-center">
                   <button className={QUIET} onClick={() => datasetActions.decide(id, v.decision === "pay" ? "blocked" : "released", rec)}>
-                    {v.decision === "pay" ? "Block instead" : "Release anyway"}
+                    {v.decision === "pay" ? t("Block instead") : t("Release anyway")}
                   </button>
                 </div>
               </>
@@ -397,26 +402,27 @@ export function DatasetDetail({ id }: { id: string }) {
 }
 
 function CheckLine({ c }: { c: DocCheck }) {
+  const t = useT();
   const tone = c.st === "fail" ? "text-[#b42318]" : "text-ink";
   return (
     <li className="flex items-start gap-2.5 border-t border-[rgba(23,23,23,0.06)] py-2">
       <span className="flex h-5 w-[18px] flex-none items-center">
-        {c.st === "pass" && <Check stroke="#166534" label="Pass" />}
+        {c.st === "pass" && <Check stroke="#166534" label={t("Pass")} />}
         {c.st === "fail" && (
-          <Svg size={18} stroke="#b42318" join={false} label="Fail">
+          <Svg size={18} stroke="#b42318" join={false} label={t("Fail")}>
             <path d="M18 6 6 18" />
             <path d="m6 6 12 12" />
           </Svg>
         )}
         {c.st === "skip" && (
-          <Svg size={18} stroke="#525252" join={false} label="Not run">
+          <Svg size={18} stroke="#525252" join={false} label={t("Not run")}>
             <path d="M6 12h12" />
           </Svg>
         )}
       </span>
       <span className="min-w-0">
-        <span className={`block text-[13px] leading-5 font-medium ${tone}`}>{c.label}</span>
-        <span className="block text-[12px] leading-[18px] [overflow-wrap:anywhere] text-body">{c.detail}</span>
+        <span className={`block text-[13px] leading-5 font-medium ${tone}`}>{t(c.label)}</span>
+        <span className="block text-[12px] leading-[18px] [overflow-wrap:anywhere] text-body">{say(c.detailMsg, t)}</span>
       </span>
     </li>
   );

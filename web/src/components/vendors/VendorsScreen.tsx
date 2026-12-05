@@ -2,10 +2,10 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { sourceLabel } from "@/lib/dataset";
 import { useDataset } from "@/lib/dataset-store";
 import { entryOf, indexDocs, notPayCount, UNKNOWN, VENDOR_ENTRIES, type VendorEntry } from "./model";
 import { FADE_KEYFRAMES } from "./ui";
+import { useT } from "@/lib/i18n";
 import { UnknownVendorPanel } from "./UnknownVendorPanel";
 import { VendorList, type Filter } from "./VendorList";
 import { VendorRecordPanel } from "./VendorRecordPanel";
@@ -16,12 +16,12 @@ export function VendorsScreen() {
   const router = useRouter();
   const pathname = usePathname();
   const S = useDataset();
+  const t = useT();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("invoices");
 
   const { source, edits } = S;
   const idx = useMemo(() => indexDocs({ source, edits }), [source, edits]);
-  const setLabel = sourceLabel(source);
 
   const flagged = useMemo(
     () => new Set(VENDOR_ENTRIES.filter((e) => e.bl || notPayCount(idx.byVendor.get(e.v.vendor_key)) > 0).map((e) => e.id)),
@@ -55,7 +55,7 @@ export function VendorsScreen() {
     <main className="mx-auto box-border max-w-[1520px] px-8 pt-6 pb-12 max-[640px]:px-4">
       <style>{FADE_KEYFRAMES}</style>
       <div className="mb-5">
-        <h1 className="m-0 text-[24px] leading-[1.25] font-medium text-ink">Vendors</h1>
+        <h1 className="m-0 text-[24px] leading-[1.25] font-medium text-ink">{t("Vendors")}</h1>
       </div>
 
       <div className="flex flex-wrap items-start gap-6">
@@ -70,15 +70,15 @@ export function VendorsScreen() {
           idx={idx}
           counts={{ invoices: idx.byVendor.size, flagged: flagged.size }}
         />
-        <section aria-label="Vendor record" className="min-w-0 flex-[999_1_560px]">
+        <section aria-label={t("Vendor record")} className="min-w-0 flex-[999_1_560px]">
           {sel === UNKNOWN ? (
             <UnknownVendorPanel groups={idx.unknown} S={S} />
           ) : entry ? (
-            <VendorRecordPanel key={entry.id} e={entry} docs={idx.byVendor.get(entry.v.vendor_key) ?? []} S={S} setLabel={setLabel} />
+            <VendorRecordPanel key={entry.id} e={entry} docs={idx.byVendor.get(entry.v.vendor_key) ?? []} S={S} source={source} />
           ) : (
             <div className="rounded-[8px] border border-[rgba(23,23,23,0.10)] bg-white px-8 py-16 text-center text-muted">
-              <p className="m-0 text-[16px] font-medium text-ink">{sel ? `No vendor ${sel} in the company database` : "No vendor selected"}</p>
-              <p className="mt-1 mb-0 text-[14px]">Pick a vendor from the list to see its UID, IBAN on file, invoices and past payments.</p>
+              <p className="m-0 text-[16px] font-medium text-ink">{sel ? t("No vendor {id} in the company database", { id: sel }) : t("No vendor selected")}</p>
+              <p className="mt-1 mb-0 text-[14px]">{t("Pick a vendor from the list to see its UID, IBAN on file, invoices and past payments.")}</p>
             </div>
           )}
         </section>

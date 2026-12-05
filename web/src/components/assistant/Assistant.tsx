@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { findDoc } from "@/lib/dataset";
+import { useT, type T } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { chat, setToolEnv, useChat, type Item } from "./chat";
 import { OscarAvatar, oscarPose } from "./OscarAvatar";
@@ -134,12 +135,13 @@ function Prose({ text }: { text: string }) {
 const TONE = { pay: "text-pay", stop: "text-stop", review: "text-review" } as const;
 
 function ProposalCard({ item }: { item: Extract<Item, { kind: "proposal" }> }) {
+  const t = useT();
   const p: Proposal = item.proposal;
   const pending = item.state === "pending";
   return (
     <section aria-label={p.title} className={`${RISE} rounded-lg border border-[rgba(23,23,23,0.16)] bg-surface`}>
       <div className="px-4 pt-3.5 pb-3">
-        <div className="text-[12px] leading-4 text-subtle">{pending ? "Needs your approval" : "Proposed action"}</div>
+        <div className="text-[12px] leading-4 text-subtle">{pending ? t("Needs your approval") : t("Proposed action")}</div>
         <h3 className="m-0 mt-0.5 text-[15px] leading-6 font-medium text-ink">{p.title}</h3>
         <dl className="m-0 mt-2 flex flex-col gap-1.5 text-[13px] leading-5">
           {p.rows.map((r, i) => (
@@ -174,12 +176,12 @@ function ProposalCard({ item }: { item: Extract<Item, { kind: "proposal" }> }) {
             {p.cta}
           </button>
           <button type="button" onClick={() => chat.decline()} className="btn-s inline-flex min-h-9 items-center rounded-lg border border-line-strong bg-surface px-4 text-[13px] font-medium text-body">
-            Cancel
+            {t("Cancel")}
           </button>
         </div>
       ) : (
         <div role="status" className={`border-t border-line px-4 py-2.5 text-[13px] leading-5 ${item.state === "approved" ? "text-pay" : item.state === "failed" ? "text-stop" : "text-muted"}`}>
-          {item.state === "approved" ? "Approved by you" : item.state === "failed" ? "Not applied" : "Cancelled, nothing changed"}
+          {item.state === "approved" ? t("Approved by you") : item.state === "failed" ? t("Not applied") : t("Cancelled, nothing changed")}
         </div>
       )}
     </section>
@@ -187,11 +189,13 @@ function ProposalCard({ item }: { item: Extract<Item, { kind: "proposal" }> }) {
 }
 
 const REC = { pay: ["Pay", "text-pay"], not_pay: ["Don’t pay", "text-stop"] } as const;
+const STATUS_WORD: Record<string, string> = { released: "Released", blocked: "Blocked", open: "Open" };
 
 /** Invoices a search found: the facts as the app has them, each row opens the invoice. */
 function InvoiceList({ rows }: { rows: InvoiceRow[] }) {
+  const t = useT();
   return (
-    <ul aria-label="Invoices found" className={`${RISE} m-0 flex list-none flex-col rounded-lg border border-[rgba(23,23,23,0.16)] bg-surface p-0`}>
+    <ul aria-label={t("Invoices found")} className={`${RISE} m-0 flex list-none flex-col rounded-lg border border-[rgba(23,23,23,0.16)] bg-surface p-0`}>
       {rows.map((r, i) => (
         <li key={r.id} className={i ? "border-t border-line" : ""}>
           <Link href={routes.invoice(r.id)} className="row flex flex-col gap-0.5 px-3.5 py-2.5 text-[13px] leading-5 no-underline">
@@ -201,10 +205,10 @@ function InvoiceList({ rows }: { rows: InvoiceRow[] }) {
             </span>
             <span className="flex justify-between gap-3 text-muted">
               <span className="min-w-0 truncate">
-                <span className={r.status === "open" ? REC[r.rec][1] : ""}>{r.status === "open" ? REC[r.rec][0] : r.status.replace(/_/g, " ")}</span>
+                <span className={r.status === "open" ? REC[r.rec][1] : ""}>{r.status === "open" ? t(REC[r.rec][0]) : t(STATUS_WORD[r.status] ?? r.status.replace(/_/g, " "))}</span>
                 {r.status === "open" && r.rec !== "pay" ? ` · ${r.issue}` : ""}
               </span>
-              <span className="flex-none">{r.due}</span>
+              <span className="flex-none">{t(r.due)}</span>
             </span>
           </Link>
         </li>
@@ -279,6 +283,7 @@ function Row({ item }: { item: Item }) {
 
 /* ---------- starters ---------- */
 
+/** Suggestion chips, in English; shown and sent in the interface language. */
 function starters(path: string): string[] {
   if (/^\/invoices\/[^/]+$/.test(path)) return ["Should I pay this?", "Which checks fail?", "Where is the IBAN on the page?"];
   if (path.startsWith("/inbox")) return ["What is open?", "Show the Don’t pay invoices", "Release everything that is ready"];
@@ -288,6 +293,7 @@ function starters(path: string): string[] {
 /* ---------- the panel ---------- */
 
 export function Assistant() {
+  const t: T = useT();
   const open = useAssistantOpen();
   const S = useChat();
   const router = useRouter();
@@ -355,13 +361,13 @@ export function Assistant() {
           type="button"
           data-assistant
           onClick={() => setOpen(true)}
-          aria-label="Ask Oscar"
-          title="Ask Oscar (⌘K)"
+          aria-label={t("Ask Oscar")}
+          title={`${t("Ask Oscar")} (⌘K)`}
           aria-keyshortcuts="Meta+K Control+K"
           className={`${RISE} fixed right-4 bottom-4 z-40 inline-flex min-[901px]:hidden h-10 items-center gap-2 rounded-full border border-[rgba(23,23,23,0.12)] bg-surface py-0 pr-3 pl-1.5 text-[14px] font-medium text-ink shadow-[0_2px_10px_rgba(23,23,23,0.10)] transition-[transform,box-shadow] duration-150 hover:shadow-[0_4px_14px_rgba(23,23,23,0.14)] active:scale-[0.97] motion-reduce:transition-none`}
         >
           <OscarAvatar pose="hello" size={28} />
-          Ask Oscar
+          {t("Ask Oscar")}
           <kbd className="mono rounded border border-line-strong px-1 text-[11px] leading-4 font-normal text-muted max-[640px]:hidden">⌘K</kbd>
         </button>
       )}
@@ -388,14 +394,14 @@ export function Assistant() {
               )}
             </div>
             {S.items.length > 0 && (
-              <button type="button" onClick={() => chat.reset()} className={ICON_BTN} aria-label="New chat" title="New chat">
+              <button type="button" onClick={() => chat.reset()} className={ICON_BTN} aria-label={t("New chat")} title={t("New chat")}>
                 <Icon>
                   <path d="M12 5v14" />
                   <path d="M5 12h14" />
                 </Icon>
               </button>
             )}
-            <button type="button" onClick={() => setOpen(false)} className={ICON_BTN} aria-label="Close Oscar" title="Close (Esc)">
+            <button type="button" onClick={() => setOpen(false)} className={ICON_BTN} aria-label={t("Close Oscar")} title={`${t("Close")} (Esc)`}>
               <Icon>
                 <path d="M18 6 6 18" />
                 <path d="m6 6 12 12" />
@@ -403,25 +409,24 @@ export function Assistant() {
             </button>
           </header>
 
-          <div ref={log} role="log" aria-live="polite" aria-label="Conversation" className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-4">
+          <div ref={log} role="log" aria-live="polite" aria-label={t("Conversation")} className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-4">
             {S.items.length === 0 ? (
-              <div className="flex flex-col gap-4">
-                <div className="pt-6">
-                  <OscarAvatar pose="hello" size={96} />
-                </div>
+              <div className="flex flex-1 flex-col gap-4">
                 <p className="m-0 text-[14px] leading-[22px] text-body">
-                  Ask about an invoice, the queue or this page. I can look things up, show you where they are, and prepare a release, a block, a
-                  reopen or a correction for you to approve.
+                  {t(
+                    "Ask about an invoice, the queue or this page. I can look things up, show you where they are, and prepare a release, a block, a reopen or a correction for you to approve.",
+                  )}
                 </p>
-                <div className="flex flex-col gap-1.5">
+                {/* The starters sit at the bottom, next to the input. */}
+                <div className="mt-auto flex flex-col gap-1.5">
                   {starters(pathname).map((s) => (
                     <button
                       key={s}
                       type="button"
-                      onClick={() => send(s)}
+                      onClick={() => send(t(s))}
                       className="btn-s inline-flex min-h-10 items-center justify-between gap-3 rounded-lg border border-line-strong bg-surface px-3.5 text-left text-[14px] text-ink"
                     >
-                      {s}
+                      {t(s)}
                       <span className="text-subtle">
                         <Icon>
                           <path d="M5 12h14" />
@@ -436,7 +441,7 @@ export function Assistant() {
               S.items.map((item) => <Row key={item.id} item={item} />)
             )}
             {thinking && (
-              <div aria-label="Working" className="flex gap-1 py-1.5">
+              <div aria-label={t("Working")} className="flex gap-1 py-1.5">
                 {[0, 1, 2].map((i) => (
                   <span key={i} className="size-1.5 animate-pulse rounded-full bg-subtle motion-reduce:animate-none" style={{ animationDelay: `${i * 160}ms` }} />
                 ))}
@@ -445,12 +450,12 @@ export function Assistant() {
           </div>
 
           <footer className="flex-none border-t border-line px-4 pt-2.5 pb-4">
-            <div className="mb-2 flex items-center gap-1.5 px-1 text-[12px] leading-4 text-muted" title="Sent with every message, so the assistant knows what you are looking at">
+            <div className="mb-2 flex items-center gap-1.5 px-1 text-[12px] leading-4 text-muted" title={t("Sent with every message, so the assistant knows what you are looking at")}>
               <Icon size={14}>
                 <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
                 <circle cx="12" cy="12" r="3" />
               </Icon>
-              <span className="truncate">Sees: {sees}</span>
+              <span className="truncate">{t("Sees: {screen}", { screen: t(sees) })}</span>
             </div>
             <form
               onSubmit={(e) => {
@@ -460,7 +465,7 @@ export function Assistant() {
               className="flex items-end gap-2 rounded-lg border border-line-strong bg-surface py-1.5 pr-1.5 pl-3 focus-within:border-ink focus-within:shadow-[0_0_0_1px_#171717]"
             >
               <label htmlFor="as-input" className="absolute size-px overflow-hidden [clip:rect(0_0_0_0)]">
-                Message to the assistant
+                {t("Message to the assistant")}
               </label>
               <textarea
                 id="as-input"
@@ -474,18 +479,18 @@ export function Assistant() {
                   }
                 }}
                 rows={Math.min(5, Math.max(1, draft.split("\n").length))}
-                placeholder={S.waiting === "ask" ? "Type your answer" : S.waiting === "proposal" ? "Approve above, or tell me what to change" : "Ask about this page or an invoice"}
+                placeholder={t(S.waiting === "ask" ? "Type your answer" : S.waiting === "proposal" ? "Approve above, or tell me what to change" : "Ask about this page or an invoice")}
                 className="min-h-8 flex-1 resize-none border-0 bg-transparent py-1.5 text-[14px] leading-5 text-ink !outline-none placeholder:text-subtle"
               />
               {S.busy && !S.waiting ? (
-                <button type="button" onClick={() => chat.stop()} aria-label="Stop" title="Stop" className="btn-s inline-flex size-8 flex-none items-center justify-center rounded-lg border border-line-strong bg-surface text-ink">
+                <button type="button" onClick={() => chat.stop()} aria-label={t("Stop")} title={t("Stop")} className="btn-s inline-flex size-8 flex-none items-center justify-center rounded-lg border border-line-strong bg-surface text-ink">
                   <span className="size-2.5 rounded-[2px] bg-ink" />
                 </button>
               ) : (
                 <button
                   type="submit"
                   disabled={!draft.trim()}
-                  aria-label="Send"
+                  aria-label={t("Send")}
                   className="btn-p inline-flex size-8 flex-none items-center justify-center rounded-lg border-0 bg-ink text-white disabled:cursor-not-allowed disabled:bg-hover disabled:text-subtle"
                 >
                   <Icon>

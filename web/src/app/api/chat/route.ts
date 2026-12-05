@@ -2,6 +2,7 @@ import { offlineReply } from "@/lib/assistant/offline";
 import { withScreen } from "@/lib/assistant/prompt";
 import { MAX_MESSAGE_CHARS, MAX_MESSAGES, MAX_SCREEN_CHARS, type ChatEvent, type WireMessage, type WireToolCall } from "@/lib/assistant/protocol";
 import { llmConfig, streamModel } from "@/lib/assistant/upstream";
+import { LOCALES, translate, type Locale } from "@/lib/i18n/core";
 
 /**
  * One model turn of the assistant. The browser sends the conversation and what is on
@@ -39,7 +40,7 @@ function cleanMessages(raw: unknown): WireMessage[] | null {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function POST(req: Request) {
-  let payload: { messages?: unknown; screen?: unknown };
+  let payload: { messages?: unknown; screen?: unknown; locale?: unknown };
   try {
     payload = await req.json();
   } catch {
@@ -48,6 +49,7 @@ export async function POST(req: Request) {
   const messages = cleanMessages(payload.messages);
   if (!messages) return Response.json({ error: "messages must be a non-empty list of chat messages." }, { status: 400 });
   const screen = clip(payload.screen, MAX_SCREEN_CHARS);
+  const locale: Locale = (LOCALES as readonly unknown[]).includes(payload.locale) ? (payload.locale as Locale) : "en";
   const cfg = llmConfig();
   const encoder = new TextEncoder();
 
@@ -57,9 +59,9 @@ export async function POST(req: Request) {
       try {
         send({ type: "meta", live: !!cfg, model: cfg ? cfg.model : "scripted demo" });
         if (cfg) {
-          for await (const ev of streamModel(cfg, withScreen(messages, screen), req.signal)) send(ev);
+          for await (const ev of streamModel(cfg, withScreen(messages, screen), req.signal, locale)) send(ev);
         } else {
-          for (const ev of offlineReply(messages, screen)) {
+          for (const ev of offlineReply(messages, screen, locale)) {
             if (ev.type !== "text") {
               send(ev);
               continue;
@@ -74,7 +76,7 @@ export async function POST(req: Request) {
         }
         send({ type: "done" });
       } catch (e) {
-        if (!req.signal.aborted) send({ type: "error", message: e instanceof Error ? e.message : "Something went wrong." });
+        if (!req.signal.aborted) send({ type: "error", message: e instanceof Error ? e.message : translate(locale, "Something went wrong.") });
       } finally {
         try {
           controller.close();
