@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luca's first week</title>
+<script>
+/* Everything the deck cannot know by itself. Edit here, reload the page. */
+const CONFIG = {
+  hero: "Luca",                     // the new employee in the story
+  team: null,                       // "Team Yorick"
+  members: [],                      // ["Ada", "Linus"]
+  repo: null,                       // "github.com/you/repo"
+  demoUrl: "http://localhost:3000", // also settable on the demo slide, or with ?demo=http://127.0.0.1:8790
+
+  /* BENCHMARKS: ALL MOCK NUMBERS FOR NOW.
+     Replace the values with real measurements, then set mock: false to drop the "mock data" stamps. */
+  bench: {
+    mock: true,
+    security: { value: "0",         label: "invoices sent to a third-party cloud", vs: "OCR, Apertus and the checks run on hardware the company controls." },
+    cost:     { value: "CHF 0.004", label: "per invoice, on our own GPU",          vs: "CHF 9.20 when a person does it by hand" },
+    latency:  { value: "6.2 s",     label: "per invoice, median",                  vs: "614 invoices in 41 minutes on one GPU" },
+    /* seconds per invoice, by pipeline stage */
+    stages: [
+      ["Page cleanup", 0.4],
+      ["OCR + Swiss QR", 1.9],
+      ["Apertus reads the fields", 3.6],
+      ["23 checks against the records", 0.05],
+      ["Decision and reason", 0.25],
+    ],
+    /* CHF per 1,000 invoices */
+    costPer1000: [
+      ["By hand, 12 min each", 9200],
+      ["Cloud LLM API", 38],
+      ["Our stack, on-prem", 4],
+    ],
+  },
+};
+/* v2-story.html#7 is the deep link; the html-ppt runtime spells it #/7. */
+(function () {
+  const fix = () => { const m = /^#(\d+)$/.exec(location.hash); if (m) location.replace("#/" + m[1]); };
+  const m = /^#(\d+)$/.exec(location.hash);
+  if (m) history.replaceState(null, "", location.pathname + location.search + "#/" + m[1]);
+  addEventListener("hashchange", fix);
+})();
+</script>
+
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/themes/neo-brutalism.css">
+<link rel="stylesheet" href="assets/animations/animations.css">
+
+<style>
+@font-face { font-family: "Archivo Black"; src: url("assets/fonts/archivo-black.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Space Grotesk"; src: url("assets/fonts/space-grotesk.woff2") format("woff2"); font-weight: 300 700; font-display: block; }
+@font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: block; }
+
+:root {
+  --font-sans: "Space Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: "Archivo Black", "Arial Black", Impact, sans-serif;
+  --font-mono: "JetBrains Mono", Menlo, Consolas, monospace;
+  --ink: #16161a;
+  --paper: #f5f1e8; --card: #fffdf8;
+  --night: #13151d; --night-2: #1e2130; --night-text: #ece7dc; --night-dim: #9a98a6;
+  --stress: #e0473a; --calm: #2f9e6e; --gold: #f2c14e; --blue: #3256d6; --sky: #dce8f7; --sage: #e4efe2;
+  --border: var(--ink);
+  --line: 4px solid var(--ink);
+  --shadow: 6px 6px 0 var(--ink); --shadow-lg: 10px 10px 0 var(--ink);
+  --bar-h: 64px;
+  --bg: var(--paper); --text-1: var(--ink); --text-2: #34343a; --text-3: #64626b;
+}
+html, body { background: #0c0d12; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 5px solid var(--blue); outline-offset: 4px; }
+
+.slide { justify-content: flex-start; padding: 150px 104px calc(var(--bar-h) + 44px); background: var(--paper); color: var(--ink); overflow: hidden; }
+.slide.night { background: radial-gradient(1200px 700px at 80% 10%, #262a3d 0%, var(--night) 60%); color: var(--night-text); }
+.slide.redroom { background: radial-gradient(1100px 700px at 75% 40%, #3a1a1d 0%, #160f13 65%); color: var(--night-text); }
+.slide.dawn { background: linear-gradient(180deg, #23263a 0%, #6b4a5a 38%, #e9a46a 78%, #f6d7a0 100%); color: #fff8ec; }
+.slide.sun { background: radial-gradient(900px 900px at 18% 30%, #fff3c9 0%, #f8eccb 35%, var(--sage) 75%); }
+.slide.plain-top { padding-top: 96px; }
+.deck:not(.ready) .slide { transition: none; }
+.deck:not(.ready) [data-anim] { animation: none !important; }
+
+h1, h2 { font-family: var(--font-display); font-weight: 400; margin: 0; letter-spacing: -.02em; text-wrap: balance; }
+h1 { font-size: 150px; line-height: .98; letter-spacing: -.035em; }
+h2 { font-size: 74px; line-height: 1.06; }
+h2 .when { display: block; font-family: var(--font-mono); font-size: 34px; font-weight: 700; letter-spacing: 0; margin-bottom: 14px; opacity: .75; }
+p { margin: 0; font-size: 36px; line-height: 1.38; font-weight: 500; }
+p + p { margin-top: 26px; }
+p.big { font-size: 42px; }
+.small { font-size: 27px; line-height: 1.4; font-weight: 500; opacity: .8; }
+mark { background: var(--gold); color: var(--ink); padding: 0 .16em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.night mark, .redroom mark { background: var(--stress); color: #fff; }
+.card { background: var(--card); color: var(--ink); border: var(--line); box-shadow: var(--shadow-lg); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 72px; align-items: center; margin-top: 44px; flex: 1; min-height: 0; }
+
+/* ---------- Story HUD: act, day of the week, clock, mood ---------- */
+.hud { position: absolute; top: 40px; left: 104px; right: 104px; display: flex; align-items: center; gap: 36px; font-family: var(--font-mono); font-size: 22px; font-weight: 700; }
+.hud .act { padding: 6px 14px; border: 3px solid currentColor; text-transform: uppercase; letter-spacing: .08em; }
+.hud .week { display: flex; gap: 6px; }
+.hud .week i { font-style: normal; padding: 6px 12px; opacity: .38; }
+.hud .week i.past { opacity: .62; text-decoration: line-through; }
+.hud .week i.on { opacity: 1; background: var(--gold); color: var(--ink); }
+.hud .clock { opacity: .75; }
+.hud .mood { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.hud .mood b { display: block; width: 260px; height: 20px; border: 3px solid currentColor; position: relative; }
+.hud .mood b i { position: absolute; inset: 0 auto 0 0; background: var(--mood-c); transition: width .9s cubic-bezier(.2,.8,.2,1); }
+
+/* ---------- Luca ---------- */
+.face { display: block; width: var(--s, 320px); height: auto; overflow: visible; }
+.face .skin { fill: #f3cfa9; stroke: var(--ink); stroke-width: 6; }
+.face .shirt { fill: var(--blue); stroke: var(--ink); stroke-width: 6; }
+.face .hair { fill: var(--ink); }
+.face .ln { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
+.face .dot { fill: var(--ink); }
+.face .tear { fill: #5aa7ff; stroke: var(--ink); stroke-width: 3; }
+.face .blush { fill: #f19a8c; opacity: .55; }
+.face .sweat { fill: #9fd0ff; stroke: var(--ink); stroke-width: 3; }
+.tears-run .tear { animation: drip 1.6s ease-in infinite; }
+.tears-run .tear.b { animation-delay: .8s; }
+@keyframes drip { 0% { transform: translateY(-6px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(46px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tears-run .tear { animation: none; } }
+
+/* ---------- 1 cover ---------- */
+.cover h1 { margin-top: 60px; max-width: 7.2em; }
+.cover .lede { margin-top: 44px; max-width: 20em; font-size: 40px; color: var(--night-dim); }
+.cover .lede b { color: var(--night-text); }
+.cover .byline { position: absolute; left: 104px; bottom: calc(var(--bar-h) + 40px); }
+.pile { position: absolute; right: 110px; bottom: calc(var(--bar-h) + 60px); width: 520px; height: 760px; }
+.pile .sheet { position: absolute; left: 50%; width: 400px; height: 52px; margin-left: -200px; background: #fbf8f0; border: 3px solid var(--ink); box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+.pile .sheet::after { content: ""; position: absolute; left: 26px; right: 120px; top: 20px; height: 8px; background: #d8d3c4; }
+.pile .top { position: absolute; left: 50%; width: 400px; margin-left: -200px; padding: 22px 28px; background: #fff; border: 4px solid var(--ink); font-family: var(--font-mono); font-size: 24px; font-weight: 700; color: var(--ink); box-shadow: 10px 10px 0 rgba(0,0,0,.5); }
+.pile .top span { display: block; color: #8b8794; font-weight: 500; }
+.pile .count { position: absolute; right: -20px; top: -30px; z-index: 3; background: var(--stress); color: #fff; font-family: var(--font-display); font-size: 40px; padding: 8px 22px; transform: rotate(6deg); border: 4px solid var(--ink); }
+.cover .luca { position: absolute; right: 620px; bottom: calc(var(--bar-h) + 40px); --s: 300px; }
+
+/* ---------- 2 monday ---------- */
+.inbox { width: 860px; }
+.inbox header { display: flex; align-items: center; justify-content: space-between; padding: 18px 26px; border-bottom: var(--line); background: #ebe6d6; font-family: var(--font-display); font-size: 32px; }
+.inbox header b { font-family: var(--font-mono); font-size: 24px; background: var(--stress); color: #fff; padding: 4px 14px; }
+.inbox ul { list-style: none; margin: 0; padding: 0; }
+.inbox li { display: grid; grid-template-columns: 290px 1fr auto; gap: 18px; align-items: center; padding: 14px 26px; border-bottom: 2px solid #d8d3c4; font-size: 25px; font-weight: 500; }
+.inbox li b { font-weight: 700; }
+.inbox li .tag { font-family: var(--font-mono); font-size: 18px; font-weight: 700; border: 2px solid var(--ink); padding: 2px 10px; }
+.inbox li .tag.ph { background: var(--ink); color: #fff; }
+.inbox li.more { color: var(--text-3); font-style: italic; border-bottom: 0; }
+.sticky { margin-top: 44px; width: 640px; padding: 26px 30px 30px; background: #ffe680; color: var(--ink); transform: rotate(-2.2deg); box-shadow: 8px 10px 0 rgba(0,0,0,.45); font-size: 32px; line-height: 1.35; font-weight: 600; }
+.sticky small { display: block; margin-top: 14px; font-size: 24px; font-weight: 500; text-align: right; }
+
+/* ---------- 3 puzzle ---------- */
+.puzzle { position: relative; flex: 1; min-height: 0; margin-top: 10px; }
+.puzzle .luca { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -46%); --s: 330px; }
+.bubble { position: absolute; max-width: 470px; padding: 20px 26px; background: #fff; color: var(--ink); border: 4px solid var(--ink); border-radius: 30px; font-size: 29px; line-height: 1.28; font-weight: 600; box-shadow: 6px 6px 0 rgba(0,0,0,.45); }
+.bubble::after { content: ""; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 4px solid var(--ink); bottom: -30px; left: var(--tail, 50%); }
+.puzzle .b1 { left: 0; top: 0; } .puzzle .b2 { right: 0; top: 0; --tail: 20%; } .puzzle .b3 { left: 40px; top: 40%; --tail: 85%; }
+.puzzle .b4 { right: 30px; top: 38%; --tail: 15%; } .puzzle .b5 { left: 140px; bottom: 6%; } .puzzle .b6 { right: 120px; bottom: 6%; }
+.puzzle .b5::after, .puzzle .b6::after { bottom: auto; top: -30px; }
+
+/* ---------- 4 outside / inside ---------- */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: 46px; flex: 1; min-height: 0; border: 4px solid #000; }
+.two > div { position: relative; padding: 34px 44px; display: flex; flex-direction: column; }
+.two .out { background: #f1ede4; color: var(--ink); }
+.two .in { background: #2a1013; color: #fbe9e6; border-left: 4px solid #000; }
+.two .tag { font-family: var(--font-mono); font-size: 24px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+.two .luca { --s: 250px; margin: 22px 0 0; }
+.chat-out { position: absolute; right: 44px; top: 110px; max-width: 360px; padding: 18px 24px; background: var(--blue); color: #fff; font-size: 30px; font-weight: 600; border-radius: 26px 26px 6px 26px; }
+.chat-out small { display: block; margin-top: 8px; font-size: 19px; opacity: .8; }
+.in .stats { position: absolute; right: 44px; top: 100px; width: 420px; display: grid; gap: 14px; font-family: var(--font-mono); font-size: 25px; font-weight: 700; }
+.in .stats div { border-bottom: 2px dashed rgba(255,255,255,.25); padding-bottom: 10px; display: flex; justify-content: space-between; gap: 16px; }
+.in .stats em { font-style: normal; color: #ff8a7d; }
+.prog { margin-top: auto; }
+.prog .lbl { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.prog .bar { height: 26px; border: 3px solid currentColor; }
+.prog .bar i { display: block; height: 100%; width: 6.7%; background: var(--stress); }
+
+/* ---------- 5 the tip ---------- */
+.chatwin { width: 900px; background: #fff; color: var(--ink); border: var(--line); box-shadow: 12px 12px 0 rgba(0,0,0,.4); }
+.chatwin header { padding: 16px 24px; border-bottom: var(--line); font-family: var(--font-display); font-size: 28px; display: flex; align-items: center; gap: 14px; }
+.chatwin header i { width: 18px; height: 18px; border-radius: 50%; background: var(--calm); display: inline-block; }
+.chatwin .msgs { padding: 26px 26px 30px; display: grid; gap: 16px; }
+.msg { max-width: 640px; padding: 16px 22px; background: #eef0f6; border-radius: 6px 24px 24px 24px; font-size: 29px; font-weight: 500; line-height: 1.32; }
+.msg b.who { display: block; font-size: 20px; font-family: var(--font-mono); color: var(--text-3); margin-bottom: 4px; }
+.linkcard { max-width: 640px; border: 3px solid var(--ink); display: grid; grid-template-columns: 120px 1fr; }
+.linkcard .ico { background: var(--gold); display: grid; place-items: center; border-right: 3px solid var(--ink); font-family: var(--font-display); font-size: 30px; line-height: 1; text-align: center; }
+.linkcard div:last-child { padding: 16px 20px; font-size: 24px; font-weight: 500; }
+.linkcard div:last-child b { display: block; font-size: 30px; font-weight: 700; }
+.tip .luca { --s: 340px; }
+
+/* ---------- 6 drop the folder ---------- */
+.pipe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 48px; counter-reset: st; }
+.pipe .st { position: relative; padding: 24px 26px 28px; }
+.pipe .st b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 44px; margin-bottom: 10px; }
+.pipe .st b::before { counter-increment: st; content: counter(st); display: inline-grid; place-items: center; width: 48px; height: 48px; margin-right: 14px; background: var(--ink); color: #fff; font-size: 26px; vertical-align: 6px; }
+.pipe .st p { font-size: 27px; line-height: 1.34; }
+.pipe .st:not(:last-child)::after { content: "→"; position: absolute; right: -24px; top: 30px; font-size: 34px; font-weight: 700; transform: translateX(50%); z-index: 2; }
+.pipe .st.ai { background: var(--blue); color: #fff; }
+.result { display: flex; align-items: center; gap: 56px; margin-top: auto; }
+.result .nums { display: flex; gap: 30px; flex: 1; }
+.result .num { flex: 1; padding: 18px 28px 22px; }
+.result .num b { display: block; font-family: var(--font-display); font-size: 92px; line-height: 1; }
+.result .num span { font-size: 27px; font-weight: 600; }
+.result .num.go { background: var(--sage); }
+.result .luca { --s: 230px; }
+
+/* ---------- 7 live demo ---------- */
+.slide.demo { padding: 0; background: #fff; display: flex; flex-direction: column; }
+.deck.on-demo .deck-footer { display: none; }
+.dbar { flex: none; height: 44px; display: flex; gap: 10px; align-items: center; padding: 0 12px; background: #000; color: #fff; }
+.dbar .label { font-family: var(--font-display); font-size: 20px; margin-right: 4px; white-space: nowrap; color: var(--gold); }
+.dbar input { flex: 0 1 380px; min-width: 0; height: 30px; border: 0; background: #2a2a2a; color: #fff; padding: 0 10px; font-family: var(--font-mono); font-size: 17px; font-weight: 500; }
+.dbar .btn { padding: 3px 12px; font-size: 17px; font-weight: 700; border: 0; background: var(--gold); color: #000; white-space: nowrap; }
+.stagebox { position: relative; flex: 1; min-height: 0; background: #fff; }
+#frame { display: block; border: 0; background: #fff; transform-origin: 0 0;
+  width: calc(100% * var(--deck-scale, 1)); height: calc(100% * var(--deck-scale, 1)); transform: scale(calc(1 / var(--deck-scale, 1))); }
+#demoOff { position: absolute; inset: 0; display: none; flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 140px; background: var(--paper); }
+#demoOff.on { display: flex; }
+#demoOff p { margin-top: 26px; }
+#demoStatus { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; color: #bdbdbd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#demoStatus.bad { color: #ff8a80; }
+.dbar .nav { margin-left: auto; display: flex; gap: 6px; }
+.dbar .nav .btn { width: 40px; padding: 3px 0; font-family: var(--font-display); }
+.print-only { display: none; }
+
+/* ---------- 8 nothing paid without Luca ---------- */
+.chain { display: grid; grid-template-columns: repeat(4, 1fr) 1.15fr .8fr; gap: 18px; margin-top: 54px; align-items: stretch; }
+.chain .lk { position: relative; padding: 22px 22px 24px; font-size: 25px; line-height: 1.32; font-weight: 500; }
+.chain .lk b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 32px; margin-bottom: 8px; }
+.chain .eye { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; font-family: var(--font-mono); font-size: 19px; font-weight: 700; color: var(--blue); }
+.chain .eye svg { width: 34px; height: 22px; }
+.chain .gate { background: var(--gold); text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.chain .gate .luca { --s: 120px; margin-bottom: 8px; }
+.chain .gate b { font-size: 34px; }
+.chain .gate .stamps { display: flex; gap: 10px; margin-top: 12px; }
+.chain .gate .stamps span { font-family: var(--font-mono); font-size: 20px; font-weight: 800; text-transform: uppercase; border: 4px double; padding: 4px 10px; }
+.chain .gate .ok { color: var(--blue); } .chain .gate .no { color: var(--stress); }
+.chain .paid { background: var(--sage); display: flex; flex-direction: column; justify-content: center; }
+.chain .lk:not(:last-child)::after { content: ""; position: absolute; right: -18px; top: 50%; width: 18px; height: 4px; background: var(--ink); }
+.chips { display: flex; gap: 18px; flex-wrap: wrap; margin-top: auto; }
+.chips span { font-size: 29px; font-weight: 700; padding: 12px 24px; background: #fff; border: 3px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); }
+.chips span::before { content: "✓ "; color: var(--calm); }
+
+/* ---------- 9 doubts ---------- */
+.doubts { display: grid; grid-template-columns: 300px 1fr 1fr 1fr; gap: 30px; margin-top: 56px; align-items: end; flex: 1; min-height: 0; }
+.doubts .luca { --s: 300px; align-self: end; }
+.fear { position: relative; padding: 30px 32px 34px; align-self: center; }
+.fear .k { font-family: var(--font-mono); font-size: 22px; font-weight: 800; letter-spacing: .14em; color: var(--stress); }
+.fear q { display: block; margin-top: 16px; font-family: var(--font-display); font-size: 40px; line-height: 1.14; quotes: "“" "”"; }
+.fear:nth-child(2) { transform: rotate(-1.2deg); } .fear:nth-child(3) { transform: rotate(1deg); } .fear:nth-child(4) { transform: rotate(-.6deg); }
+
+/* ---------- 10/11 benchmarks ---------- */
+.mockflag { display: none; position: absolute; right: 104px; top: 150px; z-index: 6; font-family: var(--font-mono); font-size: 30px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--stress); border: 6px double var(--stress); padding: 8px 20px 6px; transform: rotate(4deg); background: rgba(255,255,255,.7); }
+.is-mock .mockflag { display: block; }
+.mocknote { display: none; margin-top: 22px; font-family: var(--font-mono); font-size: 22px; font-weight: 700; color: var(--stress); }
+.is-mock .mocknote { display: block; }
+.answers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; margin-top: 48px; flex: 1; min-height: 0; }
+.ans { padding: 26px 34px 32px; display: flex; flex-direction: column; }
+.ans .k { font-family: var(--font-mono); font-size: 22px; font-weight: 800; letter-spacing: .14em; }
+.ans .was { margin-top: 10px; font-size: 25px; font-weight: 500; color: var(--text-3); text-decoration: line-through; text-decoration-color: var(--calm); text-decoration-thickness: 3px; }
+.ans b { display: block; margin-top: auto; font-family: var(--font-display); font-size: 118px; line-height: 1.02; letter-spacing: -.03em; white-space: nowrap; overflow: hidden; }
+.ans .lbl { font-size: 32px; font-weight: 700; line-height: 1.25; margin-top: 6px; }
+.ans .vs { margin-top: 18px; padding-top: 16px; border-top: 3px solid var(--ink); font-size: 25px; line-height: 1.35; font-weight: 500; color: var(--text-2); }
+.ans.sec { background: var(--sage); }
+
+.charts { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; margin-top: 44px; flex: 1; min-height: 0; }
+.chart { padding: 28px 34px 30px; display: flex; flex-direction: column; }
+.chart h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 38px; }
+.chart .sub { margin-top: 6px; font-size: 24px; font-weight: 500; color: var(--text-3); }
+.stack { display: flex; height: 76px; margin-top: 34px; border: 3px solid var(--ink); }
+.stack i { display: block; height: 100%; }
+.stack i + i { border-left: 3px solid var(--card); }
+.legend { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 14px; }
+.legend li { display: grid; grid-template-columns: 28px 1fr auto; gap: 16px; align-items: center; font-size: 27px; font-weight: 500; }
+.legend li i { width: 28px; height: 28px; border: 3px solid var(--ink); }
+.legend li span:last-child { font-family: var(--font-mono); font-weight: 700; }
+.legend li.total { border-top: 3px solid var(--ink); padding-top: 12px; font-weight: 700; }
+.bars { margin-top: 34px; display: grid; gap: 26px; }
+.bars .b .lb { display: flex; justify-content: space-between; font-size: 27px; font-weight: 600; margin-bottom: 8px; }
+.bars .b .lb span:last-child { font-family: var(--font-mono); font-weight: 800; }
+.bars .b .tr { height: 42px; background: #ece7da; }
+.bars .b .tr i { display: block; height: 100%; background: var(--text-3); }
+.bars .b.us .tr i { background: var(--calm); }
+.bars .b.us .lb { color: var(--calm); }
+.chart .foot { margin-top: auto; padding-top: 18px; font-size: 21px; font-weight: 500; color: var(--text-3); }
+
+/* ---------- 12 peace ---------- */
+.peace { display: grid; grid-template-columns: 560px 1fr; gap: 80px; margin-top: 40px; align-items: center; flex: 1; min-height: 0; }
+.peace .sunwrap { position: relative; display: grid; place-items: center; }
+.peace .sunwrap::before { content: ""; position: absolute; width: 500px; height: 500px; border-radius: 50%; background: radial-gradient(circle, #ffd86b 0%, #ffe9a8 45%, rgba(255,233,168,0) 70%); }
+.peace .luca { position: relative; --s: 380px; }
+.done { width: 820px; }
+.done header { display: flex; align-items: center; justify-content: space-between; padding: 18px 26px; border-bottom: var(--line); background: #e9f2e7; font-family: var(--font-display); font-size: 32px; }
+.done header b { font-family: var(--font-mono); font-size: 24px; background: var(--calm); color: #fff; padding: 4px 14px; }
+.done ul { list-style: none; margin: 0; padding: 12px 0; }
+.done li { padding: 12px 26px; font-size: 29px; font-weight: 500; }
+.done li::before { content: "✓"; display: inline-grid; place-items: center; width: 38px; height: 38px; margin-right: 16px; background: var(--calm); color: #fff; font-weight: 800; font-size: 22px; }
+.quote { margin-top: 44px; font-family: var(--font-display); font-size: 50px; line-height: 1.16; max-width: 15em; }
+.quote small { display: block; margin-top: 14px; font-family: var(--font-sans); font-size: 26px; font-weight: 600; color: var(--text-3); }
+
+/* ---------- 13 close ---------- */
+.close h1 { font-size: 132px; margin-top: 20px; max-width: 11em; }
+.close .lede { margin-top: 34px; font-size: 46px; color: var(--night-dim); }
+.close .lede b { color: var(--gold); font-weight: 700; }
+.journey { position: absolute; left: 104px; right: 104px; bottom: calc(var(--bar-h) + 110px); display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; }
+.journey div { display: flex; flex-direction: column; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 21px; font-weight: 700; color: var(--night-dim); }
+.journey .luca { --s: 150px; }
+.journey::before { content: ""; position: absolute; left: 6%; right: 6%; top: 70px; height: 4px; background: linear-gradient(90deg, #8b8a96, var(--stress) 40%, var(--gold) 60%, var(--calm)); z-index: -1; opacity: .6; }
+.close .byline { position: absolute; left: 104px; bottom: calc(var(--bar-h) + 40px); }
+
+/* ---------- Deck chrome ---------- */
+.deck-footer { left: 0; right: 0; bottom: 0; height: var(--bar-h); padding: 0 24px; background: #000; color: #fff; font-size: 22px; font-weight: 500; pointer-events: auto; z-index: 30; }
+.deck-footer .nav { display: flex; align-items: center; gap: 12px; }
+.deck-footer button { width: 60px; height: 42px; background: var(--gold); color: #000; border: 0; font-family: var(--font-display); font-size: 26px; line-height: 1; padding: 0 0 3px; }
+.deck-footer button:hover { background: #fff; }
+.deck-footer .slide-number { margin-left: 12px; font-family: var(--font-mono); font-size: 24px; font-weight: 700; }
+.deck-footer .keys { display: flex; gap: 30px; color: #cfcfcf; }
+.deck-footer kbd { font-family: var(--font-mono); font-size: 19px; font-weight: 700; color: #000; background: #fff; padding: 2px 8px; margin-right: 8px; }
+.progress-bar { display: none; }
+
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { background: #fff !important; height: auto !important; }
+  .deck { width: 1920px !important; }
+  .slide { width: 1920px !important; height: 1080px !important; max-height: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .dbar, .stagebox { display: none !important; }
+  .slide.demo { padding: 76px 104px; background: var(--paper); justify-content: center; }
+  .print-only { display: block; }
+  [data-anim] { animation: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <div class="deck-footer">
+    <span class="nav">
+      <button id="prev" aria-label="Previous slide">‹</button>
+      <button id="next" aria-label="Next slide">›</button>
+      <span class="slide-number" data-current="1" data-total="13"></span>
+    </span>
+    <span class="keys">
+      <span><kbd>←</kbd><kbd>→</kbd>move</span>
+      <span><kbd>D</kbd>demo</span>
+      <span><kbd>F</kbd>fullscreen</span>
+      <span><kbd>S</kbd>presenter</span>
+    </span>
+  </div>
+
+  <!-- 1 · cover -->
+  <section class="slide night cover plain-top" data-title="Luca's first week">
+    <h1 data-anim="fade-up"><span data-hero></span>’s first week.</h1>
+    <p class="lede" data-anim="fade-up">Six hundred invoices, four languages, one new hire. <b>A story about how he got his evenings back.</b></p>
+    <div class="pile" aria-hidden="true" data-anim="drop-in"></div>
+    <div class="luca" data-mood="neutral" aria-hidden="true"></div>
+    <p class="byline small"><span data-team></span>To Pay, or Not to Pay · Hack Apertus Basel, Artificialy challenge</p>
+    <div class="notes">This is a story about one person. His name is Luca, and on Monday he starts in accounts payable. Keep it slow; let the pile do the talking.</div>
+  </section>
+
+  <!-- 2 · Monday morning -->
+  <section class="slide night" data-act="Act I · The pile" data-day="0" data-time="08:57" data-mood="62" data-title="Monday morning">
+    <h2><span class="when">Monday, 08:57</span><span data-hero></span> starts his new job.</h2>
+    <div class="row">
+      <div>
+        <p class="big">The clerk before him left on Friday. She knew which invoices to pay and which to refuse.</p>
+        <p class="big"><mark>She didn’t write any of it down.</mark></p>
+        <div class="sticky" data-anim="drop-in">Welcome <span data-hero></span>! Anna’s invoices are yours now. The payment run is on Friday.<small>Petra, Head of Finance</small></div>
+      </div>
+      <div class="inbox card" data-anim="fade-left">
+        <header>Accounts payable <b>614 unread</b></header>
+        <ul>
+          <li><b>Müller Bau AG</b><span>Rechnung 2026-0412</span><span class="tag">PDF</span></li>
+          <li><b>Bureau Lemaire SA</b><span>Facture n° 2026-118</span><span class="tag">scan</span></li>
+          <li><b>Tipografia Ticino</b><span>Fattura FT 2026/118</span><span class="tag">PDF</span></li>
+          <li><b>Hotel Les Trois Rois</b><span>Invoice 88213</span><span class="tag">PDF</span></li>
+          <li><b>Garage Rossi</b><span>IMG_4471.jpg</span><span class="tag ph">photo</span></li>
+          <li><b>(no sender)</b><span>scan0032.pdf</span><span class="tag">scan</span></li>
+          <li class="more"><span>… and 608 more</span><span></span><span></span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="notes">Monday morning. New job, new desk. The person who knew the rules has left, and the inbox is full: German, French, Italian, English. Clean PDFs, scans, photos taken on a desk.</div>
+  </section>
+
+  <!-- 3 · the questions -->
+  <section class="slide night" data-act="Act I · The pile" data-day="0" data-time="14:30" data-mood="36" data-title="Every invoice is a puzzle">
+    <h2><span class="when">Monday, 14:30</span>Every invoice is a little puzzle.</h2>
+    <div class="puzzle">
+      <div class="bubble b1" data-anim="zoom-pop">Rechnung, facture, fattura… which number is the total?</div>
+      <div class="bubble b2" data-anim="zoom-pop">Is this IBAN the one we have on file?</div>
+      <div class="bubble b3" data-anim="zoom-pop">Didn’t we already pay FT&nbsp;2026/118?</div>
+      <div class="bubble b4" data-anim="zoom-pop">Is this vendor on some blacklist?</div>
+      <div class="bubble b5" data-anim="zoom-pop">Subtotal plus VAT isn’t the total. Do I pay it?</div>
+      <div class="bubble b6" data-anim="zoom-pop">It’s a photo. Of a desk. At an angle.</div>
+      <div class="luca" data-mood="worried" aria-hidden="true"></div>
+    </div>
+    <div class="notes">By the afternoon the questions pile up faster than the invoices go down. Wrong IBAN, a duplicate, a blacklisted vendor, totals that don't add up. Pay the wrong one and the money is gone.</div>
+  </section>
+
+  <!-- 4 · outside / inside -->
+  <section class="slide redroom" data-act="Act I · The pile" data-day="1" data-time="22:40" data-mood="9" data-title="Outside fine, inside not">
+    <h2><span class="when">Tuesday, 22:40</span>Outside, he says it’s going fine.</h2>
+    <div class="two">
+      <div class="out">
+        <span class="tag">What Petra sees</span>
+        <div class="luca" data-mood="fake" aria-hidden="true"></div>
+        <div class="chat-out" data-anim="fade-up">All good! Nearly through them :)<small>sent 22:41 · read</small></div>
+      </div>
+      <div class="in">
+        <span class="tag">What it’s like inside</span>
+        <div class="luca tears-run" data-mood="crying" aria-hidden="true"></div>
+        <div class="stats" data-anim="fade-up">
+          <div><span>Time per invoice</span><em>~12 min</em></div>
+          <div><span>Coffees today</span><em>7</em></div>
+          <div><span>Dinners missed</span><em>2</em></div>
+          <div><span>Payment run</span><em>in 3 days</em></div>
+        </div>
+        <div class="prog"><div class="lbl"><span>Invoices done</span><span>41 of 614</span></div><div class="bar"><i></i></div></div>
+      </div>
+    </div>
+    <div class="notes">Tuesday night. He tells his boss it's fine. Inside he is drowning: 41 of 614 done, three days to the payment run. Pause here. Everyone in the room has been Luca at some point.</div>
+  </section>
+
+  <!-- 5 · the tip -->
+  <section class="slide dawn tip" data-act="Act II · The tip" data-day="2" data-time="10:14" data-mood="30" data-title="A message from Mira">
+    <h2><span class="when">Wednesday, 10:14</span>A message from Mira in finance.</h2>
+    <div class="row">
+      <div class="chatwin" data-anim="fade-up">
+        <header><i></i>Mira · Finance</header>
+        <div class="msgs">
+          <div class="msg"><b class="who">Mira</b>wait. you’re doing those BY HAND??</div>
+          <div class="msg"><b class="who">Mira</b>try this. it reads them, checks them against our records and says pay or don’t pay. you just review.</div>
+          <div class="linkcard"><div class="ico">PAY<br>?</div><div><b>To Pay, or Not to Pay</b>An accounts-payable clerk that shows its work. Runs on Apertus.</div></div>
+        </div>
+      </div>
+      <div class="luca" data-mood="curious" aria-hidden="true"></div>
+    </div>
+    <div class="notes">Wednesday morning, a colleague notices. One message, one link. This is the turn of the story.</div>
+  </section>
+
+  <!-- 6 · the folder -->
+  <section class="slide sun" data-act="Act II · The tip" data-day="2" data-time="10:16" data-mood="74" data-title="He drops in the whole folder">
+    <h2><span class="when">Wednesday, 10:16</span>He drops in the whole folder.</h2>
+    <div class="pipe">
+      <div class="st card" data-anim="fade-up"><b>Read</b><p>PDF, scan or phone photo. OCR and Swiss QR, in any of the four languages.</p></div>
+      <div class="st card ai" data-anim="fade-up"><b>Extract</b><p>Apertus copies the 11 fields exactly as they are printed.</p></div>
+      <div class="st card" data-anim="fade-up"><b>Check</b><p>23 checks against the company’s own records: blacklist, IBAN, duplicates, totals.</p></div>
+      <div class="st card" data-anim="fade-up"><b>Decide</b><p>Pay or don’t pay, with the reason written next to it.</p></div>
+    </div>
+    <div class="result">
+      <div class="nums">
+        <div class="num card"><b>614</b><span>invoices read</span></div>
+        <div class="num card"><b>614</b><span>decisions made</span></div>
+        <div class="num card go"><b>every</b><span>refusal comes with a reason</span></div>
+      </div>
+      <div class="luca" data-mood="happy" aria-hidden="true"></div>
+    </div>
+    <div class="notes">He drags the whole folder in. Read, extract, check, decide. Apertus only reads; the decision is plain code against the company's records, so every refusal has a reason he can check. Then: let me show you what Luca saw.</div>
+  </section>
+
+  <!-- 7 · live demo -->
+  <section class="slide demo" id="demo" data-title="Live demo">
+    <div class="dbar">
+      <span class="label">What Luca sees · live</span>
+      <input id="demoUrl" type="url" spellcheck="false" aria-label="Address of the site to embed">
+      <button class="btn" id="demoLoad">Load</button>
+      <button class="btn" id="demoOpen">Open in a tab</button>
+      <div id="demoStatus" role="status"></div>
+      <span class="nav"><button class="btn" id="demoPrev" aria-label="Previous slide">‹</button><button class="btn" id="demoNext" aria-label="Next slide">›</button></span>
+    </div>
+    <div class="stagebox">
+      <iframe id="frame" title="Live demo" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+      <div id="demoOff"><h2>Nothing is answering at <span class="code" data-off-url></span></h2><p>Start the dev server, then press Load.</p></div>
+    </div>
+    <div class="print-only"><h2>Live demo</h2><p style="margin-top:40px">Shown live in the room, running at <span class="code" data-demo-url></span>.</p></div>
+  </section>
+
+  <!-- 8 · nothing paid without Luca -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="09:00" data-mood="82" data-title="Nothing paid without him">
+    <h2><span class="when">Thursday, 09:00</span>Nothing gets paid until <span data-hero></span> says so.</h2>
+    <p class="big" style="margin-top:26px;max-width:30em">He can open every step the AI took, and check it against the paper, before a single franc moves.</p>
+    <div class="chain">
+      <div class="lk card" data-anim="fade-up"><b>The original</b>OCR highlights drawn on the paper itself.<span class="eye" data-eye>review</span></div>
+      <div class="lk card" data-anim="fade-up"><b>The fields</b>Each one linked to where it is printed.<span class="eye" data-eye>review</span></div>
+      <div class="lk card" data-anim="fade-up"><b>The checks</b>Every pass and fail, next to the record it was checked against.<span class="eye" data-eye>review</span></div>
+      <div class="lk card" data-anim="fade-up"><b>The decision</b>The reason, in plain words.<span class="eye" data-eye>review</span></div>
+      <div class="lk card gate" data-anim="zoom-pop"><div class="luca" data-mood="happy" aria-hidden="true"></div><b><span data-hero></span> decides</b><div class="stamps"><span class="ok">approve</span><span class="no">reject</span></div></div>
+      <div class="lk card paid" data-anim="fade-up"><b>Paid</b>Only now.</div>
+    </div>
+    <div class="chips"><span>Override any field</span><span>Reject any decision</span><span>Every action in the audit log</span></div>
+    <div class="notes">This is what makes him trust it. The AI never pays anything. He can open the original, every field, every check, and the reason. He approves or rejects. Only then is anything paid.</div>
+  </section>
+
+  <!-- 9 · doubts -->
+  <section class="slide" data-act="Act III · Trust" data-day="3" data-time="16:00" data-mood="54" data-title="The doubts">
+    <h2><span class="when">Thursday, 16:00</span>Then the doubts creep in.</h2>
+    <div class="doubts">
+      <div class="luca" data-mood="worried" aria-hidden="true"></div>
+      <div class="fear card" data-anim="drop-in"><span class="k">SECURITY</span><q>Are our bank details going to someone else’s cloud?</q></div>
+      <div class="fear card" data-anim="drop-in"><span class="k">COST</span><q>What does every invoice cost us?</q></div>
+      <div class="fear card" data-anim="drop-in"><span class="k">SPEED</span><q>Will I sit watching a spinner all day?</q></div>
+    </div>
+    <div class="notes">Then the sensible worries. Where does our data go? What does it cost? Is it fast enough to be worth it? These are exactly the questions a finance team asks before buying anything.</div>
+  </section>
+
+  <!-- 10 · answers -->
+  <section class="slide bench-slide" data-act="Act III · Trust" data-day="3" data-time="16:20" data-mood="78" data-title="He checks the benchmarks">
+    <h2><span class="when">Thursday, 16:20</span>So he checks the benchmarks.</h2>
+    <span class="mockflag">Mock data</span>
+    <div class="answers">
+      <div class="ans card sec" data-anim="fade-up"><span class="k">SECURITY</span><span class="was">“Someone else’s cloud?”</span><b data-bench="security.value"></b><span class="lbl" data-bench="security.label"></span><span class="vs" data-bench="security.vs"></span></div>
+      <div class="ans card" data-anim="fade-up"><span class="k">COST</span><span class="was">“What does it cost us?”</span><b data-bench="cost.value"></b><span class="lbl" data-bench="cost.label"></span><span class="vs" data-bench="cost.vs"></span></div>
+      <div class="ans card" data-anim="fade-up"><span class="k">SPEED</span><span class="was">“A spinner all day?”</span><b data-bench="latency.value"></b><span class="lbl" data-bench="latency.label"></span><span class="vs" data-bench="latency.vs"></span></div>
+    </div>
+    <p class="mocknote">Placeholder numbers for now. The real benchmarks replace them before the final pitch.</p>
+    <div class="notes">One number for each fear. (These are placeholders until the real benchmark numbers are in.)</div>
+  </section>
+
+  <!-- 11 · where time and money go -->
+  <section class="slide bench-slide" data-act="Act III · Trust" data-day="3" data-time="16:25" data-mood="86" data-title="Where the time and money go">
+    <h2><span class="when">Thursday, 16:25</span>Where the time and the money go.</h2>
+    <span class="mockflag">Mock data</span>
+    <div class="charts">
+      <div class="chart card" data-anim="fade-up">
+        <h3>Seconds per invoice</h3>
+        <span class="sub">Median, one GPU, by step</span>
+        <div class="stack" id="stack"></div>
+        <ul class="legend" id="legend"></ul>
+      </div>
+      <div class="chart card" data-anim="fade-up">
+        <h3>CHF per 1,000 invoices</h3>
+        <span class="sub">Bar length on a log scale</span>
+        <div class="bars" id="costbars"></div>
+        <p class="foot">Reading is the only step that needs a GPU. The checks are plain code and cost next to nothing.</p>
+      </div>
+    </div>
+    <p class="mocknote">Placeholder numbers for now. The real benchmarks replace them before the final pitch.</p>
+    <div class="notes">Where the time goes: most of it is Apertus reading. The checks are instant. And the cost compared with doing it by hand, or sending it to a cloud API.</div>
+  </section>
+
+  <!-- 12 · peace -->
+  <section class="slide sun" data-act="Act IV · Friday" data-day="4" data-time="16:30" data-mood="97" data-title="Luca goes home early">
+    <h2><span class="when">Friday, 16:30</span><span data-hero></span> goes home early.</h2>
+    <div class="peace">
+      <div class="sunwrap"><div class="luca" data-mood="peaceful" aria-hidden="true"></div></div>
+      <div>
+        <div class="done card" data-anim="fade-left">
+          <header>Accounts payable <b>0 to review</b></header>
+          <ul>
+            <li>Payment run sent at 11:02</li>
+            <li>Every refusal has a reason he read</li>
+            <li>Nothing paid that he didn’t approve</li>
+          </ul>
+        </div>
+        <p class="quote" data-anim="fade-up">“I don’t process invoices any more. I review decisions.”<small><span data-hero></span>, five days in</small></p>
+      </div>
+    </div>
+    <div class="notes">Friday afternoon. The payment run went out before lunch. He leaves early. That's the product: not a robot that pays, a clerk that does the reading so a person can do the deciding.</div>
+  </section>
+
+  <!-- 13 · close -->
+  <section class="slide night close plain-top" data-title="Thank you">
+    <h1 data-anim="fade-up">Every finance team has a <span data-hero></span>.</h1>
+    <p class="lede" data-anim="fade-up">Let’s give him his evenings back. <b>Thank you. Questions?</b></p>
+    <div class="journey" aria-hidden="true">
+      <div><div class="luca" data-mood="neutral"></div>Mon 08:57</div>
+      <div><div class="luca" data-mood="worried"></div>Mon 14:30</div>
+      <div><div class="luca" data-mood="crying"></div>Tue 22:40</div>
+      <div><div class="luca" data-mood="curious"></div>Wed 10:14</div>
+      <div><div class="luca" data-mood="happy"></div>Thu 09:00</div>
+      <div><div class="luca" data-mood="peaceful"></div>Fri 16:30</div>
+    </div>
+    <p class="byline small"><span data-team></span><span data-repo></span></p>
+    <div class="notes">Close on the journey. Every finance team has a Luca. Thank you.</div>
+  </section>
+
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const deck = $(".deck"), slides = $$(".deck > .slide");
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const demoIdx = slides.findIndex(s => s.id === "demo");
+const at = () => Math.max(0, slides.findIndex(s => s.classList.contains("is-active")));
+const go = n => { location.hash = "#/" + (Math.max(0, Math.min(slides.length - 1, n)) + 1); };
+
+/* ---------- Luca, drawn in one SVG with a mood ---------- */
+const MOODS = {
+  neutral:  { brows: "M64 80 L90 80 M110 80 L136 80", eyes: "dots", mouth: "M84 134 Q100 138 116 134" },
+  worried:  { brows: "M64 84 L90 74 M110 74 L136 84", eyes: "dots", mouth: "M82 140 Q100 126 118 140" },
+  crying:   { brows: "M62 86 L90 70 M110 70 L138 86", eyes: "M68 104 Q78 96 88 104 M112 104 Q122 96 132 104", mouth: "M80 142 Q90 130 100 140 Q110 130 120 142", tears: true },
+  fake:     { brows: "M64 80 L90 78 M110 78 L136 80", eyes: "dots", mouth: "M76 124 Q100 152 124 124", sweat: true },
+  curious:  { brows: "M64 76 L90 70 M110 82 L136 82", eyes: "dots", mouth: "o" },
+  happy:    { brows: "M64 76 L90 74 M110 74 L136 76", eyes: "M68 104 Q78 92 88 104 M112 104 Q122 92 132 104", mouth: "smile", blush: true },
+  peaceful: { brows: "M66 80 L90 80 M110 80 L134 80", eyes: "M68 100 Q78 108 88 100 M112 100 Q122 108 132 100", mouth: "M82 130 Q100 144 118 130", blush: true },
+};
+function face(mood) {
+  const m = MOODS[mood] || MOODS.neutral;
+  const eyes = m.eyes === "dots"
+    ? `<circle class="dot" cx="78" cy="102" r="7"/><circle class="dot" cx="122" cy="102" r="7"/>`
+    : `<path class="ln" d="${m.eyes}"/>`;
+  const mouth = m.mouth === "o" ? `<circle class="ln" cx="104" cy="136" r="8"/>`
+    : m.mouth === "smile" ? `<path d="M76 124 Q100 160 124 124 Z" fill="#16161a" stroke="#16161a" stroke-width="6" stroke-linejoin="round"/>`
+    : `<path class="ln" d="${m.mouth}"/>`;
+  return `<svg class="face" viewBox="0 0 200 250" role="img" aria-label="${CONFIG.hero}, ${mood}">
+    <path class="shirt" d="M18 250 C18 190 58 172 100 172 C142 172 182 190 182 250 Z"/>
+    <path d="M86 172 L100 196 L114 172" fill="#fff" stroke="#16161a" stroke-width="5" stroke-linejoin="round"/>
+    <rect class="skin" x="86" y="148" width="28" height="28"/>
+    <circle class="skin" cx="100" cy="96" r="62"/>
+    <path class="hair" d="M37 98 C34 44 68 26 102 26 C140 26 168 48 163 98 C152 72 128 58 100 58 C74 58 50 70 37 98 Z"/>
+    ${m.blush ? `<circle class="blush" cx="64" cy="124" r="11"/><circle class="blush" cx="136" cy="124" r="11"/>` : ""}
+    <path class="ln" d="${m.brows}"/>
+    ${eyes}${mouth}
+    ${m.tears ? `<path class="tear" d="M74 110 q-7 12 0 16 q7 -4 0 -16 Z"/><path class="tear b" d="M126 110 q-7 12 0 16 q7 -4 0 -16 Z"/>` : ""}
+    ${m.sweat ? `<path class="sweat" d="M150 52 q-9 15 0 20 q9 -5 0 -20 Z"/>` : ""}
+  </svg>`;
+}
+$$(".luca").forEach(el => el.innerHTML = face(el.dataset.mood));
+
+/* ---------- The pile on the cover ---------- */
+(function pile() {
+  const p = $(".pile");
+  let html = "";
+  for (let i = 0; i < 13; i++) {
+    const r = (Math.sin(i * 7.3) * 4).toFixed(2), x = (Math.cos(i * 3.1) * 24).toFixed(0);
+    html += `<div class="sheet" style="bottom:${i * 34}px;transform:translateX(${x}px) rotate(${r}deg)"></div>`;
+  }
+  html += `<div class="top" style="bottom:${13 * 34}px;transform:rotate(-3deg)">RECHNUNG 2026-0412<span>Müller Bau AG · CHF 18’420.55</span></div><span class="count">614</span>`;
+  p.innerHTML = html;
+})();
+
+/* ---------- Story HUD ---------- */
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+slides.forEach(s => {
+  if (!s.dataset.act) return;
+  const day = +s.dataset.day, mood = +s.dataset.mood;
+  const hue = Math.round(mood * 1.3);
+  const hud = document.createElement("div");
+  hud.className = "hud";
+  hud.setAttribute("aria-hidden", "true");
+  hud.innerHTML = `<span class="act">${s.dataset.act}</span>
+    <span class="week">${DAYS.map((d, i) => `<i class="${i === day ? "on" : i < day ? "past" : ""}"><span>${d}</span></i>`).join("")}</span>
+    <span class="clock">${s.dataset.time}</span>
+    <span class="mood"><span>${CONFIG.hero}’s mood</span><b><i style="width:${mood}%;--mood-c:hsl(${hue} 72% 50%)"></i></b></span>`;
+  s.prepend(hud);
+});
+
+/* ---------- Names, team ---------- */
+$$("[data-hero]").forEach(el => el.textContent = CONFIG.hero);
+$$("[data-team]").forEach(el => el.textContent = CONFIG.team ? `${[CONFIG.team, ...CONFIG.members].join(", ")}. ` : "");
+$$("[data-repo]").forEach(el => el.textContent = CONFIG.repo || "");
+
+/* ---------- Benchmarks (mock until CONFIG.bench.mock is false) ---------- */
+const B = CONFIG.bench;
+if (B.mock) $$(".bench-slide").forEach(s => s.classList.add("is-mock"));
+$$("[data-bench]").forEach(el => el.textContent = el.dataset.bench.split(".").reduce((o, k) => o && o[k], B) ?? "?");
+/* Big benchmark numbers shrink to fit their card, whatever the real values turn out to be. */
+function fitNumbers() {
+  $$(".ans b").forEach(el => {
+    el.style.fontSize = "";
+    let fs = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 1 && fs > 40) el.style.fontSize = (fs -= 4) + "px";
+  });
+}
+if (document.fonts) document.fonts.ready.then(fitNumbers); else addEventListener("load", fitNumbers);
+$$("[data-eye]").forEach(el => el.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 34 22" aria-hidden="true"><path d="M2 11 Q17 -4 32 11 Q17 26 2 11 Z" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="17" cy="11" r="5" fill="currentColor"/></svg>`));
+(function charts() {
+  const colors = ["#8b8a96", "#f2c14e", "#3256d6", "#2f9e6e", "#16161a"];
+  const total = B.stages.reduce((a, [, v]) => a + v, 0);
+  $("#stack").innerHTML = B.stages.map(([n, v], i) => `<i title="${n}: ${v} s" style="flex:${v} 0 0;background:${colors[i % colors.length]}"></i>`).join("");
+  $("#legend").innerHTML = B.stages.map(([n, v], i) => `<li><i style="background:${colors[i % colors.length]}"></i><span>${n}</span><span>${v} s</span></li>`).join("")
+    + `<li class="total"><span></span><span>Total</span><span>${(+total.toFixed(2))} s</span></li>`;
+  const max = Math.max(...B.costPer1000.map(([, v]) => v));
+  const w = v => Math.max(3, Math.log10(v + 1) / Math.log10(max + 1) * 100);
+  const last = B.costPer1000.length - 1;
+  $("#costbars").innerHTML = B.costPer1000.map(([n, v], i) =>
+    `<div class="b${i === last ? " us" : ""}"><div class="lb"><span>${n}</span><span>CHF ${v.toLocaleString("de-CH")}</span></div><div class="tr"><i style="width:${w(v).toFixed(1)}%"></i></div></div>`).join("");
+})();
+
+/* ---------- Live demo (same mechanism as v1) ---------- */
+const frame = $("#frame"), urlBox = $("#demoUrl"), statusEl = $("#demoStatus"), off = $("#demoOff");
+let loaded = null, frameReady = false, startPending = false;
+function say(text, bad) { statusEl.textContent = text; statusEl.classList.toggle("bad", !!bad); }
+function loadDemo(force) {
+  const url = urlBox.value.trim();
+  if (!url || (!force && loaded === url)) return;
+  loaded = url;
+  store.set("demoUrl", url);
+  off.classList.remove("on");
+  frameReady = false;
+  frame.src = url;
+  say(`Loading ${url}`);
+  fetch(url, { mode: "no-cors", cache: "no-store" }).then(
+    () => { if (loaded === url) say(`Live. If the frame stays blank, the site blocks embedding: use “Open in a tab”.`); },
+    () => { if (loaded !== url) return; $("[data-off-url]").textContent = url; off.classList.add("on"); say(`Nothing is answering at ${url}. Start the dev server, then press Load.`, true); }
+  );
+}
+urlBox.value = new URLSearchParams(location.search).get("demo") || store.get("demoUrl") || CONFIG.demoUrl;
+say("The site loads when this slide is shown.");
+$("#demoLoad").onclick = () => loadDemo(true);
+$("#demoOpen").onclick = () => window.open(urlBox.value.trim(), "_blank", "noopener");
+$$("[data-demo-url]").forEach(el => el.textContent = urlBox.value);
+new MutationObserver(() => {
+  const on = slides[demoIdx].classList.contains("is-active");
+  deck.classList.toggle("on-demo", on);
+  if (on) loadDemo(false);
+  else takeKeys();
+}).observe(slides[demoIdx], { attributes: true, attributeFilter: ["class"] });
+function takeKeys() { if (document.activeElement === frame) { frame.blur(); window.focus(); } }
+frame.addEventListener("load", () => {
+  frameReady = !!frame.src && frame.src !== "about:blank";
+  if (frameReady && startPending) setTimeout(sendStart, 400);
+});
+function sendStart() { startPending = false; frame.focus(); frame.contentWindow.postMessage({ type: "demo-start" }, "*"); }
+function startDemo() {
+  go(demoIdx);
+  if (frameReady && loaded === urlBox.value.trim()) sendStart();
+  else startPending = true;
+}
+addEventListener("message", e => {
+  if (e.source !== frame.contentWindow || !e.data || e.data.type !== "deck-nav") return;
+  takeKeys();
+  if (e.data.dir) go(at() + Math.sign(e.data.dir));
+});
+
+/* ---------- Navigation ---------- */
+$("#prev").onclick = () => go(at() - 1);
+$("#next").onclick = () => go(at() + 1);
+$("#demoPrev").onclick = () => go(at() - 1);
+$("#demoNext").onclick = () => go(at() + 1);
+addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target, k = e.key.toLowerCase();
+  if (t.matches && t.matches("input, textarea, select")) {
+    if (t === urlBox && k === "enter") loadDemo(true);
+    e.stopPropagation(); return;
+  }
+  if (t.matches && t.matches("button") && (k === " " || k === "enter")) { e.stopPropagation(); return; }
+  if (k === "d") startDemo();
+  else if (k === "t" || k === "a" || k === "o") { /* runtime extras, off for this deck */ }
+  else return;
+  e.stopPropagation(); e.preventDefault();
+}, true);
+addEventListener("load", () => setTimeout(() => {
+  $$("[data-anim]").forEach(el => el.classList.remove("anim-" + el.dataset.anim));
+  deck.classList.add("ready");
+}, 150));
+</script>
+<script src="assets/runtime.js"></script>
+<script>
+(function () {
+  const d = document.querySelector(".deck");
+  const fit = () => {
+    const h = Math.max(1080, Math.round(1920 * innerHeight / innerWidth));
+    d.style.setProperty("--deck-h", h + "px");
+    d.style.setProperty("--deck-scale", String(Math.min(innerWidth / 1920, innerHeight / h)));
+  };
+  fit();
+  addEventListener("resize", fit);
+  if (window.visualViewport) visualViewport.addEventListener("resize", fit);
+  if (document.fonts) document.fonts.ready.then(fit);
+})();
+</script>
+</body>
+</html>
