@@ -28,10 +28,10 @@ const INVOICE = {
   vendorAddress: 'Via Giuseppe Verdi 14, 20121 Milano, Italia',
   vendorVat: 'P.IVA IT 07431220965',
   number: '00001',
-  issued: '30.03.2024',
-  due: '29.04.2024',
+  issued: '30.03.2026',
+  due: '29.04.2026',
   refDate: '15.05.2026',
-  overdueDays: 746,
+  overdueDays: 16,
   billTo: ['Rheinfeld Logistik AG', 'Hafenstrasse 22, 4057 Basel'],
   currency: 'EUR',
   lines: [
@@ -50,19 +50,11 @@ const INVOICE = {
   issue: 'Missing total', decision: "Don’t pay", risk: 52, riskPurple: 6, riskBlue: 17.5,
 };
 
-// The other dashboard rows: exactly the vendors and values visible in refs/dashboard.png.
-// risk bar segments (purple left of centre, blue right of centre) are read off the screenshot in u.
-const ROWS = [
-  { vendor: 'Brunneer Repairs AG', no: '00001', due: '30.04.2024', od: 745, cur: 'CHF', amt: "1'485.29", issue: 'All checks pass', pay: true, risk: 78, p: 24, b: 22 },
-  { vendor: 'Broye Equipment SA', no: '0012/2024', due: '04.05.2024', od: 741, cur: 'CHF', amt: "224'135.08", high: true, issue: 'No IBAN on the invoice', bad: true, pay: false, risk: 85, p: 9, b: 30.5 },
-  { vendor: 'Weber Kunststoffe AG', no: '00009', due: '21.05.2024', od: 724, cur: 'CHF', amt: '836.11', issue: 'All checks pass', pay: true, risk: 62, p: 1.5, b: 21 },
-  { vendor: 'Hahn GmbH & Co. KG', no: '00001', due: '24.05.2024', od: 721, cur: 'EUR', amt: "390'905.82", high: true, issue: 'Invalid IBAN checksum', bad: true, pay: false, risk: 85, p: 0, b: 30 },
-  { vendor: 'Bugnon Sàrl', no: '2024-0036', due: '26.05.2024', od: 719, cur: 'CHF', amt: "102'106.40", high: true, issue: 'All checks pass', pay: true, risk: 81, p: 2, b: 29 },
-  { vendor: 'Placement Schiltz S.à r.l.', no: '0012/2024', due: '26.05.2024', od: 719, cur: null, amt: null, issue: 'Missing total', bad: true, pay: false, risk: 52, p: 6, b: 17.5 },
-  { vendor: 'Telecom Bianchi S.p.A.', no: '', due: '28.05.2024', od: 717, cur: 'EUR', amt: "11'188.35", issue: 'All checks pass', pay: true, risk: 72, p: 0, b: 25 },
-];
+// The other dashboard rows come from the live Inbox screenshot (refs/inbox_tall.png): real rows 1..N_ROWS fill
+// slots 1.. once the invoice has docked into slot 0. Re-shoot with `node tools/shoot-inbox.mjs`.
+const N_ROWS = 14;
 // counters before -> after the new invoice docks
-const COUNTS = { all: [399, 400], pay: [168, 168], dont: [231, 232], wrong: [1, 1], bills: [399, 400], overdue: [359, 360], due14: [17, 17], high: [66, 66] };
+const COUNTS = { all: [399, 400], dont: [231, 232] };
 
 // ------------------------------------------------------------------ timeline (rewritten by fit.js)
 /*TIMELINE*/
@@ -200,20 +192,38 @@ function icon(ctx, name, x, y, size, color, stroke = 2, progress = 1) {
 }
 
 // =====================================================================================================
-// dashboard: rebuilt 1:1 from refs/dashboard.png in CSS px (= world units u)
+// dashboard: the live Inbox at 1512 x 851 CSS px (= world units u), from refs/inbox.png + refs/inbox.json
 // =====================================================================================================
-const WIN = { w: 1436, h: 600, side: 231 };
-const CARD = { x: 264, y: 100, w: 1129, r: 8 };
-const ROW0 = 261.5, PITCH = 52;
-const COL = { vendor: 281, due: 536, amtR: 807.5, issue: 852, pill: 1088.5, barL: 1278, barC: 1309, barR: 1340, riskR: 1376 };
+// Geometry comes from refs/inbox.json (tools/shoot-inbox.mjs), so re-shooting the Inbox keeps the film in step with it.
+const INBOX = (() => { const x = new XMLHttpRequest(); x.open('GET', 'refs/inbox.json', false); x.send(); return JSON.parse(x.responseText); })();
+const ASC = 1.025;                                                    // IBM Plex ascent (em): text box top -> baseline
+const IR = INBOX.rows[0], cellOf = (r, i) => r.cells[i], leafOf = (r, i, k = 0) => r.cells[i].leaves[k];
+const WIN = { w: INBOX.viewport[0], h: INBOX.viewport[1], side: INBOX.main.x };
+const CARD = { x: INBOX.card.x, y: INBOX.card.y, w: INBOX.card.w, r: 8 };
+const ROW0 = IR.rect.y, PITCH = INBOX.rowRects[1].y - INBOX.rowRects[0].y;
+const COL = (() => {
+  const amt = leafOf(INBOX.noTotal, 2), risk = cellOf(IR, 5).parts, barL = risk[1].rect.x;
+  return { vendor: leafOf(IR, 0).x, due: leafOf(IR, 1).x, amtR: amt.x + amt.w, issue: leafOf(IR, 3).x, pill: cellOf(IR, 4).parts[0].rect.x,
+    barL, barC: barL + 31, barR: barL + 62, riskR: risk[0].rect.x + risk[0].rect.w };
+})();
+const HEAD = (() => { const r = INBOX.thead_labels.flatMap((t) => t.leaves).find((l) => l.text === 'Risk'); return { y: r.y + 13 * ASC, decision: COL.pill, risk: r.x }; })();
+const pillOf = (i) => { const q = INBOX.tabs[i].pills[0]; return { ...q.rect, bg: q.bg, fg: q.color }; };
+const PILLS = { all: pillOf(0), dont: pillOf(2) };
+const NAV_BADGE = INBOX.navBadge[0].spans.find((x) => /^\d+$/.test(x.text)).rect;
+const SIDE_FOOT = WIN.h - 210;                                        // the sidebar is empty from here down to its foot
 const C = {
   ink: '#171717', ink2: '#525252', ink3: '#737373', ph: '#8f8f8f', bg: '#fafafa', white: '#ffffff', bar: '#fcfcfc',
-  border: '#e7e7e7', divider: '#f1f1f1', ctrl: '#d4d4d4', chip: '#f4f4f5', chipB: '#e7e7e8',
-  red: '#a53224', red2: '#b7584d', riskN: '#8e3b1f', grpBg: '#fcf4f3', grpB: '#f7d4d3',
-  dpBg: '#fcf3f2', dpB: '#f6cfcb', pBg: '#f2fdf5', pB: '#c7f5d3', pTx: '#2f6f3e',
-  track: '#ededed', purple: '#743ee4', blue: '#2d679c', divDark: '#3b2a63', green: '#3fae5a',
+  border: '#e7e7e7', divider: '#f0f0f0', ctrl: '#d4d4d4', chip: '#f4f4f5', chipB: '#e7e7e8',
+  red: '#b42318', red2: '#b7584d', riskN: '#9a3412', grpBg: '#fcf4f3', grpB: '#f7d4d3',
+  dpBg: '#fef3f2', dpB: '#fecdca', pBg: '#f0fdf4', pB: '#bbf7d0', pTx: '#166534',
+  track: '#ebebeb', purple: '#7c3aed', blue: '#2d679c', barBlue: '#0369a1', green: '#3fae5a',
   sage: '#5d7a68', sageBg: '#f3f6f4', sageB: '#dbe5de',
 };
+const IMG = { main: null, tall: null }, IMG_K = 2;
+// copy a rect of a screenshot (CSS px) to (dx, dy)
+function blit(ctx, img, sx, sy, sw, sh, dx = sx, dy = sy) {
+  if (img) ctx.drawImage(img, sx * IMG_K, sy * IMG_K, sw * IMG_K, sh * IMG_K, dx, dy, sw, sh);
+}
 
 // a number that rolls digit by digit from a to b over progress u (0..1); right-aligned or left-aligned
 function odometer(ctx, a, b, u, x, y, o) {
@@ -251,176 +261,103 @@ function counterPill(ctx, x, yc, val, active, o = {}) {
 
 // diverging risk bar: track 62 x 6.5, purple grows left of the centre divider, blue grows right
 function riskBar(ctx, x, yc, p, b, fp = 1, fb = 1, scale = 1) {
-  const L = 62 * scale, H = 6.5 * scale, cx = x + 31 * scale, r = H / 2;
+  const L = 62 * scale, H = 7 * scale, cx = x + 31 * scale, r = H / 2;
   fillRR(ctx, x, yc - H / 2, L, H, r, C.track);
   const pw = p * scale * fp, bw = b * scale * fb;
   ctx.save(); rr(ctx, x, yc - H / 2, L, H, r); ctx.clip();
   if (pw > 0.05) { ctx.fillStyle = C.purple; rr(ctx, cx - pw - r, yc - H / 2, pw + r, H, Math.min(r, (pw + r) / 2)); ctx.fill(); ctx.fillRect(cx - Math.min(pw, r), yc - H / 2, Math.min(pw, r), H); }
-  if (bw > 0.05) { ctx.fillStyle = C.blue; rr(ctx, cx, yc - H / 2, bw + 0.01, H, Math.min(r, bw / 2)); ctx.fill(); ctx.fillRect(cx, yc - H / 2, Math.min(bw, r), H); }
-  if (pw > 0.05 && bw > 0.05) { ctx.fillStyle = C.divDark; ctx.fillRect(cx - 0.5 * scale, yc - H / 2, 1 * scale, H); }
+  if (bw > 0.05) { ctx.fillStyle = C.barBlue; rr(ctx, cx, yc - H / 2, bw + 0.01, H, Math.min(r, bw / 2)); ctx.fill(); ctx.fillRect(cx, yc - H / 2, Math.min(bw, r), H); }
   ctx.restore();
 }
 
-const PILL_W = { pay: 60, dont: 95.5 };
+const PILL_W = { pay: 60.73, dont: 95.41 };
 function decisionPill(ctx, x, yc, pay, scale = 1) {
   const W = (pay ? PILL_W.pay : PILL_W.dont) * scale, H = 24 * scale;
-  fillRR(ctx, x, yc - H / 2, W, H, 7 * scale, pay ? C.pBg : C.dpBg, pay ? C.pB : C.dpB, 1 * scale);
+  fillRR(ctx, x, yc - H / 2, W, H, 8 * scale, pay ? C.pBg : C.dpBg, pay ? C.pB : C.dpB, 1 * scale);
   icon(ctx, pay ? 'check' : 'ban', x + 9 * scale, yc - 7 * scale, 14 * scale, pay ? C.pTx : C.red, 2);
-  txt(ctx, pay ? 'Pay' : "Don’t pay", x + 29.25 * scale, yc + 4.5 * scale, { size: 13 * scale, w: 500, color: pay ? C.pTx : C.red });
+  txt(ctx, pay ? 'Pay' : "Don’t pay", x + 28 * scale, yc + 4.33 * scale, { size: 13 * scale, w: 500, color: pay ? C.pTx : C.red });
   return W;
 }
 
 // one table row, y = row top (window coords)
-const RY = { l1: 22.5, l2: 40.5, mid: 31, issue: 30, pill: 25.5, bar: 25.25, high2: 39 };
+const RY = (() => {
+  const c4 = cellOf(IR, 4).parts[0].rect, bar = cellOf(IR, 5).parts[1].rect;
+  return { l1: leafOf(IR, 0).y + 14 * ASC - ROW0, l2: leafOf(IR, 0, 1).y + 12 * ASC - ROW0, mid: leafOf(IR, 1).y + 14 * ASC - ROW0,
+    issue: leafOf(IR, 3).y + 13 * ASC - ROW0, pill: c4.y + c4.h / 2 - ROW0, bar: bar.y + bar.h / 2 - ROW0 };
+})();
 function dashRow(ctx, r, y) {
   txt(ctx, r.vendor, COL.vendor, y + RY.l1, { size: 14, w: 500 });
   if (r.no) txt(ctx, r.no, COL.vendor, y + RY.l2, { size: 12, mono: true, color: C.ink2 });
-  txt(ctx, r.due, COL.due, y + RY.l1, { size: 14, w: 500 });
-  txt(ctx, `Overdue ${r.od}d`, COL.due, y + RY.l2, { size: 12, w: 500, color: C.red });
-  if (r.amt) {
-    const yy = y + (r.high ? RY.l1 : RY.mid);
-    const vw = tw(r.amt, 600, 14);
-    txt(ctx, r.amt, COL.amtR, yy, { size: 14, w: 600, align: 'right' });
-    txt(ctx, r.cur, COL.amtR - vw - 4, yy, { size: 14, w: 400, color: C.ink2, align: 'right' });
-    if (r.high) txt(ctx, 'High amount', COL.amtR, y + RY.high2, { size: 11, w: 500, color: C.red, align: 'right' });
-  } else {
-    txt(ctx, 'No total', COL.amtR, y + RY.mid, { size: 14, w: 400, color: C.ink2, align: 'right' });
-  }
-  txt(ctx, r.issue, COL.issue, y + RY.issue, r.bad ? { size: 13, w: 500, color: C.red } : { size: 13, w: 400, color: C.ink2 });
+  txt(ctx, r.due, COL.due, y + RY.mid, { size: 14, w: 500 });
+  txt(ctx, 'No total', COL.amtR, y + RY.mid, { size: 14, w: 400, color: C.ink2, align: 'right' });
+  txt(ctx, 'No total', COL.issue, y + RY.issue, { size: 13, w: 500, color: C.red });
   decisionPill(ctx, COL.pill, y + RY.pill, r.pay);
   riskBar(ctx, COL.barL, y + RY.bar, r.p, r.b);
-  txt(ctx, String(r.risk), COL.riskR, y + RY.mid, { size: 13.5, w: 600, color: C.riskN, align: 'right' });
+  txt(ctx, String(r.risk), COL.riskR, y + RY.mid, { size: 13, w: 600, color: C.riskN, align: 'right' });
 }
 const INV_ROW = { vendor: INVOICE.vendor, no: INVOICE.number, due: INVOICE.due, od: INVOICE.overdueDays, cur: null, amt: null, issue: INVOICE.issue, bad: true, pay: false, risk: INVOICE.risk, p: INVOICE.riskPurple, b: INVOICE.riskBlue };
 
 // st: { u: counter roll 0..1, shift: rows shift 0..1 (one slot), insertRow: draw the invoice row in slot 0,
-//       asm: {side, head, card, rows[]} assembly 0..1 (1 = in place), rowNudge(i) }
-const TABS = [['All', 'all', 289.5, 314, 33.5], ['Pay', 'pay', 375.2, 407, 33.75], ['Don’t pay', 'dont', 469.4, 537.5, 33.5], ['Model wrong', 'wrong', 598.4, 689.5, 19.75]];
+//       asm: {side, head, card, rows[]} assembly 0..1 (1 = in place), rowNudge(i), noCaps: hide the column heads
+//       the verdict captions fly into }
 function drawDashboard(ctx, st = {}) {
   const U = st.u ?? 1, A = st.asm || {};
   const uOf = (k) => (typeof U === 'function' ? U(k) : U);
   const asm = (k) => (A[k] === undefined ? 1 : A[k]);
-  const cnt = (k) => ({ a: COUNTS[k][0], b: COUNTS[k][1], u: uOf(k) });
+  const M = IMG.main, T = IMG.tall;
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, WIN.w, WIN.h); ctx.clip();
   ctx.fillStyle = C.bg; ctx.fillRect(0, 0, WIN.w, WIN.h);
 
-  // ---- page header
+  // ---- page header ("Inbox")
   ctx.save(); ctx.translate(0, -(1 - asm('head')) * 120);
-  txt(ctx, 'Invoices', 263.5, 52.5, { size: 28, w: 500 });
-  {
-    const parts = [['Train set · ', C.ink2], [null, C.ink2], [' invoices · answers known · sorted overdue first (ref 15.05.2026) · ', C.ink2], ['Change in Settings', C.ink]];
-    let x = 264; const y = 79.5;
-    for (const [s, col] of parts) {
-      if (s === null) { odometer(ctx, COUNTS.all[0], COUNTS.all[1], uOf('sub'), x, y, { size: 13, w: 400, color: col }); x += tw(String(COUNTS.all[1]), 400, 13); continue; }
-      txt(ctx, s, x, y, { size: 13, color: col }); x += tw(s, 400, 13);
-    }
-  }
+  blit(ctx, M, WIN.side, 0, WIN.w - WIN.side, CARD.y - 6);
   ctx.restore();
 
-  // ---- card
+  // ---- card: tabs + column heads, then the white body the rows sit in
   ctx.save(); ctx.translate(0, (1 - asm('card')) * 560);
-  const cx = CARD.x, cw = CARD.w;
-  fillRR(ctx, cx, CARD.y, cw, WIN.h + 40, 6, C.white, C.border, 1);
-  ctx.save(); rr(ctx, cx + 1, CARD.y + 1, cw - 2, WIN.h, 5); ctx.clip();
-  // tabs
-  for (const [label, k, tx, px, pw] of TABS) {
-    const active = k === 'all';
-    txt(ctx, label, tx, 130, { size: 14, w: 500, color: active ? C.ink : C.ink2 });
-    counterPill(ctx, px, 124.9, cnt(k), active, { size: 12.5, h: 19.75, wFixed: pw, r: 7 });
+  blit(ctx, M, CARD.x - 8, CARD.y - 6, CARD.w + 16, ROW0 - CARD.y + 6);
+  ctx.fillStyle = C.white; ctx.fillRect(CARD.x, ROW0, CARD.w, WIN.h + 40);
+  ctx.fillStyle = C.border; ctx.fillRect(CARD.x, ROW0, 1, WIN.h + 40); ctx.fillRect(CARD.x + CARD.w - 1, ROW0, 1, WIN.h + 40);
+  for (const k of ['all', 'dont']) {
+    const P = PILLS[k];
+    fillRR(ctx, P.x, P.y, P.w, P.h, 8, P.bg);
+    odometer(ctx, COUNTS[k][0], COUNTS[k][1], uOf(k), P.x + P.w / 2, P.y + P.h / 2 + 4.2, { size: 12, w: 500, color: P.fg, align: 'center' });
   }
-  ctx.fillStyle = C.ink; ctx.fillRect(280, 147, 79, 2);
-  fillRR(ctx, 932.5, 107, 131, 36, 7, C.white, C.ctrl, 1);
-  txt(ctx, 'Group by vendor', 945.5, 130, { size: 14, w: 500, color: '#262626' });
-  fillRR(ctx, 1080.5, 107, 298.5, 36, 7, C.white, C.ctrl, 1);
-  icon(ctx, 'search', 1091.5, 117, 16, '#525252', 1.6);
-  txt(ctx, 'Search vendor, number or amount', 1116.5, 130, { size: 14, color: C.ph });
-  ctx.fillStyle = C.border; ctx.fillRect(cx, 149, cw, 1);
-  // filter bar
-  ctx.fillStyle = C.bar; ctx.fillRect(cx, 150, cw, 44.5);
-  {
-    const yc = 172;
-    txt(ctx, 'Priority:', 282, 176.5, { size: 12.5, color: C.ink2 });
-    // measured: [label, key, active, chip x, chip w, counter x, counter w]
-    const chips = [['All bills', 'bills', true, 335, 96.5, 392.5, 27.75], ['Overdue first', 'overdue', false, 437.75, 126.5, 525.5, 27.5],
-      ['Due <= 14d', 'due14', false, 570.75, 112, 651, 20.75], ['High >= CHF 50k', 'high', false, 689.25, 0, 0, 20.75]];
-    for (const [label, k, active, x, w0, px0, pw] of chips) {
-      const lw = tw(label, 500, 12);
-      const W = w0 || (10.5 + lw + 7 + pw + 11), px = px0 || (x + W - 11 - pw);
-      fillRR(ctx, x, yc - 14, W, 28, 6, active ? C.ink : C.white, active ? null : C.ctrl, 1);
-      txt(ctx, label, x + 10.5, 176.5, { size: 12, w: 500, color: active ? '#ffffff' : '#262626' });
-      counterPill(ctx, px, yc, cnt(k), false, { size: 11, h: 15, wFixed: pw, r: 3, bg: active ? '#454545' : C.chip, color: active ? '#ffffff' : '#525252' });
-    }
+  if (st.noCaps) {
+    ctx.fillStyle = C.bg;
+    ctx.fillRect(HEAD.decision - 2, HEAD.y - 16, tw('Decision', 500, 13) + 4, 21); ctx.fillRect(HEAD.risk - 2, HEAD.y - 16, tw('Risk', 500, 13) + 4, 21);
   }
-  ctx.fillStyle = '#efefef'; ctx.fillRect(cx, 194.5, cw, 1.5);
-  // table header
-  ctx.fillStyle = C.bg; ctx.fillRect(cx, 196, cw, 32);
-  txt(ctx, 'Vendor', COL.vendor, 217.5, { size: 13, w: 500, color: C.ink2 });
-  txt(ctx, 'Due date', 540.5, 217.5, { size: 13, w: 500, color: C.ink2 });
-  icon(ctx, 'down', 597.5, 206, 12, '#a3a3a3', 2);
-  txt(ctx, 'Amount', 793.5, 217.5, { size: 13, w: 500, color: C.ink2, align: 'right' });
-  icon(ctx, 'up', 798.5, 205.5, 12, '#a3a3a3', 2);
-  txt(ctx, 'Issue', COL.issue, 217.5, { size: 13, w: 500, color: C.ink2 });
-  if (!st.noCaps) {
-    txt(ctx, 'Decision', 1089, 217.5, { size: 13, w: 500, color: C.ink2 });
-    txt(ctx, 'Risk', 1329, 217.5, { size: 13, w: 500, color: C.ink });
-  }
-  icon(ctx, 'down', 1358, 206, 12, C.ink, 2);
-  ctx.fillStyle = '#e5e5e5'; ctx.fillRect(cx, 228, cw, 1);
-  // group header
-  ctx.fillStyle = C.grpBg; ctx.fillRect(cx, 229, cw, 31.5);
-  ctx.fillStyle = C.grpB; ctx.fillRect(cx, 260.5, cw, 1);
-  {
-    const yb = 249;
-    txt(ctx, 'Overdue · ', COL.vendor, yb, { size: 12, w: 600, color: C.red });
-    const x2 = COL.vendor + tw('Overdue · ', 600, 12);
-    odometer(ctx, COUNTS.overdue[0], COUNTS.overdue[1], uOf('group'), x2, yb, { size: 12, w: 600, color: C.red });
-    txt(ctx, '· pinned, most days late first', 368, yb, { size: 12, color: C.red2 });
-  }
-  // rows
+  // rows: real row i+1 sits in slot i + shift (shift 0 -> 1 opens slot 0 for the invoice)
   {
     const shift = st.shift ?? 1, rowsAsm = A.rows || [];
-    ctx.save(); ctx.beginPath(); ctx.rect(cx, 261.5, cw, WIN.h); ctx.clip();
-    for (let i = 0; i < ROWS.length; i++) {
+    ctx.save(); ctx.beginPath(); ctx.rect(CARD.x, ROW0, CARD.w, WIN.h); ctx.clip();
+    for (let i = 0; i < N_ROWS; i++) {
       const ra = rowsAsm[i] === undefined ? 1 : rowsAsm[i];
       const y = ROW0 + (i + shift) * PITCH + (1 - ra) * 560 + (st.rowNudge ? st.rowNudge(i) : 0);
       if (y > WIN.h + 4) continue;
-      ctx.fillStyle = C.white; ctx.fillRect(cx, y, cw, PITCH);
-      ctx.fillStyle = C.divider; ctx.fillRect(cx, y + PITCH - 1, cw, 1);
-      dashRow(ctx, ROWS[i], y);
+      blit(ctx, T, CARD.x, ROW0 + (i + 1) * PITCH, CARD.w, PITCH, CARD.x, y);
     }
     if (st.insertRow) {
-      ctx.fillStyle = C.white; ctx.fillRect(cx, ROW0, cw, PITCH);
-      ctx.fillStyle = C.divider; ctx.fillRect(cx, ROW0 + PITCH - 1, cw, 1);
+      ctx.fillStyle = C.white; ctx.fillRect(CARD.x + 1, ROW0, CARD.w - 2, PITCH);
+      ctx.fillStyle = C.divider; ctx.fillRect(CARD.x + 1, ROW0 + PITCH - 1, CARD.w - 2, 1);
       dashRow(ctx, INV_ROW, ROW0);
     }
     ctx.restore();
   }
-  ctx.restore(); ctx.restore();
+  ctx.restore();
 
   // ---- sidebar
   ctx.save(); ctx.translate(-(1 - asm('side')) * 260, 0);
-  ctx.fillStyle = C.white; ctx.fillRect(0, 0, WIN.side, WIN.h);
-  ctx.fillStyle = C.border; ctx.fillRect(WIN.side, 0, 1, WIN.h);
-  fillRR(ctx, 20, 20, 28, 28, 7, C.ink);
-  icon(ctx, 'stamp', 26, 26, 16, '#ffffff', 1.5 * 1.5);
-  txt(ctx, 'OculAI', 58, 40.5, { size: 15, w: 600 });
-  txt(ctx, 'Workspace', 24, 86, { size: 12, color: C.ink3 });
-  fillRR(ctx, 11.5, 98, 207, 38, 8, C.chip, C.chipB, 1);
-  const nav = [['inbox', 'Invoices'], ['layout', 'Overview'], ['calendar', 'Pay plan'], ['warehouse', 'Vendors'], ['file', 'Audit log'], ['sliders', 'Settings']];
-  nav.forEach(([ic, label], i) => {
-    const yb = 122 + i * 40;
-    icon(ctx, ic, 23, yb - 14, 17, i === 0 ? C.ink : C.ink2, 1.75 * 24 / 17);
-    txt(ctx, label, 52.5, yb, { size: 14, w: i === 0 ? 500 : 400, color: i === 0 ? C.ink : C.ink2 });
-  });
-  fillRR(ctx, 173.5, 108, 33.5, 17.5, 5, C.ink);
-  odometer(ctx, COUNTS.all[0], COUNTS.all[1], uOf('side'), 190.25, 121.5, { size: 12, w: 500, mono: true, color: '#ffffff', align: 'center' });
-  txt(ctx, 'Built for the Artificialy challenge.', 21, 516, { size: 12, color: C.ink3 });
-  txt(ctx, 'Runs on-prem, in the spirit of their', 21, 531, { size: 12, color: C.ink3 });
-  txt(ctx, 'PrivateAI Suite.', 21, 546, { size: 12, color: C.ink3 });
-  fillRR(ctx, 20, 564.5, 190.5, 27, 7, C.white, C.border, 1);
-  ctx.fillStyle = C.green; ctx.beginPath(); ctx.arc(31.5, 578, 2.25, 0, TAU); ctx.fill();
-  txt(ctx, 'On-prem · Apertus-8B-Artifi…', 41.5, 582, { size: 12, color: C.ink2 });
+  // The sidebar's foot (Ask Oscar, language, user) sits wherever the browser window ends, so the film leaves it out
+  // and lets the sidebar run on past the frame; the app's own foot shows in its own place at the hand-off.
+  blit(ctx, M, 0, 0, WIN.side, SIDE_FOOT);
+  for (let y = SIDE_FOOT; y < WIN.h; y += 40) blit(ctx, M, 0, SIDE_FOOT - 40, WIN.side, 40, 0, y);
+  {
+    const P = NAV_BADGE;
+    fillRR(ctx, P.x, P.y, P.w, P.h, 9, C.white);
+    odometer(ctx, COUNTS.all[0], COUNTS.all[1], uOf('side'), P.x + P.w / 2, P.y + P.h / 2 + 4.2, { size: 12, w: 500, mono: true, color: C.ink, align: 'center' });
+  }
   ctx.restore();
   ctx.restore();
 }
@@ -431,8 +368,9 @@ function drawDashboard(ctx, st = {}) {
 // World unit u = dashboard CSS px. The desk is the plane z = 0. The invoice page is centred on the origin.
 // The dashboard window lies on the desk so that its first row slot is exactly where the page morphs to.
 const PW = 620, PH = 877;
-const W0 = { x: -828.5, y: -247.5 };                    // dashboard window origin in world
-const ROWW = { x: W0.x + 265, y: W0.y + ROW0, w: 1127, h: PITCH };
+const ROWW_W = CARD.w - 2;
+const W0 = { x: -(CARD.x + 1 + ROWW_W / 2), y: 14 - ROW0 };   // dashboard window origin in world
+const ROWW = { x: W0.x + CARD.x + 1, y: W0.y + ROW0, w: ROWW_W, h: PITCH };
 const wx = (x) => W0.x + x, wy = (y) => W0.y + y;      // window -> world
 const pxw = (x) => x - PW / 2, pyw = (y) => y - PH / 2; // page local -> world (page at rest, unrotated)
 const FCAM = 1800;                                     // camera focal constant: height above desk = FCAM / zoom
@@ -450,7 +388,7 @@ function layout(W, H) {
         read: { cx: 240, cy: -4, k: 1.0 }, readEnd: { cx: 270, cy: 8, k: 0.98 },
         judge0: { cx: 330, cy: -40, k: 1.0 }, judge: { cx: 470, cy: -12, k: 0.95 }, total: { cx: 450, cy: 40, k: 1.02 },
         verdict: { cx: 470, cy: 62, k: 1.0 }, morph: { cx: 180, cy: 40, k: 1.02 }, row: { cx: 0, cy: 25, k: 1.6 },
-        dock: { cx: wx(WIN.w / 2), cy: wy(WIN.h / 2) + 6, k: 1.235 },
+        dock: { cx: wx(WIN.w / 2), cy: wy(WIN.h / 2), k: W / WIN.w },
       },
     };
   }
@@ -786,7 +724,7 @@ function paint(ctx, t, opts = {}) {
   const asmU = S(t, E.dock + 0.02, 'shape');
   const winRect = (() => {
     const a = { x: ROWW.x, y: ROWW.y, w: ROWW.w, h: ROWW.h }, b = { x: W0.x, y: W0.y, w: WIN.w, h: WIN.h };
-    return { x: lerp(a.x, b.x, asmU), y: lerp(a.y, b.y, asmU), w: lerp(a.w, b.w, asmU), h: lerp(a.h, b.h, asmU), r: lerp(10, 12, asmU) };
+    return { x: lerp(a.x, b.x, asmU), y: lerp(a.y, b.y, asmU), w: lerp(a.w, b.w, asmU), h: lerp(a.h, b.h, asmU), r: lerp(10, 0, asmU) };
   })();
 
   // page shadow (before the window: only while it is a page on the desk)
@@ -805,10 +743,10 @@ function paint(ctx, t, opts = {}) {
     ctx.translate(W0.x - wr.x, W0.y - wr.y);
     const st = {
       noCaps: true, shift: S(t, E.shift, 'snapC'),
-      u: (k) => { const order = { side: 0, all: 1, sub: 2, dont: 3, bills: 4, overdue: 5, group: 6 }; const o = order[k] ?? 1; return S(t, E.counters + o * 0.055, 'critF'); },
+      u: (k) => { const order = { side: 0, all: 1, dont: 2 }; const o = order[k] ?? 1; return S(t, E.counters + o * 0.055, 'critF'); },
       asm: {
         side: S(t, E.dock + 0.16, 'critS2'), head: S(t, E.dock + 0.22, 'critS2'), card: S(t, E.dock + 0.1, 'critS2'),
-        rows: ROWS.map((_, i) => S(t, E.dock + 0.3 + i * 0.045, 'critS2')),
+        rows: Array.from({ length: N_ROWS }, (_, i) => S(t, E.dock + 0.3 + i * 0.045, 'critS2')),
       },
       rowNudge: (i) => 3 * ring(t, E.contact + 0.02 + i * 0.018, 8, 11),
     };
@@ -1311,28 +1249,33 @@ function drawTravellers(ctx, t, Lc, probes, rowZ, docked) {
   u = travelU(t, 'due');
   {
     const f = fromPage(PIECE.due), toX = ROWX(COL.due) + tw(INVOICE.due, 500, 14);
-    probes.push(drawTravelText(ctx, INVOICE.due, f, { x: toX, y: ROWY(RY.l1), size: 14, w: 500, color: C.ink, align: 'right' }, u, { zBase: zRow * u, lift: 20 }));
+    probes.push(drawTravelText(ctx, INVOICE.due, f, { x: toX, y: ROWY(RY.mid), size: 14, w: 500, color: C.ink, align: 'right' }, u, { zBase: zRow * u, lift: 20 }));
   }
-  // "overdue 746d" from the warning item -> "Overdue 746d"
+  // "overdue 16d" from the warning item heads for the date and dissolves (the Inbox shows no overdue line)
   u = travelU(t, 'overdue');
-  {
+  if (u < 0.999) {
+    ctx.save(); ctx.globalAlpha = 1 - smooth(unlerp(0.3, 0.8, u));
     const ip = itemPosAtRest(2, Lc), pre = CHECKS[2].text.slice(0, CHECKS[2].text.indexOf('overdue'));
     const from = { x: ip.x + (52 + tw(pre, 500, 16)) * SUI, y: ip.y + 29.5 * SUI, size: 16 * SUI, w: 500, color: C.red };
-    probes.push(drawTravelText(ctx, 'overdue ' + INVOICE.overdueDays + 'd', from, { x: ROWX(COL.due), y: ROWY(RY.l2), size: 12, w: 500, color: C.red }, u, { zBase: zRow * u, roll: 'O', lift: -30 }));
+    probes.push(drawTravelText(ctx, 'overdue ' + INVOICE.overdueDays + 'd', from, { x: ROWX(COL.due), y: ROWY(RY.l2), size: 12, w: 500, color: C.red }, u, { zBase: zRow * u, lift: -30 }));
+    ctx.restore();
   }
   // "No total" from the blank total field
   u = travelU(t, 'noTotal');
   probes.push(drawTravelText(ctx, 'No total', fromPage(PIECE.noTotal), { x: ROWX(COL.amtR), y: ROWY(RY.mid), size: 14, w: 400, color: C.ink2, align: 'right' }, u, { zBase: zRow * u, lift: 50 }));
-  // "Total missing" -> "Missing total": the words cross over
+  // "Total missing" -> "No total" (the Inbox's words): the words cross over, "missing" turns into "No" as it lands
   u = travelU(t, 'issue');
   {
     // "Total" leads and arcs over, "missing" follows underneath: the swap reads as a deliberate crossing
     const uT = S(t, E.travel + TRAVEL_DELAY.issue - 0.06, 'travelF'), uM = S(t, E.travel + TRAVEL_DELAY.issue + 0.02, 'travelF');
     const ip = itemPosAtRest(3, Lc);
-    const wT = tw('Total ', 500, 16), wMiss2 = tw('Missing ', 500, 13);
+    const wT = tw('Total ', 500, 16), wNo = tw('No ', 500, 13);
     const fromT = { x: ip.x + 52 * SUI, y: ip.y + 29.5 * SUI, size: 16 * SUI, w: 500, color: C.red }, fromM = { x: ip.x + (52 + wT) * SUI, y: ip.y + 29.5 * SUI, size: 16 * SUI, w: 500, color: C.red };
-    probes.push(drawTravelText(ctx, 'Total', fromT, { x: ROWX(COL.issue) + wMiss2, y: ROWY(RY.issue), size: 13, w: 500, color: C.red }, uT, { zBase: zRow * u, roll: 't', lift: 24, z: 70 }));
-    probes.push(drawTravelText(ctx, 'missing', fromM, { x: ROWX(COL.issue), y: ROWY(RY.issue), size: 13, w: 500, color: C.red }, uM, { zBase: zRow * u, roll: 'M', lift: -18, z: 40 }));
+    probes.push(drawTravelText(ctx, 'Total', fromT, { x: ROWX(COL.issue) + wNo, y: ROWY(RY.issue), size: 13, w: 500, color: C.red }, uT, { zBase: zRow * u, roll: 't', lift: 24, z: 70 }));
+    const toM = { x: ROWX(COL.issue), y: ROWY(RY.issue), size: 13, w: 500, color: C.red }, oM = { zBase: zRow * u, lift: -18, z: 40 };
+    const kNo = smooth(unlerp(0.45, 0.9, uM));
+    ctx.save(); ctx.globalAlpha = 1 - kNo; probes.push(drawTravelText(ctx, 'missing', fromM, toM, uM, oM)); ctx.restore();
+    if (kNo > 0) { ctx.save(); ctx.globalAlpha = kNo; drawTravelText(ctx, 'No', fromM, toM, uM, oM); ctx.restore(); }
   }
   const g = verdictGeo(Lc);
   // pill
@@ -1351,13 +1294,13 @@ function drawTravellers(ctx, t, Lc, probes, rowZ, docked) {
     const sc = lerp(VS.bar, 1, u);
     const x = lerp(g.bar[0], ROWX(COL.barL), u), y = lerp(g.bar[1], ROWY(RY.bar), u), z = arcZ(u, 40) + zRow * u;
     place(ctx, x, y, z); riskBar(ctx, 0, 0, INVOICE.riskPurple, INVOICE.riskBlue, 1, 1, sc);
-    probes.push(drawTravelText(ctx, String(INVOICE.risk), { x: g.num[0], y: g.num[1], size: 13.5 * VS.bar, w: 600, color: C.riskN, align: 'right' }, { x: ROWX(COL.riskR), y: ROWY(RY.mid), size: 13.5, w: 600, color: C.riskN, align: 'right' }, u, { zBase: zRow * u, z: 40 }));
+    probes.push(drawTravelText(ctx, String(INVOICE.risk), { x: g.num[0], y: g.num[1], size: 13.5 * VS.bar, w: 600, color: C.riskN, align: 'right' }, { x: ROWX(COL.riskR), y: ROWY(RY.mid), size: 13, w: 600, color: C.riskN, align: 'right' }, u, { zBase: zRow * u, z: 40 }));
     probes.push([x, y, z]);
   }
   // captions -> dashboard header labels (they stay on the desk plane)
   u = travelU(t, 'caps');
-  probes.push(drawTravelText(ctx, 'Risk', { x: g.capRisk[0], y: g.capRisk[1], size: 16, w: 500, color: C.ink2 }, { x: wx(1329), y: wy(217.5), size: 13, w: 500, color: C.ink }, u, { z: 30, lift: 46 }));
-  probes.push(drawTravelText(ctx, 'Decision', { x: g.capDec[0], y: g.capDec[1], size: 16, w: 500, color: C.ink2 }, { x: wx(1089), y: wy(217.5), size: 13, w: 500, color: C.ink2 }, u, { z: 30, lift: 46 }));
+  probes.push(drawTravelText(ctx, 'Risk', { x: g.capRisk[0], y: g.capRisk[1], size: 16, w: 500, color: C.ink2 }, { x: wx(HEAD.risk), y: wy(HEAD.y), size: 13, w: 500, color: C.ink2 }, u, { z: 30, lift: 46 }));
+  probes.push(drawTravelText(ctx, 'Decision', { x: g.capDec[0], y: g.capDec[1], size: 16, w: 500, color: C.ink2 }, { x: wx(HEAD.decision), y: wy(HEAD.y), size: 13, w: 500, color: C.ink2 }, u, { z: 30, lift: 46 }));
 }
 function itemPosAtRest(i, Lc) { return { x: Lc.check.x, y: Lc.check.y + i * ITEM_P }; }
 
@@ -1408,11 +1351,12 @@ function drawLabel(ctx, t, Lc) {
   ctx.restore();
 }
 
-function vignette(ctx) {
+function vignette(ctx, amount = 1) {
+  if (amount <= 0.001) return;
   const s = CAM.base, W = CAM.W * s, H = CAM.H * s;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.6);
-  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(40,30,15,0.10)');
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(40,30,15,${(0.10 * amount).toFixed(4)})`);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 }
 
@@ -1452,7 +1396,7 @@ function seek(t) {
     }
   }
   const cam = camAt(t, LAYOUT); CAM = { ...CAM, ...cam };
-  vignette(ctx);
+  vignette(ctx, 1 - smooth(unlerp(E.dock + 0.3, E.dock + 1.5, t)));
   drawLabel(ctx, t, LAYOUT);
   window.PAINTED = true;
   return n;
@@ -1479,7 +1423,7 @@ const ctx = canvas.getContext('2d');
 MEAS_CTX = document.createElement('canvas').getContext('2d');
 
 function dashSheet() {
-  // 2x device pixels, the screenshot's viewport, for overlay checks against refs/dashboard.png
+  // 2x device pixels, the screenshot's viewport, for overlay checks against refs/inbox.png
   const k = 2; canvas.width = WIN.w * k; canvas.height = WIN.h * k;
   ctx.setTransform(k, 0, 0, k, 0, 0);
   const u = Q.has('u') ? +Q.get('u') : 1;
@@ -1501,6 +1445,8 @@ async function boot() {
   for (const w of [400, 500, 600]) for (const px of [12, 15, 28]) fams.push(document.fonts.load(F(w, px)));
   fams.push(document.fonts.load(F(400, 13, true)), document.fonts.load(F(500, 13, true)));
   await Promise.all(fams); await document.fonts.ready;
+  const load = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('missing ' + src)); i.src = src; });
+  [IMG.main, IMG.tall] = await Promise.all([load('refs/inbox.png'), load('refs/inbox_tall.png')]);
   if (Q.get('mode') === 'dash') { dashSheet(); window.READY = true; return; }
   initDesk();
   setup(Q.get('aspect') || '16x9', +(Q.get('scale') || 1));

@@ -1,0 +1,2226 @@
+{
+ "viewport": [
+  1512,
+  851
+ ],
+ "aside": {
+  "x": 12,
+  "y": 12,
+  "w": 232,
+  "h": 827
+ },
+ "main": {
+  "x": 256,
+  "y": 0,
+  "w": 1256,
+  "h": 21051.5
+ },
+ "h1": {
+  "x": 288,
+  "y": 32,
+  "w": 74.58,
+  "h": 36,
+  "text": "Inbox"
+ },
+ "table": {
+  "x": 289,
+  "y": 135,
+  "w": 1190,
+  "h": 20833.5
+ },
+ "thead": {
+  "x": 289,
+  "y": 135,
+  "w": 1190,
+  "h": 32.5
+ },
+ "rows": [
+  {
+   "rect": {
+    "x": 289,
+    "y": 168,
+    "w": 1190,
+    "h": 52
+   },
+   "cells": [
+    {
+     "rect": {
+      "x": 289,
+      "y": 168,
+      "w": 297.5,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "Almedia Connect Unipessoal Lda.",
+       "x": 305,
+       "y": 176.75,
+       "w": 213.89,
+       "h": 18,
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "500",
+       "color": "rgb(23, 23, 23)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(23, 23, 23)",
+       "radius": "0px"
+      },
+      {
+       "text": "00099",
+       "x": 305,
+       "y": 195.75,
+       "w": 36,
+       "h": 15,
+       "font": "\"IBM Plex Mono\"",
+       "size": "12px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "DIV",
+       "cls": "text-xs leading-4 text-muted",
+       "rect": {
+        "x": 305,
+        "y": 195.75,
+        "w": 269.5,
+        "h": 16
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "12px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      },
+      {
+       "tag": "SPAN",
+       "cls": "mono",
+       "rect": {
+        "x": 305,
+        "y": 195.75,
+        "w": 36,
+        "h": 15
+       },
+       "font": "\"IBM Plex Mono\"",
+       "size": "12px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      }
+     ]
+    },
+    {
+     "rect": {
+      "x": 586.5,
+      "y": 168,
+      "w": 142.8,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "05.07.2026",
+       "x": 598.5,
+       "y": 184.75,
+       "w": 75.28,
+       "h": 18,
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "500",
+       "color": "rgb(23, 23, 23)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(23, 23, 23)",
+       "radius": "0px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "DIV",
+       "cls": "num font-medium text-ink",
+       "rect": {
+        "x": 598.5,
+        "y": 183.75,
+        "w": 118.8,
+        "h": 20
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "500",
+       "color": "rgb(23, 23, 23)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(23, 23, 23)",
+       "radius": "0px"
+      }
+     ]
+    },
+    {
+     "rect": {
+      "x": 729.3,
+      "y": 168,
+      "w": 178.5,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "EUR",
+       "x": 779.47,
+       "y": 184.75,
+       "w": 26.63,
+       "h": 18,
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "SPAN",
+       "cls": "font-normal text-muted",
+       "rect": {
+        "x": 779.47,
+        "y": 184.75,
+        "w": 26.63,
+        "h": 18
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      }
+     ]
+    },
+    {
+     "rect": {
+      "x": 907.8,
+      "y": 168,
+      "w": 261.8,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "All checks pass",
+       "x": 919.8,
+       "y": 185.75,
+       "w": 89.2,
+       "h": 17,
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "SPAN",
+       "cls": "text-[13px] leading-[18px] text-muted",
+       "rect": {
+        "x": 919.8,
+        "y": 185.75,
+        "w": 89.2,
+        "h": 17
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      }
+     ]
+    },
+    {
+     "rect": {
+      "x": 1169.59,
+      "y": 168,
+      "w": 178.5,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "Pay",
+       "x": 1209.59,
+       "y": 184.75,
+       "w": 21.73,
+       "h": 17,
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "500",
+       "color": "rgb(22, 101, 52)",
+       "bg": "rgb(240, 253, 244)",
+       "border": "rgb(187, 247, 208)",
+       "radius": "8px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "SPAN",
+       "cls": "inline-flex h-6 items-center gap-[5px] rounded-lg border pr-2.5 pl-2 text-[13px]",
+       "rect": {
+        "x": 1181.59,
+        "y": 181.75,
+        "w": 60.73,
+        "h": 24
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "500",
+       "color": "rgb(22, 101, 52)",
+       "bg": "rgb(240, 253, 244)",
+       "border": "rgb(187, 247, 208)",
+       "radius": "8px"
+      },
+      {
+       "tag": "svg",
+       "cls": "",
+       "rect": {
+        "x": 1190.59,
+        "y": 186.75,
+        "w": 14,
+        "h": 14
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "500",
+       "color": "rgb(22, 101, 52)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(22, 101, 52)",
+       "radius": "0px"
+      }
+     ]
+    },
+    {
+     "rect": {
+      "x": 1348.09,
+      "y": 168,
+      "w": 130.91,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "38",
+       "x": 1447.39,
+       "y": 184.75,
+       "w": 15.61,
+       "h": 17,
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "600",
+       "color": "rgb(22, 101, 52)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(22, 101, 52)",
+       "radius": "0px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "DIV",
+       "cls": "flex items-center justify-end gap-2 rounded py-1 outline-none focus-visible:ring",
+       "rect": {
+        "x": 1360.09,
+        "y": 179.75,
+        "w": 102.91,
+        "h": 28
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "4px"
+      },
+      {
+       "tag": "DIV",
+       "cls": "relative grid grid-cols-2 overflow-hidden rounded-full bg-[rgba(23,23,23,0.08)] ",
+       "rect": {
+        "x": 1365,
+        "y": 190.25,
+        "w": 62,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgba(23, 23, 23, 0.08)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "3.35544e+07px"
+      },
+      {
+       "tag": "DIV",
+       "cls": "relative flex justify-end",
+       "rect": {
+        "x": 1365,
+        "y": 190.25,
+        "w": 31,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "0px"
+      },
+      {
+       "tag": "SPAN",
+       "cls": "block h-full rounded-l-full bg-[#7c3aed] transition-[width] duration-200",
+       "rect": {
+        "x": 1394.77,
+        "y": 190.25,
+        "w": 1.23,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgb(124, 58, 237)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "3.35544e+07px 0px 0px 3.35544e+07px"
+      },
+      {
+       "tag": "DIV",
+       "cls": "relative flex justify-start",
+       "rect": {
+        "x": 1396,
+        "y": 190.25,
+        "w": 31,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "0px"
+      },
+      {
+       "tag": "SPAN",
+       "cls": "block h-full rounded-r-full bg-[#0369a1] transition-[width] duration-200",
+       "rect": {
+        "x": 1396,
+        "y": 190.25,
+        "w": 13.94,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgb(3, 105, 161)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "0px 3.35544e+07px 3.35544e+07px 0px"
+      },
+      {
+       "tag": "SPAN",
+       "cls": "pointer-events-none absolute top-0 bottom-0 left-1/2 w-[1.5px] -translate-x-1/2 ",
+       "rect": {
+        "x": 1395.25,
+        "y": 190.25,
+        "w": 1.5,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgba(23, 23, 23, 0.35)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "0px"
+      },
+      {
+       "tag": "SPAN",
+       "cls": "num w-7 text-right text-[13px] font-semibold text-[#166534]",
+       "rect": {
+        "x": 1435,
+        "y": 183.75,
+        "w": 28,
+        "h": 20
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "600",
+       "color": "rgb(22, 101, 52)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(22, 101, 52)",
+       "radius": "0px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "rect": {
+    "x": 289,
+    "y": 220,
+    "w": 1190,
+    "h": 52
+   },
+   "cells": [
+    {
+     "rect": {
+      "x": 289,
+      "y": 220,
+      "w": 297.5,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "Vlachos Security S.A.",
+       "x": 305,
+       "y": 229,
+       "w": 136.05,
+       "h": 18,
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "500",
+       "color": "rgb(23, 23, 23)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(23, 23, 23)",
+       "radius": "0px"
+      },
+      {
+       "text": "0029/2026",
+       "x": 305,
+       "y": 248,
+       "w": 64.81,
+       "h": 15,
+       "font": "\"IBM Plex Mono\"",
+       "size": "12px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "DIV",
+       "cls": "text-xs leading-4 text-muted",
+       "rect": {
+        "x": 305,
+        "y": 248,
+        "w": 269.5,
+        "h": 16
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "12px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      },
+      {
+       "tag": "SPAN",
+       "cls": "mono",
+       "rect": {
+        "x": 305,
+        "y": 248,
+        "w": 64.81,
+        "h": 15
+       },
+       "font": "\"IBM Plex Mono\"",
+       "size": "12px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      }
+     ]
+    },
+    {
+     "rect": {
+      "x": 586.5,
+      "y": 220,
+      "w": 142.8,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "01.08.2026",
+       "x": 598.5,
+       "y": 237,
+       "w": 75.28,
+       "h": 18,
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "500",
+       "color": "rgb(23, 23, 23)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(23, 23, 23)",
+       "radius": "0px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "DIV",
+       "cls": "num font-medium text-ink",
+       "rect": {
+        "x": 598.5,
+        "y": 236,
+        "w": 118.8,
+        "h": 20
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "500",
+       "color": "rgb(23, 23, 23)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(23, 23, 23)",
+       "radius": "0px"
+      }
+     ]
+    },
+    {
+     "rect": {
+      "x": 729.3,
+      "y": 220,
+      "w": 178.5,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "EUR",
+       "x": 787.88,
+       "y": 237,
+       "w": 26.63,
+       "h": 18,
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "SPAN",
+       "cls": "font-normal text-muted",
+       "rect": {
+        "x": 787.88,
+        "y": 237,
+        "w": 26.63,
+        "h": 18
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      }
+     ]
+    },
+    {
+     "rect": {
+      "x": 907.8,
+      "y": 220,
+      "w": 261.8,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "Unknown vendor",
+       "x": 919.8,
+       "y": 238,
+       "w": 100.59,
+       "h": 17,
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "500",
+       "color": "rgb(180, 35, 24)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(180, 35, 24)",
+       "radius": "0px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "SPAN",
+       "cls": "text-[13px] leading-[18px] font-medium text-stop",
+       "rect": {
+        "x": 919.8,
+        "y": 238,
+        "w": 100.59,
+        "h": 17
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "500",
+       "color": "rgb(180, 35, 24)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(180, 35, 24)",
+       "radius": "0px"
+      }
+     ]
+    },
+    {
+     "rect": {
+      "x": 1169.59,
+      "y": 220,
+      "w": 178.5,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "Don’t pay",
+       "x": 1209.59,
+       "y": 237,
+       "w": 56.41,
+       "h": 17,
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "500",
+       "color": "rgb(180, 35, 24)",
+       "bg": "rgb(254, 243, 242)",
+       "border": "rgb(254, 205, 202)",
+       "radius": "8px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "SPAN",
+       "cls": "inline-flex h-6 items-center gap-[5px] rounded-lg border pr-2.5 pl-2 text-[13px]",
+       "rect": {
+        "x": 1181.59,
+        "y": 234,
+        "w": 95.41,
+        "h": 24
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "500",
+       "color": "rgb(180, 35, 24)",
+       "bg": "rgb(254, 243, 242)",
+       "border": "rgb(254, 205, 202)",
+       "radius": "8px"
+      },
+      {
+       "tag": "svg",
+       "cls": "",
+       "rect": {
+        "x": 1190.59,
+        "y": 239,
+        "w": 14,
+        "h": 14
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "500",
+       "color": "rgb(180, 35, 24)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(180, 35, 24)",
+       "radius": "0px"
+      }
+     ]
+    },
+    {
+     "rect": {
+      "x": 1348.09,
+      "y": 220,
+      "w": 130.91,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "80",
+       "x": 1447.39,
+       "y": 237,
+       "w": 15.61,
+       "h": 17,
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "600",
+       "color": "rgb(180, 35, 24)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(180, 35, 24)",
+       "radius": "0px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "DIV",
+       "cls": "flex items-center justify-end gap-2 rounded py-1 outline-none focus-visible:ring",
+       "rect": {
+        "x": 1360.09,
+        "y": 232,
+        "w": 102.91,
+        "h": 28
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "4px"
+      },
+      {
+       "tag": "DIV",
+       "cls": "relative grid grid-cols-2 overflow-hidden rounded-full bg-[rgba(23,23,23,0.08)] ",
+       "rect": {
+        "x": 1365,
+        "y": 242.5,
+        "w": 62,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgba(23, 23, 23, 0.08)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "3.35544e+07px"
+      },
+      {
+       "tag": "DIV",
+       "cls": "relative flex justify-end",
+       "rect": {
+        "x": 1365,
+        "y": 242.5,
+        "w": 31,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "0px"
+      },
+      {
+       "tag": "SPAN",
+       "cls": "block h-full rounded-l-full bg-[#7c3aed] transition-[width] duration-200",
+       "rect": {
+        "x": 1387.02,
+        "y": 242.5,
+        "w": 8.98,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgb(124, 58, 237)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "3.35544e+07px 0px 0px 3.35544e+07px"
+      },
+      {
+       "tag": "DIV",
+       "cls": "relative flex justify-start",
+       "rect": {
+        "x": 1396,
+        "y": 242.5,
+        "w": 31,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "0px"
+      },
+      {
+       "tag": "SPAN",
+       "cls": "block h-full rounded-r-full bg-[#0369a1] transition-[width] duration-200",
+       "rect": {
+        "x": 1396,
+        "y": 242.5,
+        "w": 11.77,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgb(3, 105, 161)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "0px 3.35544e+07px 3.35544e+07px 0px"
+      },
+      {
+       "tag": "SPAN",
+       "cls": "pointer-events-none absolute top-0 bottom-0 left-1/2 w-[1.5px] -translate-x-1/2 ",
+       "rect": {
+        "x": 1395.25,
+        "y": 242.5,
+        "w": 1.5,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgba(23, 23, 23, 0.35)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "0px"
+      },
+      {
+       "tag": "SPAN",
+       "cls": "num w-7 text-right text-[13px] font-semibold text-[#b42318]",
+       "rect": {
+        "x": 1435,
+        "y": 236,
+        "w": 28,
+        "h": 20
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "600",
+       "color": "rgb(180, 35, 24)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(180, 35, 24)",
+       "radius": "0px"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "rect": {
+    "x": 289,
+    "y": 272,
+    "w": 1190,
+    "h": 52
+   },
+   "cells": [
+    {
+     "rect": {
+      "x": 289,
+      "y": 272,
+      "w": 297.5,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "Recyclage Berset SA",
+       "x": 305,
+       "y": 281,
+       "w": 131.34,
+       "h": 18,
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "500",
+       "color": "rgb(23, 23, 23)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(23, 23, 23)",
+       "radius": "0px"
+      },
+      {
+       "text": "0032/2026",
+       "x": 305,
+       "y": 300,
+       "w": 64.81,
+       "h": 15,
+       "font": "\"IBM Plex Mono\"",
+       "size": "12px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "DIV",
+       "cls": "text-xs leading-4 text-muted",
+       "rect": {
+        "x": 305,
+        "y": 300,
+        "w": 269.5,
+        "h": 16
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "12px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      },
+      {
+       "tag": "SPAN",
+       "cls": "mono",
+       "rect": {
+        "x": 305,
+        "y": 300,
+        "w": 64.81,
+        "h": 15
+       },
+       "font": "\"IBM Plex Mono\"",
+       "size": "12px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      }
+     ]
+    },
+    {
+     "rect": {
+      "x": 586.5,
+      "y": 272,
+      "w": 142.8,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "01.08.2026",
+       "x": 598.5,
+       "y": 289,
+       "w": 75.28,
+       "h": 18,
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "500",
+       "color": "rgb(23, 23, 23)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(23, 23, 23)",
+       "radius": "0px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "DIV",
+       "cls": "num font-medium text-ink",
+       "rect": {
+        "x": 598.5,
+        "y": 288,
+        "w": 118.8,
+        "h": 20
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "500",
+       "color": "rgb(23, 23, 23)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(23, 23, 23)",
+       "radius": "0px"
+      }
+     ]
+    },
+    {
+     "rect": {
+      "x": 729.3,
+      "y": 272,
+      "w": 178.5,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "CHF",
+       "x": 788.08,
+       "y": 289,
+       "w": 26.42,
+       "h": 18,
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "SPAN",
+       "cls": "font-normal text-muted",
+       "rect": {
+        "x": 788.08,
+        "y": 289,
+        "w": 26.42,
+        "h": 18
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      }
+     ]
+    },
+    {
+     "rect": {
+      "x": 907.8,
+      "y": 272,
+      "w": 261.8,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "All checks pass",
+       "x": 919.8,
+       "y": 290,
+       "w": 89.2,
+       "h": 17,
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "SPAN",
+       "cls": "text-[13px] leading-[18px] text-muted",
+       "rect": {
+        "x": 919.8,
+        "y": 290,
+        "w": 89.2,
+        "h": 17
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "400",
+       "color": "rgb(82, 82, 82)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(82, 82, 82)",
+       "radius": "0px"
+      }
+     ]
+    },
+    {
+     "rect": {
+      "x": 1169.59,
+      "y": 272,
+      "w": 178.5,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "Pay",
+       "x": 1209.59,
+       "y": 289,
+       "w": 21.73,
+       "h": 17,
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "500",
+       "color": "rgb(22, 101, 52)",
+       "bg": "rgb(240, 253, 244)",
+       "border": "rgb(187, 247, 208)",
+       "radius": "8px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "SPAN",
+       "cls": "inline-flex h-6 items-center gap-[5px] rounded-lg border pr-2.5 pl-2 text-[13px]",
+       "rect": {
+        "x": 1181.59,
+        "y": 286,
+        "w": 60.73,
+        "h": 24
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "500",
+       "color": "rgb(22, 101, 52)",
+       "bg": "rgb(240, 253, 244)",
+       "border": "rgb(187, 247, 208)",
+       "radius": "8px"
+      },
+      {
+       "tag": "svg",
+       "cls": "",
+       "rect": {
+        "x": 1190.59,
+        "y": 291,
+        "w": 14,
+        "h": 14
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "500",
+       "color": "rgb(22, 101, 52)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(22, 101, 52)",
+       "radius": "0px"
+      }
+     ]
+    },
+    {
+     "rect": {
+      "x": 1348.09,
+      "y": 272,
+      "w": 130.91,
+      "h": 52
+     },
+     "leaves": [
+      {
+       "text": "36",
+       "x": 1447.39,
+       "y": 289,
+       "w": 15.61,
+       "h": 17,
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "600",
+       "color": "rgb(22, 101, 52)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(22, 101, 52)",
+       "radius": "0px"
+      }
+     ],
+     "parts": [
+      {
+       "tag": "DIV",
+       "cls": "flex items-center justify-end gap-2 rounded py-1 outline-none focus-visible:ring",
+       "rect": {
+        "x": 1360.09,
+        "y": 284,
+        "w": 102.91,
+        "h": 28
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "4px"
+      },
+      {
+       "tag": "DIV",
+       "cls": "relative grid grid-cols-2 overflow-hidden rounded-full bg-[rgba(23,23,23,0.08)] ",
+       "rect": {
+        "x": 1365,
+        "y": 294.5,
+        "w": 62,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgba(23, 23, 23, 0.08)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "3.35544e+07px"
+      },
+      {
+       "tag": "DIV",
+       "cls": "relative flex justify-end",
+       "rect": {
+        "x": 1365,
+        "y": 294.5,
+        "w": 31,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "0px"
+      },
+      {
+       "tag": "SPAN",
+       "cls": "block h-full rounded-l-full bg-[#7c3aed] transition-[width] duration-200",
+       "rect": {
+        "x": 1394.77,
+        "y": 294.5,
+        "w": 1.23,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgb(124, 58, 237)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "3.35544e+07px 0px 0px 3.35544e+07px"
+      },
+      {
+       "tag": "DIV",
+       "cls": "relative flex justify-start",
+       "rect": {
+        "x": 1396,
+        "y": 294.5,
+        "w": 31,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "0px"
+      },
+      {
+       "tag": "SPAN",
+       "cls": "block h-full rounded-r-full bg-[#0369a1] transition-[width] duration-200",
+       "rect": {
+        "x": 1396,
+        "y": 294.5,
+        "w": 13.33,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgb(3, 105, 161)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "0px 3.35544e+07px 3.35544e+07px 0px"
+      },
+      {
+       "tag": "SPAN",
+       "cls": "pointer-events-none absolute top-0 bottom-0 left-1/2 w-[1.5px] -translate-x-1/2 ",
+       "rect": {
+        "x": 1395.25,
+        "y": 294.5,
+        "w": 1.5,
+        "h": 7
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "14px",
+       "fw": "400",
+       "color": "rgb(38, 38, 38)",
+       "bg": "rgba(23, 23, 23, 0.35)",
+       "border": "rgb(38, 38, 38)",
+       "radius": "0px"
+      },
+      {
+       "tag": "SPAN",
+       "cls": "num w-7 text-right text-[13px] font-semibold text-[#166534]",
+       "rect": {
+        "x": 1435,
+        "y": 288,
+        "w": 28,
+        "h": 20
+       },
+       "font": "\"IBM Plex Sans\"",
+       "size": "13px",
+       "fw": "600",
+       "color": "rgb(22, 101, 52)",
+       "bg": "rgba(0, 0, 0, 0)",
+       "border": "rgb(22, 101, 52)",
+       "radius": "0px"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "noTotal": {
+  "rect": {
+   "x": 289,
+   "y": 3548,
+   "w": 1190,
+   "h": 52
+  },
+  "cells": [
+   {
+    "rect": {
+     "x": 289,
+     "y": 3548,
+     "w": 297.5,
+     "h": 52
+    },
+    "leaves": [
+     {
+      "text": "Vlachos Security S.A.",
+      "x": 305,
+      "y": 3557,
+      "w": 136.05,
+      "h": 18,
+      "font": "\"IBM Plex Sans\"",
+      "size": "14px",
+      "fw": "500",
+      "color": "rgb(23, 23, 23)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "border": "rgb(23, 23, 23)",
+      "radius": "0px"
+     },
+     {
+      "text": "0011/2026",
+      "x": 305,
+      "y": 3576,
+      "w": 64.81,
+      "h": 15,
+      "font": "\"IBM Plex Mono\"",
+      "size": "12px",
+      "fw": "400",
+      "color": "rgb(82, 82, 82)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "border": "rgb(82, 82, 82)",
+      "radius": "0px"
+     }
+    ],
+    "parts": [
+     {
+      "tag": "DIV",
+      "cls": "text-xs leading-4 text-muted",
+      "rect": {
+       "x": 305,
+       "y": 3576,
+       "w": 269.5,
+       "h": 16
+      },
+      "font": "\"IBM Plex Sans\"",
+      "size": "12px",
+      "fw": "400",
+      "color": "rgb(82, 82, 82)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "border": "rgb(82, 82, 82)",
+      "radius": "0px"
+     },
+     {
+      "tag": "SPAN",
+      "cls": "mono",
+      "rect": {
+       "x": 305,
+       "y": 3576,
+       "w": 64.81,
+       "h": 15
+      },
+      "font": "\"IBM Plex Mono\"",
+      "size": "12px",
+      "fw": "400",
+      "color": "rgb(82, 82, 82)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "border": "rgb(82, 82, 82)",
+      "radius": "0px"
+     }
+    ]
+   },
+   {
+    "rect": {
+     "x": 586.5,
+     "y": 3548,
+     "w": 142.8,
+     "h": 52
+    },
+    "leaves": [
+     {
+      "text": "01.05.2026",
+      "x": 598.5,
+      "y": 3565,
+      "w": 75.28,
+      "h": 18,
+      "font": "\"IBM Plex Sans\"",
+      "size": "14px",
+      "fw": "500",
+      "color": "rgb(23, 23, 23)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "border": "rgb(23, 23, 23)",
+      "radius": "0px"
+     }
+    ],
+    "parts": [
+     {
+      "tag": "DIV",
+      "cls": "num font-medium text-ink",
+      "rect": {
+       "x": 598.5,
+       "y": 3564,
+       "w": 118.8,
+       "h": 20
+      },
+      "font": "\"IBM Plex Sans\"",
+      "size": "14px",
+      "fw": "500",
+      "color": "rgb(23, 23, 23)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "border": "rgb(23, 23, 23)",
+      "radius": "0px"
+     }
+    ]
+   },
+   {
+    "rect": {
+     "x": 729.3,
+     "y": 3548,
+     "w": 178.5,
+     "h": 52
+    },
+    "leaves": [
+     {
+      "text": "No total",
+      "x": 825.84,
+      "y": 3565,
+      "w": 49.95,
+      "h": 18,
+      "font": "\"IBM Plex Sans\"",
+      "size": "14px",
+      "fw": "400",
+      "color": "rgb(82, 82, 82)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "border": "rgb(82, 82, 82)",
+      "radius": "0px"
+     }
+    ],
+    "parts": [
+     {
+      "tag": "SPAN",
+      "cls": "font-normal text-muted",
+      "rect": {
+       "x": 825.84,
+       "y": 3565,
+       "w": 49.95,
+       "h": 18
+      },
+      "font": "\"IBM Plex Sans\"",
+      "size": "14px",
+      "fw": "400",
+      "color": "rgb(82, 82, 82)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "border": "rgb(82, 82, 82)",
+      "radius": "0px"
+     }
+    ]
+   },
+   {
+    "rect": {
+     "x": 907.8,
+     "y": 3548,
+     "w": 261.8,
+     "h": 52
+    },
+    "leaves": [
+     {
+      "text": "No total",
+      "x": 919.8,
+      "y": 3566,
+      "w": 47.2,
+      "h": 17,
+      "font": "\"IBM Plex Sans\"",
+      "size": "13px",
+      "fw": "500",
+      "color": "rgb(180, 35, 24)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "border": "rgb(180, 35, 24)",
+      "radius": "0px"
+     }
+    ],
+    "parts": [
+     {
+      "tag": "SPAN",
+      "cls": "text-[13px] leading-[18px] font-medium text-stop",
+      "rect": {
+       "x": 919.8,
+       "y": 3566,
+       "w": 47.2,
+       "h": 17
+      },
+      "font": "\"IBM Plex Sans\"",
+      "size": "13px",
+      "fw": "500",
+      "color": "rgb(180, 35, 24)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "border": "rgb(180, 35, 24)",
+      "radius": "0px"
+     }
+    ]
+   },
+   {
+    "rect": {
+     "x": 1169.59,
+     "y": 3548,
+     "w": 178.5,
+     "h": 52
+    },
+    "leaves": [
+     {
+      "text": "Don’t pay",
+      "x": 1209.59,
+      "y": 3565,
+      "w": 56.41,
+      "h": 17,
+      "font": "\"IBM Plex Sans\"",
+      "size": "13px",
+      "fw": "500",
+      "color": "rgb(180, 35, 24)",
+      "bg": "rgb(254, 243, 242)",
+      "border": "rgb(254, 205, 202)",
+      "radius": "8px"
+     }
+    ],
+    "parts": [
+     {
+      "tag": "SPAN",
+      "cls": "inline-flex h-6 items-center gap-[5px] rounded-lg border pr-2.5 pl-2 text-[13px]",
+      "rect": {
+       "x": 1181.59,
+       "y": 3562,
+       "w": 95.41,
+       "h": 24
+      },
+      "font": "\"IBM Plex Sans\"",
+      "size": "13px",
+      "fw": "500",
+      "color": "rgb(180, 35, 24)",
+      "bg": "rgb(254, 243, 242)",
+      "border": "rgb(254, 205, 202)",
+      "radius": "8px"
+     },
+     {
+      "tag": "svg",
+      "cls": "",
+      "rect": {
+       "x": 1190.59,
+       "y": 3567,
+       "w": 14,
+       "h": 14
+      },
+      "font": "\"IBM Plex Sans\"",
+      "size": "13px",
+      "fw": "500",
+      "color": "rgb(180, 35, 24)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "border": "rgb(180, 35, 24)",
+      "radius": "0px"
+     }
+    ]
+   },
+   {
+    "rect": {
+     "x": 1348.09,
+     "y": 3548,
+     "w": 130.91,
+     "h": 52
+    },
+    "leaves": [
+     {
+      "text": "94",
+      "x": 1447.39,
+      "y": 3565,
+      "w": 15.61,
+      "h": 17,
+      "font": "\"IBM Plex Sans\"",
+      "size": "13px",
+      "fw": "600",
+      "color": "rgb(180, 35, 24)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "border": "rgb(180, 35, 24)",
+      "radius": "0px"
+     }
+    ],
+    "parts": [
+     {
+      "tag": "DIV",
+      "cls": "flex items-center justify-end gap-2 rounded py-1 outline-none focus-visible:ring",
+      "rect": {
+       "x": 1360.09,
+       "y": 3560,
+       "w": 102.91,
+       "h": 28
+      },
+      "font": "\"IBM Plex Sans\"",
+      "size": "14px",
+      "fw": "400",
+      "color": "rgb(38, 38, 38)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "border": "rgb(38, 38, 38)",
+      "radius": "4px"
+     },
+     {
+      "tag": "DIV",
+      "cls": "relative grid grid-cols-2 overflow-hidden rounded-full bg-[rgba(23,23,23,0.08)] ",
+      "rect": {
+       "x": 1365,
+       "y": 3570.5,
+       "w": 62,
+       "h": 7
+      },
+      "font": "\"IBM Plex Sans\"",
+      "size": "14px",
+      "fw": "400",
+      "color": "rgb(38, 38, 38)",
+      "bg": "rgba(23, 23, 23, 0.08)",
+      "border": "rgb(38, 38, 38)",
+      "radius": "3.35544e+07px"
+     },
+     {
+      "tag": "DIV",
+      "cls": "relative flex justify-end",
+      "rect": {
+       "x": 1365,
+       "y": 3570.5,
+       "w": 31,
+       "h": 7
+      },
+      "font": "\"IBM Plex Sans\"",
+      "size": "14px",
+      "fw": "400",
+      "color": "rgb(38, 38, 38)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "border": "rgb(38, 38, 38)",
+      "radius": "0px"
+     },
+     {
+      "tag": "SPAN",
+      "cls": "block h-full rounded-l-full bg-[#7c3aed] transition-[width] duration-200",
+      "rect": {
+       "x": 1365.63,
+       "y": 3570.5,
+       "w": 30.38,
+       "h": 7
+      },
+      "font": "\"IBM Plex Sans\"",
+      "size": "14px",
+      "fw": "400",
+      "color": "rgb(38, 38, 38)",
+      "bg": "rgb(124, 58, 237)",
+      "border": "rgb(38, 38, 38)",
+      "radius": "3.35544e+07px 0px 0px 3.35544e+07px"
+     },
+     {
+      "tag": "DIV",
+      "cls": "relative flex justify-start",
+      "rect": {
+       "x": 1396,
+       "y": 3570.5,
+       "w": 31,
+       "h": 7
+      },
+      "font": "\"IBM Plex Sans\"",
+      "size": "14px",
+      "fw": "400",
+      "color": "rgb(38, 38, 38)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "border": "rgb(38, 38, 38)",
+      "radius": "0px"
+     },
+     {
+      "tag": "SPAN",
+      "cls": "block h-full rounded-r-full bg-[#0369a1] transition-[width] duration-200",
+      "rect": {
+       "x": 1396,
+       "y": 3570.5,
+       "w": 10.22,
+       "h": 7
+      },
+      "font": "\"IBM Plex Sans\"",
+      "size": "14px",
+      "fw": "400",
+      "color": "rgb(38, 38, 38)",
+      "bg": "rgb(3, 105, 161)",
+      "border": "rgb(38, 38, 38)",
+      "radius": "0px 3.35544e+07px 3.35544e+07px 0px"
+     },
+     {
+      "tag": "SPAN",
+      "cls": "pointer-events-none absolute top-0 bottom-0 left-1/2 w-[1.5px] -translate-x-1/2 ",
+      "rect": {
+       "x": 1395.25,
+       "y": 3570.5,
+       "w": 1.5,
+       "h": 7
+      },
+      "font": "\"IBM Plex Sans\"",
+      "size": "14px",
+      "fw": "400",
+      "color": "rgb(38, 38, 38)",
+      "bg": "rgba(23, 23, 23, 0.35)",
+      "border": "rgb(38, 38, 38)",
+      "radius": "0px"
+     },
+     {
+      "tag": "SPAN",
+      "cls": "num w-7 text-right text-[13px] font-semibold text-[#b42318]",
+      "rect": {
+       "x": 1435,
+       "y": 3564,
+       "w": 28,
+       "h": 20
+      },
+      "font": "\"IBM Plex Sans\"",
+      "size": "13px",
+      "fw": "600",
+      "color": "rgb(180, 35, 24)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "border": "rgb(180, 35, 24)",
+      "radius": "0px"
+     }
+    ]
+   }
+  ]
+ },
+ "rowRects": [
+  {
+   "x": 289,
+   "y": 168,
+   "w": 1190,
+   "h": 52
+  },
+  {
+   "x": 289,
+   "y": 220,
+   "w": 1190,
+   "h": 52
+  },
+  {
+   "x": 289,
+   "y": 272,
+   "w": 1190,
+   "h": 52
+  },
+  {
+   "x": 289,
+   "y": 324,
+   "w": 1190,
+   "h": 52
+  },
+  {
+   "x": 289,
+   "y": 376,
+   "w": 1190,
+   "h": 52
+  },
+  {
+   "x": 289,
+   "y": 428,
+   "w": 1190,
+   "h": 52
+  },
+  {
+   "x": 289,
+   "y": 480,
+   "w": 1190,
+   "h": 52
+  },
+  {
+   "x": 289,
+   "y": 532,
+   "w": 1190,
+   "h": 52
+  },
+  {
+   "x": 289,
+   "y": 584,
+   "w": 1190,
+   "h": 52
+  },
+  {
+   "x": 289,
+   "y": 636,
+   "w": 1190,
+   "h": 52
+  },
+  {
+   "x": 289,
+   "y": 688,
+   "w": 1190,
+   "h": 52
+  },
+  {
+   "x": 289,
+   "y": 740,
+   "w": 1190,
+   "h": 52
+  },
+  {
+   "x": 289,
+   "y": 792,
+   "w": 1190,
+   "h": 52
+  },
+  {
+   "x": 289,
+   "y": 844,
+   "w": 1190,
+   "h": 52
+  },
+  {
+   "x": 289,
+   "y": 896,
+   "w": 1190,
+   "h": 52
+  },
+  {
+   "x": 289,
+   "y": 948,
+   "w": 1190,
+   "h": 52
+  }
+ ],
+ "body": {
+  "font": "\"IBM Plex Sans\"",
+  "size": "14px",
+  "fw": "400",
+  "color": "rgb(38, 38, 38)",
+  "bg": "rgb(250, 250, 250)",
+  "border": "rgb(38, 38, 38)",
+  "radius": "0px"
+ },
+ "thead_labels": [
+  {
+   "text": "Vendor",
+   "leaves": [],
+   "rect": {
+    "x": 289,
+    "y": 135,
+    "w": 297.5,
+    "h": 32.5
+   },
+   "bg": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "text": "Due date",
+   "leaves": [
+    {
+     "text": "Due date",
+     "x": 602.5,
+     "y": 142,
+     "w": 53.39,
+     "h": 17,
+     "font": "\"IBM Plex Sans\"",
+     "size": "13px",
+     "fw": "500",
+     "color": "rgb(82, 82, 82)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "rgb(82, 82, 82)",
+     "radius": "0px"
+    }
+   ],
+   "rect": {
+    "x": 586.5,
+    "y": 135,
+    "w": 142.8,
+    "h": 32.5
+   },
+   "bg": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "text": "Amount",
+   "leaves": [
+    {
+     "text": "Amount",
+     "x": 806.63,
+     "y": 142,
+     "w": 47.17,
+     "h": 17,
+     "font": "\"IBM Plex Sans\"",
+     "size": "13px",
+     "fw": "500",
+     "color": "rgb(82, 82, 82)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "rgb(82, 82, 82)",
+     "radius": "0px"
+    }
+   ],
+   "rect": {
+    "x": 729.3,
+    "y": 135,
+    "w": 178.5,
+    "h": 32.5
+   },
+   "bg": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "text": "Issue",
+   "leaves": [],
+   "rect": {
+    "x": 907.8,
+    "y": 135,
+    "w": 261.8,
+    "h": 32.5
+   },
+   "bg": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "text": "Decision",
+   "leaves": [],
+   "rect": {
+    "x": 1169.59,
+    "y": 135,
+    "w": 178.5,
+    "h": 32.5
+   },
+   "bg": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "text": "Risk",
+   "leaves": [
+    {
+     "text": "Risk",
+     "x": 1415.48,
+     "y": 142,
+     "w": 25.52,
+     "h": 17,
+     "font": "\"IBM Plex Sans\"",
+     "size": "13px",
+     "fw": "500",
+     "color": "rgb(82, 82, 82)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "rgb(82, 82, 82)",
+     "radius": "0px"
+    }
+   ],
+   "rect": {
+    "x": 1348.09,
+    "y": 135,
+    "w": 130.91,
+    "h": 32.5
+   },
+   "bg": "rgba(0, 0, 0, 0)"
+  }
+ ],
+ "trBorder": "rgba(23, 23, 23, 0.06) / rgb(38, 38, 38) 0px",
+ "tabs": [
+  {
+   "text": "All400",
+   "rect": {
+    "x": 301,
+    "y": 85,
+    "w": 82.75,
+    "h": 48
+   },
+   "pills": [
+    {
+     "text": "400",
+     "rect": {
+      "x": 338.14,
+      "y": 99,
+      "w": 33.61,
+      "h": 20
+     },
+     "font": "\"IBM Plex Sans\"",
+     "size": "12px",
+     "fw": "500",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgb(23, 23, 23)",
+     "border": "rgb(255, 255, 255)",
+     "radius": "8px"
+    }
+   ]
+  },
+  {
+   "text": "Pay168",
+   "rect": {
+    "x": 387.75,
+    "y": 85,
+    "w": 89.02,
+    "h": 48
+   },
+   "pills": [
+    {
+     "text": "168",
+     "rect": {
+      "x": 431.16,
+      "y": 99,
+      "w": 33.61,
+      "h": 20
+     },
+     "font": "\"IBM Plex Sans\"",
+     "size": "12px",
+     "fw": "500",
+     "color": "rgb(38, 38, 38)",
+     "bg": "rgb(244, 244, 245)",
+     "border": "rgb(38, 38, 38)",
+     "radius": "8px"
+    }
+   ]
+  },
+  {
+   "text": "Don’t pay232",
+   "rect": {
+    "x": 480.77,
+    "y": 85,
+    "w": 126.36,
+    "h": 48
+   },
+   "pills": [
+    {
+     "text": "232",
+     "rect": {
+      "x": 561.52,
+      "y": 99,
+      "w": 33.61,
+      "h": 20
+     },
+     "font": "\"IBM Plex Sans\"",
+     "size": "12px",
+     "fw": "500",
+     "color": "rgb(38, 38, 38)",
+     "bg": "rgb(244, 244, 245)",
+     "border": "rgb(38, 38, 38)",
+     "radius": "8px"
+    }
+   ]
+  },
+  {
+   "text": "Model wrong1",
+   "rect": {
+    "x": 611.13,
+    "y": 85,
+    "w": 134.63,
+    "h": 48
+   },
+   "pills": [
+    {
+     "text": "1",
+     "rect": {
+      "x": 713.75,
+      "y": 99,
+      "w": 20,
+      "h": 20
+     },
+     "font": "\"IBM Plex Sans\"",
+     "size": "12px",
+     "fw": "500",
+     "color": "rgb(38, 38, 38)",
+     "bg": "rgb(244, 244, 245)",
+     "border": "rgb(38, 38, 38)",
+     "radius": "8px"
+    }
+   ]
+  },
+  {
+   "text": "Group by vendor",
+   "rect": {
+    "x": 879.5,
+    "y": 91,
+    "w": 131.88,
+    "h": 36
+   },
+   "pills": []
+  },
+  {
+   "text": "Export CSV",
+   "rect": {
+    "x": 1027.38,
+    "y": 91,
+    "w": 123.63,
+    "h": 36
+   },
+   "pills": []
+  }
+ ],
+ "navBadge": [
+  {
+   "rect": {
+    "x": 25,
+    "y": 147,
+    "w": 206,
+    "h": 36
+   },
+   "font": "\"IBM Plex Sans\"",
+   "size": "14px",
+   "fw": "500",
+   "color": "rgb(255, 255, 255)",
+   "bg": "rgb(23, 23, 23)",
+   "border": "rgb(255, 255, 255)",
+   "radius": "3.35544e+07px",
+   "spans": [
+    {
+     "text": "Inbox",
+     "rect": {
+      "x": 67,
+      "y": 155,
+      "w": 37.3,
+      "h": 20
+     },
+     "font": "\"IBM Plex Sans\"",
+     "size": "14px",
+     "fw": "500",
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgba(0, 0, 0, 0)",
+     "border": "rgb(255, 255, 255)",
+     "radius": "0px"
+    },
+    {
+     "text": "400",
+     "rect": {
+      "x": 183.39,
+      "y": 156,
+      "w": 33.61,
+      "h": 18
+     },
+     "font": "\"IBM Plex Mono\"",
+     "size": "12px",
+     "fw": "500",
+     "color": "rgb(23, 23, 23)",
+     "bg": "rgb(255, 255, 255)",
+     "border": "rgb(23, 23, 23)",
+     "radius": "3.35544e+07px"
+    }
+   ]
+  }
+ ],
+ "medium": [
+  {
+   "n": "43",
+   "font": "\"IBM Plex Sans\"",
+   "size": "13px",
+   "fw": "600",
+   "color": "rgb(154, 52, 18)",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgb(154, 52, 18)",
+   "radius": "0px"
+  },
+  {
+   "n": "46",
+   "font": "\"IBM Plex Sans\"",
+   "size": "13px",
+   "fw": "600",
+   "color": "rgb(154, 52, 18)",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgb(154, 52, 18)",
+   "radius": "0px"
+  },
+  {
+   "n": "65",
+   "font": "\"IBM Plex Sans\"",
+   "size": "13px",
+   "fw": "600",
+   "color": "rgb(154, 52, 18)",
+   "bg": "rgba(0, 0, 0, 0)",
+   "border": "rgb(154, 52, 18)",
+   "radius": "0px"
+  }
+ ],
+ "card": {
+  "x": 288,
+  "y": 84,
+  "w": 1192,
+  "h": 20919.5,
+  "font": "\"IBM Plex Sans\"",
+  "size": "14px",
+  "fw": "400",
+  "color": "rgb(38, 38, 38)",
+  "bg": "rgb(255, 255, 255)",
+  "border": "rgba(23, 23, 23, 0.1)",
+  "radius": "8px"
+ }
+}
