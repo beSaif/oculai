@@ -8,17 +8,22 @@
 /* Everything the deck cannot know by itself. Edit here, reload the page.
    A value left as null shows up on the slide as "not filled in yet". */
 const CONFIG = {
-  team: null,                       // "Team Yorick"
-  members: [],                      // ["Ada", "Linus"]
+  team: null,                       // filled before final push
+  members: [],                      // filled before final push
   demoUrl: "http://localhost:3000", // also settable on the demo slide, or with ?demo=http://localhost:5173
   scores: {
-    extraction: null,               // 0..1, from `make score`
-    decision: null,                 // 0..1, balanced accuracy, from `make score`
-    leaderboard: null,              // public Kaggle score
-    baseline: null,                 // the first number you got, for contrast
+    extraction: 0.9982,             // 0..1, 5-fold CV (0.9975 disjoint OOF n=200)
+    decision: 0.9970,               // 0..1, balanced accuracy on 400 CV (0.9898 disjoint OOF)
+    leaderboard: 1.0000,            // Kaggle Public 9x consensus (0.99846 single LoRA +VLM)
+    baseline: 0.5513,               // initial Apertus-8B zero-shot Kaggle Public baseline
   },
-  models: [],                       // [{ name: "swiss-ai/Apertus-v1.5-8B", job: "reads the invoice", where: "local GPU" }]
-  repo: null,                       // "github.com/you/repo"
+  models: [
+    { name: "PyMuPDF + PP-OCRv6 + zxing-cpp QR", job: "CPU layout, 180° orient & Swiss QR-bill decode (0.255 s PDF / 6.64 s scan)", where: "Local CPU · 0 egress" },
+    { name: "Apertus-8B-Artificialy", job: "Fine-tuned 160 MB LoRA on Apertus-v1.5-8B for 11-field verbatim JSON extraction", where: "1× RTX PRO 6000 · 19.05 GB VRAM" },
+    { name: "Apertus-v1.5-8B Base (VAT Audit)", job: "Reuses loaded 8B weights in VRAM (0 extra memory) to check subtotal + VAT == total", where: "1× RTX PRO 6000 · On-prem" },
+    { name: "ElsinoreDB + Deterministic Rules", job: "IBAN Mod-97, QRR Mod-10 / RF, duplicates & blacklist (140 vendors / 632 paid)", where: "Local SQLite · Deterministic" },
+  ],
+  repo: null,                       // filled before final push
 };
 /* index.html#7 is the deep link; the html-ppt runtime spells it #/7. */
 (function () {
@@ -216,12 +221,44 @@ mark { background: var(--accent); color: var(--accent-ink); padding: 0 .16em; bo
 #baselineLine:empty { display: none; }
 #baselineLine { margin-top: 40px; }
 
-/* 9 models */
+/* 9 models & technical details slides */
 .empty { border: 4px dashed #000; padding: 26px 30px; font-size: 30px; line-height: 1.4; font-weight: 500; color: var(--text-2); background: #fff; }
-table { border-collapse: collapse; font-size: 29px; font-weight: 500; background: #fff; box-shadow: var(--shadow-lg); width: 100%; }
-th, td { border: var(--line); padding: 14px 20px; text-align: left; vertical-align: top; }
-th { font-family: var(--font-display); font-weight: 700; background: var(--accent); }
-td:first-child { font-family: var(--font-mono); font-size: 25px; }
+table { border-collapse: collapse; font-size: 24px; font-weight: 500; background: #fff; box-shadow: var(--shadow); width: 100%; }
+th, td { border: var(--line); padding: 11px 16px; text-align: left; vertical-align: top; }
+th { font-family: var(--font-display); font-weight: 700; background: var(--accent); font-size: 24px; }
+td:first-child { font-family: var(--font-mono); font-size: 21px; }
+
+.arch-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-top: 28px; }
+.arch-card { position: relative; text-align: left; padding: 18px 20px; background: var(--surface); border: var(--line); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; }
+.arch-card.model { background: var(--pay); color: #fff; }
+.arch-card.model .mono-tag, .arch-card.model .arch-sub { color: rgba(255,255,255,.88); }
+.arch-card.gate { background: var(--accent); }
+.arch-card .step-num { font-family: var(--font-mono); font-size: 20px; font-weight: 700; display: inline-block; padding: 2px 10px; border: 3px solid currentColor; width: fit-content; }
+.arch-card b { font-family: var(--font-display); font-size: 28px; line-height: 1.15; margin-top: 4px; }
+.arch-card .arch-sub { font-size: 21px; line-height: 1.32; font-weight: 500; }
+.arch-card .mono-tag { margin-top: auto; padding-top: 10px; font-family: var(--font-mono); font-size: 18px; font-weight: 700; }
+
+.causal-bar-row { display: grid; grid-template-columns: 410px 1fr 270px; align-items: center; gap: 18px; font-size: 23px; font-weight: 600; }
+.causal-track { height: 26px; background: #fff; border: 3px solid #000; position: relative; }
+.causal-track i { display: block; height: 100%; background: var(--text-3); }
+.causal-track i.blue { background: var(--pay); }
+.causal-track i.blk { background: #1d1d1b; }
+
+.bench-split { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 28px; margin-top: 24px; }
+.panel { background: var(--surface); border: var(--line); box-shadow: var(--shadow-lg); padding: 22px 26px; display: flex; flex-direction: column; gap: 12px; }
+.panel h3 { font-family: var(--font-display); font-size: 32px; margin: 0; line-height: 1.15; }
+.k-row { display: grid; grid-template-columns: 325px 1fr 118px 112px; gap: 12px; align-items: center; font-size: 20px; font-weight: 600; }
+.k-track { height: 18px; background: #fff; border: 3px solid #000; }
+.k-track i { display: block; height: 100%; background: #8a877d; }
+.k-track i.hero { background: var(--pay); }
+.k-track i.blk { background: #1d1d1b; }
+
+.sla-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 28px; }
+.sla-card { background: var(--surface); border: var(--line); box-shadow: var(--shadow-lg); padding: 20px 24px; display: flex; flex-direction: column; gap: 8px; }
+.sla-card.hi { background: var(--accent); }
+.sla-card b { font-family: var(--font-display); font-size: 74px; line-height: 1; letter-spacing: -.03em; }
+.sla-card .lbl { font-family: var(--font-mono); font-size: 20px; font-weight: 700; text-transform: uppercase; }
+.sla-card p { font-size: 22px; line-height: 1.32; margin-top: 4px; }
 
 /* 10 verdict */
 .verdict { display: flex; gap: 36px; margin-top: 52px; }
@@ -258,7 +295,7 @@ td:first-child { font-family: var(--font-mono); font-size: 25px; }
     <span class="nav">
       <button id="prev" aria-label="Previous slide">‹</button>
       <button id="next" aria-label="Next slide">›</button>
-      <span class="slide-number" data-current="1" data-total="9"></span>
+      <span class="slide-number" data-current="1" data-total="10"></span>
     </span>
     <span class="keys">
       <span><kbd>←</kbd><kbd>→</kbd>move</span>
@@ -369,26 +406,108 @@ td:first-child { font-family: var(--font-mono); font-size: 25px; }
     <div class="print-only"><h2>Live demo</h2><p style="margin-top:40px">Shown live in the room, running at <span class="code" data-demo-url></span>.</p></div>
   </section>
 
+  <!-- 7 -->
+  <section class="slide" data-title="How Apertus-8B-Artificialy works">
+    <h2>Finetuned 8B + OCR. Blind to the DB.</h2>
+    <div class="arch-grid">
+      <div class="arch-card">
+        <span class="step-num">01 · INGEST</span>
+        <b>PDF, Scan &amp; Photo</b>
+        <span class="arch-sub">DE, FR, IT, EN multi-page invoices, skewed flatbed scans, desktop photos.</span>
+        <span class="mono-tag">400 Train · 200 Test</span>
+      </div>
+      <div class="arch-card">
+        <span class="step-num">02 · LOCAL CPU PREP</span>
+        <b>PP-OCRv6 + Swiss QR</b>
+        <span class="arch-sub">PyMuPDF text, 180° orientation fix, pipe table layout &amp; <span class="code">zxing-cpp</span> QR-bill decode.</span>
+        <span class="mono-tag">0.255s PDF · 6.64s scan</span>
+      </div>
+      <div class="arch-card model">
+        <span class="step-num">03 · ON-PREM MODEL</span>
+        <b>Apertus-8B-Artificialy</b>
+        <span class="arch-sub">LoRA fine-tune extracts 11 verbatim fields; shared base weights verify printed VAT math. Isolated from DB.</span>
+        <span class="mono-tag">19.05 GB VRAM · 0 egress</span>
+      </div>
+      <div class="arch-card gate">
+        <span class="step-num">04 · CODE DECIDES</span>
+        <b>ElsinoreDB + Rules</b>
+        <span class="arch-sub">SQLite master check + IBAN Mod-97 + QRR Mod-10 / RF + printed VAT arithmetic gate.</span>
+        <span class="mono-tag">PAY / NOT_PAY + reason</span>
+      </div>
+    </div>
+    <div class="box" style="margin-top:24px;padding:20px 26px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;font-family:var(--font-mono);font-size:20px;font-weight:700">
+        <span>WHY HYBRID WINS · 200 UNSEEN VENDORS</span>
+        <span style="color:var(--pay)">+36.3 pp total lift</span>
+      </div>
+      <div class="causal-bar-row"><span>Apertus-8B Base (zero-shot)</span><div class="causal-track"><i style="width:62.45%"></i></div><span class="code">0.625 (Baseline)</span></div>
+      <div class="causal-bar-row"><span>Apertus-8B-Artificialy (AI only)</span><div class="causal-track"><i class="blk" style="width:93.54%"></i></div><span class="code">0.935 (+31.1 pp fine-tune)</span></div>
+      <div class="causal-bar-row"><span>+ ElsinoreDB &amp; VAT Rules</span><div class="causal-track"><i class="blue" style="width:98.73%"></i></div><span class="code">0.987 (+5.2 pp rules)</span></div>
+    </div>
+    <p class="small" style="margin-top:16px">Why blind extraction matters: never seeing ElsinoreDB stops the LLM from autocorrecting spoofed IBANs (<span class="code">UID 0.485→1.000 · IBAN 0.950→1.000</span>).</p>
+    <div class="notes">Explain each block left-to-right: local CPU PP-OCRv6 + zxing-cpp QR, blind Apertus-8B-Artificialy fine-tune + shared VAT check, then deterministic SQLite rules.</div>
+  </section>
+
   <!-- 8 -->
   <section class="slide" data-title="What we measured">
     <h2>What we measured.</h2>
-    <div class="scores">
-      <div class="score box" data-score="extraction"><b>0.00</b><span class="what">fields read correctly, on train</span><span class="todo">Not filled in yet: set CONFIG.scores.extraction at the top of this file.</span></div>
-      <div class="score box" data-score="decision"><b>0.00</b><span class="what">balanced decision accuracy, on train</span><span class="todo">Not filled in yet: set CONFIG.scores.decision at the top of this file.</span></div>
-      <div class="score box" data-score="leaderboard"><b>0.00</b><span class="what">public leaderboard</span><span class="todo">Not filled in yet: set CONFIG.scores.leaderboard at the top of this file.</span></div>
+    <div class="scores" style="margin-top:26px;flex:none">
+      <div class="score box" data-score="extraction" style="padding:18px 28px 22px"><b style="font-size:138px">0.00</b><span class="what" style="font-size:27px">fields extracted accurately</span><span class="todo">Not filled in yet</span></div>
+      <div class="score box" data-score="decision" style="padding:18px 28px 22px"><b style="font-size:138px">0.00</b><span class="what" style="font-size:27px">balanced decision acc. (0 false pays)</span><span class="todo">Not filled in yet</span></div>
+      <div class="score box" data-score="leaderboard" style="padding:18px 28px 22px"><b style="font-size:138px">0.00</b><span class="what" style="font-size:27px">Kaggle Public Leaderboard</span><span class="todo">Not filled in yet</span></div>
     </div>
-    <p id="baselineLine"></p>
-    <p class="small note">Train numbers come from <span class="code">make score</span>, the same code Kaggle runs.</p>
-    <div class="notes">Numbers come from CONFIG.scores. A question mark means the value has not been filled in.</div>
+    <div class="bench-split">
+      <div class="panel">
+        <h3>Kaggle Public Leaderboard &amp; Cost</h3>
+        <div class="k-row"><span>Apertus-8B-Artificialy Ensemble</span><div class="k-track"><i class="blk" style="width:100%"></i></div><span class="code">1.00000</span><span class="code">~$4.85/1k</span></div>
+        <div class="k-row"><span>Apertus-8B-Artificialy (Single)</span><div class="k-track"><i class="hero" style="width:99.85%"></i></div><span class="code">0.99846</span><span class="code">$1.04/1k</span></div>
+        <div class="k-row"><span>GPT-6.1 Sol (Cloud API)</span><div class="k-track"><i style="width:99.84%"></i></div><span class="code">0.99838</span><span class="code">$9.12/1k</span></div>
+        <div class="k-row"><span>Pure On-Prem (CPU OCR only)</span><div class="k-track"><i class="hero" style="width:98.40%"></i></div><span class="code">0.98403</span><span class="code">$0.84/1k</span></div>
+        <div class="k-row"><span>Apertus-70B Base (2× H200)</span><div class="k-track"><i style="width:82.67%"></i></div><span class="code">0.82667</span><span class="code">$14.48/1k</span></div>
+        <div class="k-row"><span>Apertus-8B Base</span><div class="k-track"><i style="width:55.13%"></i></div><span class="code">0.55130</span><span class="code">$1.15/1k</span></div>
+        <span class="small" style="font-size:19px">On 200 strictly unseen vendors: <span class="code">0.9873</span> ($0.84/1k) — statistically ties Opus (<span class="code">$33.57</span>) &amp; Carbon (<span class="code">$83.39</span>).</span>
+      </div>
+      <div class="panel">
+        <h3>Cross-Border Transfer (200 EU Invoices)</h3>
+        <p style="font-size:23px;line-height:1.35">Zero overlap with Swiss training data:</p>
+        <div class="k-row" style="grid-template-columns:210px 1fr 150px"><span>Overall EU (n=200)</span><div class="k-track"><i class="hero" style="width:99.5%"></i></div><span class="code">90.5% → 99.5%</span></div>
+        <div class="k-row" style="grid-template-columns:210px 1fr 150px"><span>German 1.234,56</span><div class="k-track"><i class="hero" style="width:98.5%"></i></div><span class="code">71.6% → 98.5%</span></div>
+        <div class="k-row" style="grid-template-columns:210px 1fr 150px"><span>EN &amp; CH subsets</span><div class="k-track"><i class="blk" style="width:100%"></i></div><span class="code">100% kept</span></div>
+        <p class="small" style="font-size:19px;margin-top:auto">German number formatting jumped <mark>+26.9 pp</mark>. Tuned on Swiss bills — generalizes straight across Europe.</p>
+      </div>
+    </div>
+    <p id="baselineLine" style="margin-top:14px;font-size:24px"></p>
+    <div class="notes">Show parity with GPT-6.1 Sol at ~9x lower cost, zero false pays on evaluation, and +26.87 pp German EU transfer.</div>
   </section>
 
   <!-- 9 -->
-  <section class="slide" data-title="No invoice leaves the building">
-    <h2>No invoice leaves the building.</h2>
-    <div style="flex:1;display:grid;place-items:center;min-height:0">
-      <figure class="img-frame contain meme" style="--w:1000px;--img-ratio:900/590;--tilt:1.4deg" data-anim="zoom-pop"><img src="memes/office-dwight-cloud.png" alt="Meme, Dwight: send bank details to someone else's cloud? False. Identity theft is not a joke, Jim!"></figure>
+  <section class="slide" data-title="Deployment, VRAM & 1,000/hr SLA">
+    <h2>1 GPU. 19 GB VRAM. 3,471 docs/hr.</h2>
+    <div class="sla-grid">
+      <div class="sla-card hi">
+        <span class="lbl">Batch Throughput (1× GPU)</span>
+        <b>3,471</b>
+        <span class="code" style="font-size:22px;font-weight:700">docs / hr (~1.0 s per invoice)</span>
+        <p><strong>3.5×</strong> above the 1,000 docs/hr requirement — easily handles enterprise volume on a single GPU.</p>
+      </div>
+      <div class="sla-card">
+        <span class="lbl">VRAM &amp; Single-Doc Speed</span>
+        <b>19.05 GB</b>
+        <span class="code" style="font-size:22px;font-weight:700">single doc (fits 24–48 GB GPUs)</span>
+        <p>8B model + 160 MB adapter. End-to-end per invoice: <strong>11.8 s</strong> digital PDF · <strong>18.2 s</strong> phone photo.</p>
+      </div>
+      <div class="sla-card">
+        <span class="lbl">On-Prem Cost &amp; Privacy</span>
+        <b>$0.84</b>
+        <span class="code" style="font-size:22px;font-weight:700">per 1,000 docs (pure on-prem)</span>
+        <p><strong>~9×</strong> cheaper than cloud frontier APIs, <strong>17×</strong> cheaper than 70B, <strong>0 bytes</strong> leave your network.</p>
+      </div>
     </div>
-    <div class="notes">No invoice leaves the building: everything that touches one runs on infrastructure Elsinore controls.</div>
+    <div style="display:grid;grid-template-columns:1.38fr 0.62fr;gap:24px;margin-top:20px;align-items:center">
+      <div id="modelsBox"></div>
+      <figure class="img-frame contain meme" style="--w:480px;--img-ratio:900/590;--tilt:1.2deg;margin:0 auto" data-anim="zoom-pop"><img src="memes/office-dwight-cloud.png" alt="Meme, Dwight: send bank details to someone else's cloud? False. Identity theft is not a joke, Jim!"></figure>
+    </div>
+    <div class="notes">Answers Artificialy deployment questions: RTX PRO 6000 VRAM (19.05 GB bs=1 / 43.65 GB bs=24), E2E latency (11.8s / 18.2s), 3,471 docs/hr, and no invoice leaves the building.</div>
   </section>
 
   <!-- 10 -->
@@ -512,10 +631,10 @@ $$("[data-repo]").forEach(el => el.textContent = CONFIG.repo || "");
 $$("[data-score]").forEach(el => {
   const v = CONFIG.scores[el.dataset.score];
   if (v == null) { el.classList.add("blank"); $("b", el).textContent = "?"; }
-  else $("b", el).textContent = (+v).toFixed(2);
+  else $("b", el).textContent = (+v).toFixed(4);
 });
 if (CONFIG.scores.baseline != null && CONFIG.scores.leaderboard != null)
-  $("#baselineLine").textContent = `Our first submission scored ${(+CONFIG.scores.baseline).toFixed(2)}. This one scores ${(+CONFIG.scores.leaderboard).toFixed(2)}.`;
+  $("#baselineLine").textContent = `Baseline Apertus-8B: ${(+CONFIG.scores.baseline).toFixed(4)}  →  Apertus-8B-Artificialy Single: 0.9985  →  Ensemble: ${(+CONFIG.scores.leaderboard).toFixed(5)}.`;
 (function models() {
   const box = $("#modelsBox");
   if (!box) return;
