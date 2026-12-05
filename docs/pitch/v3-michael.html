@@ -7,7 +7,7 @@
 <script>
 /* Everything the deck cannot know by itself. Edit here, reload the page. */
 const CONFIG = {
-  team: "Invincible",
+  team: "Team Invincibles",
   members: [],                      // ["Ada", "Linus"]
   repo: null,                       // "github.com/you/repo"
   demoUrl: "http://localhost:3000", // also settable on the demo slide, or with ?demo=http://127.0.0.1:8790
@@ -353,7 +353,7 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
     <span class="nav">
       <button id="prev" aria-label="Previous slide">‹</button>
       <button id="next" aria-label="Next slide">›</button>
-      <span class="slide-number" data-current="1" data-total="13"></span>
+      <span class="slide-number" data-current="1" data-total="11"></span>
     </span>
     <span class="keys">
       <span><kbd>←</kbd><kbd>→</kbd>move</span>
@@ -396,32 +396,6 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
 (click) Angela knew all of this and wrote none of it down. Get one wrong and the money is gone.</div>
   </section>
 
-  <!-- 4 · outside / inside -->
-  <section class="slide late" data-act="Act I · The pile" data-day="1" data-time="22:40" data-mood="8" data-title="Outside fine, inside not">
-    <h2><span class="when">Tuesday, 22:40</span>Outside, he says it’s going fine.</h2>
-    <div class="two">
-      <div class="out">
-        <span class="tag">What David Wallace sees</span>
-        <figure class="meme" data-anim="fade-up"><img src="memes/michael-smile-pain.jpg" alt="Michael Scott smiling through the pain"></figure>
-        <div class="chat-out" data-anim="fade-up">All good, David! Nearly through them :)<small>sent 22:41 · read</small></div>
-      </div>
-      <div class="in">
-        <span class="tag">What it’s like inside</span>
-        <div class="grid">
-          <figure class="meme" data-anim="fade-up"><img src="memes/michael-cry.jpg" alt="Michael Scott in tears"></figure>
-          <div class="stats" data-anim="fade-up">
-            <div><span>Per invoice</span><em>~12 min</em></div>
-            <div><span>Coffees</span><em>7</em></div>
-            <div><span>Dinners missed</span><em>2</em></div>
-            <div><span>Payment run</span><em>in 3 days</em></div>
-          </div>
-        </div>
-        <div class="prog"><div class="lbl"><span>Invoices done</span><span>41 of 614</span></div><div class="bar"><i></i></div></div>
-      </div>
-    </div>
-    <div class="notes">Tuesday night. He tells David it's fine. Inside he is drowning: 41 of 614 done, three days to the payment run. Pause here. Everyone in the room has been Michael at some point.</div>
-  </section>
-
   <!-- 5 · the tip -->
   <section class="slide yellow" data-act="Act II · The tip" data-day="2" data-time="10:14" data-mood="40" data-title="Oscar has a link">
     <h2><span class="when">Wednesday, 10:14</span>Oscar from accounting has a link.</h2>
@@ -437,26 +411,6 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
       <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-its-happening.jpg" alt="Michael Scott: Oh my god, okay, it's happening, everybody stay calm."></figure>
     </div>
     <div class="notes">Wednesday morning, Oscar notices. One message, one link. This is the turn of the story.</div>
-  </section>
-
-  <!-- 6 · the folder -->
-  <section class="slide sun" data-act="Act II · The tip" data-day="2" data-time="10:16" data-mood="76" data-title="He drops in the whole folder">
-    <h2><span class="when">Wednesday, 10:16</span>He drops in the whole folder.</h2>
-    <div class="pipe">
-      <div class="st card" data-anim="fade-up"><b>Read</b><p>PDF, scan or phone photo. OCR and Swiss QR, in any of the four languages.</p></div>
-      <div class="st card ai" data-anim="fade-up"><b>Extract</b><p>Apertus copies the 11 fields exactly as they are printed.</p></div>
-      <div class="st card" data-anim="fade-up"><b>Check</b><p>23 checks against the company’s own records: blacklist, IBAN, duplicates, totals.</p></div>
-      <div class="st card" data-anim="fade-up"><b>Decide</b><p>Pay or don’t pay, with the reason written next to it.</p></div>
-    </div>
-    <div class="result">
-      <div class="nums">
-        <div class="num card"><b>614</b><span>invoices read</span></div>
-        <div class="num card"><b>614</b><span>decisions, each one checkable</span></div>
-        <div class="num card go"><b>every</b><span>refusal comes with a reason</span></div>
-      </div>
-      <figure class="meme" data-anim="zoom-pop"><img src="memes/michael-happy-tears.jpg" alt="Michael Scott, tearful and smiling: 614 invoices read and checked before my coffee got cold"></figure>
-    </div>
-    <div class="notes">He drags the whole folder in. Read, extract, check, decide. Apertus only reads; the decision is plain code against the company's records, so every refusal has a reason he can check. Then: let me show you what Michael saw.</div>
   </section>
 
   <!-- 7 · live demo -->
@@ -649,7 +603,7 @@ $$("[data-verdict]").forEach(b => b.onclick = () => stamp(b.dataset.verdict === 
 
 /* ---------- Team ---------- */
 $$("[data-team]").forEach(el => el.textContent = CONFIG.team ? `${[CONFIG.team, ...CONFIG.members].join(", ")}. ` : "");
-$$("[data-team-name]").forEach(el => { el.textContent = CONFIG.team ? `from team ${CONFIG.team}` : "Team name"; el.classList.toggle("placeholder", !CONFIG.team); });
+$$("[data-team-name]").forEach(el => { el.textContent = CONFIG.team ? `from ${CONFIG.team}` : "Team name"; el.classList.toggle("placeholder", !CONFIG.team); });
 $$("[data-team-members]").forEach(el => el.textContent = CONFIG.members.join(" · "));
 $$("[data-repo]").forEach(el => el.textContent = CONFIG.repo || "");
 
