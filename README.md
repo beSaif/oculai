@@ -227,6 +227,12 @@ uv sync --extra gpu
 make run
 # Optional: enable upscaled Qwen2.5-VL-7B header/footer crop verification
 uv sync --extra gpu --extra vlm && USE_VLM_CROP=1 make run
+
+# 3c. Or run full pipeline on any Modal account (auto-caches HF/PP-OCR weights on Volume)
+make download-data
+uvx modal secret create hf-read HF_TOKEN=<your-read-only-hf-token>
+uvx modal run src/modal_infer.py            # +VLM H100 E2E -> ./submission_modal.csv
+uvx modal run src/modal_infer.py --no-use-vlm  # faster no-VLM mode
 ```
 
 ## License

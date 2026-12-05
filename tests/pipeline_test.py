@@ -199,3 +199,64 @@ def test_stage2_disables_adapter_and_blocks_same_api_model(monkeypatch: Any) -> 
     peft_backend.max_prompt_len = 6144
     peft_backend.predict_stage2_vat(docs)
     assert adapter_events == ["enter_disable", "exit_disable"]
+
+
+def test_modal_infer_validation_and_commands(tmp_path: Path, monkeypatch: Any) -> None:
+    import sys
+    import types
+
+    import pytest
+
+    class _FakeImage:
+        @staticmethod
+        def debian_slim(**kw: Any) -> Any:
+            return _FakeImage()
+
+        def apt_install(self, *a: Any) -> Any:
+            return self
+
+        def pip_install(self, *a: Any) -> Any:
+            return self
+
+        def env(self, *a: Any) -> Any:
+            return self
+
+        def add_local_dir(self, *a: Any, **kw: Any) -> Any:
+            return self
+
+    class _FakeApp:
+        def __init__(self, name: str) -> None:
+            self.name = name
+
+        def function(self, **kw: Any) -> Any:
+            return lambda fn: fn
+
+        def local_entrypoint(self) -> Any:
+            return lambda fn: fn
+
+    fake_modal = types.SimpleNamespace(
+        App=_FakeApp,
+        Image=_FakeImage,
+        Volume=types.SimpleNamespace(from_name=lambda name, **kw: name),
+        Secret=types.SimpleNamespace(from_name=lambda name: name),
+    )
+    monkeypatch.setitem(sys.modules, "modal", fake_modal)
+    sys.modules.pop("src.modal_infer", None)
+    from src import modal_infer
+
+    with pytest.raises(FileNotFoundError, match="Missing invoice PDFs"):
+        modal_infer._validate_local_data_dir(tmp_path / "missing", "test")
+
+    (tmp_path / "data" / "test").mkdir(parents=True)
+    (tmp_path / "data" / "test" / "doc-1.pdf").write_bytes(b"%PDF-1.4")
+    with pytest.raises(FileNotFoundError, match="Missing Elsinore database"):
+        modal_infer._validate_local_data_dir(tmp_path / "data", "test")
+
+    (tmp_path / "data" / "elsinore.sqlite").write_bytes(b"")
+    modal_infer._validate_local_data_dir(tmp_path / "data", "test")
+
+    sync_cmd, pipe_cmd = modal_infer._build_remote_commands(
+        split="test", use_vlm=True, out_path="/tmp/out.csv", limit=10
+    )
+    assert "--extra" in sync_cmd and "vlm" in sync_cmd
+    assert "--use-vlm" in pipe_cmd and "--limit" in pipe_cmd and "10" in pipe_cmd
