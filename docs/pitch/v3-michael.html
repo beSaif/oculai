@@ -349,12 +349,151 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
   [data-anim], [data-step] { animation: none !important; }
   [data-step] { visibility: visible !important; }
 }
+/* ---- 11–16 · technical deep dive (p4) ---- */
+.p4{gap:18px}
+.p4 header{flex:none}
+.p4 .p3-heading{font-size:52px}
+.p4 .p4-meta{font:500 13px/1.3 'JetBrains Mono',monospace;letter-spacing:.3px;text-align:right}
+.p4 code{font-family:'JetBrains Mono',monospace;font-size:.92em}
+/* 11 · pipeline */
+.p4-flow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:30px;flex:1.25 1 0;min-height:0}
+.p4-step{position:relative;background:#fffdf7;border:4px solid #1d1d1b;box-shadow:6px 6px 0 #1d1d1b;padding:16px 16px 14px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.p4-step:not(:last-child)::after{content:"";position:absolute;right:-31px;top:50%;width:26px;height:4px;background:#1d1d1b}
+.p4-step:not(:last-child)::before{content:"";position:absolute;right:-33px;top:calc(50% - 7px);border:9px solid transparent;border-left:11px solid #1d1d1b;border-right:0}
+.p4-step .p4-n{font:700 14px/1 'JetBrains Mono',monospace;color:#625d52}
+.p4-step h3{margin:0;font-size:24px;line-height:1.1;letter-spacing:-.5px}
+.p4-step .p4-tool{margin:0;font:700 13px/1.35 'JetBrains Mono',monospace;color:#1f46d6}
+.p4-step p{margin:0;font-size:18px;line-height:1.32;font-weight:500;color:#3b3a36}
+.p4-step .p4-t{margin-top:auto;font:700 15px/1.25 'JetBrains Mono',monospace;padding:7px 9px;background:#ebe6d6;border:2px solid #1d1d1b}
+.p4-step.p4-ai{background:#e8edfb}
+.p4-step.p4-ai .p4-t{background:#1f46d6;color:#fff}
+.p4-step.p4-opt{border-style:dashed;box-shadow:none;background:#f8f5ec}
+.p4-step.p4-out{background:#e3eedf}
+.p4-verdicts{display:flex;flex-direction:column;gap:8px;margin:4px 0 6px}
+.p4-verdicts span{font:700 21px/1 'JetBrains Mono',monospace;padding:10px 0;text-align:center;border:3px solid #1d1d1b}
+.p4-verdicts .p4-pay{background:#2f8f5e;color:#fff}
+.p4-verdicts .p4-no{background:#e0261b;color:#fff}
+.p4-pipe-low{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:26px;flex:1 1 0;min-height:0}
+.p4-tl{padding:18px 24px 16px;display:flex;flex-direction:column;gap:14px;flex:1;justify-content:center}
+.p4-tl-row{display:grid;grid-template-columns:170px 1fr 84px;align-items:center;gap:16px}
+.p4-tl-name{font-size:18px;font-weight:700}
+.p4-tl-row b{font:700 22px/1 'JetBrains Mono',monospace;text-align:right}
+.p4-tl-bar{display:flex;height:42px;border:3px solid #1d1d1b;background:#f4f1e8}
+.p4-tl-bar i{display:block;height:100%}
+.p4-tl-bar i+i{border-left:2px solid #1d1d1b}
+.c-ocr{background:#e6cf8f}.c-s1{background:#1f46d6}.c-s2{background:#7d93e6}.c-rule{background:#2f8f5e}
+.p4-tl-bar .c-rule{width:6px}
+.p4-tl-key{display:flex;flex-wrap:wrap;gap:8px 18px;font:500 13px/1.3 'JetBrains Mono',monospace;align-items:center}
+.p4-tl-key i{display:inline-block;width:13px;height:13px;border:2px solid #1d1d1b;margin-right:6px;vertical-align:-2px}
+.p4-tl-key .p4-tl-batch{margin-left:auto;font-size:14px}
+.p4-formula{flex:1;display:flex;align-items:center;justify-content:center;gap:14px;padding:14px 20px}
+.p4-formula>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.p4-formula b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:44px;line-height:1}
+.p4-formula span{font:500 13px/1.35 'JetBrains Mono',monospace;color:#3b3a36}
+.p4-formula em{font-style:normal;font-family:'Archivo Black',sans-serif;font-size:34px}
+.p4-formula .p4-res{background:#e3eedf;border:3px solid #1d1d1b;padding:12px 14px}
+.p4-formula .p4-res b{color:#2f8f5e}
+/* 12 · training data */
+.p4-data{display:grid;grid-template-columns:minmax(0,0.82fr) minmax(0,1.5fr);gap:26px;flex:1;min-height:0}
+.p4-src{padding:16px 22px;display:flex;flex-direction:column;gap:6px;flex:1;justify-content:center}
+.p4-src-box{display:grid;grid-template-columns:118px 1fr;grid-template-rows:auto auto;column-gap:16px;align-items:center;border:3px solid #1d1d1b;padding:10px 14px;background:#f8f5ec}
+.p4-src-box b{grid-row:1/3;font-family:'Archivo Black',sans-serif;font-weight:400;font-size:46px;line-height:1}
+.p4-src-box strong{font-size:20px;line-height:1.15}
+.p4-src-box span{font-size:15px;line-height:1.35;color:#3b3a36;font-weight:500}
+.p4-src-out{background:#e3eedf}
+.p4-src-out b{color:#2f8f5e}
+.p4-src-arrow{font:700 13px/1 'JetBrains Mono',monospace;color:#625d52;padding-left:42px}
+.p4-zero{margin-top:8px;font-size:19px;font-weight:700;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.p4-zero b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:34px;color:#e0261b}
+.p4-zero small{font:500 12px/1.3 'JetBrains Mono',monospace;color:#625d52}
+.p4-mix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px 18px;flex:1;align-content:center}
+.p4-slice{border:3px solid #1d1d1b;padding:11px 14px 12px;background:#fffdf7;display:flex;flex-direction:column;gap:4px}
+.p4-slice b{font:700 22px/1 'JetBrains Mono',monospace;color:#1f46d6}
+.p4-slice strong{font-size:19px;line-height:1.15}
+.p4-slice span{font-size:15px;line-height:1.3;color:#3b3a36;font-weight:500}
+.p4-slice-main{background:#e8edfb}
+.p4-recipe{display:flex;gap:12px;flex:none}
+.p4-recipe span{flex:1;border:3px solid #1d1d1b;background:#ebe6d6;padding:8px 12px;font:700 16px/1.25 'JetBrains Mono',monospace}
+.p4-recipe small{display:block;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#625d52;margin-bottom:3px}
+/* 13 · test sets */
+.p4-bench{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:24px 26px;flex:1;min-height:0}
+.p4-n-pill{font:700 13px/1 'JetBrains Mono',monospace;padding:6px 9px;border:2px solid #1d1d1b;background:#fffdf7;white-space:nowrap}
+.p4-b .t-card-hdr{font-size:15px}
+.p4-b-body{padding:16px 22px 18px;display:flex;flex-direction:column;gap:12px;flex:1}
+.p4-b-body p{margin:0;font-size:22px;line-height:1.32;font-weight:500;color:#3b3a36}
+.p4-b-res{margin-top:auto;display:flex;align-items:center;gap:18px}
+.p4-b-res b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:54px;line-height:1;color:#2f8f5e}
+.p4-b-res span{font:500 14px/1.4 'JetBrains Mono',monospace}
+.p4-b-limit{box-shadow:8px 8px 0 #e0261b}
+.p4-b-limit .t-card-hdr{background:#f6dcd8}
+.p4-b-limit .p4-b-res b{color:#e0261b}
+/* 14 · model */
+.p4-hf{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:26px;flex:1;min-height:0}
+.p4-hf-body{padding:20px 26px;display:flex;flex-direction:column;gap:16px;flex:1}
+.p4-hf-link{display:block;padding:20px 22px;background:#fdf3c4;border:3px solid #1d1d1b;color:#1d1d1b;text-decoration:none;font:500 20px/1.35 'JetBrains Mono',monospace}
+.p4-hf-link b{font-size:25px;color:#1f46d6;text-decoration:underline;text-underline-offset:4px;word-break:break-all}
+.p4-hf-facts{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}
+.p4-hf-facts div{border-top:2px solid #1d1d1b;padding-top:6px}
+.p4-hf-facts dt{font:700 11px/1.2 'JetBrains Mono',monospace;letter-spacing:1.2px;text-transform:uppercase;color:#625d52}
+.p4-hf-facts dd{margin:4px 0 0;font-size:18px;font-weight:600;line-height:1.3}
+.p4-hf-facts a{color:#1f46d6;font-size:15px;word-break:break-all}
+.p4-code{margin:0;padding:16px 20px;background:#1d1d1b;color:#f4f1e8;font:400 16px/1.5 'JetBrains Mono',monospace;white-space:pre;overflow:hidden}
+.p4-repo{margin-top:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.p4-repo small{font:700 11px/1.2 'JetBrains Mono',monospace;letter-spacing:1.2px;text-transform:uppercase;color:#625d52;margin-right:4px}.p4-repo span{font:700 15px/1 'JetBrains Mono',monospace;padding:8px 11px;border:2px solid #1d1d1b;background:#ebe6d6}
+.p4-code .k{color:#e6cf8f}.p4-code .s{color:#9fd8b3}
+.p4-hf-side{display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:18px;min-height:0}
+.p4-fact{padding:14px 22px;justify-content:center;gap:6px}
+.p4-fact b{font-family:'Archivo Black',sans-serif;font-weight:400;font-size:44px;line-height:1}
+.p4-fact span{font-size:17px;line-height:1.3;font-weight:500;color:#3b3a36}
+.p4-fact-hi{background:#e3eedf !important}
+.p4-fact-hi b{color:#2f8f5e}
+/* 15 · comparison */
+.p4-cmp-card{flex:1;min-height:0}
+.p4-cmp{width:100%;border-collapse:collapse;table-layout:fixed;font-size:19px}
+.p4-cmp col{}
+.p4-cmp th{font:700 13px/1.2 'JetBrains Mono',monospace;letter-spacing:1px;text-transform:uppercase;text-align:left;padding:12px 18px 10px;border-bottom:3px solid #1d1d1b}
+.p4-cmp th small{font-size:11px;color:#625d52;letter-spacing:0}
+.p4-cmp th:nth-child(1){width:25%}.p4-cmp th:nth-child(2){width:14%}.p4-cmp th:nth-child(3){width:21%}.p4-cmp th:nth-child(4){width:21%}.p4-cmp th:nth-child(5){width:19%}
+.p4-cmp td{padding:6px 18px;border-bottom:1px solid #cfc9b8;vertical-align:middle;height:51px}
+.p4-cmp td:first-child{font-weight:700}
+.p4-cmp .p4-where{font:500 14px/1.2 'JetBrains Mono',monospace;color:#3b3a36}
+.p4-cmp .p4-where.out{color:#b3261e}
+.p4-cmp tr.grp td{height:auto;padding:7px 18px 5px;font:700 12px/1 'JetBrains Mono',monospace;letter-spacing:1.4px;text-transform:uppercase;color:#625d52;background:#f4f1e8;border-bottom:1px solid #1d1d1b}
+.p4-cmp tr.ours td{background:#e3eedf;border-top:3px solid #1d1d1b;border-bottom:3px solid #1d1d1b}
+.p4-cmp tr.ours td:first-child{color:#245e40}
+.p4-cell{display:grid;grid-template-columns:1fr 82px;align-items:center;gap:10px}
+.p4-cell .bar{height:16px;background:#ebe6d6;border:2px solid #1d1d1b;position:relative}
+.p4-cell .bar i{position:absolute;left:0;top:0;bottom:0;background:#8c887d}
+.p4-cell b{font:700 17px/1 'JetBrains Mono',monospace;text-align:right}
+.p4-cmp tr.ours .p4-cell .bar i{background:#2f8f5e}
+.p4-take{display:flex;gap:18px;flex:none}
+.p4-take span{flex:1;border:3px solid #1d1d1b;background:#fffdf7;box-shadow:5px 5px 0 #1d1d1b;padding:12px 16px;font-size:18px;font-weight:500;line-height:1.3}
+.p4-take b{color:#2f8f5e}
+/* 16 · Pareto */
+.p4-par{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:26px;flex:1;min-height:0}
+.p4-par-chart{flex:1;min-height:0;padding:8px 10px 4px}
+.p4-par-chart svg{width:100%;height:100%;display:block}
+.p4-par-body{padding:16px 22px;display:flex;flex-direction:column;gap:12px;flex:1}
+.p4-par-lede{margin:0;font-size:18px;line-height:1.35;font-weight:600}
+.p4-front{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;counter-reset:f}
+.p4-front li{display:grid;grid-template-columns:28px 1fr auto auto;gap:10px;align-items:center;padding:7px 10px;border:2px solid #1d1d1b;background:#fffdf7;font-size:16px;font-weight:600;counter-increment:f}
+.p4-front li::before{content:counter(f);font:700 13px/1 'JetBrains Mono',monospace;color:#625d52}
+.p4-front li span{font:700 15px/1 'JetBrains Mono',monospace}
+.p4-front li.ours{background:#e3eedf;border-width:3px}
+.p4-front li small{display:block;font:500 11px/1.2 'JetBrains Mono',monospace;color:#625d52;margin-top:2px}
+.p4-par-note{display:flex;flex-direction:column;gap:4px;font-size:15px;line-height:1.3;font-weight:500;color:#3b3a36}
+.p4-par-note b{font:700 12px/1.2 'JetBrains Mono',monospace;letter-spacing:1.2px;text-transform:uppercase;color:#1d1d1b}
+.p4-par-legend{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font:500 12px/1.3 'JetBrains Mono',monospace}
+.p4-par-legend i{display:inline-block;vertical-align:-2px;margin-right:6px}
+.p4-par-legend .sq{width:12px;height:12px;background:#1d1d1b}
+.p4-par-legend .ci{width:12px;height:12px;border-radius:50%;background:#fffdf7;border:2px solid #1d1d1b}
+.p4-par-legend .ln{width:22px;height:0;border-top:4px solid #1f46d6;vertical-align:3px}
+.p4-par-legend .ln.dash{border-top:3px dashed #2f8f5e}
 </style>
 </head>
 <body>
 <div class="deck">
 
-  <div class="deck-footer"><div class="nav"><button id="prev" type="button" aria-label="Previous slide">‹</button><button id="next" type="button" aria-label="Next slide">›</button><span class="slide-number" data-current="1" data-total="10"></span></div><div class="hf-foot"><a href="https://huggingface.co/RishyanthReddy/apertus-artificialy-invoice-classification" target="_blank" rel="noopener noreferrer" title="Model Adapter · 152.1 MiB · rev 25162a5">🤗 HF Model: RishyanthReddy/apertus-artificialy-invoice-classification</a><a href="https://huggingface.co/datasets/RishyanthReddy/artificialy-invoice-classification-eval" target="_blank" rel="noopener noreferrer">Eval Suite: datasets/artificialy-invoice-classification-eval</a></div><div class="keys">← → move&nbsp; D demo&nbsp; F fullscreen</div></div>
+  <div class="deck-footer"><div class="nav"><button id="prev" type="button" aria-label="Previous slide">‹</button><button id="next" type="button" aria-label="Next slide">›</button><span class="slide-number" data-current="1" data-total="16"></span></div><div class="hf-foot"><a href="https://huggingface.co/RishyanthReddy/apertus-artificialy-invoice-classification" target="_blank" rel="noopener noreferrer" title="Model Adapter · 152.1 MiB · rev 25162a5">🤗 HF Model: RishyanthReddy/apertus-artificialy-invoice-classification</a><a href="https://huggingface.co/datasets/RishyanthReddy/artificialy-invoice-classification-eval" target="_blank" rel="noopener noreferrer">Eval Suite: datasets/artificialy-invoice-classification-eval</a></div><div class="keys">← → move&nbsp; D demo&nbsp; F fullscreen</div></div>
 
   <!-- 1 · cover: project name, team name, meme. Team and members come from CONFIG. -->
   <section class="slide yellow cover plain-top" data-title="OculAI">
@@ -430,6 +569,124 @@ mark { background: var(--manila); color: var(--ink); padding: 0 .16em; box-decor
   <section id="slide-8" class="slide plain-top p2-slide" aria-labelledby="s8-title"><h1 id="s8-title" class="p2-title">0.4080 → 0.9965 via ablation —<br>tracking cleanly to 1.00000 Kaggle Public.</h1><article class="t-card p2-progress-card"><header class="t-card-hdr"><span>TWO INDEPENDENT TRACKS · ABLATION &amp; KAGGLE PROOF</span><span class="p2-badge">0 TEST OVERLAP · 1.00000 KAGGLE PUBLIC</span></header><div class="p2-chart-slot"><svg id="progSvg" class="p2-svg" viewBox="0 0 1640 580" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Two separate score progression bands. Internal validation: e1 Baseline 0.4080; ep2 Raw 0.8675; ep2 plus Guards 0.9132; ep2 plus S2 VAT 0.9384; ep3 plus Guards 0.9598; ep3 plus Guards plus S2 0.9965. Kaggle Public: Base 8B 0.55130; Base 70B 0.82667; Single LoRA CPU 0.98403; HEAD plus VLM 0.99730; Single LoRA plus VLM 0.99846, ties Sol 0.99838; 9-checkpoint Consensus 1.00000, reference 59362036."></svg></div><div class="p2-repro"><a href="https://huggingface.co/datasets/RishyanthReddy/artificialy-invoice-classification-eval/tree/main/results" target="_blank" rel="noopener noreferrer">REPRO → datasets/artificialy-invoice-classification-eval/results/</a><span>apertus8b_v3_rtx_vlm<br>apertus8b_v3_h200_vlm</span></div></article></section>
   <section class="slide plain-top p3-slide" id="slide-9" aria-labelledby="p3-hardware-title"><header><p class="p3-kicker">09 / Hardware Scaling, VRAM &amp; Single-Doc Latency</p><h2 class="p3-heading" id="p3-hardware-title">3,471 docs/hr on 1 GPU — 3.47× the 1,000 docs/hr SLA.</h2></header><div class="p3-hardware"><article class="t-card"><div class="t-card-hdr"><span>SINGLE-GPU CAPACITY (RTX PRO 6000)</span><span class="p3-badge">3.47× SLA</span></div><div class="p3-chart-body"><svg id="hwSvg" viewBox="0 0 920 560" role="img" aria-labelledby="p3-hw-svg-title p3-hw-svg-desc"><title id="p3-hw-svg-title">Throughput across three hardware configurations</title><desc id="p3-hw-svg-desc">Apertus-8B batch 1: approximately 311 documents per hour and 19.05 GB VRAM. Apertus-8B batch 24: 3,471 documents per hour, 43.65 GB VRAM and $0.84 per 1,000 invoices. Apertus-70B on two H200 GPUs: 698 documents per hour, 140 GB and $14.39 per 1,000 invoices. Dashed red line: 1,000 documents per hour SLA.</desc></svg></div></article><article class="t-card"><div class="t-card-hdr"><span>WALL-CLOCK E2E LATENCY (b=1) &amp; MEMORY</span></div><div class="p3-latency-body"><div class="p3-stage-group"><div><div class="p3-stage-title"><span>Digital PDF</span><strong>11.84 s</strong></div><div class="p3-stage-track" role="img" aria-label="Digital PDF stages: PDF 0.26 seconds; S1 plus S2 11.58 seconds; rules 0.01 seconds. Common 20-second scale."><span class="p3-stage-pre" style="width:1.3%"></span><span class="p3-stage-model" style="width:57.9%"></span><span class="p3-stage-rules" style="width:0.05%"></span></div><p class="p3-stage-detail">0.26s PDF + 11.58s S1+S2 + 0.01s rules</p></div><div><div class="p3-stage-title"><span>Scanned / Photo</span><strong>18.23 s</strong></div><div class="p3-stage-track" role="img" aria-label="Scanned or photo stages: PP-OCRv6 and QR 6.64 seconds; S1 plus S2 11.58 seconds; rules 0.01 seconds. Common 20-second scale."><span class="p3-stage-pre" style="width:33.2%"></span><span class="p3-stage-model" style="width:57.9%"></span><span class="p3-stage-rules" style="width:0.05%"></span></div><p class="p3-stage-detail">6.64s PP-OCRv6/QR + 11.58s S1+S2 + 0.01s rules</p></div><div class="p3-stage-legend"><span><i style="background:#e6cf8f"></i>Preprocess</span><span><i style="background:#1f46d6"></i>S1+S2</span><span><i style="background:#2f8f5e"></i>Rules*</span><span>Shared scale: 0–20s</span></div><p class="p3-stage-detail" style="margin:0">*Rules marker enlarged for visibility. Stage timings rounded independently.</p></div><dl class="p3-ledger"><div><dt>Weights + LoRA</dt><dd>18.46 GB + 152.1 MiB</dd></div><div><dt>Peak VRAM (b=1/b=24)</dt><dd>19.05 GB / 43.65 GB</dd></div><div><dt>Batched Cost</dt><dd>$0.84 / 1k invoices</dd></div><div><dt>HF Telemetry</dt><dd>results/apertus8b_v3_rtx_vlm/</dd></div></dl></div></article></div><footer class="p3-source-footer"><div><a href="https://huggingface.co/RishyanthReddy/apertus-artificialy-invoice-classification" target="_blank" rel="noopener noreferrer">Public HF · Model Adapter ↗</a><span>152.1 MiB · rev 25162a5</span></div><div><a href="https://huggingface.co/datasets/RishyanthReddy/artificialy-invoice-classification-eval" target="_blank" rel="noopener noreferrer">Public HF · Eval Suite &amp; Telemetry ↗</a><span>Capacity: batched throughput · latency: single-document wall clock</span></div></footer></section>
   <section class="slide plain-top p3-slide" id="slide-10" aria-labelledby="p3-close-title"><header><p class="p3-kicker">10 / Production AP Workflow · Extend Next · #1 Open-Weight ROI</p><h2 class="p3-heading" id="p3-close-title">Built for AP clerks. Priced to deploy. #1 open-weight ROI.</h2></header><div class="p3-close-grid"><article class="t-card"><div class="t-card-hdr">01 · DAILY PRACTICE</div><div class="p3-close-body"><h3>Risk-Ranked<br>AP Queue</h3><ul class="p3-close-list"><li><strong>Risk &amp; Overdue triage</strong><br>Surfaces &lt;0.99 anomalies first.</li><li><strong>Straight-through STP</strong><br>On verified Swiss QR bills.</li><li><strong>Explain before the click</strong><br>Oscar assistant + bbox paper crop.</li></ul></div></article><article class="t-card"><div class="t-card-hdr">02 · EXTEND NEXT</div><div class="p3-close-body"><h3>Modular<br>Connectors</h3><ul class="p3-close-list"><li><strong><code>pain.001</code></strong><br>ISO 20022 XML export.</li><li><strong>Abacus / Bexio / SAP</strong><br>ERP connectors.</li><li><strong>152 MiB feedback LoRA</strong><br>Clerk-feedback hot-swap.</li><li><strong><code>vLLM</code></strong> continuous batching.</li></ul></div></article><article class="t-card p3-sage"><div class="t-card-hdr">03 · SELL IT</div><div class="p3-close-body"><div><h3 class="p3-roi">#1 Open ROI</h3><p class="p3-roi-sub">2.3× faster than GPT-6 Luna<span class="p3-roi-detail">11.58s vs 27.07s · $0.84/1k</span></p></div><ul class="p3-close-list"><li><strong>Zero per-token API tax</strong><br>100% Apache-2.0 client sovereignty.</li><li><strong>Deploy where you decide</strong><br>On-Prem appliance or Swiss cloud.</li><li><strong>Public HF model &amp; eval suite</strong><div class="p3-public-links"><a href="https://huggingface.co/RishyanthReddy/apertus-artificialy-invoice-classification" target="_blank" rel="noopener noreferrer">Model ↗</a><a href="https://huggingface.co/datasets/RishyanthReddy/artificialy-invoice-classification-eval" target="_blank" rel="noopener noreferrer">Eval suite ↗</a></div></li></ul></div></article></div><div class="p3-verdict-bar"><div class="p3-verdict-copy">Your queue. Your infrastructure. Your call.<small>OculAI / The final approval stays with you.</small></div><div class="p3-verdict-actions"><button type="button" data-verdict="pay">Pay</button><button type="button" class="no" data-verdict="no">Not pay</button></div><figure class="meme" id="nogod" aria-hidden="true"><img src="memes/office-michael-notpay.png" alt="Michael Scott: No, God! No God please no!"></figure></div><footer class="p3-source-footer"><div><a href="https://huggingface.co/RishyanthReddy/apertus-artificialy-invoice-classification" target="_blank" rel="noopener noreferrer">Public HF · Model Adapter ↗</a><span>152.1 MiB · rev 25162a5</span></div><div><a href="https://huggingface.co/datasets/RishyanthReddy/artificialy-invoice-classification-eval" target="_blank" rel="noopener noreferrer">Public HF · Eval Suite &amp; Telemetry ↗</a><span>Public artifacts · reproducible evaluation</span></div></footer></section>
+  <!-- 11–16 · technical deep dive (pipeline, training data, test sets, model, comparison, Pareto) -->
+  <section class="slide plain-top p3-slide p4" id="slide-11" aria-labelledby="p4-pipe-title"><header><p class="p3-kicker">11 / Technical deep dive · The pipeline</p><h2 class="p3-heading" id="p4-pipe-title">From a crumpled scan to PAY / NOT PAY in 18 seconds.</h2></header>
+    <div class="p4-flow" role="list" aria-label="Pipeline steps from invoice to decision and score">
+      <article class="p4-step" role="listitem"><span class="p4-n">01</span><h3>Invoice in</h3><p class="p4-tool">PDF · photo · scan</p><p>Native text read with PyMuPDF. Desk photos straightened (4-corner warp).</p><b class="p4-t">DE · FR · IT · EN</b></article>
+      <article class="p4-step" role="listitem"><span class="p4-n">02</span><h3>Read the page</h3><p class="p4-tool">PP-OCRv6 ONNX + zxing-cpp</p><p>OCR on the CPU, and the Swiss QR bill decoded exactly.</p><b class="p4-t">0.26 s / 6.64 s</b></article>
+      <article class="p4-step p4-opt" role="listitem"><span class="p4-n">03</span><h3>Zoom crops</h3><p class="p4-tool">Qwen2.5-VL-7B · optional</p><p>Header, footer and totals re-read, for words OCR clipped at the edge.</p><b class="p4-t">+0.014 on Kaggle</b></article>
+      <article class="p4-step p4-ai" role="listitem"><span class="p4-n">04</span><h3>Stage 1 · fields</h3><p class="p4-tool">Apertus-8B + our LoRA</p><p>15 fields as JSON, copied verbatim: vendor, UID, IBAN, number, dates, totals.</p><b class="p4-t">7.35 s</b></article>
+      <article class="p4-step" role="listitem"><span class="p4-n">05</span><h3>Code gate</h3><p class="p4-tool">ElsinoreDB · 23 rules</p><p>Known vendor? IBAN mod-97? Already paid? Sanctioned? Totals add up?</p><b class="p4-t">&lt; 0.01 s</b></article>
+      <article class="p4-step p4-ai" role="listitem"><span class="p4-n">06</span><h3>Stage 2 · VAT</h3><p class="p4-tool">Same weights, adapter off</p><p>Reads the printed VAT breakdown. No second model, no extra memory.</p><b class="p4-t">4.23 s · +0 GB</b></article>
+      <article class="p4-step p4-out" role="listitem"><span class="p4-n">07</span><h3>Decision</h3><div class="p4-verdicts"><span class="p4-pay">PAY</span><span class="p4-no">NOT PAY</span></div><p>Every NOT PAY carries the rule that stopped it, shown to the clerk.</p></article>
+    </div>
+    <div class="p4-pipe-low">
+      <article class="t-card p4-timing"><div class="t-card-hdr"><span>ONE INVOICE, ONE GPU · WALL CLOCK</span><span class="p4-meta">shared scale 0–20 s</span></div>
+        <div class="p4-tl">
+          <div class="p4-tl-row"><span class="p4-tl-name">Scanned / photo</span><div class="p4-tl-bar"><i class="c-ocr" style="width:33.2%"></i><i class="c-s1" style="width:36.75%"></i><i class="c-rule"></i><i class="c-s2" style="width:21.15%"></i></div><b>18.2 s</b></div>
+          <div class="p4-tl-row"><span class="p4-tl-name">Digital PDF</span><div class="p4-tl-bar"><i class="c-ocr" style="width:1.3%"></i><i class="c-s1" style="width:36.75%"></i><i class="c-rule"></i><i class="c-s2" style="width:21.15%"></i></div><b>11.8 s</b></div>
+          <div class="p4-tl-key"><span><i class="c-ocr"></i>Read the page (CPU)</span><span><i class="c-s1"></i>Stage 1</span><span><i class="c-rule"></i>Rules</span><span><i class="c-s2"></i>Stage 2</span><span class="p4-tl-batch">Batched (24 at once): <b>1.04 s / invoice · 3,471 / hour</b></span></div>
+        </div>
+      </article>
+      <article class="t-card p4-score"><div class="t-card-hdr"><span>HOW IT IS SCORED</span><span class="p4-meta">competition metric</span></div>
+        <div class="p4-formula"><div><b>0.9975</b><span>Extraction<br>fields exactly right</span></div><em>×</em><div><b>0.9898</b><span>Decision<br>pay / not pay right</span></div><em>=</em><div class="p4-res"><b>0.9873</b><span>Score on 200 invoices<br>from unseen vendors</span></div></div>
+      </article>
+    </div>
+    <footer class="p3-source-footer"><div><span>Steps: src/prep.py · ppocr_onnx.py · vlm_crop.py · Stage 1/2 prompts in manifest.json · ElsinoreDB rules</span></div><div><span>Timings: docs/BENCHMARKS.md §2.4, §3.2 (RTX PRO 6000, Transformers, batch 1)</span></div></footer>
+  </section>
+
+  <section class="slide plain-top p3-slide p4" id="slide-12" aria-labelledby="p4-data-title"><header><p class="p3-kicker">12 / Technical deep dive · Fine-tuning data</p><h2 class="p3-heading" id="p4-data-title">Trained only on the 400 invoices we were given. Zero test overlap.</h2></header>
+    <div class="p4-data">
+      <article class="t-card"><div class="t-card-hdr"><span>WHERE THE TRAINING ROWS COME FROM</span><span class="p4-meta">src/build_sft_v3.py</span></div>
+        <div class="p4-src">
+          <div class="p4-src-box"><b>400</b><strong>Competition training invoices</strong><span>168 pay · 232 not pay<br>42 digital · 358 scanned / photo</span></div>
+          <div class="p4-src-arrow">↓ grouped by vendor</div>
+          <div class="p4-src-box"><b>5</b><strong>Vendor-disjoint folds</strong><span>No vendor in two folds, so every validation score is on vendors the model never saw</span></div>
+          <div class="p4-src-arrow">↓ clean examples + targeted contrasts</div>
+          <div class="p4-src-box p4-src-out"><b>705</b><strong>SFT rows</strong><span>Base model <code>swiss-ai/Apertus-v1.5-8B</code> · no outside data</span></div>
+          <div class="p4-zero"><b>0</b> of the 200 test invoices used <small>test_doc_overlap: 0 · manifest.json</small></div>
+        </div>
+      </article>
+      <article class="t-card"><div class="t-card-hdr"><span>THE TRAINING MIX · WHAT EACH SLICE TEACHES</span><span class="p4-meta">rows per fold, upper bounds</span></div>
+        <div class="p4-mix">
+          <div class="p4-slice p4-slice-main"><b>gold</b><strong>Clean examples</strong><span>The 15-field schema, in four languages</span></div>
+          <div class="p4-slice"><b>≤56</b><strong>Keep printed typos</strong><span>“Auttomatisme”, “GmbHH” stay as printed, even when a VLM “fixes” them</span></div>
+          <div class="p4-slice"><b>40</b><strong>Null-traps</strong><span>Scribbled or redacted totals, numbers, UIDs → answer null, never guess</span></div>
+          <div class="p4-slice"><b>≤36</b><strong>Wrap-bleed</strong><span>Headers and RF references broken over two lines</span></div>
+          <div class="p4-slice"><b>≤25+25</b><strong>Pay / not-pay cues</strong><span>Balanced so neither decision is favoured</span></div>
+          <div class="p4-slice"><b>24</b><strong>Presentation noise</strong><span>OCR spacing and punctuation jitter</span></div>
+          <div class="p4-slice"><b>≤20</b><strong>Buyer UID decoys</strong><span>Never return Elsinore’s own CHE-030.006.295</span></div>
+          <div class="p4-slice"><b>≤16</b><strong>VLM rescue</strong><span>Use zoom crops when OCR drops an edge word</span></div>
+          <div class="p4-slice"><b>≤12</b><strong>Logo monograms</strong><span>Ignore decorative initials before the letterhead</span></div>
+        </div>
+      </article>
+    </div>
+    <div class="p4-recipe" aria-label="LoRA recipe">
+      <span><small>LoRA</small>r 16 · α 32 · drop 0.05</span><span><small>Layers</small>q k v o · up down</span><span><small>Optimiser</small>AdamW 1e-4 → 1e-5 cosine</span><span><small>Loss</small>answer tokens only</span><span><small>Shipped</small>epoch 2 of 3 · seed 101</span><span><small>Adapter</small>152.1 MiB</span>
+    </div>
+    <footer class="p3-source-footer"><div><span>Recipe: src/modal_train_v3.py · adapter_config.json · docs/TECHNICAL_ARCHITECTURE.md §4</span></div><div><span>Folds: cache/v3_folds/fold_{0..4} · 20 digital + 180 scanned held out across folds</span></div></footer>
+  </section>
+
+  <section class="slide plain-top p3-slide p4" id="slide-13" aria-labelledby="p4-bench-title"><header><p class="p3-kicker">13 / Technical deep dive · Where we were tested</p><h2 class="p3-heading" id="p4-bench-title">Six test sets, four of them on invoices it had never seen.</h2></header>
+    <div class="p4-bench">
+      <article class="t-card p4-b"><div class="t-card-hdr"><span>HACKAPERTUS OOF</span><span class="p4-n-pill">n = 200</span></div><div class="p4-b-body"><p>Held-out folds, vendors unseen in training. 13 models compared on the same prompts and rules.</p><div class="p4-b-res"><b>0.9873</b><span>+36 pts over Apertus-8B base<br>+9 pts over Apertus-70B base</span></div></div></article>
+      <article class="t-card p4-b"><div class="t-card-hdr"><span>KAGGLE PUBLIC LEADERBOARD</span><span class="p4-n-pill">n = 100</span></div><div class="p4-b-body"><p>The live competition test split. Compared with GPT-6.1 Sol and both base models.</p><div class="p4-b-res"><b>1.00000</b><span>9-checkpoint consensus<br>one model 0.99846 &gt; Sol</span></div></div></article>
+      <article class="t-card p4-b"><div class="t-card-hdr"><span>INVOICEBENCHMARK · PRINTED TOTALS</span><span class="p4-n-pill">n = 200</span></div><div class="p4-b-body"><p>Public MIT set (jngb-labs), zero overlap with Elsinore. EN, CH and German number formats.</p><div class="p4-b-res"><b>0.995</b><span>from 0.905 for the base model<br>German “1.234,56”: +26.9 pts</span></div></div></article>
+      <article class="t-card p4-b"><div class="t-card-hdr"><span>OCR TEXT vs RAW PAGE IMAGES</span><span class="p4-n-pill">n = 200 × 5 APIs</span></div><div class="p4-b-body"><p>Same prompt and rules, five commercial APIs given our OCR text or 180-DPI page images.</p><div class="p4-b-res"><b>5.5×</b><span>images cost 1.3–5.5× more<br>and run 2.5–7.8× slower</span></div></div></article>
+      <article class="t-card p4-b"><div class="t-card-hdr"><span>INTERNAL STRESS SETS</span><span class="p4-n-pill">n = 82 · 32 · 400</span></div><div class="p4-b-body"><p>Mixed seen / unseen vendors, noisy scans, null-traps, and the full training set.</p><div class="p4-b-res"><b>0.9965</b><span>val 82 · null-trap recall 0.97<br>full train 0.9953, 0 false pays</span></div></div></article>
+      <article class="t-card p4-b p4-b-limit"><div class="t-card-hdr"><span>KNOWN LIMIT · LINE-ITEM AUDIT</span><span class="p4-n-pill">n = 200</span></div><div class="p4-b-body"><p>InvoiceBenchmark “Condition B”: flag line items whose arithmetic is wrong, a task it was never trained on.</p><div class="p4-b-res"><b>0.625</b><span>flags 0 / 200: single-task tuning<br>fix: add a line-item slice to the mix</span></div></div></article>
+    </div>
+    <footer class="p3-source-footer"><div><a href="https://huggingface.co/datasets/RishyanthReddy/artificialy-invoice-classification-eval" target="_blank" rel="noopener noreferrer">Public HF · Eval Suite &amp; Telemetry ↗</a><span>oof_200_bundle.jsonl · results/</span></div><div><span>docs/BENCHMARKS.md §2.6, §4, §5, §6 · InvoiceBenchmark: github.com/jngb-labs/InvoiceBenchmark</span></div></footer>
+  </section>
+
+  <section class="slide plain-top p3-slide p4" id="slide-14" aria-labelledby="p4-hf-title"><header><p class="p3-kicker">14 / Technical deep dive · Get the model</p><h2 class="p3-heading" id="p4-hf-title">Open on Hugging Face. One GPU. 3,471 invoices an hour.</h2></header>
+    <div class="p4-hf">
+      <article class="t-card p4-hf-main"><div class="t-card-hdr"><span>🤗 FINE-TUNED ADAPTER</span><span class="p4-meta">Apache-2.0 base · rev 25162a5</span></div>
+        <div class="p4-hf-body">
+          <a class="p4-hf-link" href="https://huggingface.co/RishyanthReddy/apertus-artificialy-invoice-classification" target="_blank" rel="noopener noreferrer">huggingface.co/<br><b>RishyanthReddy/apertus-artificialy-invoice-classification</b></a>
+          <dl class="p4-hf-facts"><div><dt>Base</dt><dd>swiss-ai/Apertus-v1.5-8B</dd></div><div><dt>Adapter</dt><dd>LoRA r 16 · 152.1 MiB</dd></div><div><dt>Provenance</dt><dd>manifest.json: SHA-256, prompts, OCR revisions</dd></div><div><dt>Eval suite</dt><dd><a href="https://huggingface.co/datasets/RishyanthReddy/artificialy-invoice-classification-eval" target="_blank" rel="noopener noreferrer">datasets/RishyanthReddy/artificialy-invoice-classification-eval ↗</a></dd></div></dl>
+          <pre class="p4-code"><span class="k">from</span> transformers <span class="k">import</span> AutoModelForImageTextToText
+<span class="k">from</span> peft <span class="k">import</span> PeftModel
+
+base  = AutoModelForImageTextToText.from_pretrained(
+          <span class="s">"swiss-ai/Apertus-v1.5-8B"</span>, torch_dtype=<span class="s">"bfloat16"</span>)
+model = PeftModel.from_pretrained(
+          base, <span class="s">"RishyanthReddy/apertus-artificialy-invoice-classification"</span>)</pre>
+          <div class="p4-repo"><small>Also in the eval suite</small><span>hf_gpu_runner.py</span><span>prompts_bundle.json</span><span>oof_200_bundle.jsonl</span><span>results/ telemetry</span></div>
+        </div>
+      </article>
+      <div class="p4-hf-side">
+        <div class="t-card p4-fact"><b>19.05 GB</b><span>peak VRAM, one invoice at a time<br>fits a single 24 GB GPU</span></div>
+        <div class="t-card p4-fact"><b>43.65 GB</b><span>peak VRAM, 24 invoices at once<br>fits one 48 GB L40S / A40</span></div>
+        <div class="t-card p4-fact p4-fact-hi"><b>3,471 / h</b><span>on one RTX PRO 6000<br>3.47× the 1,000 / hour target</span></div>
+        <div class="t-card p4-fact"><b>$0.84</b><span>per 1,000 invoices, end to end<br>no data leaves the building</span></div>
+      </div>
+    </div>
+    <footer class="p3-source-footer"><div><a href="https://huggingface.co/RishyanthReddy/apertus-artificialy-invoice-classification" target="_blank" rel="noopener noreferrer">Public HF · Model Adapter ↗</a><span>152.1 MiB · rev 25162a5</span></div><div><span>VRAM: HF Job 6b13948fdccc34da9450ea42 · rate card RTX PRO 6000 $2.75/h · docs/BENCHMARKS.md §3</span></div></footer>
+  </section>
+
+  <section class="slide plain-top p3-slide p4" id="slide-15" aria-labelledby="p4-cmp-title"><header><p class="p3-kicker">15 / Technical deep dive · The models that matter</p><h2 class="p3-heading" id="p4-cmp-title">The only model above 0.98 that never leaves your building.</h2></header>
+    <article class="t-card p4-cmp-card"><div class="t-card-hdr"><span>SAME 200 INVOICES · SAME PROMPTS · SAME RULES</span><span class="p4-meta">score: unseen vendors · cost: US$ per 1,000 · time: one invoice, median</span></div>
+      <table class="p4-cmp" id="p4CmpTable" aria-label="Score, cost and time for ten models"><thead><tr><th>Model</th><th>Runs on</th><th>Score</th><th>US$ / 1,000 <small>log</small></th><th>Seconds</th></tr></thead><tbody></tbody></table>
+    </article>
+    <div class="p4-take"><span><b>+36 pts</b> over the Apertus-8B we started from</span><span><b>17× cheaper, 4× faster</b> and 9 pts better than Apertus-70B</span><span><b>40× cheaper</b> than Claude Opus 5.5, 1.25 pts behind</span></div>
+    <footer class="p3-source-footer"><div><span>docs/BENCHMARKS.md §4.1 (OOF n=200, guarded) · §3.2 (GPU timings) · §2.6 (API timings, OCR-text input)</span></div><div><span>Self-hosted cost assumes the GPU is kept busy with batches; API cost is metered list price</span></div></footer>
+  </section>
+
+  <section class="slide plain-top p3-slide p4" id="slide-16" aria-labelledby="p4-par-title"><header><p class="p3-kicker">16 / Technical deep dive · Cost vs accuracy</p><h2 class="p3-heading" id="p4-par-title">On the Pareto frontier, and the only self-hosted model on it above 0.87.</h2></header>
+    <div class="p4-par">
+      <article class="t-card"><div class="t-card-hdr"><span>SCORE vs COST · 13 MODELS · n = 200 UNSEEN VENDORS</span><span class="p4-meta">both axes log scale</span></div><div class="p4-par-chart"><svg id="p4ParetoSvg" viewBox="0 0 1120 640" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Score against cost per 1,000 invoices for 13 models. The Pareto frontier runs GPT-6 Luna $0.50 0.9856, Apertus-8B v3 $0.84 0.9873, Claude Haiku 5.5 $0.90 0.9941, GPT-6.1 Sol $8.75 0.9992, Gemini 4 Hydrogen $15.32 0.9998. Among self-hosted models the frontier is Qwen3-8B $0.74 0.8695 then Apertus-8B v3."></svg></div></article>
+      <article class="t-card p4-par-side"><div class="t-card-hdr"><span>READING THE FRONTIER</span></div>
+        <div class="p4-par-body">
+          <p class="p4-par-lede">A model is on the frontier when nothing is both cheaper and more accurate.</p>
+          <ol class="p4-front" id="p4FrontList"></ol>
+          <div class="p4-par-note"><b>Off the frontier</b><span>Claude Opus 5.5: same score as Hydrogen at 2.2× the price.</span><span>Apertus-70B base: 17× our cost, 9 pts lower.</span></div>
+          <div class="p4-par-legend"><span><i class="sq"></i>Self-hosted, invoices stay in-house</span><span><i class="ci"></i>Commercial API, invoices leave</span><span><i class="ln"></i>Frontier, all models</span><span><i class="ln dash"></i>Frontier, self-hosted only</span></div>
+        </div>
+      </article>
+    </div>
+    <footer class="p3-source-footer"><div><a href="https://huggingface.co/datasets/RishyanthReddy/artificialy-invoice-classification-eval/blob/main/oof_200_bundle.jsonl" target="_blank" rel="noopener noreferrer">oof_200_bundle.jsonl ↗</a><span>Vertical axis: distance from a perfect 1.0, log scale, so the top of the field is readable</span></div><div><span>docs/BENCHMARKS.md §4.1 · steady-state cost per 1,000 invoices</span></div></footer>
+  </section>
 </div>
 
 <script>
@@ -611,6 +868,148 @@ addEventListener("load", () => setTimeout(() => {
   $$("[data-anim]").forEach(el => el.classList.remove("anim-" + el.dataset.anim));
   deck.classList.add("ready");
 }, 150));
+</script>
+<script>
+/* 15–16 · comparison table and Pareto chart. Numbers: docs/BENCHMARKS.md §4.1 (score, $/1k), §3.2 and §2.6 (seconds). */
+(function () {
+  'use strict';
+  var MODELS = [
+    { name: 'Apertus-8B v3 (ours)', short: 'Apertus-8B v3 (ours)', s: .9873, c: .84, t: 11.58, self: true, ours: true, where: 'own GPU' },
+    { name: 'Apertus-8B, not fine-tuned', short: 'Apertus-8B base', s: .6245, c: 1.55, t: 12.46, self: true, where: 'own GPU', table: true },
+    { name: 'Apertus-70B, not fine-tuned', short: 'Apertus-70B base', s: .8973, c: 14.39, t: 45.37, self: true, where: '2× H200', table: true },
+    { name: 'Qwen3-8B', short: 'Qwen3-8B', s: .8695, c: .74, t: 8.20, self: true, where: 'own GPU', table: true },
+    { name: 'Qwen3.5-9B', short: 'Qwen3.5-9B', s: .8722, c: .98, t: 11.43, self: true, where: 'own GPU' },
+    { name: 'Gemma-4-12B', short: 'Gemma-4-12B', s: .9735, c: 1.94, t: 24.33, self: true, where: 'own GPU', table: true },
+    { name: 'GPT-6 Luna', short: 'GPT-6 Luna', s: .9856, c: .50, t: 27.07, where: 'their cloud', table: true },
+    { name: 'Claude Haiku 5.5', short: 'Haiku 5.5', s: .9941, c: .90, t: 8.58, where: 'their cloud', table: true },
+    { name: 'DeepSeek V4.1 Flash', short: 'DeepSeek V4.1', s: .9910, c: 2.85, t: 8.46, where: 'their cloud' },
+    { name: 'GPT-6.1 Sol', short: 'GPT-6.1 Sol', s: .9992, c: 8.75, t: 6.67, where: 'their cloud', table: true },
+    { name: 'Gemini 4 Hydrogen', short: 'Hydrogen', s: .9998, c: 15.32, t: 10.51, where: 'their cloud', table: true },
+    { name: 'Claude Opus 5.5', short: 'Opus 5.5', s: .9998, c: 33.57, t: 8.20, where: 'their cloud', table: true },
+    { name: 'Gemini 4 Carbon', short: 'Carbon', s: .9992, c: 83.39, t: 28.90, where: 'their cloud' }
+  ];
+  MODELS[0].table = true;
+
+  /** Cheapest-first; a model is on the frontier when no cheaper model scores at least as well. */
+  function frontier(list) {
+    var out = [], best = -Infinity;
+    list.slice().sort(function (a, b) { return a.c - b.c || b.s - a.s; }).forEach(function (m) {
+      if (m.s > best) { out.push(m); best = m.s; }
+    });
+    return out;
+  }
+
+  function table() {
+    var tb = document.querySelector('#p4CmpTable tbody');
+    if (!tb || tb.childElementCount) return;
+    var lc = function (c) { return Math.max(4, Math.log(c / .3) / Math.log(40 / .3) * 100); };
+    var cell = function (w, v) { return '<div class="p4-cell"><div class="bar"><i style="width:' + w.toFixed(1) + '%"></i></div><b>' + v + '</b></div>'; };
+    var rows = MODELS.filter(function (m) { return m.table; });
+    var groups = [['Self-hosted · invoices stay in-house', rows.filter(function (m) { return m.self; })],
+                  ['Commercial APIs · every invoice leaves the building', rows.filter(function (m) { return !m.self; })]];
+    var order = ['Apertus-8B, not fine-tuned', 'Apertus-70B, not fine-tuned', 'Qwen3-8B', 'Gemma-4-12B', 'Apertus-8B v3 (ours)'];
+    groups[0][1].sort(function (a, b) { return order.indexOf(a.name) - order.indexOf(b.name); });
+    groups[1][1].sort(function (a, b) { return a.c - b.c; });
+    var html = '';
+    groups.forEach(function (g) {
+      html += '<tr class="grp"><td colspan="5">' + g[0] + '</td></tr>';
+      g[1].forEach(function (m) {
+        html += '<tr' + (m.ours ? ' class="ours"' : '') + '><td>' + m.name + '</td>' +
+          '<td class="p4-where' + (m.self ? '' : ' out') + '">' + m.where + '</td>' +
+          '<td>' + cell(Math.max(2, (m.s - .5) / .5 * 100), m.s.toFixed(4)) + '</td>' +
+          '<td>' + cell(lc(m.c), '$' + m.c.toFixed(2)) + '</td>' +
+          '<td>' + cell(m.t / 50 * 100, m.t.toFixed(1) + ' s') + '</td></tr>';
+      });
+    });
+    tb.innerHTML = html;
+  }
+
+  function pareto() {
+    var svg = document.getElementById('p4ParetoSvg');
+    if (!svg || svg.dataset.drawn) return;
+    svg.dataset.drawn = '1';
+    var NS = 'http://www.w3.org/2000/svg', ink = '#1d1d1b', paper = '#fffdf7', blue = '#1f46d6', green = '#2f8f5e';
+    var W = 1120, H = 640, L = 96, R = 24, T = 26, B = 74;
+    var cMin = .4, cMax = 100, eMin = 1e-4, eMax = .5;
+    var X = function (c) { return L + Math.log(c / cMin) / Math.log(cMax / cMin) * (W - L - R); };
+    var Y = function (s) { var e = Math.max(eMin, 1 - s); return T + (Math.log10(e) - Math.log10(eMin)) / (Math.log10(eMax) - Math.log10(eMin)) * (H - T - B); };
+    function el(tag, a, txt, parent) {
+      var n = document.createElementNS(NS, tag);
+      Object.keys(a || {}).forEach(function (k) { n.setAttribute(k, a[k]); });
+      if (txt !== undefined) n.textContent = txt;
+      (parent || svg).appendChild(n);
+      return n;
+    }
+    var mono = 'JetBrains Mono, monospace', sans = 'Space Grotesk, sans-serif';
+    el('rect', { x: L, y: T, width: W - L - R, height: H - T - B, fill: '#f8f5ec', stroke: ink, 'stroke-width': 2 });
+    [.5, .9, .99, .999, .9999].forEach(function (s) {
+      var y = Y(s);
+      el('line', { x1: L, y1: y, x2: W - R, y2: y, stroke: '#d8d2c3', 'stroke-width': 1 });
+      el('text', { x: L - 12, y: y + 5, 'text-anchor': 'end', 'font-family': mono, 'font-size': 15, fill: ink }, String(s));
+    });
+    [.5, 1, 2, 5, 10, 20, 50, 100].forEach(function (c) {
+      var x = X(c);
+      el('line', { x1: x, y1: T, x2: x, y2: H - B, stroke: '#e3ddce', 'stroke-width': 1 });
+      el('text', { x: x, y: H - B + 24, 'text-anchor': 'middle', 'font-family': mono, 'font-size': 15, fill: ink }, '$' + (c < 1 ? c.toFixed(2) : c));
+    });
+    el('text', { x: W - R, y: H - 14, 'text-anchor': 'end', 'font-family': mono, 'font-size': 13, 'font-weight': 700, fill: ink }, 'US$ PER 1,000 INVOICES →');
+    el('text', { x: 18, y: (T + H - B) / 2, transform: 'rotate(-90 18 ' + (T + H - B) / 2 + ')', 'text-anchor': 'middle', 'font-family': mono, 'font-size': 13, 'font-weight': 700, fill: ink }, 'SCORE ↑');
+
+    var boxes = [];
+    function step(list, attrs) {
+      if (list.length < 2) return;
+      var d = 'M ' + X(list[0].c) + ' ' + Y(list[0].s);
+      for (var i = 1; i < list.length; i++) {
+        var xa = X(list[i - 1].c), ya = Y(list[i - 1].s), xb = X(list[i].c), yb = Y(list[i].s);
+        d += ' H ' + xb + ' V ' + yb;
+        boxes.push({ x0: xa, y0: ya - 5, x1: xb, y1: ya + 5 }, { x0: xb - 5, y0: Math.min(ya, yb), x1: xb + 5, y1: Math.max(ya, yb) });
+      }
+      el('path', Object.assign({ d: d, fill: 'none', 'stroke-linejoin': 'miter' }, attrs));
+    }
+    var all = frontier(MODELS), selfOnly = frontier(MODELS.filter(function (m) { return m.self; }));
+    step(all, { stroke: blue, 'stroke-width': 5 });
+    step(selfOnly, { stroke: green, 'stroke-width': 3.5, 'stroke-dasharray': '9 7' });
+
+    // Points: squares for self-hosted, circles for APIs; ours larger and gold-ringed.
+    MODELS.forEach(function (m) {
+      var x = X(m.c), y = Y(m.s), on = all.indexOf(m) >= 0;
+      if (m.ours) el('circle', { cx: x, cy: y, r: 19, fill: '#e6cf8f', stroke: ink, 'stroke-width': 2 });
+      if (m.self) el('rect', { x: x - 8, y: y - 8, width: 16, height: 16, fill: m.ours ? green : ink, stroke: paper, 'stroke-width': 2 });
+      else el('circle', { cx: x, cy: y, r: 8, fill: on ? blue : paper, stroke: ink, 'stroke-width': 2.5 });
+      boxes.push({ x0: x - 11, y0: y - 11, x1: x + 11, y1: y + 11 });
+    });
+
+    // Labels: try positions around each point, keep the first that clears every other label and point.
+    var cand = [[14, 5, 'start'], [-14, 5, 'end'], [0, -17, 'middle'], [0, 27, 'middle'], [12, -13, 'start'], [12, 23, 'start'], [-12, -13, 'end'], [-12, 23, 'end'], [24, -30, 'start'], [24, 40, 'start'], [-24, -30, 'end'], [-24, 40, 'end'], [40, 72, 'start'], [-30, 60, 'end'], [0, 64, 'middle'], [50, -64, 'start'], [-40, -50, 'end'], [70, 104, 'start'], [-10, 96, 'end'], [-8, 30, 'start'], [-8, 52, 'start']];
+    var prio = MODELS.slice().sort(function (a, b) { return (b.ours ? 2 : all.indexOf(b) >= 0 ? 1 : 0) - (a.ours ? 2 : all.indexOf(a) >= 0 ? 1 : 0); });
+    prio.forEach(function (m) {
+      var x = X(m.c), y = Y(m.s), fs = m.ours ? 18 : 15, w = m.short.length * (m.ours ? 10.4 : 8.4), h = fs + 4;
+      for (var i = 0; i < cand.length; i++) {
+        var c = cand[i], tx = x + c[0], ty = y + c[1];
+        var x0 = c[2] === 'start' ? tx : c[2] === 'end' ? tx - w : tx - w / 2, b = { x0: x0 - 3, y0: ty - fs, x1: x0 + w + 3, y1: ty + 5 };
+        if (b.x0 < L + 2 || b.x1 > W - R - 2 || b.y0 < T + 2 || b.y1 > H - B - 2) continue;
+        var hit = boxes.some(function (o) { return b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0; });
+        if (hit) continue;
+        boxes.push(b);
+        if (Math.abs(c[0]) > 20) el('line', { x1: x, y1: y, x2: c[2] === 'start' ? b.x0 : b.x1, y2: ty - fs / 3, stroke: '#8c887d', 'stroke-width': 1.25 });
+        el('text', { x: tx, y: ty, 'text-anchor': c[2], 'font-family': sans, 'font-size': fs, 'font-weight': m.ours ? 700 : all.indexOf(m) >= 0 ? 700 : 500, fill: m.ours ? '#245e40' : m.self ? ink : '#3b3a36' }, m.short);
+        return;
+      }
+      console.warn('p4 pareto: no free spot for label', m.short);
+    });
+
+    var list = document.getElementById('p4FrontList');
+    if (list && !list.childElementCount) {
+      list.innerHTML = all.map(function (m) {
+        return '<li' + (m.ours ? ' class="ours"' : '') + '><div>' + m.name + '<small>' + (m.self ? 'self-hosted · data stays' : 'API · data leaves') + '</small></div><span>$' + m.c.toFixed(2) + '</span><span>' + m.s.toFixed(4) + '</span></li>';
+      }).join('');
+    }
+  }
+
+  function init() { table(); pareto(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
+})();
 </script>
 <script src="assets/runtime.js"></script>
 <script>
