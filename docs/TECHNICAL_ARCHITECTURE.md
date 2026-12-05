@@ -1,6 +1,6 @@
 # OculAI / Apertus-v1.5-8B — Full Technical Architecture, HF Package, Fine-Tuning & Scoring Guide
 
-This document is the end-to-end engineering reference and presentation defense guide for our **HackApertus Basel — Artificialy ("To Pay, or Not to Pay")** extraction and payment-compliance stack. Every file path, hyperparameter, SHA-256 digest, rule name, and score below is verified directly against the codebase (`src/`, `utils/`, `docs/BENCHMARKS.md`, `results/submission.meta.json`) and the published Hugging Face artifact ([`RishyanthReddy/apertus-1.5-8b-basel-invoice-v3`](https://huggingface.co/RishyanthReddy/apertus-1.5-8b-basel-invoice-v3)).
+This document is the end-to-end engineering reference and presentation defense guide for our **HackApertus Basel — Artificialy ("To Pay, or Not to Pay")** extraction and payment-compliance stack. Every file path, hyperparameter, SHA-256 digest, rule name, and score below is verified directly against the codebase (`src/`, `utils/`, `docs/BENCHMARKS.md`, `results/submission.meta.json`) and the published Hugging Face artifact ([`RishyanthReddy/apertus-artificialy-invoice-classification`](https://huggingface.co/RishyanthReddy/apertus-artificialy-invoice-classification)).
 
 ---
 
@@ -30,7 +30,7 @@ Instead of sending full-page 180-DPI raster images to an expensive proprietary V
 
 ## 2. What Is Packaged on Hugging Face Hub
 
-- **Adapter Repository:** [`RishyanthReddy/apertus-1.5-8b-basel-invoice-v3`](https://huggingface.co/RishyanthReddy/apertus-1.5-8b-basel-invoice-v3)
+- **Adapter Repository:** [`RishyanthReddy/apertus-artificialy-invoice-classification`](https://huggingface.co/RishyanthReddy/apertus-artificialy-invoice-classification)
 - **Pinned Revision:** `25162a5fb330d3acced6b72c3cf587ea03517d86`
 - **Pinned Base Model:** [`swiss-ai/Apertus-v1.5-8B`](https://huggingface.co/swiss-ai/Apertus-v1.5-8B) @ revision `1519de0ae7f3d114879291810a58259966f64c99` (`Apache-2.0`)
 - **License:** `Apache-2.0`

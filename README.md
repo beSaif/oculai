@@ -190,7 +190,7 @@ could not read. To see each value it could not read, run it with `-v`:
 ## Apertus v3 Backend (`feat/v3-backend`)
 
 ### Released Adapter & Provenance
-- **Hugging Face LoRA Adapter (`refit_s101_ep2`):** [`RishyanthReddy/apertus-1.5-8b-basel-invoice-v3`](https://huggingface.co/RishyanthReddy/apertus-1.5-8b-basel-invoice-v3) (`152.1 MiB`, pinned commit `25162a5fb330d3acced6b72c3cf587ea03517d86`, `adapter_sha256=ac6981b45e5e586c62b5d3263dfdee1d70bfb3f4972f4dc070911d41247c29a6`)
+- **Hugging Face LoRA Adapter (`refit_s101_ep2`):** [`RishyanthReddy/apertus-artificialy-invoice-classification`](https://huggingface.co/RishyanthReddy/apertus-artificialy-invoice-classification) (`152.1 MiB`, pinned commit `25162a5fb330d3acced6b72c3cf587ea03517d86`, `adapter_sha256=ac6981b45e5e586c62b5d3263dfdee1d70bfb3f4972f4dc070911d41247c29a6`)
 - **Base Model:** [`swiss-ai/Apertus-v1.5-8B`](https://huggingface.co/swiss-ai/Apertus-v1.5-8B) (pinned revision `1519de0ae7f3d114879291810a58259966f64c99`, `Apache-2.0`)
 - **Pinned OCR Assets (`Apache-2.0`):** `PaddlePaddle/PP-OCRv6_medium_det_onnx`, `PP-OCRv6_medium_rec_onnx`, `PP-LCNet_x1_0_textline_ori_onnx` (auto-fetched & SHA-256 verified by `src/ocr_local.py`)
 - **Data, Guard & Validation Provenance (`utils/metric.py`: `final = extraction_score * balanced_accuracy(disposition)`):**
@@ -215,7 +215,7 @@ make install && make lint && make test
 make prep-v3
 
 # 3a. Run full Two-Stage inference via OpenAI-compatible vLLM / CSCS Gateway
-#     Serve base Apertus with `--enable-lora --max-lora-rank 16 --lora-modules basel-invoice-v3=RishyanthReddy/apertus-1.5-8b-basel-invoice-v3`
+#     Serve base Apertus with `--enable-lora --max-lora-rank 16 --lora-modules basel-invoice-v3=RishyanthReddy/apertus-artificialy-invoice-classification`
 export LLM_BASE_URL=http://localhost:8000/v1
 export LLM_NAME=basel-invoice-v3
 export LLM_BASE_MODEL=swiss-ai/Apertus-v1.5-8B
