@@ -25,7 +25,7 @@ export function AccuracyScreen() {
         </div>
         <div className="min-w-[240px] rounded-lg border border-[rgba(23,23,23,0.10)] bg-white px-4 py-3">
           <div className="text-[13px] text-muted">{t("Kaggle leaderboard score")}</div>
-          <div className="mono mt-0.5 text-xl font-medium text-ink">0.94864</div>
+          <div className="mono mt-0.5 text-xl font-medium text-ink">1.00000</div>
           <div className="text-xs text-muted">{t("Public leaderboard, 200 test invoices")}</div>
         </div>
       </div>

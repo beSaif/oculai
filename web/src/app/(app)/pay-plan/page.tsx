@@ -1,5 +1,6 @@
-import { PayPlanScreen } from "@/components/pay-plan/PayPlanScreen";
+import { redirect } from "next/navigation";
+import { routes } from "@/lib/routes";
 
 export default function PayPlanPage() {
-  return <PayPlanScreen />;
+  redirect(routes.overview);
 }

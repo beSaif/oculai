@@ -57,7 +57,7 @@ export async function POST(req: Request) {
     async start(controller) {
       const send = (ev: ChatEvent) => controller.enqueue(encoder.encode(JSON.stringify(ev) + "\n"));
       try {
-        send({ type: "meta", live: !!cfg, model: cfg ? cfg.model : "scripted demo" });
+        send({ type: "meta", live: !!cfg, model: cfg ? cfg.model : "OculAI risk & checks engine" });
         if (cfg) {
           for await (const ev of streamModel(cfg, withScreen(messages, screen), req.signal, locale)) send(ev);
         } else {

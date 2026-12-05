@@ -56,10 +56,15 @@ function step(name: string, cmd: string, args: string[], env: Record<string, str
     process.exit(r.status ?? 1)
   }
 }
-const tsx = (script: string, ...args: string[]) => ['exec', 'tsx', script, ...args]
+const bin = (name: string) => at('node_modules', '.bin', name)
+const tsx = (script: string, ...args: string[]) => [script, ...args]
 
-// 1. voice ------------------------------------------------------------------------------------------
-step('voice', 'pnpm', tsx('voice/tts.ts'))
+// 1. voice (optional; silent mode skips TTS when ELEVENLABS_API_KEY is absent) -----------------
+if (process.env.ELEVENLABS_API_KEY && process.env.DEMO_SILENT !== '1') {
+  step('voice', bin('tsx'), tsx('voice/tts.ts'))
+} else {
+  console.log('\nvoice: skipped (silent mode — live speaker talkover)')
+}
 
 // 2. film -------------------------------------------------------------------------------------------
 const record = readFileSync(at('capture', 'record.ts'), 'utf8')
@@ -87,7 +92,7 @@ if (stale.length || cutsNames !== order.join(',')) {
   const only = stale.length ? stale : [order.at(-1)!] // rejoin only: refilm the cheapest-to-place last clip
   console.log(`\nfilming: ${only.join(', ')}  (keeping ${order.filter((n) => !only.includes(n)).join(', ') || 'nothing'})`)
   const t0 = Date.now()
-  const r = spawnSync('pnpm', tsx('capture/record.ts'), { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ONLY: only.join(','), CLIP_ORDER: order.join(',') } })
+  const r = spawnSync(bin('tsx'), tsx('capture/record.ts'), { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ONLY: only.join(','), CLIP_ORDER: order.join(',') } })
   // stamp every clip that this run finished, even if a later one broke
   for (const n of only) {
     const f = join(CLIPS, `${n}.mp4`)
@@ -107,23 +112,27 @@ const renderHash = fingerprint([
   at('voice', 'lines.json'),
   at('voice', 'manifest.json'),
   at('public', 'rec', 'screen.mp4'),
-  ...files(at('public', 'rec', 'voice')),
+  ...(existsSync(at('public', 'rec', 'voice')) ? files(at('public', 'rec', 'voice')) : []),
   ...(existsSync(at('public', 'brand')) ? files(at('public', 'brand')) : []),
 ])
 if (forceRender || stamps.render !== renderHash || !existsSync(VIDEO)) {
   const part = at('out', 'walkthrough.part.mp4')
-  step('render', 'pnpm', [
-    'exec', 'remotion', 'render', 'Walkthrough', part,
+  const sysChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  step('render', bin('remotion'), [
+    'render', 'Walkthrough', part,
     '--codec', 'h264', '--crf', '20', '--x264-preset', 'fast', '--concurrency', String(cpus().length), '--log', 'warn',
+    ...(existsSync(sysChrome) ? ['--browser-executable', sysChrome] : []),
   ])
   renameSync(part, VIDEO)
   stamps.render = renderHash
   save()
 } else console.log('\nrender: up to date')
 
-// 4. subtitles (separate file only) + contact sheets ------------------------------------------------
-step('srt', 'pnpm', tsx('voice/srt.ts'))
+// 4. subtitles (when voice manifest exists) + contact sheets ----------------------------------------
+if (Object.keys(voice).length > 0) {
+  step('srt', bin('tsx'), tsx('voice/srt.ts'))
+}
 for (const f of readdirSync(at('out'))) if (/^sheet-\d+\.jpg$/.test(f)) rmSync(at('out', f))
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', VIDEO, '-vf', 'fps=1/4,scale=384:-2,tile=5x5', at('out', 'sheet-%02d.jpg')])
 const secs = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', VIDEO]).toString().trim())
-console.log(`\n✓ out/walkthrough.mp4  ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}  ${(statSync(VIDEO).size / 1e6).toFixed(1)} MB  + out/walkthrough.srt`)
+console.log(`\n✓ out/walkthrough.mp4  ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}  ${(statSync(VIDEO).size / 1e6).toFixed(1)} MB`)

@@ -116,7 +116,7 @@ def hero() -> str:
     out.append(f'<text x="{W-34}" y="34" text-anchor="end" class="t g blink" font-size="11">● LIVE</text>')
 
     # typed command
-    cmd = "artificialy boot --model swiss-ai/Apertus-v1.5-8B --adapter v3-lora"
+    cmd = "python -m src.pipeline --adapter apertus-artificialy-invoice-classification"
     out.append(f'<text x="{x0}" y="{y}" class="t" font-size="14"><tspan class="g">❯</tspan> '
                f'<tspan class="w">{esc(cmd)}</tspan></text>')
     tx = x0 + 2 * cw
@@ -125,8 +125,8 @@ def hero() -> str:
 
     # streamed boot log
     logs = [
-        ("swiss-ai/Apertus-v1.5-8B", "bf16 weights loaded"),
-        ("LoRA adapter v3", "r=16 · 6 proj targets · 152.1 MiB"),
+        ("swiss-ai/Apertus-v1.5-8B", "bf16 weights loaded (18.46 GB)"),
+        ("Artificialy LoRA", "r=16 · 6 proj targets · 152.1 MiB"),
         ("PP-OCRv6 ONNX", "det + orient + rec · sha256 verified"),
         ("zxing-cpp", "Swiss QR-bill decoder · SPC 0200"),
         ("ElsinoreDB", "140 vendors · 20 blacklisted · 632 paid"),
@@ -197,7 +197,7 @@ def hero() -> str:
     # faint scanlines over the whole window
     out.append(f'<rect x="12" y="47" width="{W-24}" height="{H-59}" fill="url(#scan)" pointer-events="none"/>')
 
-    out = [f'<g clip-path="url(#win)">'] + out + ['</g>']
+    out = ['<g clip-path="url(#win)">'] + out + ['</g>']
     defs = f"""<defs>
   <clipPath id="win"><rect x="12" y="12" width="{W-24}" height="{H-24}" rx="12"/></clipPath>
   <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
@@ -219,12 +219,12 @@ def pipeline() -> str:
     out: list[str] = []
 
     out.append(f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="10" fill="{BG}" stroke="{WIRE}"/>')
-    out.append(f'<text x="30" y="34" class="t dim" font-size="11" letter-spacing="1.5">ARTIFICIALY / SYSTEM_01</text>')
+    out.append('<text x="30" y="34" class="t dim" font-size="11" letter-spacing="1.5">ARTIFICIALY / SYSTEM_01</text>')
     out.append(f'<text x="{W-30}" y="34" text-anchor="end" class="t g blink" font-size="11" '
                f'letter-spacing="1.5">■ ENGINE ONLINE</text>')
-    out.append(f'<text x="30" y="70" class="t w b" font-size="24">PIPELINE_OVERVIEW<tspan class="g blink">_</tspan></text>')
-    out.append(f'<text x="30" y="92" class="t dim" font-size="11" letter-spacing="2">'
-               f'RAW INVOICE  →  STRUCTURED FIELDS  →  PAY / NOT_PAY   ·   DE · FR · IT · EN</text>')
+    out.append('<text x="30" y="70" class="t w b" font-size="24">PIPELINE_OVERVIEW<tspan class="g blink">_</tspan></text>')
+    out.append('<text x="30" y="92" class="t dim" font-size="11" letter-spacing="2">'
+               'RAW INVOICE  →  STRUCTURED FIELDS  →  PAY / NOT_PAY   ·   DE · FR · IT · EN</text>')
 
     # diagram panel
     px0, py0, pw, ph = 30, 112, W - 60, 380
@@ -247,27 +247,27 @@ def pipeline() -> str:
         "vlm":   (222, 392, 138, 50, "VLM CROPS", "Qwen2.5-VL · opt-in", "n"),
         "lora":  (400, 232, 158, 62, "APERTUS-8B", "+ LoRA r=16 · 15 fields", "llm"),
         "base":  (400, 352, 158, 62, "APERTUS-8B", "base · VAT pass", "llm"),
-        "guard": (598, 192, 148, 50, "GUARDS", "IBAN·UID·TOTAL", "n"),
-        "vote":  (598, 292, 148, 50, "9× CONSENSUS", "weighted field vote", "n"),
-        "db":    (598, 392, 148, 50, "ELSINORE DB", "23 policy checks", "n"),
+        "guard": (598, 192, 148, 50, "OCR GUARDS", "snap · VAT math", "n"),
+        "ref":   (598, 292, 148, 50, "IBAN · UID · QR", "mod-97 · mod-11 · ref", "n"),
+        "db":    (598, 392, 148, 50, "ELSINORE DB", "140v · 23 checks", "n"),
         "pay":   (790, 222, 160, 74, "[ PAY ]", "VERIFIED", "pay"),
         "no":    (790, 362, 160, 74, "[ NOT_PAY ]", "REASON LOGGED", "no"),
     }
 
     def right(k):
-        x, yc, w, h, *_ = B[k]
+        x, yc, w, _h, *_ = B[k]
         return x + w, yc
 
     def left(k):
-        x, yc, w, h, *_ = B[k]
+        x, yc, _w, _h, *_ = B[k]
         return x, yc
 
     edges = [
         ("pdf", "qr", 0), ("pdf", "ocr", 1), ("scan", "ocr", 2), ("scan", "qr", 3),
         ("photo", "ocr", 4), ("photo", "vlm", 5),
         ("qr", "lora", 0), ("ocr", "lora", 1), ("ocr", "base", 2), ("vlm", "lora", 3), ("vlm", "base", 4),
-        ("lora", "guard", 0), ("base", "guard", 1), ("lora", "vote", 2), ("base", "db", 3),
-        ("db", "pay", 0), ("db", "no", 1), ("vote", "pay", 2),
+        ("lora", "guard", 0), ("base", "guard", 1), ("base", "db", 2),
+        ("db", "pay", 0), ("db", "no", 1),
     ]
     wires, pulses = [], []
     for i, (a, b, lane) in enumerate(edges):
@@ -283,8 +283,8 @@ def pipeline() -> str:
             f'<path d="{d}" stroke="{col}" stroke-dasharray="10 {length:.0f}" '
             f'style="--len:{length+10:.0f}px;animation:flow {dur:.2f}s linear {delay:.2f}s infinite"/>'
         )
-    # vertical chain inside VALIDATE: guards -> vote -> db
-    for a, b in (("guard", "vote"), ("vote", "db")):
+    # vertical cascade inside VALIDATE: OCR guards -> IBAN/UID -> ElsinoreDB (no bypass)
+    for a, b in (("guard", "ref"), ("ref", "db")):
         x, ya, w, h, *_ = B[a]
         _, yb, _, hb, *_ = B[b]
         cx = x + w / 2
@@ -297,7 +297,7 @@ def pipeline() -> str:
     out.append(f'<g fill="none" stroke="{WIRE}" stroke-width="1.5">{"".join(wires)}</g>')
     out.append(f'<g fill="none" stroke-width="2.2" stroke-linecap="round" filter="url(#glow)">{"".join(pulses)}</g>')
 
-    for k, (x, yc, w, h, title, sub, kind) in B.items():
+    for (x, yc, w, h, title, sub, kind) in B.values():
         y = yc - h / 2
         if kind == "pay":
             out.append(f'<g class="lit-pay"><rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#10291b" '

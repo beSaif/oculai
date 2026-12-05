@@ -1,5 +1,12 @@
-/** "Today" for the app. Relative dates are computed from this. */
+/** "Today" kept for compatibility modules. */
 export const TODAY = "2026-12-04";
+
+/** Review reference date calibrated to the dataset closing window (May–Jul 2026). */
+export const QUEUE_AS_OF = "2026-05-15";
+
+/** Payment risk thresholds (real CHF & days from QUEUE_AS_OF). */
+export const DUE_SOON_DAYS = 14;
+export const HIGH_AMOUNT_CHF = 50000;
 
 /** EUR → CHF rate used for totals. */
 export const FX_EUR_CHF = 0.94;

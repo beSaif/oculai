@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
-import { AbsoluteFill, Audio, Freeze, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from 'remotion'
+import { AbsoluteFill, Audio, Freeze, Img, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion'
+import { ArchitectureScene } from './ArchitectureScene'
+import { BenchmarksScene } from './BenchmarksScene'
 import { Camera, type Key } from './Camera'
 import { C, font } from './theme'
-import { CAMERA, CARD_AT, CARD_BG, CREDIT, CUTS, LOGO, NARRATION, ROLE_COLORS, SCREEN, TAGLINE, TITLE, VIDEO, VIDEO_END } from './data'
+import { ARCH_AT, ARCH_LEN, BENCH_AT, BENCH_LEN, CAMERA, CARD_AT, CARD_BG, CREDIT, CUTS, LOGO, NARRATION, ROLE_COLORS, SCREEN, SCREEN_HOLD, SILENT, TAGLINE, TITLE, VIDEO, VIDEO_END } from './data'
 
 function useT() {
   const frame = useCurrentFrame()
@@ -57,19 +59,39 @@ if (TAGS.length) TAGS[TAGS.length - 1].until = CARD_AT
 
 function EndCard() {
   const t = useT()
-  const a = interpolate(t, [0, 0.7], [0, 1], clamp)
-  const dy = interpolate(t, [0.3, 1.1], [16, 0], clamp)
-  const b = interpolate(t, [0.3, 1.1], [0, 1], clamp)
+  const { fps } = useVideoConfig()
+  const frame = useCurrentFrame()
+  const a = interpolate(t, [0, 0.45], [0, 1], clamp)
+  const b = interpolate(t, [0.15, 0.7], [0, 1], clamp)
+  const stampScale = spring({ frame: Math.max(0, frame - Math.round(0.45 * fps)), fps, config: { damping: 13 } })
   return (
     <AbsoluteFill style={{ background: CARD_BG, opacity: a, alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ textAlign: 'center', opacity: b, transform: `translateY(${dy}px)`, marginTop: LOGO ? -40 : -80 }}>
+      <div style={{ textAlign: 'center', opacity: b, maxWidth: 1520, padding: '0 48px' }}>
+        <div
+          style={{
+            display: 'inline-block',
+            fontFamily: font.stamp,
+            fontSize: 42,
+            fontWeight: 700,
+            color: C.pay,
+            border: `7px double ${C.pay}`,
+            borderRadius: 10,
+            padding: '8px 34px 4px',
+            background: '#fff',
+            boxShadow: `8px 8px 0 ${C.ink}`,
+            transform: `rotate(-4deg) scale(${stampScale})`,
+            marginBottom: 34,
+          }}
+        >
+          PAY · 1.00000
+        </div>
         {LOGO ? (
           <Img src={staticFile(LOGO)} alt={TITLE} style={{ display: 'block', maxWidth: 720, maxHeight: 540, margin: '0 auto' }} />
         ) : (
-          <div style={{ fontFamily: font.display, fontSize: 112, color: C.ink, lineHeight: 1 }}>{TITLE}</div>
+          <div style={{ fontFamily: font.display, fontSize: 104, color: C.ink, lineHeight: 1.02, fontWeight: 700 }}>{TITLE}</div>
         )}
-        <div style={{ fontFamily: font.display, fontSize: 48, color: C.body, marginTop: 22 }}>{TAGLINE}</div>
-        <div style={{ fontFamily: font.mono, fontSize: 22, color: C.muted, marginTop: 44, letterSpacing: 1.2 }}>{CREDIT}</div>
+        <div style={{ fontFamily: font.sans, fontSize: 38, color: C.body, marginTop: 22, fontWeight: 600 }}>{TAGLINE}</div>
+        <div style={{ fontFamily: font.mono, fontSize: 21, color: C.muted, marginTop: 38, letterSpacing: 1.1, fontWeight: 700 }}>{CREDIT}</div>
       </div>
     </AbsoluteFill>
   )
@@ -94,7 +116,7 @@ export function Walkthrough() {
   return (
     <AbsoluteFill style={{ background: C.paper }}>
       {VIDEO_END > 0 && (
-        <Sequence durationInFrames={f(CARD_AT) + 30} name="screen">
+        <Sequence durationInFrames={Math.max(1, f(SCREEN_HOLD + 0.3))} name="screen">
           <Camera keys={screenKeys(CAMERA)} width={SCREEN.w} height={SCREEN.h} style={screenStyle}>
             <Footage />
           </Camera>
@@ -105,14 +127,21 @@ export function Walkthrough() {
           {tag.who} view
         </Tag>
       ))}
+      <Sequence from={f(ARCH_AT)} durationInFrames={f(ARCH_LEN + 0.3)} name="architecture">
+        <ArchitectureScene />
+      </Sequence>
+      <Sequence from={f(BENCH_AT)} durationInFrames={f(BENCH_LEN + 0.3)} name="benchmarks">
+        <BenchmarksScene />
+      </Sequence>
       <Sequence from={f(CARD_AT)} name="end card">
         <EndCard />
       </Sequence>
-      {NARRATION.map((l) => (
-        <Sequence key={l.id} from={f(l.at)} name={l.id}>
-          <Audio src={staticFile(`rec/voice/${l.id}.mp3`)} />
-        </Sequence>
-      ))}
+      {!SILENT &&
+        NARRATION.map((l) => (
+          <Sequence key={l.id} from={f(l.at)} name={l.id}>
+            <Audio src={staticFile(`rec/voice/${l.id}.mp3`)} />
+          </Sequence>
+        ))}
     </AbsoluteFill>
   )
 }
